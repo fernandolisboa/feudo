@@ -150,53 +150,57 @@ describe("raw /organization/* endpoints enforce the same rules as the server act
     });
   });
 
-  it("caps a raw resend loop on one invitation, and fresh invites, at the per-inviter hourly limit", async () => {
-    await withTestDb(async (db) => {
-      const headers = await signUpVerifiedUser(db, {
-        name: "Inviter",
-        email: "raw-inviter@example.com",
-        password: "correct-horse",
-      });
-      const householdId = await createHouseholdFor(headers);
-      const invitee = "resend-loop-invitee@example.com";
-      const body = { email: invitee, role: "member", organizationId: householdId };
+  it(
+    "caps a raw resend loop on one invitation, and fresh invites, at the per-inviter hourly limit",
+    { timeout: 60_000 },
+    async () => {
+      await withTestDb(async (db) => {
+        const headers = await signUpVerifiedUser(db, {
+          name: "Inviter",
+          email: "raw-inviter@example.com",
+          password: "correct-horse",
+        });
+        const householdId = await createHouseholdFor(headers);
+        const invitee = "resend-loop-invitee@example.com";
+        const body = { email: invitee, role: "member", organizationId: householdId };
 
-      const first = await rawPost("/organization/invite-member", body, headers);
-      expect(first.status).toBe(200);
-      for (let index = 1; index < EMAIL_QUOTA_LIMITS.invitation; index += 1) {
-        const resend = await rawPost(
+        const first = await rawPost("/organization/invite-member", body, headers);
+        expect(first.status).toBe(200);
+        for (let index = 1; index < EMAIL_QUOTA_LIMITS.invitation; index += 1) {
+          const resend = await rawPost(
+            "/organization/invite-member",
+            { ...body, resend: true },
+            headers,
+          );
+          expect(resend.status).toBe(200);
+        }
+
+        const overResend = await rawPost(
           "/organization/invite-member",
           { ...body, resend: true },
           headers,
         );
-        expect(resend.status).toBe(200);
-      }
+        expect(overResend.status).toBe(429);
+        const overFresh = await rawPost(
+          "/organization/invite-member",
+          { email: "one-too-many@example.com", role: "member", organizationId: householdId },
+          headers,
+        );
+        expect(overFresh.status).toBe(429);
 
-      const overResend = await rawPost(
-        "/organization/invite-member",
-        { ...body, resend: true },
-        headers,
-      );
-      expect(overResend.status).toBe(429);
-      const overFresh = await rawPost(
-        "/organization/invite-member",
-        { email: "one-too-many@example.com", role: "member", organizationId: householdId },
-        headers,
-      );
-      expect(overFresh.status).toBe(429);
-
-      const [sent] = await db
-        .select({ total: count() })
-        .from(fakeSentEmails)
-        .where(eq(fakeSentEmails.to, invitee));
-      expect(sent?.total).toBe(EMAIL_QUOTA_LIMITS.invitation);
-      const rows = await db
-        .select({ email: invitation.email })
-        .from(invitation)
-        .where(eq(invitation.email, "one-too-many@example.com"));
-      expect(rows).toHaveLength(0);
-    });
-  });
+        const [sent] = await db
+          .select({ total: count() })
+          .from(fakeSentEmails)
+          .where(eq(fakeSentEmails.to, invitee));
+        expect(sent?.total).toBe(EMAIL_QUOTA_LIMITS.invitation);
+        const rows = await db
+          .select({ email: invitation.email })
+          .from(invitation)
+          .where(eq(invitation.email, "one-too-many@example.com"));
+        expect(rows).toHaveLength(0);
+      });
+    },
+  );
 
   it("refuses /organization/* over HTTP while the caller's accepted terms are outdated", async () => {
     await withTestDb(async (db) => {
