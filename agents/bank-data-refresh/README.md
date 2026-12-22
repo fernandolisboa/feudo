@@ -57,3 +57,12 @@ ant beta:sessions retrieve --session-id "$(cat /var/tmp/bank-refresh-session)"  
 A monthly schedule is a deployment with the same body plus `schedule` and `initial_events`; it is
 created only after a test run is accepted, and paused or archived with
 `ant beta:deployments pause|archive --deployment-id <depl_...>`.
+
+A deployment runs the agent version it was given and keeps it when the agent changes, so after an
+`ant apply` that updates the agent, point the deployment at the new version (passing the bare agent
+ID selects the latest):
+
+```sh
+ant beta:deployments update --deployment-id <depl_...> --agent "$AGENT_ID"
+ant beta:deployments retrieve --deployment-id <depl_...>   # agent.version matches claude-lock.json
+```

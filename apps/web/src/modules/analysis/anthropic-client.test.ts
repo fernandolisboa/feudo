@@ -171,6 +171,17 @@ describe("Anthropic AI client", () => {
     });
   });
 
+  it.each(["schema_enforcement_failed", "a_stop_reason_added_later"])(
+    "never reads the content of an answer that stopped with %s",
+    async (stopReason) => {
+      create.mockResolvedValue(message({ stop_reason: stopReason }));
+
+      expect(await createAnthropicAiClient("sk-ant-test").complete(REQUEST)).toMatchObject({
+        status: "malformed",
+      });
+    },
+  );
+
   it("reports a null stop_reason as malformed", async () => {
     create.mockResolvedValue(message({ stop_reason: null }));
 

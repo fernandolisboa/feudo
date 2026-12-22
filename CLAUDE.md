@@ -154,11 +154,11 @@ orchestrator merges into one checklist.
 | reviewer     | model                    | lens                                                                                                                                                                                                   | blocking                               |
 | ------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
 | correctness  | Opus                     | logic, edge cases, error handling, money math, race conditions                                                                                                                                         | yes                                    |
-| security     | Fable 5.1 / Opus         | tenant isolation on every query and action, OWASP, authorization, secrets, injection, data exposure, rate limits, cron/webhook auth, dependency risk, LGPD; runs the security-audit prompt on the diff | yes                                    |
-| architecture | Fable 5.1 / Opus         | module boundaries, deep-module test, coupling, YAGNI/KISS violations, ADR conformance                                                                                                                  | yes                                    |
-| spec         | Sonnet 5                 | does the change do what the ticket asked                                                                                                                                                               | yes                                    |
-| standards    | Sonnet 5                 | coding standards above, naming, comments policy                                                                                                                                                        | fix-forward; blocking only if repeated |
-| context      | Sonnet 5                 | consistency with `CONTEXT.md`, glossary, ADRs and git history; flags decisions silently re-made                                                                                                        | advisory                               |
+| security     | Fable 5.2 / Opus         | tenant isolation on every query and action, OWASP, authorization, secrets, injection, data exposure, rate limits, cron/webhook auth, dependency risk, LGPD; runs the security-audit prompt on the diff | yes                                    |
+| architecture | Fable 5.2 / Opus         | module boundaries, deep-module test, coupling, YAGNI/KISS violations, ADR conformance                                                                                                                  | yes                                    |
+| spec         | Sonnet 5.6               | does the change do what the ticket asked                                                                                                                                                               | yes                                    |
+| standards    | Sonnet 5.6               | coding standards above, naming, comments policy                                                                                                                                                        | fix-forward; blocking only if repeated |
+| context      | Sonnet 5.6               | consistency with `CONTEXT.md`, glossary, ADRs and git history; flags decisions silently re-made                                                                                                        | advisory                               |
 | external     | Codex CLI (`codex exec`) | independent second opinion on correctness                                                                                                                                                              | advisory                               |
 
 Rules: implementer and reviewer are never the same agent. A blocking finding returns the ticket to
@@ -172,18 +172,18 @@ does not implement tickets itself. Subagents live in `.claude/agents/`.
 
 | agent                       | model                                  | responsibility                                                      |
 | --------------------------- | -------------------------------------- | ------------------------------------------------------------------- |
-| orchestrator (main session) | Fable 5.1 while quota lasts, else Opus | planning, delegation, integration, talking to the owner             |
-| `architect`                 | Fable 5.1 / Opus                       | ADRs, module boundaries, grilling sessions, contract design         |
-| `implementer`               | Sonnet 5, bounded thinking             | tickets, TDD loops, migrations                                      |
+| orchestrator (main session) | Fable 5.2 while quota lasts, else Opus | planning, delegation, integration, talking to the owner             |
+| `architect`                 | Fable 5.2 / Opus                       | ADRs, module boundaries, grilling sessions, contract design         |
+| `implementer`               | Sonnet 5.6, bounded thinking           | tickets, TDD loops, migrations                                      |
 | `reviewer-correctness`      | Opus                                   | see review pipeline                                                 |
-| `reviewer-security`         | Fable 5.1 / Opus                       | see review pipeline                                                 |
-| `reviewer-architecture`     | Fable 5.1 / Opus                       | see review pipeline                                                 |
-| `reviewer-spec`             | Sonnet 5                               | see review pipeline                                                 |
-| `reviewer-standards`        | Sonnet 5                               | see review pipeline                                                 |
-| `reviewer-context`          | Sonnet 5                               | see review pipeline                                                 |
-| `ui-critic`                 | Sonnet 5                               | Impeccable critique/fix loop on UI tickets                          |
-| `scribe`                    | Haiku 4.5                              | docs formatting, changelog, commit messages, i18n translation pass  |
-| `researcher`                | Haiku 4.5                              | documentation lookup (Context7), API exploration, dependency checks |
+| `reviewer-security`         | Fable 5.2 / Opus                       | see review pipeline                                                 |
+| `reviewer-architecture`     | Fable 5.2 / Opus                       | see review pipeline                                                 |
+| `reviewer-spec`             | Sonnet 5.6                             | see review pipeline                                                 |
+| `reviewer-standards`        | Sonnet 5.6                             | see review pipeline                                                 |
+| `reviewer-context`          | Sonnet 5.6                             | see review pipeline                                                 |
+| `ui-critic`                 | Sonnet 5.6                             | Impeccable critique/fix loop on UI tickets                          |
+| `scribe`                    | Haiku 5.5                              | docs formatting, changelog, commit messages, i18n translation pass  |
+| `researcher`                | Haiku 5.5                              | documentation lookup (Context7), API exploration, dependency checks |
 
 Rules: pick the cheapest model that reliably does the task; escalate one tier only on failure and
 say so. Prefer several small focused subagents over one long-running one. Log which agents handled

@@ -78,12 +78,17 @@ type BetaStopReason = Anthropic.Beta.Messages.BetaStopReason;
 
 type StopClassification = "parse" | "refused" | "truncated" | "malformed";
 
-// Exhaustive over the SDK's stop_reason union: a variant added to the SDK
-// that is not one of these fails the build here, not silently at `ok`.
+// Claude Opus 5.6 and Sonnet 5.6 end with this when the output never matched
+// the requested schema; the pinned SDK's union predates it.
+type StopReason = BetaStopReason | "schema_enforcement_failed";
+
+// Exhaustive over the known stop reasons: a variant added to the SDK that is
+// not one of these fails the build here, and one the API ships before the SDK
+// knows it is "malformed" at runtime, never read as an answer.
 // tool_use/pause_turn/compaction are never requested (no tools, no
 // multi-turn agentic runs), so seeing one means the API answered in a shape
 // nothing here asked for, same as an absent stop_reason.
-function classifyStopReason(stopReason: BetaStopReason | null): StopClassification {
+function classifyStopReason(stopReason: StopReason | null): StopClassification {
   if (stopReason === null) {
     return "malformed";
   }
@@ -99,11 +104,11 @@ function classifyStopReason(stopReason: BetaStopReason | null): StopClassificati
     case "tool_use":
     case "pause_turn":
     case "compaction":
+    case "schema_enforcement_failed":
       return "malformed";
-    default: {
-      const exhaustive: never = stopReason;
-      return exhaustive;
-    }
+    default:
+      stopReason satisfies never;
+      return "malformed";
   }
 }
 

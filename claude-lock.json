@@ -9,9 +9,9 @@
     "./agents/bank-data-refresh/agent.md": {
       "kind": "agent",
       "id": "agent_01UCEvDQqEp7Mw15XAwY1D5t",
-      "version": "3",
-      "hash": "7eb628cc90308be32200dc6f14a4b62a",
-      "remote_hash": "60cfd1e633ef5defb6fe874796353127"
+      "version": "4",
+      "hash": "244b59da1af600880d8ef8f0d0665bd1",
+      "remote_hash": "8ffeb79c53170cafc8579855ac408d15"
     },
     "./agents/bank-data-refresh/environment.yaml": {
       "kind": "environment",
