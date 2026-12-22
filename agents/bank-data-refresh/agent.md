@@ -1,7 +1,9 @@
 ---
 name: feudo-bank-data-refresh
 description: Re-verifies Feudo's bank reference data against its sources and opens one pull request.
-model: claude-sonnet-5-5
+model:
+  id: claude-sonnet-5-6
+  effort: high
 mcp_servers:
   - type: url
     name: github

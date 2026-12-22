@@ -35,3 +35,11 @@ The window closed on 2026-10-23: after the daily sweep production showed 0 `enc:
 ## Amendment 2026-11-25 (ADR-0014): a third family, for category suggestions
 
 `household_ai_settings.category_suggestion_family` (default `haiku`) is the family for category suggestions, chosen on Casa by an owner or admin beside the other two and resolved the same way. Its calls use a new tier, `light` (`low` effort); the Models API's `effort.low` capability is read as optional, so a listing without it only makes a model ineligible for this tier, never for the readings. The family exports with the other two to whoever last changed the settings.
+
+## Amendment 2026-12-22: Claude Opus 5.6 and Sonnet 5.6
+
+Anthropic released both on 2026-12-21 at the 5.5 prices, and the runtime resolution picks them up with no code change (checked against the live Models API). Three things settled:
+
+- **The pinned ids stay on 5.5.** The pin is the retry for a rejected newest id, so it is worth having only while it differs from it. Opus 5.6 also requires 30-day data retention at Anthropic: a household whose organization runs under zero data retention gets a 400 on it, and the pinned retry answers with Opus 5.5. Haiku 5.5 is still the newest of its family. The Sonnet and Haiku pins move to the previous generation when a newer one ships; the Opus pin moves only to an id that a zero-data-retention organization can call. Any pin also moves before its id retires (not before September 2027 for the 5.5 ids).
+- **A new stop reason.** The 5.6 models can end a structured-output call with `schema_enforcement_failed`, an HTTP 200 whose content must be discarded. It counts as `malformed`, so a reading gets its one retry and a category-suggestion press fails without storing anything. A stop reason the SDK does not know is now `malformed` too, never parsed.
+- **The SDK stays on 0.129.** The release that types the new stop reason (1.24.0) is younger than the repository's `minimumReleaseAge`, and nothing here needs it; the reason is declared next to the SDK's union until the SDK is upgraded.

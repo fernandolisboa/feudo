@@ -21,6 +21,9 @@ export const DEFAULT_CATEGORY_SUGGESTION_FAMILY: AiFamily = "haiku";
 // call time (model-resolution.ts). These three ids are the safety net:
 // known-good, used whenever resolution fails or returns nothing, and
 // retried once whenever a freshly resolved id is itself rejected by the API.
+// Sonnet and Opus stay on 5.5 on purpose: a pin equal to the newest id leaves
+// nothing to retry on (Haiku's case, whose newest is still 5.5), and Opus 5.6
+// is refused to an Anthropic organization under zero data retention (ADR-0013).
 export const PINNED_MODEL_IDS: Record<AiFamily, string> = {
   haiku: "claude-haiku-5-5",
   sonnet: "claude-sonnet-5-5",
