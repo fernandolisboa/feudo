@@ -79,3 +79,7 @@ Feudo is a data controller under LGPD regardless of being free or small, and it 
 - `household_analysis.output` now holds the bank the analyst chose for the joint account, with its reasons; the input also holds the option ids and names and the banks in use, plus the household's average income, average card spend, saved, invested and checking figures and each bank's cost to the household (ADR-0004, 2026-12-28). Retention and protection are unchanged.
 - Nosso banco shows the names of household members who have no account in the household. They are read for the screen only and never reach the model.
 - The privacy policy and the terms say so (`TERMS_VERSION` 2026-12-28). The bank-connection consent text is unchanged.
+
+## Amendment 2026-12-28: the menu sections and what they record
+
+"Seus acessos recentes" and "Baixar meus dados" are on Configurações > Privacidade. Opening Contas records `overview`, after every read succeeded, since it shows the balances that were part of the overview; the kind reads "Visão geral e Contas". Critérios records `banks`. No kind was added.
