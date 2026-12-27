@@ -206,7 +206,14 @@ describe("getCategoriesPageProps (integration)", () => {
     await withTwoUsers(async ({ db, userA }) => {
       await seedSyncedConnection(db, userA, {
         household: householdScope(userA.session),
-        accounts: [seedAccount(), seedAccount({ providerAccountId: "acc-2", name: "Poupança" })],
+        accounts: [
+          seedAccount({ holderDocumentHash: "holder-a" }),
+          seedAccount({
+            providerAccountId: "acc-2",
+            name: "Poupança",
+            holderDocumentHash: "holder-a",
+          }),
+        ],
         transactions: [
           // June's other leg lands before the 3-month window (which starts
           // June 1st): one business day earlier, on the preceding Friday.
@@ -216,6 +223,8 @@ describe("getCategoriesPageProps (integration)", () => {
             date: "2026-06-01",
             description: "TRANSFERENCIA CASA",
             providerCategory: "Groceries",
+            counterpartType: "cpf",
+            counterpartDocumentHash: "holder-a",
             type: "debit",
             amountCentavos: -9900,
           }),
@@ -233,6 +242,8 @@ describe("getCategoriesPageProps (integration)", () => {
             date: "2026-07-01",
             description: "TRANSFERENCIA CASA",
             providerCategory: "Groceries",
+            counterpartType: "cpf",
+            counterpartDocumentHash: "holder-a",
             type: "debit",
             amountCentavos: -9950,
           }),
@@ -252,6 +263,8 @@ describe("getCategoriesPageProps (integration)", () => {
             date: "2026-08-31",
             description: "TRANSFERENCIA CASA",
             providerCategory: "Groceries",
+            counterpartType: "cpf",
+            counterpartDocumentHash: "holder-a",
             type: "debit",
             amountCentavos: -10000,
           }),
