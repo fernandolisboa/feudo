@@ -4,6 +4,10 @@ A PWA for households that pool their income. The first household is the owner's,
 is multi-tenant from day one: anyone can register, connect their own banks and invite their
 partner.
 
+Its centre is one decision: which bank the household should use for its joint account, and what
+that would cost. Bank connections, spending and balances exist to answer it with the household's
+own figures.
+
 ## Who it is for
 
 Couples and small households that share income and want one calm place to see where the money
