@@ -130,3 +130,55 @@ Pairing (the 2026-09-28 amendment, #16) only ever joins two **different** accoun
 - A **link suggestion** is pure and deterministic (`packages/core/src/ledger/transfers/links.ts`): a debit and a credit on the same account, same currency, equal non-zero absolute amount, same household-local day, where neither is already an internal transfer (a mark of either value, or a detected pair), neither is already linked, and the pair was not dismissed; no suggestion when both sides already resolve to the same subcategory, since a charge and its refund categorized alike already net out. One-to-one regardless of input order: competing candidates for the same transaction are ranked by the closest `occurredAt` when both legs have one, then by transaction id, and taken greedily. Its kind is `offset` when neither side resolves to kind transfer on its own, `funding` otherwise. Computed over the same window and household currency as guided categorization; never applied until a member confirms it.
 - Precedence at read time, highest first: a mark of `true`, confirmed `offset` link, manual categorization, detected pair, household rule, product default, provider category. A mark of `false` keeps its own, narrower precedence (beats detection and categorization, drops a transfer-kind categorization) but never blocks a confirmed `offset` link: it only ever meant "do not pair this as an internal transfer," not "never force this into transfer," so both legs of a confirmed offset link still resolve into kind transfer whatever mark either one carries, unless a leg is itself marked `true`. A linked transaction, either kind, is never a candidate for automatic pairing. An `offset` link's forced categorization carries the distinct source `link` (`CategorizationSource`), never `internal_transfer`: the transaction did not detect as a transfer on its own, a member's confirmed link made it one, and the row must read that way rather than as if Feudo had detected a transfer between the household's own accounts. A `funding` link changes no categorization and so carries no source of its own.
 - A `link`-sourced categorization is excluded from guided categorization's suggestion history, the same way a `internal_transfer`-sourced one is: it says "this is plumbing for another transaction," not anything about the description's own meaning, so it must not teach a rule or a suggestion to miscategorize an unrelated transaction that merely shares the text.
+
+## Amendment 2026-12-27: rules name the counterparty, known spending is not paired away
+
+On real statements four things went wrong. A proposed rule kept the bank's operation words
+("TRANSFERENCIA ENVIADA PELO PIX"), so saving it captured every outgoing Pix. Card purchases and
+recognized spending were paired with an unrelated credit of the same amount and vanished from the
+totals as transfers. Money going out could become income because the provider said so. And common
+statement words had no product default.
+
+- **Patterns name the counterparty.** `description.ts` lists the operation prefixes banks put
+  before a name (Pix, transfer, QR payment, debit or credit purchase wordings) and strips one, so
+  the several wordings of one payee yield the same pattern. A pattern made only of operation words,
+  company suffixes and numbers is **generic**. FATURA, DEPOSITO, SALDO, RESERVADO, RETIRADO,
+  RESGATE and APLICACAO are not generic: each names a specific movement. The proposal is the
+  longest run of non-numeric tokens that is not generic, taken after removing the city and country
+  one card issuer appends; when there is none, nothing is proposed. That location is removed only
+  from the proposal, never by `normalizeDescription`, so stored patterns that contain it still
+  match. A line with no proposal is compared to others by its exact normalized description, both
+  for history suggestions and for recurring spend.
+- **Stored rules are read the same way.** `orderRules` strips the operation prefix from a stored
+  pattern when the rule has a direction and what remains is at least `RULE_PATTERN_MIN_LENGTH` and
+  not generic. A rule with no direction keeps its pattern, since dropping "ENVIADA" would extend it
+  to money received. Stored rows are not rewritten, so two of them reduced to the same text are both
+  listed; the newest wins, and removing it revives the older one.
+- **A generic text is too broad only without an amount.** A rule with a generic pattern that covers
+  any amount is never applied (the matching in `categorize` skips it, which corrects existing rows
+  with no data migration); it stays listed, marked as too broad, and the form refuses to create new
+  ones. Bound to one exact amount the same text is narrow, so it applies and can be saved.
+- **The merchant outranks the issuer's location.** Amount-bound rules still come first, nearest
+  amount winning. Among unbound rules on a line with an appended location, the one naming more of
+  the merchant (the description without the location) wins, then the newest; the length that comes
+  from the city counts for nothing, and a rule that is only the city still applies when no merchant
+  rule matches. Lines without a location keep the `orderRules` order.
+- **Pairing needs more than an equal amount.** A debit on a credit-card account is a purchase (the
+  bill payment is a credit on the card), so it is never a pairing candidate unless a member marked
+  it. A leg that already resolves to a non-transfer kind through a household rule, a product default
+  or the provider pairs only when the counterpart document confirms the pair. Unconfirmed pairs need
+  both legs uncategorized, of kind transfer, or marked. Confirmed pairs still outrank rules.
+- **The provider cannot turn a debit into income.** A provider category that maps to a subcategory
+  whose product kind is `income` is ignored for money going out.
+- **More product defaults**: further card-bill wordings, savings-pot and fund movements, federal and
+  state tax collection, and common words for rent, condominium, utilities, telecom, subscriptions,
+  parking, fuel, care, health, pets, restaurants, groceries and retail. Declaration order remains
+  the only precedence: card bill and operation markers first, older merchant rules before the new
+  ones, so delivery, pharmacy and marketplace lines still win. Among the new ones, pets and dentist
+  come before the broader "CLINICA", and groceries before restaurants ("PADARIA E CONFEITARIA").
+- Known limits: product defaults match single words, so a person's or company's name containing one
+  ("SALAO", "PET", "MODAS") is filed there until a rule or manual choice says otherwise; a transfer
+  between own accounts whose line carries a recognized word, or whose provider category is not a
+  transfer, pairs only with a confirming document or a member's mark; operation wordings and issuer
+  location formats not listed here are not stripped; an installment marker glued to a merchant name
+  and followed by an appended location shortens the proposal to the words before it.

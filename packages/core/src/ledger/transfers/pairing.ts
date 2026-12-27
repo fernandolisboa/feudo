@@ -104,6 +104,7 @@ function candidateEdge(
   debit: PairableTransaction,
   credit: PairableTransaction,
   holderDocumentHashes: ReadonlySet<string>,
+  confirmedOnlyIds: ReadonlySet<string>,
 ): CandidateEdge | null {
   if (debit.accountId === credit.accountId) return null;
   if (debit.currency !== credit.currency) return null;
@@ -117,6 +118,9 @@ function candidateEdge(
 
   const evidence = evaluateEvidence(debit, credit, holderDocumentHashes);
   if (evidence.rejected) return null;
+  if (!evidence.confirmed && (confirmedOnlyIds.has(debit.id) || confirmedOnlyIds.has(credit.id))) {
+    return null;
+  }
 
   return {
     debit,
@@ -163,6 +167,7 @@ function creditsByMagnitude(
 export function pairInternalTransfers(
   transactions: readonly PairableTransaction[],
   holderDocumentHashes: ReadonlySet<string>,
+  confirmedOnlyIds: ReadonlySet<string> = new Set(),
 ): TransferPair[] {
   const debits = transactions.filter((transaction) => transaction.type === "debit");
   const credits = transactions.filter((transaction) => transaction.type === "credit");
@@ -173,7 +178,7 @@ export function pairInternalTransfers(
     const key = magnitudeBucketKey(debit.currency, debit.amountCentavos);
     const candidates = creditBuckets.get(key) ?? [];
     for (const credit of candidates) {
-      const edge = candidateEdge(debit, credit, holderDocumentHashes);
+      const edge = candidateEdge(debit, credit, holderDocumentHashes, confirmedOnlyIds);
       if (edge !== null) edges.push(edge);
     }
   }

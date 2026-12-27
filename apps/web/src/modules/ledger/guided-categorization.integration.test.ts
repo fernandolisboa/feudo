@@ -26,14 +26,14 @@ describe("guided categorization (integration)", () => {
           seedTransaction({
             providerTransactionId: "bakery-done",
             date: "2026-08-02",
-            description: "PADARIA DO ZE 0208",
+            description: "EMPORIO DO ZE 0208",
             type: "debit",
             amountCentavos: -1500,
           }),
           seedTransaction({
             providerTransactionId: "bakery-open",
             date: "2026-09-02",
-            description: "PADARIA DO ZE 0209",
+            description: "EMPORIO DO ZE 0209",
             type: "debit",
             amountCentavos: -1800,
           }),
@@ -68,7 +68,7 @@ describe("guided categorization (integration)", () => {
       expect(props.sinceLabel).toBe("abril de 2026");
       expect(props.items.map((item) => item.description)).toEqual([
         "TED RECEBIDA EMPRESA X",
-        "PADARIA DO ZE 0209",
+        "EMPORIO DO ZE 0209",
       ]);
       expect(props.items[0]?.suggestion).toMatchObject({
         value: "product:income.other",
@@ -80,7 +80,7 @@ describe("guided categorization (integration)", () => {
         reason: "1 transação com esta descrição já está em Alimentação · Mercado.",
         source: "history",
       });
-      expect(props.items[1]?.pattern).toBe("PADARIA DO ZE");
+      expect(props.items[1]?.pattern).toBe("EMPORIO DO ZE");
     });
   });
 
@@ -365,14 +365,14 @@ describe("guided categorization (integration)", () => {
           seedTransaction({
             providerTransactionId: "bakery-history",
             date: "2026-08-02",
-            description: "PADARIA DO ZE 0208",
+            description: "EMPORIO DO ZE 0208",
             type: "debit",
             amountCentavos: -1500,
           }),
           seedTransaction({
             providerTransactionId: "bakery-pending",
             date: "2026-09-02",
-            description: "PADARIA DO ZE 0209",
+            description: "EMPORIO DO ZE 0209",
             type: "debit",
             amountCentavos: -1800,
           }),

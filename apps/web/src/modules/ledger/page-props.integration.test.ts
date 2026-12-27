@@ -703,7 +703,7 @@ describe("getTransactionsPageProps (integration)", () => {
       await createCategorizationRepository(householdScope(userB.session)).saveRule(
         db,
         {
-          pattern: "PIX ENVIADO",
+          pattern: "MERCADINHO",
           direction: "debit",
           amount: null,
           subcategory: { type: "product", id: "leisure.gaming" },

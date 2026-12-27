@@ -80,8 +80,22 @@ function isPairingCandidate(
   if (linkedIds.has(transaction.id)) return false;
   if (transaction.transferMark === false) return false;
   if (transaction.transferMark === true) return true;
+  // A card's debit is a purchase: paying the bill is a credit on the card.
+  if (transaction.accountType === "credit_card" && transaction.type === "debit") return false;
   if (transaction.manual !== null && kindOf(transaction.manual, kinds) !== "transfer") return false;
   return true;
+}
+
+// Spending or income Feudo already recognizes is not turned into a transfer by
+// an equal amount alone: only the counterpart document can say so.
+function needsConfirmationToPair(
+  transaction: LedgerTransaction,
+  base: Categorization | null,
+  kinds: KindContext,
+): boolean {
+  if (transaction.transferMark === true || base === null) return false;
+  const kind = kindOf(base.subcategory, kinds);
+  return kind !== null && kind !== "transfer";
 }
 
 function internalTransferSubcategoryId(
@@ -114,12 +128,11 @@ function internalTransferCategorization(
 function resolveTransaction(
   transaction: LedgerTransaction,
   context: LedgerContext,
-  orderedRules: readonly CategorizationRule[],
+  base: Categorization | null,
   pairById: ReadonlyMap<string, PairInfo>,
   accountTypeById: ReadonlyMap<string, LedgerAccountType>,
   linkById: ReadonlyMap<string, TransactionLinkRef>,
 ): ResolvedTransaction {
-  const base = categorize(toCategorizable(transaction), orderedRules);
   const link = linkById.get(transaction.id) ?? null;
 
   if (transaction.transferMark === true) {
@@ -207,6 +220,12 @@ export function resolveLedger(
   context: LedgerContext,
 ): ResolvedTransaction[] {
   const orderedRules = orderRules(context.rules);
+  const baseById = new Map(
+    transactions.map((transaction) => [
+      transaction.id,
+      categorize(toCategorizable(transaction), orderedRules),
+    ]),
+  );
   const accountTypeById = new Map(
     transactions.map((transaction) => [transaction.id, transaction.accountType]),
   );
@@ -222,7 +241,14 @@ export function resolveLedger(
   const pairablePool = transactions.filter((transaction) =>
     isPairingCandidate(transaction, context.kinds, linkedIds),
   );
-  const pairs = pairInternalTransfers(pairablePool, context.holderDocumentHashes);
+  const confirmedOnlyIds = new Set(
+    pairablePool
+      .filter((transaction) =>
+        needsConfirmationToPair(transaction, baseById.get(transaction.id) ?? null, context.kinds),
+      )
+      .map((transaction) => transaction.id),
+  );
+  const pairs = pairInternalTransfers(pairablePool, context.holderDocumentHashes, confirmedOnlyIds);
 
   const pairById = new Map<string, PairInfo>();
   for (const pair of pairs) {
@@ -231,6 +257,13 @@ export function resolveLedger(
   }
 
   return transactions.map((transaction) =>
-    resolveTransaction(transaction, context, orderedRules, pairById, accountTypeById, linkById),
+    resolveTransaction(
+      transaction,
+      context,
+      baseById.get(transaction.id) ?? null,
+      pairById,
+      accountTypeById,
+      linkById,
+    ),
   );
 }

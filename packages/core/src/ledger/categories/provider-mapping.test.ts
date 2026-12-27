@@ -17,6 +17,10 @@ describe("mapProviderCategory", () => {
     expect(mapProviderCategory("Salary")).toBe("income.salary");
   });
 
+  it("maps the provider's misspelled lodging category to travel", () => {
+    expect(mapProviderCategory("Accomodation")).toBe("leisure.travel");
+  });
+
   it("is case-insensitive", () => {
     expect(mapProviderCategory("salary")).toBe("income.salary");
     expect(mapProviderCategory("SALARY")).toBe("income.salary");

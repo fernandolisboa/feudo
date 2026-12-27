@@ -271,4 +271,24 @@ describe("CategorizeTransactionDialog", () => {
     expect(await screen.findByText(t.categorize.transfer.sectionLabel)).not.toBeNull();
     expect(screen.getByRole("button", { name: t.categorize.transfer.mark })).not.toBeNull();
   });
+
+  it("leaves the rule unticked and its text empty and required when there is no proposal", async () => {
+    render(
+      <CategorizeTransactionDialog
+        transaction={{ ...transaction, suggestedPattern: "" }}
+        groups={groups}
+      />,
+    );
+
+    openDialog();
+    await screen.findByRole("dialog");
+    const createRule = screen.getByRole("checkbox", { name: t.categorize.createRule });
+    expect(createRule.getAttribute("aria-checked")).toBe("false");
+
+    fireEvent.click(createRule);
+
+    const patternInput = await screen.findByLabelText<HTMLInputElement>(t.categorize.patternLabel);
+    expect(patternInput.value).toBe("");
+    expect(patternInput.required).toBe(true);
+  });
 });

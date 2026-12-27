@@ -422,6 +422,7 @@ const en = {
       direction: "Applies to",
       target: "Goes to",
       any: "Incoming and outgoing",
+      tooBroad: "Too broad, not applied",
       credit: "Incoming",
       debit: "Outgoing",
       pagination: {
@@ -599,6 +600,8 @@ const en = {
   errors: {
     invalidInput: "Check the fields and try again.",
     invalidPattern: "Use {min} to {max} letters or numbers in the rule's text.",
+    genericPattern:
+      "Text too broad: it would catch almost every transaction. Use the name of who paid or received.",
     notFound: "That transaction or subcategory is no longer available in this household.",
     failed: "Couldn't save right now. Try again.",
     duplicateSubcategory: "This category already has a subcategory with that name.",
@@ -854,6 +857,7 @@ const ptBR = {
       direction: "Vale para",
       target: "Vai para",
       any: "Entradas e saídas",
+      tooBroad: "Ampla demais, não é aplicada",
       credit: "Entradas",
       debit: "Saídas",
       pagination: {
@@ -1029,6 +1033,8 @@ const ptBR = {
   errors: {
     invalidInput: "Confira os campos e tente de novo.",
     invalidPattern: "Use de {min} a {max} letras ou números no texto da regra.",
+    genericPattern:
+      "Texto amplo demais: pegaria quase todas as transações. Use o nome de quem pagou ou recebeu.",
     notFound: "Essa transação ou subcategoria não está mais disponível nesta casa.",
     failed: "Não deu para salvar agora. Tente de novo.",
     duplicateSubcategory: "Essa categoria já tem uma subcategoria com esse nome.",

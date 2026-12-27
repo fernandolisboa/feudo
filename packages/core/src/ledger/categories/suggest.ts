@@ -73,14 +73,20 @@ function mostChosen(rows: readonly Categorized[]): Tally[] {
   return [...tallies.values()].sort((a, b) => (outranks(a, b) ? -1 : 1));
 }
 
+// A line that yields no pattern (a bare "Pix recebido") still resembles the
+// rows that read exactly like it.
+function resembles(row: Normalized, pattern: string, other: Normalized): boolean {
+  if (other.type !== row.type) return false;
+  if (pattern !== "") return matchesPattern(other.normalized, pattern);
+  return row.normalized !== "" && other.normalized === row.normalized;
+}
+
 function historySuggestion(
   row: Normalized,
   pattern: string,
   history: readonly Categorized[],
 ): { suggestion: CategorySuggestion | null; conflicting: boolean } {
-  const matching = history.filter(
-    (other) => other.type === row.type && matchesPattern(other.normalized, pattern),
-  );
+  const matching = history.filter((other) => resembles(row, pattern, other));
 
   const [bestOfSameAmount] = mostChosen(sameAmountGroup(row, matching));
   if (bestOfSameAmount) {
@@ -137,7 +143,8 @@ function buildAiAnswersByFingerprint(
 // AI when it was asked: a transaction the household's rules, Feudo's
 // defaults and the bank's own category all missed gets the subcategory most
 // often given to transactions of the same amount (same-amount.ts) its
-// proposed rule pattern would match, because a generic description ("Pix
+// proposed rule pattern would match (or, with no usable pattern, that read
+// exactly the same), because a generic description ("Pix
 // enviado", a person's name) covers unrelated payments while an equal amount
 // usually is the same payment again, give or take the centavos an
 // installment rounds by. With no such amount in the history, the description
@@ -165,8 +172,7 @@ export function buildCategorizationQueue(candidates: readonly QueueCandidate[]):
   return [...uncategorized].sort(byLargestAmount).map((row) => {
     const pattern = rulePatternFromDescription(row.description);
     const similar = uncategorized.filter(
-      (other) =>
-        other.id !== row.id && other.type === row.type && matchesPattern(other.normalized, pattern),
+      (other) => other.id !== row.id && resembles(row, pattern, other),
     );
     const fromHistory = historySuggestion(row, pattern, history);
     const aiAnswer =

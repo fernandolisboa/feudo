@@ -509,3 +509,110 @@ describe("resolveLedger precedence", () => {
     expect(resolved.map((item) => item.id)).toEqual(["a", "b", "c"]);
   });
 });
+
+describe("resolveLedger and generic rules", () => {
+  it("never applies a stored pattern made only of operation words", () => {
+    const [resolved] = resolveLedger(
+      [transaction({ description: "Transferência enviada pelo Pix ACME" })],
+      context({ rules: [rule({ pattern: "TRANSFERENCIA ENVIADA PELO PIX", direction: "debit" })] }),
+    );
+    expect(resolved?.categorization).toBeNull();
+  });
+});
+
+describe("resolveLedger pairing of spending", () => {
+  const credit = transaction({
+    id: "c1",
+    accountId: "checking-2",
+    type: "credit",
+    description: "Pix recebido",
+  });
+
+  it("never pairs a card purchase", () => {
+    const purchase = transaction({
+      id: "d1",
+      accountId: "card-1",
+      accountType: "credit_card",
+      description: "LOJA EXEMPLO",
+    });
+    const resolved = resolveLedger([purchase, credit], context());
+    expect(resolved.map((row) => row.internalTransfer)).toEqual([null, null]);
+  });
+
+  it("pairs a card debit the member marked", () => {
+    const marked = transaction({
+      id: "d1",
+      accountId: "card-1",
+      accountType: "credit_card",
+      transferMark: true,
+    });
+    const [resolved] = resolveLedger([marked, credit], context());
+    expect(resolved?.internalTransfer).toEqual({ source: "mark" });
+    expect(resolveLedger([marked, credit], context())[1]?.internalTransfer).toEqual({
+      source: "pair",
+      counterpartId: "d1",
+      confirmed: false,
+    });
+  });
+
+  it.each([
+    { description: "SUPERMERCADO EXEMPLO" },
+    { description: "LOJA EXEMPLO", providerCategory: "Groceries" },
+    { description: "MERCADO EXEMPLO" },
+  ])("leaves known spending unpaired without a confirming document: %o", (overrides) => {
+    const resolved = resolveLedger(
+      [transaction({ id: "d1", ...overrides }), credit],
+      context({ rules: [rule()] }),
+    );
+    expect(resolved[0]?.kind).toBe("variable");
+    expect(resolved.map((row) => row.internalTransfer)).toEqual([null, null]);
+  });
+
+  it.each([
+    { counterpartDocumentHash: null, pairedWith: [null, null] },
+    { counterpartDocumentHash: "holder", pairedWith: ["pair", "pair"] },
+  ])(
+    "pairs recognized income with a plain debit only on a document: %o",
+    ({ counterpartDocumentHash, pairedWith }) => {
+      const salary = transaction({
+        id: "c1",
+        accountId: "checking-2",
+        type: "credit",
+        description: "EMPRESA EXEMPLO",
+        providerCategory: "Salary",
+      });
+      const debit = transaction({
+        id: "d1",
+        description: "LOJA EXEMPLO",
+        counterpartDocumentHash,
+        counterpartType: counterpartDocumentHash === null ? null : "cpf",
+      });
+      const resolved = resolveLedger(
+        [debit, salary],
+        context({ holderDocumentHashes: new Set(["holder"]) }),
+      );
+      expect(resolved.map((row) => row.internalTransfer?.source ?? null)).toEqual(pairedWith);
+    },
+  );
+
+  it("still pairs known spending when the document confirms it", () => {
+    const [resolved] = resolveLedger(
+      [
+        transaction({
+          id: "d1",
+          description: "SUPERMERCADO EXEMPLO",
+          counterpartDocumentHash: "holder",
+          counterpartType: "cpf",
+        }),
+        credit,
+      ],
+      context({ holderDocumentHashes: new Set(["holder"]) }),
+    );
+    expect(resolved?.kind).toBe("transfer");
+    expect(resolved?.internalTransfer).toEqual({
+      source: "pair",
+      counterpartId: "c1",
+      confirmed: true,
+    });
+  });
+});

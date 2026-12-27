@@ -19,7 +19,7 @@ vi.mock("./transaction-link-service", () => ({
   undoLink: vi.fn(),
 }));
 
-import { confirmAllLinksAction } from "./actions";
+import { categorizeTransactionAction, confirmAllLinksAction } from "./actions";
 import { t } from "./strings";
 
 function formDataWith(entries: Record<string, string>): FormData {
@@ -113,5 +113,26 @@ describe("confirmAllLinksAction feedback", () => {
     const result = await confirmAllLinksAction({ status: "idle" }, formDataWith(BASE_FIELDS));
 
     expect(result).toEqual({ status: "error", message: t.errors.linksNotFound });
+  });
+});
+
+describe("categorizeTransactionAction rule text", () => {
+  it.each([
+    ["Pix enviado", t.errors.genericPattern],
+    ["ab", t.errors.invalidPattern.replace("{min}", "3").replace("{max}", "80")],
+  ])("explains why %j is refused", async (pattern, message) => {
+    const result = await categorizeTransactionAction(
+      { status: "idle" },
+      formDataWith({
+        transactionId: "tx-1",
+        subcategory: "product:housing.condo",
+        createRule: "on",
+        pattern,
+        direction: "debit",
+      }),
+    );
+
+    expect(result).toEqual({ status: "error", message });
+    expect(requireHouseholdSessionMock).not.toHaveBeenCalled();
   });
 });

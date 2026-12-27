@@ -1,5 +1,6 @@
 import {
   formatMoney,
+  isTooBroadRule,
   orderRules,
   parseYearMonth,
   shiftYearMonth,
@@ -27,6 +28,7 @@ export type RuleRow = {
   amountLabel: string | null;
   appliesTo: string;
   target: string;
+  isGeneric: boolean;
 };
 
 export type FixedSuggestionRow = {
@@ -113,6 +115,7 @@ async function buildCategoriesPageProps(
           amountLabel: rule.amount === null ? null : formatMoney(rule.amount),
           appliesTo: t.categoriesPage.ruleTable[rule.direction ?? "any"],
           target: `${target.categoryLabel} · ${target.label}`,
+          isGeneric: isTooBroadRule(rule),
         },
       ];
     }),

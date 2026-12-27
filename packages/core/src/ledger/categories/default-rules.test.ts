@@ -54,6 +54,7 @@ describe("PRODUCT_DEFAULT_RULES", () => {
 
 describe("PRODUCT_DEFAULT_RULES, additions", () => {
   const CASES: [description: string, subcategoryId: ProductSubcategoryId][] = [
+    ["Transferência enviada pelo Pix|99 FOOD LTDA.", "food.delivery"],
     ["AMAZON PRIME MEMBERSHIP", "bills.subscriptions"],
     ["AMAZONPRIMEBR SAO PAULO", "bills.subscriptions"],
     ["MELIMAIS ASSINATURA", "bills.subscriptions"],
@@ -115,7 +116,7 @@ describe("PRODUCT_DEFAULT_RULES, additions", () => {
     ["PLAYSTATION STORE", "leisure.gaming"],
     ["XBOX LIVE GOLD", "leisure.gaming"],
 
-    ["PAGAMENTO EFETUADO DETRAN DF", "transport.vehicle-taxes"],
+    ["PAGAMENTO EFETUADO DETRAN EXEMPLO", "transport.vehicle-taxes"],
 
     ["POSTO IPIRANGA", "transport.fuel"],
     ["AUTO POSTO BRASIL", "transport.fuel"],
@@ -152,11 +153,94 @@ describe("PRODUCT_DEFAULT_RULES, additions", () => {
     ["PAO DE ACUCAR COMPRA", "food.groceries"],
     ["HORTIFRUTI DA ESQUINA", "food.groceries"],
     ["SACOLAO DO BAIRRO", "food.groceries"],
+
+    ["Pagamento de fatura", "transfers.card-bill"],
+    ["PAGAMENTO DA FATURA", "transfers.card-bill"],
+    ["PAGAMENTO CARTAO DE CREDITO", "transfers.card-bill"],
+    ["FATURA CARTAO EXEMPLO", "transfers.card-bill"],
+    ["FATURA PICPAY CARD", "transfers.card-bill"],
+    ["Dinheiro reservado", "investments.movements"],
+    ["COFRINHO VIAGEM", "investments.movements"],
+    ["DARF EXEMPLO", "financial.taxes"],
+    ["SEFAZ EXEMPLO", "financial.taxes"],
+    ["RECEITA FEDERAL", "financial.taxes"],
+    ["RECEITA FED", "financial.taxes"],
+    ["COND DO EDIFICIO EXEMPLO", "housing.condo"],
+    ["EXEMPLO IMOBILIARIA", "housing.rent"],
+    ["EXEMPLO NEGOCIOS IMOBILIARIOS", "housing.rent"],
+    ["CONSIGAZ", "housing.utilities"],
+    ["COMPANHIA DE SANEAMENTO EXEMPLO", "housing.utilities"],
+    ["TIM S A", "bills.telecom"],
+    ["CLARO S A", "bills.telecom"],
+    ["EXEMPLO TELECOMUNICACOES", "bills.telecom"],
+    ["APPLECOMBILL", "bills.subscriptions"],
+    ["GITHUB, INC.       5.0000.CIDADE EXEM FL", "bills.subscriptions"],
+    ["GOOGLE CLOUD", "bills.subscriptions"],
+    ["GOOGLE YOUTUB", "bills.subscriptions"],
+    ["VERCEL INC", "bills.subscriptions"],
+    ["ELEVENLABS.IO", "bills.subscriptions"],
+    ["ALLPARK", "transport.parking-tolls"],
+    ["EXEMPLO ESTACIONAMENTOS", "transport.parking-tolls"],
+    ["EXEMPLO COMBUSTIVEIS", "transport.fuel"],
+    ["UBERRIDES", "transport.ride-hailing"],
+    ["BARBEARIA EXEMPLO", "health.personal-care"],
+    ["SALAO EXEMPLO", "health.personal-care"],
+    ["CLINICA EXEMPLO", "health.doctors"],
+    ["OTICAS EXEMPLO", "health.doctors"],
+    ["CLINICA ODONTOLOGIA EXEMPLO", "health.dentist"],
+    ["CLINICA VETERINARIA EXEMPLO", "shopping.pets"],
+    ["HOSPITAL VETERINARIO EXEMPLO", "shopping.pets"],
+    ["CLINICA ODONTOLOGICA EXEMPLO", "health.dentist"],
+    ["CENTRO ODONTOLOGICO EXEMPLO", "health.dentist"],
+    ["HOSPITAL E SERVICOS ODONTOLOGICOS", "health.dentist"],
+    ["CASA DE PAES EXEMPLO", "food.groceries"],
+    ["EXEMPLO PAES E DOCES", "food.groceries"],
+    ["EXEMPLO PAES E DELICIAS", "food.groceries"],
+    ["EXEMPLO PET SHOP", "shopping.pets"],
+    ["COBASI", "shopping.pets"],
+    ["OUTBACK EXEMPLO", "food.restaurants"],
+    ["COCO BAMBU", "food.restaurants"],
+    ["EXEMPLO HAMBURGUERIA", "food.restaurants"],
+    ["PADARIA E CONFEITARIA EXEMPLO", "food.groceries"],
+    ["ACOUGUE EXEMPLO", "food.groceries"],
+    ["BIG BOX", "food.groceries"],
+    ["SHPP BRASIL", "shopping.online"],
+    ["MAGALUPAY", "shopping.online"],
+    ["DAFITI", "shopping.clothing"],
+    ["EXEMPLO MOVEIS", "shopping.home"],
+    ["LEROY MERLIN", "shopping.home"],
+    ["KABUM", "shopping.electronics"],
+    ["FAST SHOP", "shopping.electronics"],
+    ["EXEMPLO FLORICULTURA", "other.gifts"],
+    ["IFD*OUTBACK EXEMPLO", "food.delivery"],
+    ["IFOOD *PADARIA EXEMPLO", "food.delivery"],
   ];
 
   it.each(CASES)("categorizes %s as %s", (description, subcategoryId) => {
     const result = categorize(debit(description), []);
     expect(result?.subcategory).toEqual({ type: "product", id: subcategoryId });
+  });
+
+  it.each([
+    ["Dinheiro retirado", "investments.movements"],
+    ["RESGATE NA CARTEIRA", "investments.movements"],
+    ["CAIXINHA EXEMPLO", "investments.movements"],
+    ["RESGATE RDB", "investments.movements"],
+    ["APLICACAO RDB", "investments.movements"],
+    ["RECEITA FEDERAL RESTITUICAO", "income.other"],
+  ] satisfies [description: string, subcategoryId: ProductSubcategoryId][])(
+    "categorizes money coming in from %s as %s",
+    (description, subcategoryId) => {
+      const result = categorize(
+        { ...debit(description), type: "credit", amountCentavos: 1000 },
+        [],
+      );
+      expect(result?.subcategory).toEqual({ type: "product", id: subcategoryId });
+    },
+  );
+
+  it("does not read a surname as a bakery", () => {
+    expect(categorize(debit("Pix enviado JOAO PAES"), [])).toBeNull();
   });
 
   it("keeps IOF winning over a merchant name in 'IOF DE <merchant>'", () => {
@@ -231,6 +315,11 @@ describe("PRODUCT_DEFAULT_RULES, operation markers win over every other merchant
     "PAGTO FATURA",
     "PGTO FATURA",
     "PAG FATURA",
+    "PAGAMENTO DE FATURA",
+    "PAGAMENTO DA FATURA",
+    "PAGAMENTO CARTAO DE CREDITO",
+    "FATURA CARTAO",
+    "FATURA PICPAY CARD",
     "CONDOMINIO",
     "IPTU",
     "IPVA",
@@ -296,7 +385,11 @@ describe("PRODUCT_DEFAULT_RULES, declaration order is the only precedence", () =
   it("never lets an earlier pattern's tokens form a contiguous run inside a later, differently-categorized pattern", () => {
     for (const [earlierIndex, earlier] of PRODUCT_DEFAULT_RULES.entries()) {
       for (const later of PRODUCT_DEFAULT_RULES.slice(earlierIndex + 1)) {
-        if (earlier.subcategoryId === later.subcategoryId) {
+        const directionsOverlap =
+          earlier.direction === null ||
+          later.direction === null ||
+          earlier.direction === later.direction;
+        if (earlier.subcategoryId === later.subcategoryId || !directionsOverlap) {
           continue;
         }
         const shadowed = containsContiguousRun(

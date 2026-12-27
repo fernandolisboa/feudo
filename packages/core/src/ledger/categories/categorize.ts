@@ -1,12 +1,21 @@
 import { PRODUCT_DEFAULT_RULES } from "./default-rules";
 import {
+  RULE_PATTERN_MIN_LENGTH,
+  descriptionWithoutLocation,
+  isGenericPattern,
   matchesPattern,
   normalizeDescription,
+  stripOperationPrefix,
   stripStoredPatternInstallmentMarker,
 } from "./description";
 import { mapProviderCategory } from "./provider-mapping";
 import { sameAmountGapCentavos, type AmountInCurrency } from "./same-amount";
-import type { SubcategoryRef, TransactionDirection } from "./taxonomy";
+import {
+  productSubcategory,
+  type ProductSubcategoryId,
+  type SubcategoryRef,
+  type TransactionDirection,
+} from "./taxonomy";
 
 export type RuleAmount = AmountInCurrency;
 
@@ -47,22 +56,26 @@ function compareById(a: string, b: string): number {
   return 0;
 }
 
-// A household's own rule pattern is the one place this normalization still
-// needs a floor: stripping an installment marker off a short stored pattern
-// must not leave something too short to be a usable pattern (a stored
-// "XPARC03" becoming the one-letter "X", or a stored "PARC03" becoming
-// empty).
-export const RULE_PATTERN_MIN_LENGTH = 3;
+function preparedPattern(rule: CategorizationRule): string {
+  const markerless = stripStoredPatternInstallmentMarker(rule.pattern);
+  const pattern = markerless.length < RULE_PATTERN_MIN_LENGTH ? rule.pattern : markerless;
+  // Without a direction, "PIX ENVIADO X" reduced to "X" would start matching
+  // money received from X.
+  if (rule.direction === null) {
+    return pattern;
+  }
+  const counterparty = stripOperationPrefix(pattern);
+  return counterparty.length < RULE_PATTERN_MIN_LENGTH || isGenericPattern(counterparty)
+    ? pattern
+    : counterparty;
+}
 
 // The single "prepare rules for matching" step: every caller goes through
-// this, so a stored pattern's installment marker is stripped exactly once,
-// before ranking, rather than at match time on every transaction. Stripping
-// below the usable floor keeps the stored pattern instead.
+// this, so a stored pattern's installment marker and operation words are
+// stripped exactly once, before ranking, rather than at match time on every
+// transaction. Stripping below the usable floor keeps the stored pattern.
 export function orderRules(rules: readonly CategorizationRule[]): CategorizationRule[] {
-  const prepared = rules.map((rule) => {
-    const stripped = stripStoredPatternInstallmentMarker(rule.pattern);
-    return stripped.length < RULE_PATTERN_MIN_LENGTH ? rule : { ...rule, pattern: stripped };
-  });
+  const prepared = rules.map((rule) => ({ ...rule, pattern: preparedPattern(rule) }));
   return prepared.sort((a, b) => {
     const amountBoundDelta = Number(b.amount !== null) - Number(a.amount !== null);
     if (amountBoundDelta !== 0) return amountBoundDelta;
@@ -87,6 +100,43 @@ function directionMatches(
   return ruleDirection === null || ruleDirection === transactionType;
 }
 
+// A generic text ("PIX ENVIADO") alone covers unrelated payments; bound to one
+// exact amount it is narrow enough to be a rule.
+export function isTooBroadRule(rule: Pick<CategorizationRule, "pattern" | "amount">): boolean {
+  return rule.amount === null && isGenericPattern(rule.pattern);
+}
+
+function merchantTokensCovered(
+  normalizedDescription: string,
+  merchantTokenCount: number,
+  pattern: string,
+): number {
+  const before = ` ${normalizedDescription} `.split(` ${pattern} `)[0] ?? "";
+  return Math.max(0, Math.min(tokenCount(pattern), merchantTokenCount - tokenCount(before)));
+}
+
+// On a line that carries the issuer's location, a long rule may be long only
+// because of the city, which other merchants there share: what counts is how
+// much of the merchant it names.
+function bestUnboundRule(
+  rules: readonly CategorizationRule[],
+  normalizedDescription: string,
+  merchant: string | null,
+): CategorizationRule | undefined {
+  if (merchant === null) {
+    return rules[0];
+  }
+  const merchantTokenCount = tokenCount(merchant);
+  const covered = (rule: CategorizationRule): number =>
+    merchantTokensCovered(normalizedDescription, merchantTokenCount, rule.pattern);
+  return [...rules].sort(
+    (a, b) =>
+      covered(b) - covered(a) ||
+      b.createdAt.getTime() - a.createdAt.getTime() ||
+      compareById(a.id, b.id),
+  )[0];
+}
+
 // Amount-bound rules win over any-amount ones, and among them the one
 // nearest to the transaction's amount (same-amount.ts): an exact amount beats
 // a rounded installment of another. Ties keep the order the rules came in.
@@ -98,7 +148,8 @@ function householdRuleFor(
   const matching = orderedRules.filter(
     (rule) =>
       directionMatches(rule.direction, transaction.type) &&
-      matchesPattern(normalizedDescription, rule.pattern),
+      matchesPattern(normalizedDescription, rule.pattern) &&
+      !isTooBroadRule(rule),
   );
 
   let nearest: { rule: CategorizationRule; gap: number } | null = null;
@@ -109,7 +160,26 @@ function householdRuleFor(
       nearest = { rule, gap };
     }
   }
-  return nearest?.rule ?? matching.find((rule) => rule.amount === null);
+  return (
+    nearest?.rule ??
+    bestUnboundRule(
+      matching.filter((rule) => rule.amount === null),
+      normalizedDescription,
+      descriptionWithoutLocation(transaction.description),
+    )
+  );
+}
+
+// The bank labels some money going out with an income category
+// ("Entrepreneurial activities" on a payment to a business).
+function providerSubcategoryFor(
+  transaction: CategorizableTransaction,
+): ProductSubcategoryId | null {
+  const id = mapProviderCategory(transaction.providerCategory);
+  if (id !== null && transaction.type === "debit" && productSubcategory(id).kind === "income") {
+    return null;
+  }
+  return id;
 }
 
 export function categorize(
@@ -140,7 +210,7 @@ export function categorize(
     };
   }
 
-  const providerSubcategoryId = mapProviderCategory(transaction.providerCategory);
+  const providerSubcategoryId = providerSubcategoryFor(transaction);
   if (providerSubcategoryId !== null) {
     return {
       subcategory: { type: "product", id: providerSubcategoryId },

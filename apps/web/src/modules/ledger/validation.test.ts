@@ -75,6 +75,36 @@ describe("categorizeTransactionFormSchema", () => {
     ).toBe(false);
   });
 
+  it.each(["Transferência enviada pelo Pix", "compra no débito", "LTDA 123"])(
+    "refuses a rule text too broad to mean anything: %s",
+    (pattern) => {
+      const result = categorizeTransactionFormSchema.safeParse({
+        transactionId: "tx-1",
+        subcategory: "product:housing.condo",
+        createRule: "on",
+        pattern,
+        direction: "debit",
+      });
+
+      expect(result.error?.issues.map((issue) => [issue.path[0], issue.code])).toEqual([
+        ["pattern", "custom"],
+      ]);
+    },
+  );
+
+  it("accepts a broad text bound to one amount", () => {
+    const result = categorizeTransactionFormSchema.safeParse({
+      transactionId: "tx-1",
+      subcategory: "product:housing.condo",
+      createRule: "on",
+      pattern: "Pix enviado",
+      direction: "debit",
+      onlyThisAmount: "on",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
   it("rejects an unknown subcategory value", () => {
     const result = categorizeTransactionFormSchema.safeParse({
       transactionId: "tx-1",
