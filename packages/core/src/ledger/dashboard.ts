@@ -6,6 +6,7 @@ import {
   type ProductCategoryId,
   type TransactionDirection,
 } from "./categories/taxonomy";
+import { completeMonthsAverage, type MonthsAverage } from "./months-average";
 import { netForKind } from "./totals";
 import { shiftYearMonth, type YearMonth } from "./year-month";
 
@@ -169,6 +170,23 @@ export function averageFixedCost(input: {
     },
     months,
   };
+}
+
+export type AverageIncome = MonthsAverage;
+
+export function averageIncome(input: {
+  month: YearMonth;
+  firstMonth: YearMonth | null;
+  lines: readonly DashboardLine[];
+}): AverageIncome | null {
+  const lines = input.lines.filter((line) => line.currency === HOUSEHOLD_CURRENCY);
+  const incomeOf = (month: YearMonth) => monthTotals(linesInMonth(lines, month)).incomeCentavos;
+  return completeMonthsAverage({
+    month: input.month,
+    firstMonth: input.firstMonth,
+    startsAt: (month) => incomeOf(month) > 0,
+    centavosOf: incomeOf,
+  });
 }
 
 export function dashboardMonthRange(month: YearMonth): { from: YearMonth; to: YearMonth } {

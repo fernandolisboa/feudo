@@ -134,6 +134,7 @@ export { summarizeLedger } from "./ledger/totals";
 
 export type { AverageCardSpend, CardSpendLine } from "./ledger/card-spend";
 export { averageCardSpend } from "./ledger/card-spend";
+export type { MonthsAverage } from "./ledger/months-average";
 
 export type {
   AverageFixedCost,
@@ -145,7 +146,13 @@ export type {
   MonthTotals,
   MonthlyPoint,
 } from "./ledger/dashboard";
-export { averageFixedCost, buildLedgerDashboard, dashboardMonthRange } from "./ledger/dashboard";
+export type { AverageIncome } from "./ledger/dashboard";
+export {
+  averageFixedCost,
+  averageIncome,
+  buildLedgerDashboard,
+  dashboardMonthRange,
+} from "./ledger/dashboard";
 
 export { formatBasisPointsPercent, formatCompactReais } from "./money/format";
 

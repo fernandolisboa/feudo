@@ -1,8 +1,7 @@
-import { HOUSEHOLD_CURRENCY, roundHalfAwayFromZero } from "../money/money";
+import { HOUSEHOLD_CURRENCY } from "../money/money";
 import type { Kind, ProductCategoryId, TransactionDirection } from "./categories/taxonomy";
-import { shiftYearMonth, type YearMonth } from "./year-month";
-
-const WINDOW_MONTHS = 6;
+import { completeMonthsAverage, type MonthsAverage } from "./months-average";
+import type { YearMonth } from "./year-month";
 
 export type CardSpendLine = {
   month: YearMonth;
@@ -13,7 +12,7 @@ export type CardSpendLine = {
   currency: string;
 };
 
-export type AverageCardSpend = { averageCentavos: number; monthsUsed: YearMonth[] };
+export type AverageCardSpend = MonthsAverage;
 
 // Interest and fees are what banks leave out of the spend that waives a fee.
 function isSpendCategory(line: CardSpendLine): boolean {
@@ -49,18 +48,10 @@ export function averageCardSpend(input: {
   lines: readonly CardSpendLine[];
 }): AverageCardSpend | null {
   const lines = input.lines.filter((line) => line.currency === HOUSEHOLD_CURRENCY);
-  const window = Array.from({ length: WINDOW_MONTHS }, (_, index) =>
-    shiftYearMonth(input.month, index - (WINDOW_MONTHS - 1)),
-  ).filter((month) => input.firstMonth === null || month >= input.firstMonth);
-  const start = window.findIndex((month) =>
-    lines.some((line) => line.month === month && isCountedDebit(line)),
-  );
-  if (start === -1) return null;
-
-  const monthsUsed = window.slice(start);
-  const sum = monthsUsed.reduce(
-    (total, month) => total + monthSpend(lines.filter((line) => line.month === month)),
-    0,
-  );
-  return { averageCentavos: roundHalfAwayFromZero(sum / monthsUsed.length), monthsUsed };
+  return completeMonthsAverage({
+    month: input.month,
+    firstMonth: input.firstMonth,
+    startsAt: (month) => lines.some((line) => line.month === month && isCountedDebit(line)),
+    centavosOf: (month) => monthSpend(lines.filter((line) => line.month === month)),
+  });
 }
