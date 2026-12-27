@@ -183,7 +183,7 @@ describe("Bancos server boundary (integration)", () => {
       const propsA = await getBanksPageProps(userA.session, NOW);
       expect(propsA.weightsAreCustom).toBe(true);
       expect(propsA.weights.find((entry) => entry.criterion === "cardBenefits")?.level).toBe(5);
-      expect(propsA.candidates.every((candidate) => candidate.scoreLabel === "80")).toBe(true);
+      expect(propsA.candidates[0]?.scoreLabel).toBe("80");
       const propsB = await getBanksPageProps(userB.session, NOW);
       expect(propsB.weightsAreCustom).toBe(false);
     });

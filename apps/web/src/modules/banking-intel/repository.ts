@@ -1,4 +1,5 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { HOUSEHOLD_CURRENCY, type AccountTypeFilter, type WeightLevels } from "@feudo/core";
 
 import { bankAccount, bankConnection } from "@/modules/sync/schema";
 
@@ -17,7 +18,6 @@ import {
   type StoredWeightLevels,
 } from "./validation";
 
-import type { AccountTypeFilter, WeightLevels } from "@feudo/core";
 import type { HouseholdScope } from "@/modules/households";
 import type { Database } from "@/platform/db/client";
 
@@ -327,4 +327,29 @@ export async function listHouseholdInstitutionLabels(
     .where(eq(bankAccount.householdId, scope.householdId))
     .orderBy(bankConnection.institutionName);
   return rows.map((row) => row.label);
+}
+
+export type SavedBalance = { institutionName: string; balanceCentavos: number };
+
+// The household's open savings and investment accounts in its own currency,
+// with the connection's label. Assigned accounts only, like the labels above.
+export async function listHouseholdSavedBalances(
+  db: Database,
+  scope: HouseholdScope,
+): Promise<SavedBalance[]> {
+  return db
+    .select({
+      institutionName: bankConnection.institutionName,
+      balanceCentavos: bankAccount.balanceCentavos,
+    })
+    .from(bankAccount)
+    .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+    .where(
+      and(
+        eq(bankAccount.householdId, scope.householdId),
+        inArray(bankAccount.type, ["savings", "investment"]),
+        eq(bankAccount.currency, HOUSEHOLD_CURRENCY),
+        isNull(bankAccount.closedAt),
+      ),
+    );
 }
