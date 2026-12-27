@@ -112,9 +112,9 @@ describe("BankChoiceView", () => {
   });
 
   it("says the last choice no longer qualifies", () => {
-    view({ status: "not_yet", droppedBank: "Itaú", quota: QUOTA });
+    view({ status: "not_yet", droppedBank: { name: "Itaú", article: "o" }, quota: QUOTA });
 
-    expect(screen.getByText(/indicou Itaú, que não atende mais/)).toBeDefined();
+    expect(screen.getByText(/indicou o Itaú, que não atende mais/)).toBeDefined();
   });
 
   it.each<BankChoiceState>([{ status: "no_accounts" }, { status: "analyst_off" }, READY])(

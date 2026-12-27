@@ -35,14 +35,14 @@ import {
   renameConnectionFormSchema,
 } from "./validation";
 
-// formData.get returns null for a field the form never sent; the schema
-// itself treats a blank institution name as absent, so null collapses to the
-// same empty string rather than needing its own branch.
 function revalidateAccountPages(): void {
   revalidatePath("/");
   revalidatePath("/visao-geral");
 }
 
+// formData.get returns null for a field the form never sent; the schema
+// itself treats a blank institution name as absent, so null collapses to the
+// same empty string rather than needing its own branch.
 function institutionNameInput(formData: FormData): string {
   const value = formData.get("institutionName");
   return typeof value === "string" ? value : "";

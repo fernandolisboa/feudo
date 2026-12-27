@@ -305,7 +305,7 @@ const ptBR = {
         },
         {
           title: "Como pedir a análise",
-          body: "Abrir a tela não manda nada para a IA. Peça em Pedir a análise da IA ou espere a leitura mensal; cada pedido conta nas três leituras por dia da casa. É preciso ter uma chave da Anthropic registrada em Casa. Quando um mês fecha ou muda algo em que a indicação se apoia, a tela avisa.",
+          body: "Abrir a tela não manda nada para a IA. Use o botão Pedir a análise da IA ou espere a leitura mensal; cada pedido conta nas três leituras por dia da casa. É preciso ter uma chave da Anthropic registrada em Casa. Quando um mês fecha ou muda algo em que a indicação se apoia, a tela avisa.",
         },
         {
           title: "O que pode mudar a resposta",
@@ -503,7 +503,7 @@ const ptBR = {
       topics: [
         {
           title: "Candidatos e notas",
-          body: "Bancos, aberta a partir de Nosso banco em Comparar os bancos, mostra a comparação por trás da indicação. A página mostra os bancos avaliados com conta conjunta que mais combinam com os pesos da casa, inclusive os que vocês já usam, que aparecem marcados (três por padrão; a casa pode mostrar de um a cinco). Os tipos de conta que a casa marcou como obrigatórios restringem ainda mais a lista. Cada critério recebe uma nota de 0 a 100 com base em fontes citadas e revisadas pelo Feudo, e a nota do banco é a média ponderada pelos pesos da casa. Na página, essa nota aparece em cinco estrelas, cada uma valendo 20 pontos; passe o mouse ou toque nelas para ver a nota exata, como 65/100. Critério com evidência insuficiente fica fora da média e aparece indicado. A data da revisão aparece embaixo de cada banco. Um banco sem conta conjunta, ou sem um tipo de conta obrigatório, nunca entra na lista de candidatos, mesmo com boa nota; Todos os bancos avaliados mostra esse banco e o que falta. Se nenhum banco tem tudo o que é obrigatório, a página avisa em vez de indicar um candidato.",
+          body: "A tela Bancos, que vocês abrem em Comparar os bancos, traz a comparação por trás da indicação. Ela mostra os bancos avaliados com conta conjunta que mais combinam com os pesos da casa, inclusive os que vocês já usam, que aparecem marcados (três por padrão; a casa pode mostrar de um a cinco). Os tipos de conta que a casa marcou como obrigatórios restringem ainda mais a lista. Cada critério recebe uma nota de 0 a 100 com base em fontes citadas e revisadas pelo Feudo, e a nota do banco é a média ponderada pelos pesos da casa. Na página, essa nota aparece em cinco estrelas, cada uma valendo 20 pontos; passe o mouse ou toque nelas para ver a nota exata, como 65/100. Critério com evidência insuficiente fica fora da média e aparece indicado. A data da revisão aparece embaixo de cada banco. Um banco sem conta conjunta, ou sem um tipo de conta obrigatório, nunca entra na lista de candidatos, mesmo com boa nota; Todos os bancos avaliados mostra esse banco e o que falta. Se nenhum banco tem tudo o que é obrigatório, a página avisa em vez de indicar um candidato.",
         },
         {
           title: "Tipos de conta",

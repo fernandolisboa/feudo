@@ -134,7 +134,6 @@ export { summarizeLedger } from "./ledger/totals";
 
 export type { AverageCardSpend, CardSpendLine } from "./ledger/card-spend";
 export { averageCardSpend } from "./ledger/card-spend";
-export type { MonthsAverage } from "./ledger/months-average";
 
 export type {
   AverageFixedCost,
@@ -281,8 +280,6 @@ export {
   analysisFactSchema,
   analysisInputSchema,
   analysisOutputSchema,
-  bankChoiceSchema,
-  bankOptionSchema,
   currentAnalysisOutputSchema,
 } from "./analysis/contract";
 export { extractNumberTokens } from "./analysis/numbers";

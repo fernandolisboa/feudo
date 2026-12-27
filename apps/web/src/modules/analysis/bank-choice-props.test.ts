@@ -193,7 +193,10 @@ describe("getBankChoicePageProps states, in order", () => {
     mocks.latest.mockResolvedValue(storedRow());
     mocks.context.mockResolvedValue(context({ options: [{ id: "caixa", name: "Caixa" }] }));
 
-    expect(await state()).toMatchObject({ status: "not_yet", droppedBank: "Itaú" });
+    expect(await state()).toMatchObject({
+      status: "not_yet",
+      droppedBank: expect.objectContaining({ name: "Itaú", article: "o" }) as unknown,
+    });
   });
 });
 

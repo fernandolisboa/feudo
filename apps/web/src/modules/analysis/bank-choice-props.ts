@@ -12,6 +12,7 @@ import {
   bankChoiceDetailView,
   choiceHeadline,
   type BankChoiceDetailView,
+  type BankLinkView,
 } from "./bank-choice-view";
 import {
   generatedAt,
@@ -50,7 +51,11 @@ export type BankChoiceState =
   | { status: "analyst_off" }
   | { status: "too_little_data"; fromMonthLabel: string }
   | ReadyBankChoice
-  | { status: "not_yet"; droppedBank: string | null; quota: QuotaState };
+  | {
+      status: "not_yet";
+      droppedBank: Pick<BankLinkView, "name" | "article"> | null;
+      quota: QuotaState;
+    };
 
 export type BankChoicePageProps = {
   headline: string;
@@ -103,7 +108,7 @@ async function choiceState(
   const view = bankChoiceDetailView(parsed.input, choice);
   const optionIds = context.options.map((option) => option.id);
   if (!optionIds.includes(choice.bank)) {
-    return { status: "not_yet", droppedBank: view.bank.name, quota };
+    return { status: "not_yet", droppedBank: view.bank, quota };
   }
   const name = modelName(row.model);
   return {

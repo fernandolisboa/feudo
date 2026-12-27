@@ -25,6 +25,8 @@ describe("institutionsNamedIn", () => {
     "O inter e o itaú em minúsculas não contam.",
     "Interessante, Interno, XPTO, ABBA e BBB.",
     "Caixa eletrônico perto de casa.",
+    "Caixa 24 horas na esquina.",
+    "Saquem no Caixa 24h.",
     "Um arranjo Inter-bancário.",
     "Itaúsa não é o banco.",
   ])("finds nothing in %s", (text) => {

@@ -6,7 +6,7 @@ import { Notice } from "@/ui/notice";
 import { PageHeader } from "@/ui/page-header";
 import { SectionHeader } from "@/ui/section-header";
 import { StatTile } from "@/ui/stat-tile";
-import { interpolate } from "@/lib/interpolate";
+import { interpolate, interpolateAll } from "@/lib/interpolate";
 
 import type { BankChoicePageProps, BankChoiceState, ReadyBankChoice } from "../bank-choice-props";
 import { t } from "../strings";
@@ -82,11 +82,18 @@ function Answer({ state }: { state: BankChoiceState }): ReactNode {
           {state.droppedBank === null ? (
             <p className="font-heading text-[18px]">{t.choice.notYet}</p>
           ) : (
-            <Notice>{interpolate(t.choice.droppedBank, "{bank}", state.droppedBank)}</Notice>
+            <Notice>
+              {interpolateAll(t.choice.droppedBank, {
+                article: state.droppedBank.article,
+                bank: state.droppedBank.name,
+              })}
+            </Notice>
           )}
           <RequestAnalysisControl {...state.quota} label={t.choice.ask} />
         </div>
       );
+    default:
+      return state satisfies never;
   }
 }
 

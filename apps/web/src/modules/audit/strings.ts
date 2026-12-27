@@ -7,7 +7,7 @@ const en = {
     export: "Data export",
     analyses: "Analyses",
     category_suggestions: "Category suggestions (AI)",
-    banks: "Banks",
+    banks: "Our bank and Banks",
   },
   recentAccess: {
     sectionTitle: "Your recent access",
@@ -36,7 +36,7 @@ const ptBR = {
     export: "Exportação de dados",
     analyses: "Análises",
     category_suggestions: "Sugestões de categoria (IA)",
-    banks: "Bancos",
+    banks: "Nosso banco e Bancos",
   },
   recentAccess: {
     sectionTitle: "Seus acessos recentes",

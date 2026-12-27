@@ -19,10 +19,10 @@ function idsByName(institutions: readonly Institution[]): Map<string, string> {
 
 const IDS_BY_NAME = idsByName(INSTITUTIONS);
 
-// Longest first, so "C6 Bank" is one hit. "Caixa eletrônico" is a cash
-// machine even when it opens a sentence.
+// Longest first, so "C6 Bank" is one hit. "Caixa eletrônico" and "Caixa 24
+// horas" are cash machines even when they open a sentence.
 const NAMES_PATTERN = new RegExp(
-  `(?<![\\p{L}\\p{N}])(?!Caixa [Ee]letrônico)(?:${[...IDS_BY_NAME.keys()]
+  `(?<![\\p{L}\\p{N}])(?!Caixa (?:[Ee]letrônico|24(?!\\p{N})))(?:${[...IDS_BY_NAME.keys()]
     .sort((a, b) => b.length - a.length)
     .join("|")})(?![\\p{L}\\p{N}]|-\\p{L})`,
   "gu",

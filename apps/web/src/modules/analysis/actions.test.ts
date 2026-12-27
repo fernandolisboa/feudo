@@ -155,7 +155,13 @@ describe("saveAiSettingsAction", () => {
       "unit-test-encryption-key-with-at-least-32-chars",
       expect.objectContaining({ apiKey: "sk-ant-new-key" }),
     );
-    expect(revalidatePathMock).toHaveBeenCalledWith("/casa");
+    expect(revalidatePathMock.mock.calls.flat()).toEqual([
+      "/casa",
+      "/analises",
+      "/",
+      "/visao-geral",
+      "/reserva",
+    ]);
   });
 
   it("reports an invalid key from the service without revalidating", async () => {
@@ -228,5 +234,20 @@ describe("requestAnalysisAction", () => {
     const result = await requestAnalysisAction();
 
     expect(result).toEqual({ status: "info", message: t.outcomes.beforeStart });
+  });
+});
+
+describe("requestAnalysisAction after a reading ran", () => {
+  it.each(["ok", "failed"])("revalidates every screen that shows it when %s", async (status) => {
+    runOnDemandAnalysisMock.mockResolvedValue({ status });
+
+    await requestAnalysisAction();
+
+    expect(revalidatePathMock.mock.calls.flat()).toEqual([
+      "/",
+      "/visao-geral",
+      "/reserva",
+      "/analises",
+    ]);
   });
 });

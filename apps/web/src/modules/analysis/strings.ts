@@ -229,7 +229,8 @@ const ptBR = {
     tooLittleData:
       "Ainda não há um mês completo desde o início dos cálculos. A IA poderá escolher quando {month} terminar.",
     notYet: "A IA ainda não escolheu um banco para vocês.",
-    droppedBank: "A última análise indicou {bank}, que não atende mais ao que vocês exigem.",
+    droppedBank:
+      "A última análise indicou {article} {bank}, que não atende mais ao que vocês exigem.",
     reasons: "Por que combina com vocês",
     counterArgument: "O melhor argumento contra",
     runnerUp: "Em segundo, {article} {bank}",

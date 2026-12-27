@@ -16,7 +16,7 @@ export type BankChoiceDetailView = {
   confirmAtBranch: string[];
 };
 
-const FEMININE_BANKS: ReadonlySet<string> = new Set(["caixa"]);
+const FEMININE_BANKS: ReadonlySet<string> = new Set(["caixa", "xp"]);
 
 function bankLink(input: AnalysisInput, id: string): BankLinkView {
   return {

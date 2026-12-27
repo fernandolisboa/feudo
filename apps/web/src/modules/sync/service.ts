@@ -974,8 +974,8 @@ export type ConnectionsSyncStep = ConnectionsSyncResult | { error: string };
 // need back once the last connection's read returns.
 const RUN_HEADROOM_MS = 15_000;
 
-// The Server Action's own time limit: the maxDuration exported by the page
-// that renders the button (app/(app)/page.tsx), which must stay in step.
+// The Server Action's own budget. The page that renders the button
+// (app/(app)/visao-geral/page.tsx) must export a maxDuration at least this long.
 export const MANUAL_SYNC_BUDGET_MS = 60_000;
 
 export async function runHouseholdSyncNow(
