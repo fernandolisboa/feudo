@@ -28,7 +28,7 @@ function CostRow({ row }: { row: CardCostRow }) {
       <TableCell label={t.cardCost.table.card} className="whitespace-normal">
         {row.cardName}
         {row.cardNote ? (
-          <span className="text-muted-foreground block max-w-[34ch] text-[12px]">
+          <span className="text-muted-foreground clear-both block text-left text-[12px] md:max-w-[34ch]">
             {row.cardNote}
           </span>
         ) : null}
