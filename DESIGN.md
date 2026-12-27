@@ -17,9 +17,10 @@ shadows, one accent used sparingly, dense enough for a desktop that is open ever
   open with labels, 64px collapsed with icons only, state remembered per browser via a cookie),
   `topnav` (a horizontal bar under the header) or `dock` (a slim header, a floating bar of
   icon-over-label links 20px above the bottom edge, content in a centered 1120px column). Under
-  768px every layout uses a bottom tab bar; in `dock` it floats 12px off the edges. Five destinations: Visão geral, Transações,
-  Reserva, Bancos, Casa. Análises sits in the sidebar and top bar only; on a phone it is reached
-  from the analyst's note on Bancos and from the monthly reading's notification. Household switcher at the nav foot (sidebar), in the bar (topnav) or in
+  768px every layout uses a bottom tab bar; in `dock` it floats 12px off the edges. Five destinations: Nosso banco (first,
+  active also on `/bancos` and a bank's page), Visão geral, Transações, Reserva, Casa. Análises sits
+  in the sidebar and top bar only; on a phone it is reached from the readings on Nosso banco, Visão
+  geral and Reserva and from the monthly reading's notification. Household switcher at the nav foot (sidebar), in the bar (topnav) or in
   the mobile header.
 - **Page**: overline (section · period) + serif headline that states the month's fact in one
   sentence, actions on the right; then sections separated by hairlines with a serif section title
@@ -138,6 +139,16 @@ desktop, ≥ 44px mobile.
 
 150ms ease-out on hover and focus; 200ms ease-in-out on sidebar collapse and panel open; bars
 grow once on first paint (300ms). Respect `prefers-reduced-motion` (no growth animation).
+
+## Nosso banco
+
+Page header: overline "Nosso banco", the headline naming the bank ("Para a conta conjunta de
+vocês, o Itaú."; the deterministic one while there is no choice), action "Comparar os bancos".
+Then, when chosen: the verdict in the 18px display face, the stale notice with "Analisar de novo"
+beside it, the reasons, the best argument against, the runner-up, what to confirm at the branch,
+"Números usados" aside on wide screens, meta line and disclaimer. "O retrato da casa": four stat
+tiles, two columns under 768px. "O que pode mudar a resposta": hairline rows, each with at most
+one link. The same choice component appears on Análises without the page chrome.
 
 ## Component inventory
 
