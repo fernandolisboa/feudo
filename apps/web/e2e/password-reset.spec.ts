@@ -7,6 +7,7 @@ import {
   signInWithPassword,
   signUpVerifyAndSignIn,
   uniqueEmail,
+  NO_ACCOUNTS_HEADLINE,
 } from "./support/auth";
 
 test("reset a forgotten password by email: the new one signs in, the old one and old sessions stop working, the link works once", async ({
@@ -48,7 +49,7 @@ test("reset a forgotten password by email: the new one signs in, the old one and
   await expectSignInRefused(resetPage, credentials);
   await resetPage.goto("/entrar");
   await signInWithPassword(resetPage, { email: credentials.email, password: newPassword }, /\/$/);
-  await expect(resetPage.getByRole("heading", { name: "O retrato da casa" })).toBeVisible();
+  await expect(resetPage.getByRole("heading", { name: NO_ACCOUNTS_HEADLINE })).toBeVisible();
 
   await page.reload();
   await expect(page).toHaveURL(/\/entrar/);

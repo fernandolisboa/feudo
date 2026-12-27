@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { signUpVerifyAndSignIn, uniqueEmail } from "./support/auth";
+import { NO_ACCOUNTS_HEADLINE, signUpVerifyAndSignIn, uniqueEmail } from "./support/auth";
 
 // The preview runs DATA_PROVIDER=fake and AI_PROVIDER=fake: "Banco Fixture" is
 // a bank Feudo does not recognize, and the canned analyst picks the first
@@ -24,12 +24,8 @@ test("Nosso banco: connect, ask for the analysis, read the choice and compare", 
     password: "correct-horse-battery-staple",
   });
 
-  await expect(
-    page.getByRole("heading", {
-      name: "Conecte um banco para o Feudo escolher com os números de vocês.",
-    }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Conectar banco" }).first().click();
+  await expect(page.getByRole("heading", { name: NO_ACCOUNTS_HEADLINE })).toBeVisible();
+  await page.getByRole("link", { name: "Conectar banco" }).click();
   await page.getByRole("checkbox", { name: "Li e autorizo o Feudo" }).check();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Já tenho minhas credenciais" }).click();

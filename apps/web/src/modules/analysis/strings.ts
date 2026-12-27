@@ -60,7 +60,8 @@ const en = {
     detailTitle: "The chosen bank: {bank}",
     profile: "The household's picture",
     stale: {
-      month: "A new month has closed since this analysis.",
+      lead: "The analysis you are reading was made before these changes:",
+      month: "A new month has closed.",
       options: "The list of banks that can be chosen has changed.",
       weights: "The criteria weights have changed.",
       filter: "What you require of the account has changed.",
@@ -238,7 +239,8 @@ const ptBR = {
     detailTitle: "O banco indicado: {bank}",
     profile: "O retrato da casa",
     stale: {
-      month: "Um mês novo fechou desde esta análise.",
+      lead: "A análise que vocês estão vendo foi feita antes destas mudanças:",
+      month: "Um mês novo fechou.",
       options: "Mudou a lista de bancos que podem ser escolhidos.",
       weights: "Os pesos dos critérios mudaram.",
       filter: "O que vocês exigem da conta mudou.",

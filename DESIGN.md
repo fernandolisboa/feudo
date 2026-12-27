@@ -148,7 +148,9 @@ Then, when chosen: the verdict in the 18px display face, the stale notice with "
 beside it, the reasons, the best argument against, the runner-up, what to confirm at the branch,
 "Números usados" aside on wide screens, meta line and disclaimer. "O retrato da casa": four stat
 tiles, two columns under 768px. "O que pode mudar a resposta": hairline rows, each with at most
-one link. The same choice component appears on Análises without the page chrome.
+one link. With no account connected the screen is the header and "Conectar banco" alone. That
+button, "Pedir a análise da IA" and "Analisar de novo" on a stale choice are primary, with the
+quota beside the analysis button. The same choice component appears on Análises without the page chrome.
 
 ## Component inventory
 

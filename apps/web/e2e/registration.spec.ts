@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import { createHouseholdOnboarding, signUpAndSignIn, uniqueEmail } from "./support/auth";
+import {
+  createHouseholdOnboarding,
+  signUpAndSignIn,
+  uniqueEmail,
+  NO_ACCOUNTS_HEADLINE,
+} from "./support/auth";
 
 test("sign-up, verification, login, onboarding and sign-out", async ({
   page,
@@ -22,7 +27,7 @@ test("sign-up, verification, login, onboarding and sign-out", async ({
   await createHouseholdOnboarding(page, "Casa do Playwright");
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "O retrato da casa" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: NO_ACCOUNTS_HEADLINE })).toBeVisible();
 
   await page.getByRole("button", { name: "Playwright User" }).click();
   await page.getByRole("menuitem", { name: "Sair" }).click();

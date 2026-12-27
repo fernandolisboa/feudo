@@ -25,7 +25,7 @@ export const TOURS: Record<TourId, TourDefinition> = {
     id: "choice",
     version: 1,
     path: "/",
-    readyTarget: "choice.profile",
+    readyTarget: "choice.answer",
     steps: [
       { target: "choice.answer", ...steps.choice.answer },
       { target: "choice.profile", ...steps.choice.profile },

@@ -9,6 +9,7 @@ import { t } from "../strings";
 import { BankChoicePending } from "./bank-choice-pending";
 import { BankChoiceView } from "./bank-choice-view";
 
+const PRIMARY = "bg-primary";
 const QUOTA = { limit: 3, remaining: 3, inProgress: false };
 
 const READY: ReadyBankChoice = {
@@ -69,16 +70,19 @@ describe("BankChoiceView", () => {
     expect(hrefOf("Caixa")).toBe("/bancos/caixa");
     expect(screen.getByRole("heading", { name: t.choice.confirm })).toBeDefined();
     expect(screen.getByRole("heading", { name: t.panel.inputsUsed })).toBeDefined();
-    expect(screen.getByRole("button", { name: t.choice.again })).toBeDefined();
+    expect(screen.getByRole("button", { name: t.choice.again }).className).not.toContain(PRIMARY);
     expect(hrefOf(t.choice.compare)).toBe("/bancos");
   });
 
   it("says why the choice is stale, with the button beside it and only once", () => {
     view({ ...READY, stale: [t.choice.stale.month, t.choice.stale.score] });
 
-    const notice = screen.getByText(`${t.choice.stale.month} ${t.choice.stale.score}`);
+    const notice = screen.getByText(
+      `${t.choice.stale.lead} ${t.choice.stale.month} ${t.choice.stale.score}`,
+    );
     const buttons = screen.getAllByRole("button", { name: t.choice.again });
     expect(buttons).toHaveLength(1);
+    expect(buttons[0]?.className).toContain(PRIMARY);
     const reasons = screen.getByRole("heading", { name: t.choice.reasons });
     expect(notice.compareDocumentPosition(reasons) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
@@ -87,7 +91,6 @@ describe("BankChoiceView", () => {
   });
 
   it.each<[BankChoiceState, string, string]>([
-    [{ status: "no_accounts" }, t.choice.connect, "/conectar-banco"],
     [{ status: "no_option" }, t.choice.seeFilter, "/bancos?aba=tipos-de-conta"],
     [{ status: "analyst_off" }, t.off.link, "/casa?aba=analista"],
   ])("leads on from %o, without an analysis button", (state, label, href) => {
@@ -95,6 +98,21 @@ describe("BankChoiceView", () => {
 
     expect(hrefOf(label)).toBe(href);
     expect(screen.queryByRole("button", { name: t.choice.ask })).toBeNull();
+  });
+
+  it("shows a household with no account only the header and one primary action", () => {
+    const { container } = view({ status: "no_accounts" });
+
+    const connect = screen.getByRole("link", { name: t.choice.connect });
+    expect(connect.getAttribute("href")).toBe("/conectar-banco");
+    expect(connect.className).toContain(PRIMARY);
+    expect(hrefOf(t.choice.compare)).toBe("/bancos");
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.queryByText("pendências")).toBeNull();
+    for (const label of TILE_LABELS) expect(screen.queryByText(label)).toBeNull();
+    expect(container.querySelector('[data-tour="choice.answer"]')).not.toBeNull();
+    expect(container.querySelector('[data-tour="choice.profile"]')).toBeNull();
+    expect(container.querySelector('[data-tour="choice.pending"]')).toBeNull();
   });
 
   it("names the month from which an analysis is possible, with no button", () => {
@@ -108,7 +126,10 @@ describe("BankChoiceView", () => {
     view({ status: "not_yet", droppedBank: null, quota: QUOTA });
 
     expect(screen.getByText(t.choice.notYet)).toBeDefined();
-    expect(screen.getByRole("button", { name: t.choice.ask })).toBeDefined();
+    const ask = screen.getByRole("button", { name: t.choice.ask });
+    expect(ask.className).toContain(PRIMARY);
+    const quota = screen.getByText(/3 de 3/);
+    expect(ask.compareDocumentPosition(quota) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("says the last choice no longer qualifies", () => {
@@ -117,7 +138,7 @@ describe("BankChoiceView", () => {
     expect(screen.getByText(/indicou o Itaú, que não atende mais/)).toBeDefined();
   });
 
-  it.each<BankChoiceState>([{ status: "no_accounts" }, { status: "analyst_off" }, READY])(
+  it.each<BankChoiceState>([{ status: "no_option" }, { status: "analyst_off" }, READY])(
     "keeps every tour target in %o",
     (state) => {
       const { container } = view(state);

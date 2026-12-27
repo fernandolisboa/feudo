@@ -31,10 +31,10 @@ test("a new user sees each screen's tour once, skips it, and reopens it from the
 
   const firstStep = page.getByRole("dialog", { name: "Onde fica cada coisa" });
 
-  await test.step("Nosso banco, the first screen, has its own three steps", async () => {
+  await test.step("Nosso banco, the first screen, has its own tour, one step until a bank is connected", async () => {
     const choiceStep = page.getByRole("dialog", { name: "O banco da conta conjunta" });
     await expect(choiceStep).toBeVisible();
-    await expect(choiceStep.getByText("1 de 3")).toBeVisible();
+    await expect(choiceStep.getByText("1 de 1")).toBeVisible();
 
     const recorded = waitForTourOutcome(page);
     await choiceStep.getByRole("button", { name: "Pular tour" }).click();

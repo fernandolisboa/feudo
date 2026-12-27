@@ -14,23 +14,38 @@ import { BankChoiceDetail } from "./bank-choice-detail";
 import { InputsUsed } from "./inputs-used";
 import { RequestAnalysisControl } from "./request-analysis-control";
 
-function LinkAction({ href, label }: { href: string; label: string }) {
+function LinkAction({
+  href,
+  label,
+  primary = false,
+}: {
+  href: string;
+  label: string;
+  primary?: boolean;
+}) {
   return (
-    <Button size="sm" variant="outline" className="h-11 md:h-9" render={<Link href={href} />}>
+    <Button
+      size={primary ? "default" : "sm"}
+      variant={primary ? "default" : "outline"}
+      className="h-11 md:h-9"
+      render={<Link href={href} />}
+    >
       {label}
     </Button>
   );
 }
 
 function Ready({ state }: { state: ReadyBankChoice }) {
-  const control = <RequestAnalysisControl {...state.quota} label={t.choice.again} />;
-  const stale =
-    state.stale.length === 0 ? null : (
-      <div>
-        <Notice>{state.stale.join(" ")}</Notice>
-        {control}
-      </div>
-    );
+  const isStale = state.stale.length > 0;
+  const control = (
+    <RequestAnalysisControl {...state.quota} label={t.choice.again} inline primary={isStale} />
+  );
+  const stale = isStale ? (
+    <div>
+      <Notice>{[t.choice.stale.lead, ...state.stale].join(" ")}</Notice>
+      {control}
+    </div>
+  ) : null;
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,68ch)_minmax(0,1fr)]">
       <article className="flex min-w-0 flex-col gap-6">
@@ -45,9 +60,9 @@ function Ready({ state }: { state: ReadyBankChoice }) {
             {t.panel.readFull}
           </Link>
         </div>
-        {stale ? null : control}
+        {isStale ? null : control}
       </article>
-      {state.inputsUsed.length > 0 ? <InputsUsed inputs={state.inputsUsed} /> : null}
+      {state.inputsUsed.length > 0 ? <InputsUsed inputs={state.inputsUsed} stacked /> : null}
     </div>
   );
 }
@@ -57,7 +72,7 @@ function Answer({ state }: { state: BankChoiceState }): ReactNode {
     case "ready":
       return <Ready state={state} />;
     case "no_accounts":
-      return <LinkAction href="/conectar-banco" label={t.choice.connect} />;
+      return <LinkAction href="/conectar-banco" label={t.choice.connect} primary />;
     case "no_option":
       return (
         <Notice
@@ -80,7 +95,7 @@ function Answer({ state }: { state: BankChoiceState }): ReactNode {
       return (
         <div className="max-w-[68ch]">
           {state.droppedBank === null ? (
-            <p className="font-heading text-[18px]">{t.choice.notYet}</p>
+            <p className="font-heading mb-3 text-[18px]">{t.choice.notYet}</p>
           ) : (
             <Notice>
               {interpolateAll(t.choice.droppedBank, {
@@ -89,7 +104,7 @@ function Answer({ state }: { state: BankChoiceState }): ReactNode {
               })}
             </Notice>
           )}
-          <RequestAnalysisControl {...state.quota} label={t.choice.ask} />
+          <RequestAnalysisControl {...state.quota} label={t.choice.ask} inline primary />
         </div>
       );
     default:
@@ -113,17 +128,21 @@ export function BankChoiceView({
         />
         <Answer state={state} />
       </div>
-      <section className="mt-10" data-tour="choice.profile">
-        <SectionHeader title={t.choice.profile} />
-        <div className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border md:grid-cols-4">
-          {profileTiles.map((tile) => (
-            <StatTile key={tile.label} {...tile} />
-          ))}
-        </div>
-      </section>
-      <div className="mt-10" data-tour="choice.pending">
-        {pending}
-      </div>
+      {state.status === "no_accounts" ? null : (
+        <>
+          <section className="mt-10" data-tour="choice.profile">
+            <SectionHeader title={t.choice.profile} />
+            <div className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border md:grid-cols-4">
+              {profileTiles.map((tile) => (
+                <StatTile key={tile.label} {...tile} />
+              ))}
+            </div>
+          </section>
+          <div className="mt-10" data-tour="choice.pending">
+            {pending}
+          </div>
+        </>
+      )}
     </>
   );
 }

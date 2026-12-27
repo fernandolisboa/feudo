@@ -36,6 +36,7 @@ describe("tours", () => {
   it("keeps the overview tour's id and version at its new address", () => {
     expect(TOURS.overview).toMatchObject({ id: "overview", version: 1, path: "/visao-geral" });
     expect(TOURS.choice).toMatchObject({ version: 1, path: "/" });
+    expect(TOURS.choice.readyTarget).toBe("choice.answer");
     expect(TOURS.choice.steps.map((step) => step.target)).toEqual([
       "choice.answer",
       "choice.profile",
