@@ -56,7 +56,7 @@ const en = {
     },
   },
   accounts: {
-    overline: "Accounts",
+    overline: "Finances",
     loadError: {
       message: "Couldn't load the accounts right now. Check your connection and try again.",
       retry: "Try again",
@@ -289,9 +289,9 @@ const ptBR = {
     },
   },
   accounts: {
-    overline: "Contas",
+    overline: "Finanças",
     loadError: {
-      message: "Não deu para carregar as contas agora. Confiram a conexão e tentem de novo.",
+      message: "Não deu para carregar as contas agora. Confira sua conexão e tente de novo.",
       retry: "Tentar de novo",
     },
     headline: {

@@ -89,7 +89,7 @@ const ptBR = {
   page: {
     title: "Acessos, exportação e exclusão",
     sectionError: {
-      message: "Não deu para carregar esta parte agora. Confiram a conexão e tentem de novo.",
+      message: "Não deu para carregar esta parte agora. Confira sua conexão e tente de novo.",
       retry: "Tentar de novo",
     },
   },

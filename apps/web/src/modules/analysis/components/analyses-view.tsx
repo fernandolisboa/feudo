@@ -46,11 +46,6 @@ function Reading({ reading }: { reading: AnalysisDetailView }) {
           <section>
             <SectionHeader
               title={interpolate(t.choice.detailTitle, "{bank}", reading.bankChoice.bank.name)}
-              actions={
-                <Button variant="link" size="sm" render={<Link href={ROUTES.banks} />}>
-                  {t.analyses.banksLink}
-                </Button>
-              }
             />
             <BankChoiceDetail choice={reading.bankChoice} />
           </section>
@@ -58,14 +53,7 @@ function Reading({ reading }: { reading: AnalysisDetailView }) {
 
         {hasBanks ? (
           <section>
-            <SectionHeader
-              title={t.analyses.banksSection}
-              actions={
-                <Button variant="link" size="sm" render={<Link href={ROUTES.banks} />}>
-                  {t.analyses.banksLink}
-                </Button>
-              }
-            />
+            <SectionHeader title={t.analyses.banksSection} />
             <Paragraphs paragraphs={reading.banks} />
           </section>
         ) : null}

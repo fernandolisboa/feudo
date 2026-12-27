@@ -198,7 +198,7 @@ const ptBR = {
   casa: {
     title: "Quem divide a casa",
     loadError: {
-      message: "Não deu para carregar a casa agora. Confiram a conexão e tentem de novo.",
+      message: "Não deu para carregar a casa agora. Confira sua conexão e tente de novo.",
       retry: "Tentar de novo",
     },
     membersSectionTitle: "Membros",

@@ -26,7 +26,7 @@ shadows, one accent used sparingly, dense enough for a desktop that is open ever
   Critérios, Análises. Finanças: Visão geral, Contas, Reserva. Configurações: Pessoas, Preferências,
   IA, Privacidade. 13px on a phone and 14px up, targets at least 44px on a phone and 36px on
   desktop, and the whole row fits at 360px in every theme without scrolling.
-- **Page**: overline (section · period) + serif headline that states the month's fact in one
+- **Page**: overline (menu destination · period; the section row already names the part) + serif headline that states the month's fact in one
   sentence, actions on the right; then sections separated by hairlines with a serif section title
   and, when needed, a right-aligned action or state (such as which weights apply). No caption that
   restates or explains the section, and no explainer paragraph under a headline: the tour and the

@@ -1,5 +1,5 @@
 const en = {
-  overline: "Reserve",
+  overline: "Finances",
   countingSince: "Counting from {date}.",
   headline: {
     target: "Your target is {amount}.",
@@ -189,7 +189,7 @@ const en = {
 };
 
 const ptBR = {
-  overline: "Reserva",
+  overline: "Finanças",
   countingSince: "Contando a partir de {date}.",
   headline: {
     target: "Sua meta é {amount}.",

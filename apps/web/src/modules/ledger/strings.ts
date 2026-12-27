@@ -471,7 +471,7 @@ const en = {
     onlyThisAmount: "Only when the amount is {amount}",
   },
   overview: {
-    overline: "Overview",
+    overline: "Finances",
     headline: {
       kept: "The household kept {percent} of its income in {month}.",
       overspent: "The household spent more than it received in {month}.",
@@ -906,7 +906,7 @@ const ptBR = {
     onlyThisAmount: "Só quando o valor for {amount}",
   },
   overview: {
-    overline: "Visão geral",
+    overline: "Finanças",
     headline: {
       kept: "A casa guardou {percent} da renda em {month}.",
       overspent: "A casa gastou mais do que recebeu em {month}.",

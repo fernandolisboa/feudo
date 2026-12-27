@@ -1,6 +1,5 @@
 const en = {
-  overline: "Banks",
-  criteriaOverline: "Criteria",
+  overline: "Our bank",
   headline: {
     candidate: "{bank} is the bank with a joint account that best fits the household's weights.",
     noCandidate: "No bank with a joint account has a score with these weights.",
@@ -312,8 +311,7 @@ const en = {
 };
 
 const ptBR = {
-  overline: "Bancos",
-  criteriaOverline: "Critérios",
+  overline: "Nosso banco",
   headline: {
     candidate: "{bank} é o banco com conta conjunta que mais combina com os pesos da casa.",
     noCandidate: "Nenhum banco com conta conjunta tem nota com esses pesos.",

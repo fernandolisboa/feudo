@@ -67,7 +67,7 @@ export function CriteriaView({
 }: CriteriaPageProps) {
   return (
     <>
-      <PageHeader overline={t.criteriaOverline} title={headline} />
+      <PageHeader overline={t.overline} title={headline} />
 
       <p className="text-muted-foreground mb-6 text-[13px]">{accountTypeFilterSummary}</p>
 
