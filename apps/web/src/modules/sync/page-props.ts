@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { HOUSEHOLD_CURRENCY } from "@feudo/core";
 
 import { getDb } from "@/platform/db/client";
+import { recordFinancialDataAccess } from "@/modules/audit";
 import type { HouseholdSession, HouseholdSummary } from "@/modules/households";
 import {
   DEFAULT_TIME_ZONE,
@@ -35,8 +36,9 @@ export type AccountsSectionProps = {
   manualSyncQuota: ManualSyncQuota;
 };
 
-// Everything the "Contas" section of the overview renders, so the page stays
-// a composition of this slice's components (ADR-0011).
+// Everything Finanças > Contas renders, so the page stays a composition of this
+// slice's components (ADR-0011). The access is recorded only after every read
+// succeeded (ADR-0008); it is the balances' half of the overview, so same kind.
 export async function getAccountsSectionProps(
   session: HouseholdSession,
 ): Promise<AccountsSectionProps> {
@@ -55,6 +57,8 @@ export async function getAccountsSectionProps(
   const now = new Date();
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
   const manualSyncQuota = await getManualSyncQuota(householdScope(session), db, { now, timeZone });
+
+  await recordFinancialDataAccess(session, "overview");
 
   // Only BRL accounts ever enter a household total (#12); the split is made
   // here, once, so no component decides which currency counts.

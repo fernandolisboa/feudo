@@ -3,6 +3,7 @@ export { DeleteAccountSection } from "./components/delete-account-section";
 export { ExportDataSection } from "./components/export-data-section";
 export type { LegalDocumentKind } from "./components/legal-document-view";
 export { LegalDocumentView } from "./components/legal-document-view";
+export { PrivacySectionErrorBoundary } from "./components/privacy-section-error-boundary";
 export { handleExportRequest } from "./export-request";
 export { legal } from "./legal-documents";
 export type { AccountDeletionPendingPage, DeleteAccountSectionProps } from "./page-props";

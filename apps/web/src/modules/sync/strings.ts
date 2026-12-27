@@ -57,6 +57,10 @@ const en = {
   },
   accounts: {
     overline: "Accounts",
+    loadError: {
+      message: "Couldn't load the accounts right now. Check your connection and try again.",
+      retry: "Try again",
+    },
     headline: {
       none: "The household has no accounts yet.",
       one: "The household has 1 account.",
@@ -286,6 +290,10 @@ const ptBR = {
   },
   accounts: {
     overline: "Contas",
+    loadError: {
+      message: "Não deu para carregar as contas agora. Confiram a conexão e tentem de novo.",
+      retry: "Tentar de novo",
+    },
     headline: {
       none: "A casa ainda não tem contas.",
       one: "A casa tem 1 conta.",

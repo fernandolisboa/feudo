@@ -23,10 +23,10 @@ import {
   DeleteAccountSection,
   ExportDataSection,
   getDeleteAccountSectionProps,
+  PrivacySectionErrorBoundary,
   t,
 } from "@/modules/privacy";
 import { t as shellT } from "@/modules/shell";
-import { PreferencesSectionErrorBoundary } from "@/modules/theme";
 
 async function PendingHouseholdDeletionsContent({ session }: { session: HouseholdSession }) {
   const households = await getPendingHouseholdDeletions(session);
@@ -76,11 +76,11 @@ export default async function PrivacyPage({
     <>
       <PageHeader overline={shellT.nav.settings} title={t.page.title} />
 
-      <PreferencesSectionErrorBoundary className="mb-8">
+      <PrivacySectionErrorBoundary className="mb-8">
         <Suspense fallback={null}>
           <PendingHouseholdDeletionsContent session={session} />
         </Suspense>
-      </PreferencesSectionErrorBoundary>
+      </PrivacySectionErrorBoundary>
 
       <section>
         <SectionHeader title={auditT.recentAccess.sectionTitle} />
@@ -96,19 +96,19 @@ export default async function PrivacyPage({
         <ExportDataSection limitReached={exportacao === "limite"} from={ROUTES.privacy} />
       </section>
 
-      <PreferencesSectionErrorBoundary>
+      <PrivacySectionErrorBoundary>
         <Suspense fallback={null}>
           <DeleteHouseholdContent session={session} />
         </Suspense>
-      </PreferencesSectionErrorBoundary>
+      </PrivacySectionErrorBoundary>
 
       <section className="mt-8">
         <SectionHeader title={t.deleteAccount.sectionTitle} />
-        <PreferencesSectionErrorBoundary>
+        <PrivacySectionErrorBoundary>
           <Suspense fallback={<Skeleton className="h-24 w-full max-w-prose" />}>
             <DeleteAccountContent session={session} />
           </Suspense>
-        </PreferencesSectionErrorBoundary>
+        </PrivacySectionErrorBoundary>
       </section>
     </>
   );

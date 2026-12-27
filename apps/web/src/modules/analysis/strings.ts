@@ -118,6 +118,11 @@ const en = {
   },
   aiSettings: {
     pageTitle: "The household's AI analyst",
+    loadError: {
+      message:
+        "Couldn't load the analyst's settings right now. Check your connection and try again.",
+      retry: "Try again",
+    },
     sectionTitle: "Analyst's key and models",
     description:
       "Readings are written through your own Anthropic account: the key below, which only an owner or admin can register, change or remove.",
@@ -298,6 +303,11 @@ const ptBR = {
   },
   aiSettings: {
     pageTitle: "O analista de vocês",
+    loadError: {
+      message:
+        "Não deu para carregar os ajustes do analista agora. Confiram a conexão e tentem de novo.",
+      retry: "Tentar de novo",
+    },
     sectionTitle: "Chave e modelos do analista",
     description:
       "As leituras são escritas com a sua própria conta da Anthropic: a chave abaixo, que só um responsável ou administrador pode registrar, alterar ou remover.",

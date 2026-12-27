@@ -5,6 +5,7 @@ import { SectionHeader } from "@/ui/section-header";
 import {
   AiSettingsErrorBoundary,
   AiSettingsSection,
+  AiSettingsSkeleton,
   getAiSettingsSectionProps,
   t,
 } from "@/modules/analysis";
@@ -25,7 +26,7 @@ export default async function AiSettingsPage() {
       <section>
         <SectionHeader title={t.aiSettings.sectionTitle} />
         <AiSettingsErrorBoundary>
-          <Suspense fallback={null}>
+          <Suspense fallback={<AiSettingsSkeleton />}>
             <AiSettingsContent session={session} />
           </Suspense>
         </AiSettingsErrorBoundary>

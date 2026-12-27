@@ -1,6 +1,6 @@
 import { ROUTES } from "@/lib/routes";
 
-import { isAtOrUnder } from "./sections";
+import { isAtOrUnder, SECTIONS } from "./sections";
 import { t } from "./strings";
 
 export type NavIconName = "banks" | "finances" | "transactions" | "settings";
@@ -26,7 +26,10 @@ export const NAV_ITEMS: NavItem[] = [
     href: ROUTES.home,
     icon: "banks",
     disabled: false,
-    activeUnder: [ROUTES.banks, ROUTES.criteria, ROUTES.analyses],
+    // The first part is "/", which every address is under; `href` covers it.
+    activeUnder: SECTIONS.choice.parts
+      .map((part) => part.href)
+      .filter((href) => href !== ROUTES.home),
   },
   {
     id: "finances",

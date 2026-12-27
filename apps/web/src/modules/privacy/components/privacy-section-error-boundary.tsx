@@ -4,7 +4,7 @@ import { SectionErrorBoundary } from "@/ui/section-error-boundary";
 
 import { t } from "../strings";
 
-export function PreferencesSectionErrorBoundary({
+export function PrivacySectionErrorBoundary({
   children,
   className,
 }: {
@@ -13,8 +13,8 @@ export function PreferencesSectionErrorBoundary({
 }) {
   return (
     <SectionErrorBoundary
-      message={t.preferences.sectionError.message}
-      retryLabel={t.preferences.sectionError.retry}
+      message={t.page.sectionError.message}
+      retryLabel={t.page.sectionError.retry}
       className={className}
     >
       {children}

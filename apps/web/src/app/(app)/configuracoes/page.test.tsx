@@ -6,6 +6,8 @@ const getPeoplePagePropsMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/modules/households", async (importOriginal) => ({
   t: (await importOriginal<typeof import("@/modules/households")>()).t,
+  PeopleErrorBoundary: (await importOriginal<typeof import("@/modules/households")>())
+    .PeopleErrorBoundary,
   requireHouseholdSession: vi.fn().mockResolvedValue({ userId: "user-1", householdId: "h-1" }),
   getPeoplePageProps: getPeoplePagePropsMock,
   AnalysisStartForm: () => <p>data dos cálculos</p>,
@@ -65,5 +67,16 @@ describe("Pessoas page", () => {
 
     expect(screen.queryByRole("button", { name: "Convidar" })).toBeNull();
     expect(screen.queryByText("convite pendente")).toBeNull();
+  });
+
+  it("keeps the title and offers to try again when the read fails", async () => {
+    getPeoplePagePropsMock.mockRejectedValue(new Error("read failed"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await renderPage();
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Quem divide a casa");
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).not.toBeNull();
+    vi.restoreAllMocks();
   });
 });

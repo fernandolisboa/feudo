@@ -32,6 +32,10 @@ const en = {
   },
   casa: {
     title: "Who shares the household",
+    loadError: {
+      message: "Couldn't load the household right now. Check your connection and try again.",
+      retry: "Try again",
+    },
     membersSectionTitle: "Members",
     analysisStart: {
       sectionTitle: "Start of calculations",
@@ -193,6 +197,10 @@ const ptBR = {
   },
   casa: {
     title: "Quem divide a casa",
+    loadError: {
+      message: "Não deu para carregar a casa agora. Confiram a conexão e tentem de novo.",
+      retry: "Tentar de novo",
+    },
     membersSectionTitle: "Membros",
     analysisStart: {
       sectionTitle: "Início dos cálculos",

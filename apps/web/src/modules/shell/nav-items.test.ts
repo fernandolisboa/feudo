@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { isNavItemActive, NAV_ITEMS } from "./nav-items";
+import { SECTIONS } from "./sections";
 
 const activeAt = (pathname: string) =>
   NAV_ITEMS.filter((item) => isNavItemActive(item, pathname)).map((item) => item.id);
@@ -32,6 +33,14 @@ describe("menu", () => {
     ["/configuracoes/ia", "settings"],
   ])("marks one item on %s", (pathname, id) => {
     expect(activeAt(pathname)).toEqual([id]);
+  });
+
+  it.each(
+    Object.entries(SECTIONS).flatMap(([id, section]) =>
+      section.parts.map((part) => [part.href, id] as const),
+    ),
+  )("marks only its own item on the part %s", (href, id) => {
+    expect(activeAt(href)).toEqual([id]);
   });
 
   it.each(["/bancosa", "/financasx", "/como-usar", "/configuracoesx"])(

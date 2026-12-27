@@ -85,7 +85,7 @@ export function AccountTypeFilterPanel({ filter }: { filter: AccountTypeFilter }
       <ul className="divide-border flex flex-col divide-y border-y">
         {ROWS.map((row) => (
           <li key={row.key} className="flex flex-col gap-2 py-2">
-            <div className="grid min-h-[var(--density-row)] grid-cols-[1fr_auto] items-center gap-3">
+            <div className="flex min-h-[var(--density-row)] flex-col items-start justify-center gap-2 sm:grid sm:grid-cols-[1fr_auto] sm:items-center sm:gap-3">
               <div className="flex min-w-0 flex-col">
                 <span className="text-[14px]">{row.label}</span>
                 <span className="text-muted-foreground text-[12px]">{row.help}</span>
@@ -118,7 +118,7 @@ export function AccountTypeFilterReadOnly({ filter }: { filter: AccountTypeFilte
       <ul className="divide-border flex flex-col divide-y border-y">
         {ROWS.map((row) => (
           <li key={row.key} className="flex flex-col gap-1 py-2">
-            <div className="grid min-h-[var(--density-row)] grid-cols-[1fr_auto] items-center gap-3">
+            <div className="flex min-h-[var(--density-row)] flex-col items-start justify-center gap-2 sm:grid sm:grid-cols-[1fr_auto] sm:items-center sm:gap-3">
               <div className="flex min-w-0 flex-col">
                 <span className="text-[14px]">{row.label}</span>
                 <span className="text-muted-foreground text-[12px]">{row.help}</span>

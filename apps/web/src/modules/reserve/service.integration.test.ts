@@ -341,7 +341,7 @@ describe("reserve target push notification (integration)", () => {
       expect(result).toMatchObject({ recorded: 2, notified: 1 });
       expect(sender.sent.map((send) => send.endpoint)).toEqual([deviceA.endpoint]);
       expect(sender.sent[0]?.payload).toMatchObject({
-        url: "/reserva",
+        url: "/financas/reserva",
         tag: `reserve-target:${scopeA.householdId}:2026-08`,
       });
       expect(sender.sent[0]?.payload.body).not.toMatch(/R\$|7\.200|6\.000/);

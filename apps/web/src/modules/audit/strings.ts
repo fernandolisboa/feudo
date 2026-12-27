@@ -1,6 +1,6 @@
 const en = {
   kinds: {
-    overview: "Overview",
+    overview: "Overview and Accounts",
     transactions: "Transactions",
     categories: "Categories",
     reserve: "Reserve",
@@ -29,7 +29,7 @@ const en = {
 
 const ptBR = {
   kinds: {
-    overview: "Visão geral",
+    overview: "Visão geral e Contas",
     transactions: "Transações",
     categories: "Categorias",
     reserve: "Reserva",

@@ -34,15 +34,17 @@ function WeightsSection({
           <ul className="divide-border flex flex-col divide-y border-y">
             {weights.map((entry) => (
               <li key={entry.criterion} className="flex flex-col gap-1 py-2">
-                <div className="grid min-h-[var(--density-row)] grid-cols-[1fr_auto_auto] items-center gap-3">
+                <div className="flex min-h-[var(--density-row)] flex-col justify-center gap-2 sm:grid sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-3">
                   <div className="flex min-w-0 flex-col">
                     <span className="text-[14px]">{entry.label}</span>
                     <span className="text-muted-foreground text-[12px]">{entry.help}</span>
                   </div>
-                  <span className="text-muted-foreground text-[12px] tabular-nums">
-                    {interpolate(t.weights.share, "{share}", String(entry.share))}
-                  </span>
-                  <span className="text-[14px]">{entry.levelLabel}</span>
+                  <div className="flex items-center justify-between gap-3 sm:contents">
+                    <span className="text-muted-foreground text-[12px] tabular-nums">
+                      {interpolate(t.weights.share, "{share}", String(entry.share))}
+                    </span>
+                    <span className="text-[14px]">{entry.levelLabel}</span>
+                  </div>
                 </div>
               </li>
             ))}

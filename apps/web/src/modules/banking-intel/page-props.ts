@@ -128,7 +128,16 @@ export type BanksComparisonView = {
 
 export type PageCandidateView = CandidateView & { cardCostLine: string | null };
 
-export type BanksPageProps = Omit<BanksComparisonView, "candidates"> & {
+export type BanksPageProps = Pick<
+  BanksComparisonView,
+  | "headline"
+  | "accountTypeFilterSummary"
+  | "hasAccounts"
+  | "baselineNotice"
+  | "unrecognizedNotice"
+  | "overridesNotice"
+  | "reviewed"
+> & {
   candidates: PageCandidateView[];
   cardCost: CardCostView;
 };
@@ -411,8 +420,23 @@ export async function getBanksPageProps(
     analysisStart: loaded.analysisStart,
   });
   await recordFinancialDataAccess(session, "banks");
+  const {
+    headline,
+    accountTypeFilterSummary,
+    hasAccounts,
+    baselineNotice,
+    unrecognizedNotice,
+    overridesNotice,
+    reviewed,
+  } = view;
   return {
-    ...view,
+    headline,
+    accountTypeFilterSummary,
+    hasAccounts,
+    baselineNotice,
+    unrecognizedNotice,
+    overridesNotice,
+    reviewed,
     candidates: view.candidates.map((candidate) => ({
       ...candidate,
       cardCostLine: cardCostLine(candidate.institutionId, figures),

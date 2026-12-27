@@ -139,34 +139,36 @@ export function CriteriaWeightsEditor({
           const level = state.levels[entry.criterion];
           return (
             <li key={entry.criterion} className="flex flex-col gap-2 py-2">
-              <div className="grid min-h-[var(--density-row)] grid-cols-[1fr_auto_auto] items-center gap-3">
+              <div className="flex min-h-[var(--density-row)] flex-col justify-center gap-2 sm:grid sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-3">
                 <div className="flex min-w-0 flex-col">
                   <span className="text-[14px]">{entry.label}</span>
                   <span className="text-muted-foreground text-[12px]">{entry.help}</span>
                 </div>
-                <span className="text-muted-foreground text-[12px] tabular-nums">
-                  {interpolate(t.weights.share, "{share}", String(shares[entry.criterion]))}
-                </span>
-                <Select
-                  items={LEVEL_OPTIONS}
-                  value={level}
-                  onValueChange={(value) => {
-                    if (value === null || value === level) return;
-                    save({ ...state, levels: { ...state.levels, [entry.criterion]: value } });
-                  }}
-                  disabled={isPending}
-                >
-                  <SelectTrigger aria-label={entry.label} className="w-36">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {LEVEL_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex items-center justify-between gap-3 sm:contents">
+                  <span className="text-muted-foreground text-[12px] tabular-nums">
+                    {interpolate(t.weights.share, "{share}", String(shares[entry.criterion]))}
+                  </span>
+                  <Select
+                    items={LEVEL_OPTIONS}
+                    value={level}
+                    onValueChange={(value) => {
+                      if (value === null || value === level) return;
+                      save({ ...state, levels: { ...state.levels, [entry.criterion]: value } });
+                    }}
+                    disabled={isPending}
+                  >
+                    <SelectTrigger aria-label={entry.label} className="w-36">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {LEVEL_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </li>
           );

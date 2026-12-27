@@ -442,7 +442,7 @@ describe("handleExportRequest rate limit (integration)", () => {
       });
       expect(fourth.status).toBe(303);
       expect(fourth.headers.get("Location")).toBe(
-        "https://feudo.test/preferencias?exportacao=limite",
+        "https://feudo.test/configuracoes/privacidade?exportacao=limite",
       );
 
       const exportsAfterFourth = await db

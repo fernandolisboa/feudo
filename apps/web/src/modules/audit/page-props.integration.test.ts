@@ -36,7 +36,10 @@ describe("getRecentAccessPageProps (integration)", () => {
 
       const rows = await getRecentAccessPageProps(userA.session);
 
-      expect(rows.map((row) => row.kindLabel)).toEqual(["Exportação de dados", "Visão geral"]);
+      expect(rows.map((row) => row.kindLabel)).toEqual([
+        "Exportação de dados",
+        "Visão geral e Contas",
+      ]);
       expect(rows.every((row) => row.whenLabel.length > 0)).toBe(true);
     });
   });

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { PageSkeleton } from "@/ui/page-skeleton";
 import { requireHouseholdSession, type HouseholdSession } from "@/modules/households";
-import { AccountsSection, getAccountsSectionProps } from "@/modules/sync";
+import { AccountsErrorBoundary, AccountsSection, getAccountsSectionProps } from "@/modules/sync";
 
 // "Sincronizar agora" and adding a connection run inside this page's function;
 // sync's MANUAL_SYNC_BUDGET_MS mirrors it (page.test.ts pins the two together).
@@ -17,8 +17,10 @@ export default async function AccountsPage() {
   const session = await requireHouseholdSession();
 
   return (
-    <Suspense fallback={<PageSkeleton />}>
-      <AccountsSectionContent session={session} />
-    </Suspense>
+    <AccountsErrorBoundary>
+      <Suspense fallback={<PageSkeleton />}>
+        <AccountsSectionContent session={session} />
+      </Suspense>
+    </AccountsErrorBoundary>
   );
 }

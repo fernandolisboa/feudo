@@ -22,6 +22,8 @@ vi.mock("@/modules/audit", async (importOriginal) => ({
 }));
 vi.mock("@/modules/privacy", async (importOriginal) => ({
   t: (await importOriginal<typeof import("@/modules/privacy")>()).t,
+  PrivacySectionErrorBoundary: (await importOriginal<typeof import("@/modules/privacy")>())
+    .PrivacySectionErrorBoundary,
   getDeleteAccountSectionProps: getDeleteAccountSectionPropsMock,
   DeleteAccountSection: () => <button type="button">Excluir meu cadastro</button>,
   ExportDataSection: ({ limitReached, from }: { limitReached: boolean; from: string }) => (

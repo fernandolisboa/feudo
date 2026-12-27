@@ -1,4 +1,5 @@
 export { AiSettingsErrorBoundary } from "./components/ai-settings-error-boundary";
+export { AiSettingsSkeleton } from "./components/ai-settings-skeleton";
 export { AiSettingsSection } from "./components/ai-settings-section";
 export { AnalysesErrorBoundary } from "./components/analyses-error-boundary";
 export { AnalysesOff, AnalysesView } from "./components/analyses-view";

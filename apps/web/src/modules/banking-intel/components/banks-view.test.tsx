@@ -3,91 +3,16 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
-import type { BanksPageProps, CriterionWeightView } from "../page-props";
+import type { BanksPageProps } from "../page-props";
 import { interpolate } from "@/lib/interpolate";
 import { t } from "../strings";
 import { BanksView } from "./banks-view";
 
-const WEIGHTS: CriterionWeightView[] = [
-  {
-    criterion: "cardBenefits",
-    label: "Benefícios do cartão",
-    help: "pontos",
-    level: 2,
-    levelLabel: "Baixo",
-    share: 7,
-  },
-  {
-    criterion: "investmentAccess",
-    label: "Acesso a investimentos",
-    help: "Tesouro",
-    level: 3,
-    levelLabel: "Médio",
-    share: 10,
-  },
-  {
-    criterion: "appQuality",
-    label: "Qualidade do app",
-    help: "lojas",
-    level: 3,
-    levelLabel: "Médio",
-    share: 10,
-  },
-  {
-    criterion: "security",
-    label: "Segurança",
-    help: "proteção",
-    level: 4,
-    levelLabel: "Alto",
-    share: 13,
-  },
-  {
-    criterion: "fees",
-    label: "Tarifas",
-    help: "custo",
-    level: 5,
-    levelLabel: "Muito alto",
-    share: 17,
-  },
-  {
-    criterion: "lockIn",
-    label: "Aprisionamento",
-    help: "sair",
-    level: 4,
-    levelLabel: "Alto",
-    share: 13,
-  },
-  {
-    criterion: "publicReviews",
-    label: "Avaliações de clientes",
-    help: "Reclame Aqui",
-    level: 4,
-    levelLabel: "Alto",
-    share: 13,
-  },
-];
-
 function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
   return {
     headline: "Nubank é o banco com conta conjunta que mais combina com os pesos da casa.",
-    canManage: true,
-    weightsAreCustom: false,
-    weights: WEIGHTS,
-    options: { candidateCount: 3, proConMinDifference: 10 },
-    accountTypeFilter: {
-      jointInvestment: "optional",
-      mei: "optional",
-    },
     accountTypeFilterSummary: "6 dos 13 bancos avaliados têm conta conjunta.",
     hasAccounts: true,
-    currentRows: [
-      {
-        institutionId: "itau",
-        name: "Itaú",
-        scoreLabel: "60",
-        review: { label: "Revisado em 09/09/2026", stale: false },
-      },
-    ],
     baselineNotice: null,
     unrecognizedNotice: null,
     overridesNotice: null,
@@ -306,7 +231,6 @@ describe("BanksView", () => {
       <BanksView
         {...buildProps({
           hasAccounts: false,
-          currentRows: [],
           baselineNotice: t.current.noAccounts,
         })}
       />,
