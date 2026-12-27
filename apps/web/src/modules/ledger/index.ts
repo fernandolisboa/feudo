@@ -40,3 +40,4 @@ export {
   getLinkSuggestionsPendingCount,
   getLinkSuggestionsProps,
 } from "./link-suggestions-page-props";
+export { getHouseholdCardSpend } from "./card-spend";
