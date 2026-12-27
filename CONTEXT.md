@@ -219,7 +219,7 @@ How hard an institution makes it for a customer to leave or move money out: arbi
 _Avoid_: stickiness, retention tactics
 
 **Account type**:
-Whether an institution offers a joint account ("conta conjunta"), a shared account ("conta compartilhada", a procurador/representante or a shared balance without a true joint account), a joint investment account ("conta de investimento conjunta"), or an MEI account: `offered`, `not-offered`, or `not-found` when no source settles it, each with its own evidence, an optional condition (e.g. "only on Ultravioleta") and a review date, maintained the same way as a bank-profile criterion but never scored. Read by the **Account-type filter** below, never by the score.
+Whether an institution offers a joint account ("conta conjunta"), a shared account ("conta compartilhada", a procurador/representante or a shared balance without a true joint account), a joint investment account ("conta de investimento conjunta"), or an MEI account: `offered`, `not-offered`, or `not-found` when no source settles it, each with its own evidence, an optional condition (e.g. "only on Ultravioleta") and a review date, maintained the same way as a bank-profile criterion but never scored. The joint account is always required by **Bank comparison**; the joint investment and MEI accounts are read by the **Account-type filter** below; the shared account is information only. No account type is scored.
 _Avoid_: jointBanking criterion, Dinheiro a dois score (retired 2026-10-16, see ADR-0006)
 
 **Account-type correction**:
@@ -234,7 +234,7 @@ Reference data on a bank profile: the monthly fee of the Central Bank standardiz
 _Avoid_: fees score (the `fees` criterion is a score), tariff table
 
 **Average card spend** (gasto médio no cartão):
-The household's mean monthly credit-card spend over the six months ending at the last complete one, counted from the first with a purchase and never before the first complete month after the household's analysis start; months without spend count as zero. Every purchase counts whatever its kind, except interest and fees; a categorized refund is subtracted; bill payments and unknown credits are ignored; a month never goes below zero.
+The household's mean monthly credit-card spend over the six months ending at the last complete one, counted from the first with a purchase and never before the first complete month after the household's analysis start; months without spend count as zero. Every purchase counts whatever its kind, except interest and fees; a categorized refund is subtracted; a purchase and its refund linked as an offset on the card net to zero; bill payments and unknown credits are ignored; a month never goes below zero.
 _Avoid_: card bill, card average
 
 **Household bank cost** (custo do banco para a casa):
@@ -264,7 +264,7 @@ _Avoid_: model version, model name (for the family choice itself)
 ### Audit log
 
 **Financial-data access**:
-One row per server-side read of financial data — who, which household, what kind (overview, transactions, categories, reserve, export, analyses, category_suggestions), when (ADR-0008). Written at the server boundary of each read, only after that read has already succeeded; a failed read records nothing, and a failed write still fails the call that read the data. Holds no amounts, descriptions, documents or filters; kept 12 calendar months, then purged by the daily job. `user_id` is cleared, not cascaded, when the user who read is deleted, so the household's record of the read outlives them. Each member sees only their own recent access, on the Casa page ("Seus acessos recentes"), never another member's. A read of the same kind by the same person in the same household within a minute of a recorded one is the same access and adds no row, so the offline copy fetched right after a navigation does not show twice; an export is always its own row.
+One row per server-side read of financial data — who, which household, what kind (overview, transactions, categories, reserve, export, analyses, category_suggestions, banks), when (ADR-0008). Written at the server boundary of each read, only after that read has already succeeded; a failed read records nothing, and a failed write still fails the call that read the data. Holds no amounts, descriptions, documents or filters; kept 12 calendar months, then purged by the daily job. `user_id` is cleared, not cascaded, when the user who read is deleted, so the household's record of the read outlives them. Each member sees only their own recent access, on the Casa page ("Seus acessos recentes"), never another member's. A read of the same kind by the same person in the same household within a minute of a recorded one is the same access and adds no row, so the offline copy fetched right after a navigation does not show twice; an export is always its own row.
 _Avoid_: access log content describing what was read, beyond its kind
 
 ### Offline

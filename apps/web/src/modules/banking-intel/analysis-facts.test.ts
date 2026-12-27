@@ -60,7 +60,6 @@ function props(overrides: Partial<BanksComparisonView> = {}): BanksComparisonVie
         emptyPros: t.candidates.noPros,
         emptyCons: t.candidates.noCons,
         missingEvidence: "Evidência insuficiente em: Segurança.",
-        cardCostLine: "Cartão: R$ 414,00 por ano para vocês",
       },
       {
         institutionId: "c6",
@@ -76,7 +75,6 @@ function props(overrides: Partial<BanksComparisonView> = {}): BanksComparisonVie
         emptyPros: t.candidates.noPros,
         emptyCons: t.candidates.noCons,
         missingEvidence: null,
-        cardCostLine: null,
       },
     ],
     reviewed: [],
@@ -122,10 +120,6 @@ describe("banksAnalysisFacts", () => {
         value: "Aprisionamento: 40 contra 60 (Itaú); Tarifas: 30 contra 40 (Itaú)",
       },
     ]);
-  });
-
-  it("keeps the household's card cost out of the facts", () => {
-    expect(JSON.stringify(banksAnalysisFacts(props()))).not.toContain("414");
   });
 
   it("keeps the connection labels a household typed out of the facts", () => {

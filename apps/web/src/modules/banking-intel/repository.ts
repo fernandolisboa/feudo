@@ -331,8 +331,6 @@ export async function listHouseholdInstitutionLabels(
 
 export type SavedBalance = { institutionName: string; balanceCentavos: number };
 
-// The household's open savings and investment accounts in its own currency,
-// with the connection's label. Assigned accounts only, like the labels above.
 export async function listHouseholdSavedBalances(
   db: Database,
   scope: HouseholdScope,

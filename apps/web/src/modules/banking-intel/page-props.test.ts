@@ -130,8 +130,39 @@ describe("buildBanksPageProps", () => {
       { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true },
     );
 
-    expect(props.headline).not.toBe(t.headline.noneMeetsRequirements);
+    expect(props.headline).toBe(t.headline.candidate.replace("{bank}", "bank-a"));
     expect(props.candidates.map((candidate) => candidate.institutionId)).toEqual(["bank-a"]);
+    expect(props.candidates[0]).not.toHaveProperty("cardCostLine");
+  });
+
+  it("says no bank with a joint account has a score when none of them has evidence", async () => {
+    getHouseholdCriteriaWeightsMock.mockResolvedValue({
+      levels: DEFAULT_WEIGHT_LEVELS,
+      options: DEFAULT_COMPARISON_SETTINGS,
+      isCustom: false,
+    });
+    const scored = [...scorable];
+    scorable.splice(
+      0,
+      scorable.length,
+      ...scored.map((profile) => ({
+        ...profile,
+        criteria: Object.fromEntries(
+          BANK_PROFILE_CRITERIA.map((criterion) => [
+            criterion,
+            { status: "insufficient-evidence", reviewedAt: "2026-10-01" },
+          ]),
+        ) as unknown as (typeof profile)["criteria"],
+      })),
+    );
+
+    const props = await buildBanksPageProps(
+      { householdId: "household-1" },
+      { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true },
+    ).finally(() => scorable.splice(0, scorable.length, ...scored));
+
+    expect(props.headline).toBe(t.headline.noCandidate);
+    expect(props.candidates).toEqual([]);
   });
 
   it("describes the filter in the summary sentence, counting the banks that meet it", async () => {

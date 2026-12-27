@@ -10,7 +10,7 @@ import { SectionHeader } from "@/ui/section-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui/table";
 import { interpolate } from "@/lib/interpolate";
 
-import type { BanksPageProps, CandidateView, ReviewedBankRow, ReviewView } from "../page-props";
+import type { BanksPageProps, PageCandidateView, ReviewedBankRow, ReviewView } from "../page-props";
 import { t } from "../strings";
 import { AccountTypeFilterPanel, AccountTypeFilterReadOnly } from "./account-type-filter-panel";
 import { CardCostSection } from "./card-cost-section";
@@ -70,7 +70,7 @@ function ComparisonList({
   );
 }
 
-function CandidateCard({ candidate }: { candidate: CandidateView }) {
+function CandidateCard({ candidate }: { candidate: PageCandidateView }) {
   return (
     <article className="bg-card flex flex-col gap-4 p-4" aria-label={candidate.name}>
       <div className="flex flex-col gap-1">

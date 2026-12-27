@@ -10,6 +10,7 @@ const PAGES = [
   "/?aba=contas",
   "/transacoes?mes=2026-09",
   "/reserva?aba=contas",
+  "/bancos",
   "/bancos?aba=todos",
   "/casa?aba=pessoas",
   "/casa?aba=acessos",

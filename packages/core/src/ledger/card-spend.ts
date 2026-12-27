@@ -43,9 +43,6 @@ function monthSpend(lines: readonly CardSpendLine[]): number {
   return Math.max(0, total);
 }
 
-// The mean monthly card spend over the six months ending at `month`, from the
-// first of them with a debit and never before `firstMonth`; later months
-// without spend count as zero.
 export function averageCardSpend(input: {
   month: YearMonth;
   firstMonth: YearMonth | null;

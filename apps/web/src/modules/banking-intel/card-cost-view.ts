@@ -9,7 +9,7 @@ import {
   type WaiverStatus,
   type YearMonth,
 } from "@feudo/core";
-import { institutionById, type BankPricing } from "@feudo/core/reference-data";
+import type { BankPricing } from "@feudo/core/reference-data";
 
 import type { HouseholdScope } from "@/modules/households";
 import { getHouseholdCardSpend, type DashboardReadSettings } from "@/modules/ledger";
@@ -18,6 +18,7 @@ import { interpolate, interpolateAll } from "@/lib/interpolate";
 import type { Database } from "@/platform/db/client";
 import type { StatTileView } from "@/ui/stat-tile";
 
+import { bankHref, institutionName, isInUse } from "./bank-identity";
 import { referenceProfileOf } from "./bank-profiles";
 import { getHouseholdSavings, type HouseholdSavings } from "./service";
 import { t } from "./strings";
@@ -143,12 +144,9 @@ export function waiverViews(
   figures: HouseholdCardFigures,
 ): WaiverView[] {
   const cost = costFor(institutionId, pricing, figures);
-  const applied = cost.waivers.findIndex(
-    (waiver) => waiver.met && waiver.discountPercent === cost.discountPercent,
-  );
-  return cost.waivers.map((waiver, index) => ({
+  return cost.waivers.map((waiver) => ({
     text: waiverText(waiver),
-    applies: index === applied,
+    applies: waiver.applies,
     note: waiverNote(waiver, figures),
   }));
 }
@@ -172,7 +170,7 @@ export function cardCostLine(institutionId: string, figures: HouseholdCardFigure
 }
 
 export function annualFeeLabel(pricing: BankPricing): string {
-  return interpolate(t.cardCost.perYear, "{amount}", money(pricing.card.annualFeeCentavos));
+  return costPerYearLabel(pricing.card.annualFeeCentavos);
 }
 
 export function costPerYearLabel(amountCentavos: number): string {
@@ -185,7 +183,6 @@ export function packageLabel(pricing: BankPricing): string {
     : interpolate(t.cardCost.perMonth, "{amount}", money(pricing.basicPackage.monthlyFeeCentavos));
 }
 
-// "agosto a novembro de 2026", naming the year once when both ends share it.
 function monthSpanLabel(months: readonly YearMonth[]): string {
   const [first] = months;
   const last = months[months.length - 1];
@@ -222,18 +219,19 @@ function savingsTile(savings: HouseholdSavings): StatTileView {
   };
 }
 
-type Entry = { row: CardCostRow; cost: number | null };
+type Entry = { row: CardCostRow; priced: boolean; cost: number | null };
 
 function entryFor(institutionId: string, inUse: boolean, figures: HouseholdCardFigures): Entry {
   const base = {
     institutionId,
-    href: `/bancos/${institutionId}`,
-    name: institutionById(institutionId)?.name ?? institutionId,
+    href: bankHref(institutionId),
+    name: institutionName(institutionId),
     inUse,
   };
   const pricing = referenceProfileOf(institutionId)?.pricing;
   if (pricing === undefined) {
     return {
+      priced: false,
       cost: null,
       row: {
         ...base,
@@ -247,6 +245,7 @@ function entryFor(institutionId: string, inUse: boolean, figures: HouseholdCardF
   }
   const cost = annualCostCentavos(institutionId, pricing, figures);
   return {
+    priced: true,
     cost,
     row: {
       ...base,
@@ -262,23 +261,19 @@ function entryFor(institutionId: string, inUse: boolean, figures: HouseholdCardF
   };
 }
 
-// Every bank that passes the account-type filter, cheapest first, ties in score
-// order (the order `reviewed` already has); banks without pricing come last.
 export function buildCardCostView(
   comparison: BankComparison,
   figures: HouseholdCardFigures,
 ): CardCostView {
-  const current = new Set(comparison.current.map((score) => score.institutionId));
   const entries = comparison.reviewed
     .filter((score) => score.unmetRequirements.length === 0)
-    .map((score) => entryFor(score.institutionId, current.has(score.institutionId), figures));
-  const rank = ({ row, cost }: Entry): number =>
-    referenceProfileOf(row.institutionId)?.pricing === undefined
-      ? Number.MAX_SAFE_INTEGER
-      : (cost ?? 0);
+    .map((score) =>
+      entryFor(score.institutionId, isInUse(comparison, score.institutionId), figures),
+    )
+    .sort((a, b) => Number(b.priced) - Number(a.priced) || (a.cost ?? 0) - (b.cost ?? 0));
   return {
     spendTile: spendTile(figures.spend),
     savingsTile: savingsTile(figures.savings),
-    rows: entries.sort((a, b) => rank(a) - rank(b)).map((entry) => entry.row),
+    rows: entries.map((entry) => entry.row),
   };
 }

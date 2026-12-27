@@ -79,7 +79,7 @@ const WEIGHTS: CriterionWeightView[] = [
 
 function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
   return {
-    headline: "Nubank é o banco que mais combina com os pesos da casa.",
+    headline: "Nubank é o banco com conta conjunta que mais combina com os pesos da casa.",
     canManage: true,
     weightsAreCustom: false,
     weights: WEIGHTS,
@@ -233,7 +233,7 @@ describe("BanksView", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Nubank é o banco que mais combina com os pesos da casa.",
+        name: "Nubank é o banco com conta conjunta que mais combina com os pesos da casa.",
       }),
     ).not.toBeNull();
   });

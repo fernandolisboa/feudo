@@ -45,6 +45,7 @@ describe("bankCostForHousehold", () => {
         {
           ...FREE_BY_SPEND,
           met: false,
+          applies: false,
           spendShortfallCentavos: 1_621_00,
           investedShortfallCentavos: 0,
           investedTotalCovers: false,
@@ -52,6 +53,7 @@ describe("bankCostForHousehold", () => {
         {
           ...FREE_BY_INVESTED,
           met: false,
+          applies: false,
           spendShortfallCentavos: 0,
           investedShortfallCentavos: 50_000_00,
           investedTotalCovers: false,
@@ -70,6 +72,16 @@ describe("bankCostForHousehold", () => {
     );
     expect(both.discountPercent).toBe(50);
     expect(cost([HALF_BY_SPEND, FREE_BY_SPEND], { spend: 8_000_00 }).annualCostCentavos).toBe(0);
+  });
+
+  it("marks exactly the first waiver that gives the applied discount, or none", () => {
+    const applies = (waivers: CardWaiver[], spend: number) =>
+      cost(waivers, { spend }).waivers.map((waiver) => waiver.applies);
+
+    expect(applies([HALF_BY_SPEND, FREE_BY_SPEND], 3_999_99)).toEqual([false, false]);
+    expect(applies([HALF_BY_SPEND, FREE_BY_SPEND], 4_000_00)).toEqual([true, false]);
+    expect(applies([HALF_BY_SPEND, FREE_BY_SPEND], 8_000_00)).toEqual([false, true]);
+    expect(applies([FREE_BY_SPEND, { ...FREE_BY_SPEND }], 8_000_00)).toEqual([true, false]);
   });
 
   it("counts for a waiver only what is already invested at the bank, noting what the total covers", () => {

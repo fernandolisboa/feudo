@@ -95,8 +95,6 @@ const cardWaiverSchema = z
     { message: "a waiver needs at least one minimum" },
   );
 
-// Bank pricing (ADR-0006 amendment 2026-12-27): the BCB standardized package I
-// and one reference card per bank, reviewed under the same rules as a criterion.
 const pricingSchema = z
   .object({
     basicPackage: z.object({ monthlyFeeCentavos: z.int().min(0) }).nullable(),

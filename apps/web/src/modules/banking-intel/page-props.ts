@@ -20,7 +20,7 @@ import {
   type ScorableBankProfile,
   type WeightLevels,
 } from "@feudo/core";
-import { institutionById, isStale } from "@feudo/core/reference-data";
+import { isStale } from "@feudo/core/reference-data";
 
 import { recordFinancialDataAccess } from "@/modules/audit";
 import {
@@ -43,6 +43,7 @@ import {
   loadHouseholdCardFigures,
   type CardCostView,
 } from "./card-cost-view";
+import { bankHref, institutionName, isInUse } from "./bank-identity";
 import { levelLabel } from "./level-label";
 import {
   getHouseholdAccountTypeOverrides,
@@ -106,7 +107,6 @@ export type CandidateView = {
   emptyPros: string;
   emptyCons: string;
   missingEvidence: string | null;
-  cardCostLine: string | null;
 };
 
 // What the analyst's facts are built from: the household's card spend and
@@ -128,15 +128,12 @@ export type BanksComparisonView = {
   reviewed: ReviewedBankRow[];
 };
 
-export type BanksPageProps = BanksComparisonView & { cardCost: CardCostView };
+export type PageCandidateView = CandidateView & { cardCostLine: string | null };
 
-export function bankHref(institutionId: string): string {
-  return `/bancos/${institutionId}`;
-}
-
-function institutionName(institutionId: string): string {
-  return institutionById(institutionId)?.name ?? institutionId;
-}
+export type BanksPageProps = Omit<BanksComparisonView, "candidates"> & {
+  candidates: PageCandidateView[];
+  cardCost: CardCostView;
+};
 
 export function criterionLabel(criterion: BankProfileCriterion): string {
   return t.criteria[criterion].label;
@@ -288,10 +285,6 @@ export function positionLabel(comparison: BankComparison, institutionId: string)
     : interpolate(t.candidates.rank, "{rank}", String(index + 1));
 }
 
-function isInUse(comparison: BankComparison, institutionId: string): boolean {
-  return comparison.current.some((score) => score.institutionId === institutionId);
-}
-
 export function bankTags(comparison: BankComparison, institutionId: string): string[] {
   const isCandidate = comparison.candidates.some((score) => score.institutionId === institutionId);
   return [
@@ -383,7 +376,6 @@ function candidateView(
             "{criteria}",
             candidate.missingEvidence.map(criterionLabel).join(", "),
           ),
-    cardCostLine: null,
   };
 }
 
