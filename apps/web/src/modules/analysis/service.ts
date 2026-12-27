@@ -3,6 +3,7 @@ import {
   currentAnalysisOutputSchema,
   describeViolations,
   findAnalysisViolations,
+  firstCountedMonth,
   formatYearMonth,
   localDateOf,
   shiftYearMonth,
@@ -158,7 +159,11 @@ export async function clientForHousehold(
   };
 }
 
-type HouseholdClock = { timeZone: string; localDay: string; analysedMonth: YearMonth };
+type HouseholdClock = {
+  localDay: string;
+  analysedMonth: YearMonth;
+  analysisStart: string | null;
+};
 
 async function householdClock(
   db: Database,
@@ -168,10 +173,14 @@ async function householdClock(
   const settings = await getHouseholdSettings(scope, db);
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
   return {
-    timeZone,
+    analysisStart: settings?.analysisStart ?? null,
     localDay: localDateOf(now, timeZone),
     analysedMonth: shiftYearMonth(yearMonthOf(now, timeZone), -1),
   };
+}
+
+function endsBeforeStart({ analysedMonth, analysisStart }: HouseholdClock): boolean {
+  return analysisStart !== null && analysedMonth < firstCountedMonth(analysisStart);
 }
 
 // Both kinds read the last closed month for the ledger, so a reading never
@@ -302,7 +311,14 @@ async function recordGeneration(
 export type OnDemandOutcome =
   | { status: "ok" }
   | {
-      status: "disabled" | "no_accounts" | "quota_exhausted" | "in_progress" | "failed" | "no_time";
+      status:
+        | "disabled"
+        | "no_accounts"
+        | "before_start"
+        | "quota_exhausted"
+        | "in_progress"
+        | "failed"
+        | "no_time";
     };
 
 // A member's "Gerar nova leitura": Sonnet, spending one of the household's
@@ -322,6 +338,9 @@ export async function requestOnDemandAnalysis(
   const { client, family: familyOf } = resolved;
   const repository = createAnalysisRepository(scope);
   const clock = await householdClock(db, scope, options.now);
+  if (endsBeforeStart(clock)) {
+    return { status: "before_start" };
+  }
   const staleBefore = new Date(options.now.getTime() - RUNNING_STALE_MS);
   // A cheap read before the input is built: a refused press must not cost
   // the three page reads behind it. reserveOnDemand re-checks under the lock.
@@ -412,6 +431,9 @@ export async function runMonthlyAnalysisForHousehold(
   }
   const { client, family: familyOf } = resolved;
   const clock = await householdClock(db, scope, options.now);
+  if (endsBeforeStart(clock)) {
+    return { status: "skipped" };
+  }
   const input = await buildAnalysisInput(scope, "monthly", clock, options.now);
   if (input === null) {
     return { status: "skipped" };

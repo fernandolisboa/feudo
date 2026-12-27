@@ -790,6 +790,7 @@ export type HouseholdAccount = {
   balanceCentavos: number;
   currency: string;
   label: AccountLabel;
+  sharedSince: string | null;
   ratePpm: number | null;
   rateType: RateType | null;
   dueDate: string | null;
@@ -820,6 +821,7 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
           balanceCentavos: bankAccount.balanceCentavos,
           currency: bankAccount.currency,
           label: bankAccount.label,
+          sharedSince: bankAccount.sharedSince,
           ratePpm: bankAccount.ratePpm,
           rateType: bankAccount.rateType,
           dueDate: bankAccount.dueDate,
@@ -844,7 +846,9 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
 
     async relabel(
       db: Database,
-      input: { accountId: string; label: AccountLabel },
+      input:
+        | { accountId: string; label: "shared"; sharedSince: string }
+        | { accountId: string; label: "individual" },
     ): Promise<boolean> {
       const ownedConnections = db
         .select({ id: bankConnection.id })
@@ -852,7 +856,10 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
         .where(eq(bankConnection.userId, owner.userId));
       const updated = await db
         .update(bankAccount)
-        .set({ label: input.label })
+        .set({
+          label: input.label,
+          sharedSince: input.label === "shared" ? input.sharedSince : null,
+        })
         .where(
           and(
             eq(bankAccount.id, input.accountId),

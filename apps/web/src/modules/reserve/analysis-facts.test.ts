@@ -49,6 +49,7 @@ function props(overrides: Partial<ReservePageProps> = {}): ReservePageProps {
     canManage: false,
     hasAccounts: true,
     hasHistory: true,
+    awaitingSinceLabel: null,
     headline: "Sua meta é R$ 36.600,00.",
     tiles: {
       target: { label: "Meta da reserva", value: "R$ 36.600,00", meta: "6 meses de custo fixo" },
@@ -180,5 +181,12 @@ describe("reserveAnalysisFacts", () => {
 
   it("has nothing to say for a household without accounts", () => {
     expect(reserveAnalysisFacts(props({ hasAccounts: false }))).toEqual([]);
+  });
+  it("says there is no full month yet when the calculations started too recently", () => {
+    const facts = reserveAnalysisFacts(props({ tiles: null, awaitingSinceLabel: "10/03/2026" }));
+
+    expect(facts.find((fact) => fact.key === "reserve.target")?.value).toBe(
+      "ainda sem cálculo: nenhum mês completo desde o início dos cálculos",
+    );
   });
 });

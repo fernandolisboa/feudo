@@ -85,6 +85,7 @@ const BASE_DOCUMENT: ExportDocument = {
       balanceCentavos: 12345,
       currency: "BRL",
       label: "individual",
+      sharedSince: null,
       ratePpm: null,
       rateType: null,
       dueDate: null,

@@ -3,6 +3,7 @@ import {
   computeReserveCoverage,
   computeReserveTarget,
   DEFAULT_RESERVE_MULTIPLE,
+  firstCompleteMonth,
   formatMoney,
   formatYearMonth,
   HOUSEHOLD_CURRENCY,
@@ -28,6 +29,7 @@ import {
 import { householdHasAccounts, readHouseholdDashboardLines } from "@/modules/ledger";
 import { getLatestIndicators, type LatestIndicators } from "@/modules/market-data";
 
+import { formatIsoDate } from "@/lib/format-date";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { getDb, type Database } from "@/platform/db/client";
 import type { StatTileView } from "@/ui/stat-tile";
@@ -43,6 +45,7 @@ import {
 import {
   createReserveMarkRepository,
   createReserveTargetNoticeRepository,
+  createReserveTargetRecordRepository,
   type ReservePositionRow,
 } from "./repository";
 import { t } from "./strings";
@@ -68,6 +71,7 @@ export type ReservePageProps = {
   canManage: boolean;
   hasAccounts: boolean;
   hasHistory: boolean;
+  awaitingSinceLabel: string | null;
   headline: string;
   tiles: {
     target: StatTileView;
@@ -174,9 +178,18 @@ function headlineFor(target: ReserveTarget): string {
     : interpolate(t.headline.target, "{amount}", amount);
 }
 
-async function noticeView(scope: HouseholdScope, db: Database): Promise<ReserveNoticeView | null> {
+async function noticeView(
+  scope: HouseholdScope,
+  db: Database,
+  analysisStart: string | null,
+): Promise<ReserveNoticeView | null> {
   const notice = await createReserveTargetNoticeRepository(scope).getUndismissed(db);
   if (!notice) return null;
+  const record = await createReserveTargetRecordRepository(scope).getByMonth(
+    db,
+    notice.closedMonth,
+  );
+  if (!record || record.analysisStart !== analysisStart) return null;
   return {
     id: notice.id,
     message: interpolateAll(t.notice.message, {
@@ -200,7 +213,9 @@ export async function getReserveNoticeBannerProps(
   session: HouseholdSession,
 ): Promise<ReserveNoticeBannerProps> {
   const db = getDb();
-  const notice = await noticeView(householdScope(session), db);
+  const scope = householdScope(session);
+  const settings = await getHouseholdSettings(scope, db);
+  const notice = await noticeView(scope, db, settings?.analysisStart ?? null);
   return notice ? { message: notice.message } : null;
 }
 
@@ -234,14 +249,15 @@ export async function buildReservePageProps(
   const db = getDb();
   const { now, canManage } = options;
 
-  const [settings, hasAccounts, notice] = await Promise.all([
+  const [settings, hasAccounts] = await Promise.all([
     getHouseholdSettings(scope, db),
     householdHasAccounts(db, scope),
-    noticeView(scope, db),
   ]);
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
   const multiple = settings?.reserveMultiple ?? DEFAULT_RESERVE_MULTIPLE;
+  const analysisStart = settings?.analysisStart ?? null;
   const month = yearMonthOf(now, timeZone);
+  const notice = await noticeView(scope, db, analysisStart);
   const base = {
     monthLabel: formatYearMonth(month),
     multiple,
@@ -249,6 +265,7 @@ export async function buildReservePageProps(
     hasAccounts,
     notice,
     institutionOptions: INSTITUTION_OPTIONS,
+    awaitingSinceLabel: null,
   };
 
   if (!hasAccounts) {
@@ -265,7 +282,7 @@ export async function buildReservePageProps(
   }
 
   const [{ lines }, positionRows, indicators] = await Promise.all([
-    readHouseholdDashboardLines(db, scope, month, timeZone),
+    readHouseholdDashboardLines(db, scope, month, { timeZone, analysisStart }),
     createReserveMarkRepository(scope).listPositions(db),
     getLatestIndicators(db),
   ]);
@@ -274,14 +291,19 @@ export async function buildReservePageProps(
     marketRates(indicators),
     localDateOf(now, timeZone),
   );
-  const detail = averageFixedCost({ month, lines });
+  const detail = averageFixedCost({ month, lines, analysisStart });
   const monthlyFixedCosts = monthlyFixedCostRows(detail.months);
 
   if (detail.average === null) {
+    const awaitingSinceLabel =
+      analysisStart !== null && firstCompleteMonth(analysisStart) >= month
+        ? formatIsoDate(analysisStart)
+        : null;
     return {
       ...base,
+      awaitingSinceLabel,
       hasHistory: false,
-      headline: t.headline.noHistory,
+      headline: awaitingSinceLabel === null ? t.headline.noHistory : t.headline.awaitingFullMonth,
       tiles: null,
       coverage: null,
       monthlyFixedCosts,

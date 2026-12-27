@@ -506,18 +506,26 @@ export async function renameConnection(
   }
 }
 
-export type RelabelAccountOutcome = SimpleOutcome<"ok" | "not_found" | "failed">;
+export type RelabelAccountOutcome = SimpleOutcome<"ok" | "not_found" | "future_date" | "failed">;
 
 export async function relabelAccount(
   input: RelabelAccountFormInput,
   session: HouseholdSession,
   db: Database,
+  now: Date = new Date(),
 ): Promise<RelabelAccountOutcome> {
   try {
-    const updated = await createHouseholdAccountsRepository(
-      householdScope(session),
-      userScope(session),
-    ).relabel(db, { accountId: input.accountId, label: input.label });
+    const scope = householdScope(session);
+    if (input.label === "shared") {
+      const settings = await getHouseholdSettings(scope, db);
+      if (input.sharedSince > localDateOf(now, settings?.timeZone ?? DEFAULT_TIME_ZONE)) {
+        return { status: "future_date" };
+      }
+    }
+    const updated = await createHouseholdAccountsRepository(scope, userScope(session)).relabel(
+      db,
+      input,
+    );
     return { status: updated ? "ok" : "not_found" };
   } catch {
     return { status: "failed" };

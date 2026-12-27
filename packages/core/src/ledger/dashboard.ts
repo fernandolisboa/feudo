@@ -1,4 +1,5 @@
 import { HOUSEHOLD_CURRENCY, roundHalfAwayFromZero } from "../money/money";
+import { firstCompleteMonth, firstCountedMonth } from "./analysis-start";
 import {
   PRODUCT_CATEGORY_IDS,
   type Kind,
@@ -101,11 +102,19 @@ function computeSpendingByCategory(lines: readonly DashboardLine[]): CategorySpe
     });
 }
 
-function computeSeries(lines: readonly DashboardLine[], month: YearMonth): MonthlyPoint[] {
+function monthsFrom(months: readonly YearMonth[], first: YearMonth | null): YearMonth[] {
+  return months.filter((month) => first === null || month >= first);
+}
+
+function computeSeries(
+  lines: readonly DashboardLine[],
+  month: YearMonth,
+  firstMonth: YearMonth | null,
+): MonthlyPoint[] {
   const months = Array.from({ length: SERIES_MONTHS }, (_, index) =>
     shiftYearMonth(month, index - (SERIES_MONTHS - 1)),
   );
-  return months.map((pointMonth) => {
+  return monthsFrom(months, firstMonth).map((pointMonth) => {
     const totals = monthTotals(linesInMonth(lines, pointMonth));
     return {
       month: pointMonth,
@@ -121,17 +130,20 @@ function computeSeries(lines: readonly DashboardLine[], month: YearMonth): Month
 // own currency (ADR-0002). `months` names every window month whether or not
 // it counted, `fixedCentavos: null` marking a gap (a month with nothing
 // categorized yet) rather than a silent zero that would pull the average
-// down (CONTEXT.md, "Average fixed cost").
+// down (CONTEXT.md, "Average fixed cost"). Months that are not complete
+// since the analysis start are not gaps: they are not named at all.
 export function averageFixedCost(input: {
   month: YearMonth;
   lines: readonly DashboardLine[];
+  analysisStart: string | null;
 }): AverageFixedCostDetail {
   const lines = input.lines.filter((line) => line.currency === HOUSEHOLD_CURRENCY);
   const windowMonths = Array.from({ length: AVERAGE_WINDOW_MONTHS }, (_, index) =>
     shiftYearMonth(input.month, index - AVERAGE_WINDOW_MONTHS),
   );
 
-  const months = windowMonths.map((windowMonth) => {
+  const firstMonth = input.analysisStart === null ? null : firstCompleteMonth(input.analysisStart);
+  const months = monthsFrom(windowMonths, firstMonth).map((windowMonth) => {
     const monthLines = linesInMonth(lines, windowMonth);
     const isGap = !monthLines.some((monthLine) => monthLine.kind !== null);
     return {
@@ -169,9 +181,14 @@ export function dashboardMonthRange(month: YearMonth): { from: YearMonth; to: Ye
 export function buildLedgerDashboard(input: {
   month: YearMonth;
   lines: readonly DashboardLine[];
+  analysisStart: string | null;
 }): LedgerDashboard {
-  const { month } = input;
-  const lines = input.lines.filter((line) => line.currency === HOUSEHOLD_CURRENCY);
+  const { month, analysisStart } = input;
+  const firstMonth = analysisStart === null ? null : firstCountedMonth(analysisStart);
+  const lines = input.lines.filter(
+    (line) =>
+      line.currency === HOUSEHOLD_CURRENCY && (firstMonth === null || line.month >= firstMonth),
+  );
   const range = dashboardMonthRange(month);
   const linesInRange = lines.filter((line) => line.month >= range.from && line.month <= range.to);
   const currentMonthLines = linesInMonth(linesInRange, month);
@@ -181,7 +198,7 @@ export function buildLedgerDashboard(input: {
     totals,
     savingsRateBasisPoints: computeSavingsRateBasisPoints(totals),
     spendingByCategory: computeSpendingByCategory(currentMonthLines),
-    series: computeSeries(linesInRange, month),
-    averageFixedCost: averageFixedCost({ month, lines }).average,
+    series: computeSeries(linesInRange, month, firstMonth),
+    averageFixedCost: averageFixedCost({ month, lines, analysisStart }).average,
   };
 }

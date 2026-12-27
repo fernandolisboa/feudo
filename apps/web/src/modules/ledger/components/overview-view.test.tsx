@@ -23,6 +23,9 @@ function buildProps(overrides: Partial<OverviewPageProps> = {}): OverviewPagePro
     monthLabel: "setembro de 2026",
     previousMonth: "2026-08",
     nextMonth: null,
+    earliestMonth: null,
+    analysisStart: null,
+    partialStartLabel: null,
     latestMonth: "2026-09",
     hasAccounts: true,
     inProgress: false,
@@ -196,5 +199,31 @@ describe("OverviewHeader and OverviewSummary", () => {
     render(<Overview {...buildProps({ hasOtherCurrencyRows: false })} />);
 
     expect(screen.queryByText(t.overview.otherCurrencyNotice)).toBeNull();
+  });
+});
+
+describe("Overview near the analysis start", () => {
+  it("says from which day a partial start month counts and stops the month switcher there", () => {
+    render(
+      <Overview
+        {...buildProps({
+          partialStartLabel: "10/09/2026",
+          earliestMonth: "2026-09",
+          previousMonth: null,
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Contando a partir de 10/09/2026.")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Mês anterior" }).hasAttribute("disabled")).toBe(
+      true,
+    );
+    expect(screen.getByRole("heading", { name: "Mês a mês" })).not.toBeNull();
+  });
+
+  it("says nothing about the start on any other month", () => {
+    render(<Overview {...buildProps()} />);
+
+    expect(screen.queryByText(/^Contando a partir de/)).toBeNull();
   });
 });

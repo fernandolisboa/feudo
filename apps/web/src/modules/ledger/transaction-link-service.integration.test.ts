@@ -58,7 +58,7 @@ describe("transaction link service (integration)", () => {
         householdScope(userA.session),
         SEPTEMBER,
         null,
-        "America/Sao_Paulo",
+        { timeZone: "America/Sao_Paulo", analysisStart: null },
       );
       const debitRow = rows.find((row) => row.id === debitTransactionId);
       const creditRow = rows.find((row) => row.id === creditTransactionId);
@@ -115,7 +115,7 @@ describe("transaction link service (integration)", () => {
         householdScope(userA.session),
         SEPTEMBER,
         null,
-        "America/Sao_Paulo",
+        { timeZone: "America/Sao_Paulo", analysisStart: null },
       );
       const creditRow = rows.find((row) => row.id === creditTransactionId);
       expect(creditRow?.categorization).toBeNull();

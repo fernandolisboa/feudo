@@ -31,6 +31,7 @@ export type AccountsSectionProps = {
   viewerUserId: string;
   timeZone: string;
   now: Date;
+  analysisStart: string | null;
   manualSyncQuota: ManualSyncQuota;
 };
 
@@ -70,6 +71,7 @@ export async function getAccountsSectionProps(
     viewerUserId: session.userId,
     timeZone,
     now,
+    analysisStart: settings?.analysisStart ?? null,
     manualSyncQuota,
   };
 }

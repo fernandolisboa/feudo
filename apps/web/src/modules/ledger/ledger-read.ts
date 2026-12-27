@@ -1,4 +1,5 @@
 import {
+  isCounted,
   localDateOf,
   pairingReadRange,
   type CategorizationRule,
@@ -17,9 +18,13 @@ import { createTransactionLinkRepository } from "./transaction-link-repository";
 export type LedgerReadResult = {
   kinds: KindContext;
   rules: readonly CategorizationRule[];
-  rows: ResolvedLedgerRow[];
-  padded: ResolvedLedgerRow[];
+  rows: LedgerRow[];
+  padded: LedgerRow[];
 };
+
+export type LedgerRow = ResolvedLedgerRow & { counted: boolean };
+
+export type LedgerReadSettings = { timeZone: string; analysisStart: string | null };
 
 // A row's stored `date` is the UTC prefix of whatever instant the provider
 // sent, which lands on the wrong calendar day for a transaction that
@@ -52,7 +57,9 @@ function localizeRowDates(
 // just outside the range a caller asked for (a bill paid on the 1st for a
 // purchase window closing on the last day of the previous month); localizes
 // each row's date to the household's own time zone; resolves once; then
-// narrows back to the requested range and, optionally, one account. `padded`
+// marks each row `counted` against the analysis start, only after pairing and
+// links were resolved over everything read, since a pair may straddle the
+// start; narrows back to the requested range and, optionally, one account. `padded`
 // stays around for a caller that needs to describe a pair whose counterpart
 // falls outside that narrowed range (the transactions page's tooltip).
 export async function readHouseholdLedger(
@@ -60,7 +67,7 @@ export async function readHouseholdLedger(
   scope: HouseholdScope,
   range: IsoDateRange,
   accountId: string | null,
-  timeZone: string,
+  { timeZone, analysisStart }: LedgerReadSettings,
 ): Promise<LedgerReadResult> {
   const categorization = createCategorizationRepository(scope);
   const ledger = createHouseholdLedgerRepository(scope);
@@ -91,7 +98,7 @@ export async function readHouseholdLedger(
     kinds,
     holderDocumentHashes,
     links: confirmedLinks,
-  });
+  }).map((row) => ({ ...row, counted: isCounted(row.date, analysisStart) }));
   const rows = padded.filter(
     (row) =>
       row.date >= range.from &&

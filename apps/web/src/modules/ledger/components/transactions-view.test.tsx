@@ -58,8 +58,9 @@ function buildProps(overrides: Partial<TransactionsPageProps> = {}): Transaction
     selectedKind: null,
     searchQuery: null,
     monthHasTransactions: true,
-    uncategorized: { count: 0, amountLabel: "R$ 0,00" },
+    uncategorized: { count: 0, amountLabel: "R$ 0,00", sinceLabel: null },
     totals: { incomeLabel: "R$ 0,00", spendingLabel: "R$ 0,00", transferCount: 0 },
+    recordOnly: null,
     categoryGroups: [],
     transactions: [],
     total: 0,
@@ -75,7 +76,7 @@ describe("TransactionsView", () => {
     render(
       <TransactionsView
         {...buildProps({
-          uncategorized: { count: 2, amountLabel: "R$ 150,00" },
+          uncategorized: { count: 2, amountLabel: "R$ 150,00", sinceLabel: null },
           selectedAccountId: "acc-1",
           selectedKind: "income",
           searchQuery: "mercado",
@@ -90,7 +91,9 @@ describe("TransactionsView", () => {
 
   it("does not show the notice when there are no uncategorized rows", () => {
     render(
-      <TransactionsView {...buildProps({ uncategorized: { count: 0, amountLabel: "R$ 0,00" } })} />,
+      <TransactionsView
+        {...buildProps({ uncategorized: { count: 0, amountLabel: "R$ 0,00", sinceLabel: null } })}
+      />,
     );
 
     expect(screen.queryByRole("status")).toBeNull();
@@ -100,7 +103,7 @@ describe("TransactionsView", () => {
     render(
       <TransactionsView
         {...buildProps({
-          uncategorized: { count: 2, amountLabel: "R$ 150,00" },
+          uncategorized: { count: 2, amountLabel: "R$ 150,00", sinceLabel: null },
           uncategorizedOnly: true,
         })}
       />,
@@ -478,5 +481,60 @@ describe("TransactionsView", () => {
     expect(excel.getAttribute("href")).toBe(
       "/api/transactions/spreadsheet?de=2026-07-06&ate=2026-10-17&formato=xlsx",
     );
+  });
+});
+
+describe("TransactionsView with rows before the analysis start", () => {
+  function recordOnly(count: number, all: boolean) {
+    render(
+      <TransactionsView
+        {...buildProps({
+          accounts: [{ id: "acc-1", name: "Conta corrente", institutionName: "Banco" }],
+          recordOnly: { count, startLabel: "10/03/2026", all },
+          total: count,
+        })}
+      />,
+    );
+  }
+
+  it("adds one line beside the totals", () => {
+    recordOnly(1, false);
+
+    expect(screen.getByText("1 transação antes de 10/03/2026 não entra nos totais")).not.toBeNull();
+    expect(screen.getByText(/^Renda /)).not.toBeNull();
+  });
+
+  it("replaces the totals when every listed row is before the start", () => {
+    recordOnly(3, true);
+
+    expect(
+      screen.getByText("3 transações antes de 10/03/2026 não entram nos totais"),
+    ).not.toBeNull();
+    expect(screen.queryByText(/^Renda /)).toBeNull();
+  });
+});
+
+describe("TransactionsView uncategorized notice in the period holding the analysis start", () => {
+  it.each([
+    [
+      1,
+      "1 transação de março de 2026, a partir de 10/03/2026, ainda está sem categoria (R$ 1,00).",
+    ],
+    [
+      2,
+      "2 transações de março de 2026, a partir de 10/03/2026, ainda estão sem categoria (R$ 1,00).",
+    ],
+  ])("words %i from the start date", (count, message) => {
+    render(
+      <TransactionsView
+        {...buildProps({
+          accounts: [{ id: "acc-1", name: "Conta corrente", institutionName: "Banco" }],
+          monthLabel: "março de 2026",
+          uncategorized: { count, amountLabel: "R$ 1,00", sinceLabel: "10/03/2026" },
+        })}
+      />,
+    );
+
+    expect(screen.getByText(message, { exact: false })).not.toBeNull();
   });
 });

@@ -234,9 +234,11 @@ export async function relabelAccountAction(
   const parsed = relabelAccountFormSchema.safeParse({
     accountId: formData.get("accountId"),
     label: formData.get("label"),
+    sharedSince: formData.get("sharedSince"),
   });
   if (!parsed.success) {
-    return { status: "error", message: t.errors.invalidInput };
+    const dateRefused = parsed.error.issues.some((issue) => issue.path[0] === "sharedSince");
+    return { status: "error", message: dateRefused ? t.errors.invalidDate : t.errors.invalidInput };
   }
 
   const session = await requireHouseholdSession();
@@ -248,6 +250,8 @@ export async function relabelAccountAction(
       return { status: "success", message: t.accounts.relabelled };
     case "not_found":
       return { status: "error", message: t.errors.accountNotFound };
+    case "future_date":
+      return { status: "error", message: t.errors.invalidDate };
     case "failed":
       return { status: "error", message: t.errors.connectFailed };
   }

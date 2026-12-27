@@ -53,7 +53,9 @@ describe("getOverviewPageProps recording order (unit, #27)", () => {
       order.push("read");
       return [];
     });
-    readHouseholdDashboardLinesMock.mockReset().mockResolvedValue({ rows: [], lines: [] });
+    readHouseholdDashboardLinesMock
+      .mockReset()
+      .mockResolvedValue({ rows: [], lines: [], earlierRows: [] });
     recordFinancialDataAccessMock.mockReset().mockImplementation(() => {
       order.push("record");
     });

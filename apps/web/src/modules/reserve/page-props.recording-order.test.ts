@@ -46,7 +46,9 @@ function resetAll() {
   getViewerRoleMock.mockReset().mockResolvedValue("member");
   getHouseholdSettingsMock.mockReset().mockResolvedValue(undefined);
   getUndismissedMock.mockReset().mockResolvedValue(null);
-  readHouseholdDashboardLinesMock.mockReset().mockResolvedValue({ rows: [], lines: [] });
+  readHouseholdDashboardLinesMock
+    .mockReset()
+    .mockResolvedValue({ rows: [], lines: [], earlierRows: [] });
   getLatestIndicatorsMock.mockReset().mockResolvedValue({});
   listPositionsMock.mockReset().mockResolvedValue([]);
 }

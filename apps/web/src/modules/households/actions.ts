@@ -10,7 +10,9 @@ import { getCurrentSession, redirectIfTermsOutdated } from "@/modules/auth";
 
 import {
   acceptInvitation,
+  canManageHouseholdSettings,
   cancelInvitation,
+  getViewerRole,
   inviteMember,
   leaveHousehold,
   removeMember,
@@ -18,11 +20,14 @@ import {
   transferOwnership,
   updateMemberRole,
 } from "./membership";
+import { setAnalysisStart } from "./analysis-start";
 import { requestHouseholdDeletion, restoreHousehold } from "./household-deletion";
 import { requireHouseholdSession } from "./require-household-session";
 import { createHousehold, switchHousehold } from "./service";
+import { householdScope } from "./scope";
 import { t } from "./strings";
 import {
+  analysisStartFormSchema,
   createHouseholdFormSchema,
   householdIdFormSchema,
   inviteMemberFormSchema,
@@ -356,5 +361,41 @@ export async function restoreHouseholdAction(householdId: string): Promise<Actio
       return { status: "error", message: t.errors.householdNotFound };
     case "failed":
       return { status: "error", message: t.errors.restoreHouseholdFailed };
+  }
+}
+
+export async function updateAnalysisStartAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = analysisStartFormSchema.safeParse({
+    intent: formData.get("intent"),
+    analysisStart: formData.get("analysisStart"),
+  });
+  if (!parsed.success) {
+    return { status: "error", message: t.errors.invalidDate };
+  }
+
+  const session = await requireHouseholdSession();
+  const db = getDb();
+  if (!canManageHouseholdSettings(await getViewerRole(session, db))) {
+    return { status: "error", message: t.errors.notAllowed };
+  }
+
+  const outcome = await setAnalysisStart(
+    householdScope(session),
+    parsed.data.intent === "set" ? parsed.data.analysisStart : null,
+    db,
+    new Date(),
+  );
+
+  switch (outcome.status) {
+    case "ok":
+      revalidatePath("/", "layout");
+      return { status: "success", message: t.casa.analysisStart.saved };
+    case "future_date":
+      return { status: "error", message: t.errors.invalidDate };
+    case "failed":
+      return { status: "error", message: t.errors.analysisStartFailed };
   }
 }

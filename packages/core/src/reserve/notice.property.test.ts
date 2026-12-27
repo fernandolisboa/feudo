@@ -15,6 +15,8 @@ describe("shouldNotifyReserveTargetChange property tests", () => {
         expect(
           shouldNotifyReserveTargetChange({
             previousAverageFixedCostCentavos: previousAverage,
+            previousAnalysisStart: null,
+            currentAnalysisStart: null,
             currentMultiple: newMultiple,
             nextTargetCentavos: rescaledTarget,
           }).notify,
@@ -29,6 +31,8 @@ describe("shouldNotifyReserveTargetChange property tests", () => {
         expect(
           shouldNotifyReserveTargetChange({
             previousAverageFixedCostCentavos: null,
+            previousAnalysisStart: null,
+            currentAnalysisStart: null,
             currentMultiple: multiple,
             nextTargetCentavos: next,
           }).notify,
@@ -46,6 +50,8 @@ describe("shouldNotifyReserveTargetChange property tests", () => {
         (previousAverage, multiple, next) => {
           const result = shouldNotifyReserveTargetChange({
             previousAverageFixedCostCentavos: previousAverage,
+            previousAnalysisStart: null,
+            currentAnalysisStart: null,
             currentMultiple: multiple,
             nextTargetCentavos: next,
           });

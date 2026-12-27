@@ -22,16 +22,19 @@ export function MonthPicker({
   month,
   monthLabel,
   latestMonth,
+  earliestMonth,
   monthHref,
 }: {
   month: YearMonth;
   monthLabel: string;
   latestMonth: YearMonth;
+  earliestMonth: YearMonth | null;
   monthHref: string;
 }) {
   const [open, setOpen] = useState(false);
   const [year, setYear] = useState(() => yearOf(month));
   const latestYear = yearOf(latestMonth);
+  const earliestYear = earliestMonth === null ? MIN_YEAR_MONTH_YEAR : yearOf(earliestMonth);
 
   return (
     <Popover
@@ -66,7 +69,7 @@ export function MonthPicker({
             variant="ghost"
             size="icon"
             aria-label={t.monthSwitcher.previousYear}
-            disabled={year <= MIN_YEAR_MONTH_YEAR}
+            disabled={year <= earliestYear}
             onClick={() => {
               setYear(year - 1);
             }}
@@ -94,7 +97,8 @@ export function MonthPicker({
             const selected = candidate === month;
             return (
               <li key={candidate}>
-                {candidate > latestMonth ? (
+                {candidate > latestMonth ||
+                (earliestMonth !== null && candidate < earliestMonth) ? (
                   <Button variant="ghost" aria-label={label} disabled className="w-full">
                     {formatShortMonth(candidate)}
                   </Button>

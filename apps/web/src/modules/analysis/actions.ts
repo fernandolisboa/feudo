@@ -52,6 +52,8 @@ export async function requestAnalysisAction(): Promise<ActionState> {
       return { status: "info", message: t.outcomes.inProgress };
     case "no_accounts":
       return { status: "info", message: t.outcomes.noAccounts };
+    case "before_start":
+      return { status: "info", message: t.outcomes.beforeStart };
     case "disabled":
       return { status: "info", message: t.outcomes.disabled };
     case "no_time":

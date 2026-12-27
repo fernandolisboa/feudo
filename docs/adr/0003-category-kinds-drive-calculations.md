@@ -182,3 +182,13 @@ statement words had no product default.
   transfer, pairs only with a confirming document or a member's mark; operation wordings and issuer
   location formats not listed here are not stripped; an installment marker glued to a merchant name
   and followed by an appended location shortens the proposal to the words before it.
+
+## Amendment 2026-12-27: a household chooses the day calculations count from
+
+A household that started pooling its money on some day gets nothing true out of a total, average or reading that mixes in what came before, while the history itself is still worth keeping.
+
+- `household_settings.analysis_start` (nullable date, null meaning everything counts) is the single cutoff for every household calculation and analysis. It is not per account: individual accounts count from the same day as joint ones. `bank_account.shared_since` is a separate fact shown to the household and cuts nothing.
+- The cut is on the transaction's household-local day, applied after internal transfers and links are resolved over everything read, so a pair whose legs straddle the start stays a transfer.
+- Core receives `analysisStart` as a required input. The average fixed cost leaves out, rather than counting as gaps, every month not complete since the start; a monthly series keeps the partial start month.
+- Transactions before the start stay listed, searchable, categorizable and exportable. Categorization suggestions may learn from them, since naming a payee is not a financial calculation.
+- `reserve_target_record.analysis_start` keeps the start each recorded average was computed with. A previous record with another start counts as no previous record, so changing the start never notifies by itself, the same principle as the reserve multiple.

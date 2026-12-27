@@ -51,7 +51,12 @@ export function reserveAnalysisFacts(props: ReservePageProps): AnalysisFact[] {
   ];
 
   if (props.tiles === null) {
-    facts.push({ key: "reserve.target", label: strings.noHistory, value: strings.noHistoryValue });
+    facts.push({
+      key: "reserve.target",
+      label: strings.noHistory,
+      value:
+        props.awaitingSinceLabel === null ? strings.noHistoryValue : strings.awaitingFullMonthValue,
+    });
   } else {
     facts.push(
       { key: "reserve.target", label: strings.target, value: tileValue(props.tiles.target) },

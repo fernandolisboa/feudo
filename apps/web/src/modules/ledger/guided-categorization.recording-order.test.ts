@@ -87,6 +87,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
       kinds: KINDS,
       rows: [uncategorizedRow("tx-1", 5000)],
       lines: [],
+      earlierRows: [],
     });
     listDeferredTransactionIdsMock.mockRejectedValue(new Error("deferrals failed"));
 
@@ -99,7 +100,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
     const order: string[] = [];
     readHouseholdDashboardLinesMock.mockImplementation(() => {
       order.push("read");
-      return { kinds: KINDS, rows: [uncategorizedRow("tx-1", 5000)], lines: [] };
+      return { kinds: KINDS, rows: [uncategorizedRow("tx-1", 5000)], lines: [], earlierRows: [] };
     });
     recordFinancialDataAccessMock.mockImplementation(() => {
       order.push("record");
@@ -115,7 +116,12 @@ describe("guided categorization recording order (ADR-0008)", () => {
 
   it("reads the overview's window ending on the household's current month", async () => {
     resetAll();
-    readHouseholdDashboardLinesMock.mockResolvedValue({ kinds: KINDS, rows: [], lines: [] });
+    readHouseholdDashboardLinesMock.mockResolvedValue({
+      kinds: KINDS,
+      rows: [],
+      lines: [],
+      earlierRows: [],
+    });
 
     await getGuidedCategorizationProps(SESSION, NOW);
 
@@ -123,13 +129,18 @@ describe("guided categorization recording order (ADR-0008)", () => {
       {},
       { householdId: "household-1" },
       "2026-10",
-      "America/Sao_Paulo",
+      { timeZone: "America/Sao_Paulo", analysisStart: null },
     );
   });
 
   it("shows no notice and records nothing when nothing is uncategorized", async () => {
     resetAll();
-    readHouseholdDashboardLinesMock.mockResolvedValue({ kinds: KINDS, rows: [], lines: [] });
+    readHouseholdDashboardLinesMock.mockResolvedValue({
+      kinds: KINDS,
+      rows: [],
+      lines: [],
+      earlierRows: [],
+    });
 
     await expect(getCategorizationNudgeProps(SESSION, NOW)).resolves.toBeNull();
     expect(recordFinancialDataAccessMock).not.toHaveBeenCalled();
@@ -144,6 +155,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
         kinds: KINDS,
         rows: [uncategorizedRow("tx-1", 5000), uncategorizedRow("tx-2", -2500)],
         lines: [],
+        earlierRows: [],
       };
     });
     recordFinancialDataAccessMock.mockImplementation(() => {
@@ -166,6 +178,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
       kinds: KINDS,
       rows: [uncategorizedRow("usd", 50000, "USD"), uncategorizedRow("brl", 40000)],
       lines: [],
+      earlierRows: [],
     });
 
     const nudge = await getCategorizationNudgeProps(SESSION, NOW);
@@ -182,6 +195,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
       kinds: KINDS,
       rows: [uncategorizedRow("usd", 12000, "USD")],
       lines: [],
+      earlierRows: [],
     });
 
     await expect(getCategorizationNudgeProps(SESSION, NOW)).resolves.toBeNull();
@@ -193,6 +207,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
       kinds: KINDS,
       rows: [{ ...uncategorizedRow("tx-1", -1000, "BRL"), type: "debit" }],
       lines: [],
+      earlierRows: [],
     });
 
     const props = await getGuidedCategorizationProps(SESSION, NOW, {
@@ -211,6 +226,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
         { ...uncategorizedRow("tx-2", -1000, "BRL"), type: "debit", description: "OUTRA LOJA" },
       ],
       lines: [],
+      earlierRows: [],
     });
 
     const withoutAsk = await getGuidedCategorizationProps(SESSION, NOW);

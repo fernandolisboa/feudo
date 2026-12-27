@@ -129,7 +129,7 @@ export async function getGuidedCategorizationProps(
   now: Date = new Date(),
   options: GuidedCategorizationOptions = NO_AI_SUGGESTIONS,
 ): Promise<GuidedCategorizationProps> {
-  const [{ sinceLabel, kinds, rows }, hasAccounts, deferredIds] = await Promise.all([
+  const [{ sinceLabel, kinds, rows, history }, hasAccounts, deferredIds] = await Promise.all([
     readCategorizationWindow(session, now),
     householdHasAccounts(getDb(), householdScope(session)),
     createCategorizationRepository(householdScope(session)).listDeferredTransactionIds(getDb()),
@@ -138,7 +138,7 @@ export async function getGuidedCategorizationProps(
   const rowById = new Map(rows.map((row) => [row.id, row]));
 
   const queue = buildCategorizationQueue(
-    rows.map((row) => ({
+    [...rows, ...history].map((row) => ({
       id: row.id,
       description: row.description,
       type: row.type,
@@ -150,7 +150,7 @@ export async function getGuidedCategorizationProps(
     })),
   );
   const aiPendingGroups = batchForAiSuggestion(
-    aiBatchRowsFor(rows),
+    aiBatchRowsFor(rows, history),
     new Set(options.aiSuggestions.keys()),
     Number.POSITIVE_INFINITY,
   );

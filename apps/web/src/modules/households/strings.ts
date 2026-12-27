@@ -41,6 +41,15 @@ const en = {
       delete: "Delete",
     },
     membersSectionTitle: "Members",
+    analysisStart: {
+      sectionTitle: "Start of calculations",
+      label: "Count from",
+      since: "Counting from {date}",
+      everything: "Every transaction counts",
+      save: "Save",
+      clear: "Count everything",
+      saved: "Start of calculations saved.",
+    },
     inviteAction: "Invite",
     inviteDialog: {
       title: "Invite to the household",
@@ -124,6 +133,8 @@ const en = {
     },
   },
   errors: {
+    invalidDate: "Choose a date from 01/01/2000 up to today.",
+    analysisStartFailed: "Could not save the start of calculations. Try again.",
     invalidInput: "Check the information you entered and try again.",
     offline: "You're offline: nothing was sent. Try again when the connection is back.",
     unauthenticated: "Sign in again to continue.",
@@ -199,6 +210,15 @@ const ptBR = {
       delete: "Excluir",
     },
     membersSectionTitle: "Membros",
+    analysisStart: {
+      sectionTitle: "Início dos cálculos",
+      label: "Contar a partir de",
+      since: "Contando a partir de {date}",
+      everything: "Todas as transações contam",
+      save: "Salvar",
+      clear: "Contar tudo",
+      saved: "Início dos cálculos salvo.",
+    },
     inviteAction: "Convidar",
     inviteDialog: {
       title: "Convidar para a casa",
@@ -282,6 +302,8 @@ const ptBR = {
     },
   },
   errors: {
+    invalidDate: "Escolha uma data entre 01/01/2000 e hoje.",
+    analysisStartFailed: "Não foi possível salvar o início dos cálculos. Tente novamente.",
     invalidInput: "Confira os dados informados e tente novamente.",
     offline: "Você está sem conexão: nada foi enviado. Tente de novo quando a internet voltar.",
     unauthenticated: "Entre novamente para continuar.",

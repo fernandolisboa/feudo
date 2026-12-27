@@ -3,6 +3,7 @@ import { formatMoney, formatYearMonth } from "@feudo/core";
 
 import { interpolate } from "@/lib/interpolate";
 import { householdScope } from "@/modules/households";
+import { householdSettings } from "@/modules/households/schema";
 import { marketData } from "@/modules/market-data/schema";
 import {
   FAKE_ITEM_BANCO_FIXTURE,
@@ -17,7 +18,7 @@ import {
   createReserveTargetNoticeRepository,
   createReserveTargetRecordRepository,
 } from "./repository";
-import { getReservePageProps } from "./page-props";
+import { getReservePageProps, getReserveNoticeBannerProps } from "./page-props";
 import { t } from "./strings";
 
 // Same instant overview-page-props.integration.test.ts anchors its own
@@ -88,6 +89,17 @@ describe("getReservePageProps (integration)", () => {
         reserveMultiple: 6,
         targetCentavos: 120000,
         currency: "BRL",
+        analysisStart: null,
+      });
+      await createReserveTargetRecordRepository(scope).insert(db, {
+        closedMonth: "2026-08",
+        averageFixedCostCentavos: 80000,
+        monthsUsed: 3,
+        isEstimate: false,
+        reserveMultiple: 6,
+        targetCentavos: 480000,
+        currency: "BRL",
+        analysisStart: null,
       });
       await createReserveTargetNoticeRepository(scope).insert(db, {
         closedMonth: "2026-08",
@@ -117,6 +129,55 @@ describe("getReservePageProps (integration)", () => {
       );
     });
   });
+
+  it.each([
+    { recorded: null, current: null, shown: true },
+    { recorded: "2026-03-10", current: "2026-03-10", shown: true },
+    { recorded: null, current: "2026-03-10", shown: false },
+    { recorded: "2026-03-10", current: null, shown: false },
+    { recorded: "2026-03-10", current: "2026-05-01", shown: false },
+  ])(
+    "shows a notice computed from start $recorded under start $current: $shown",
+    async ({ recorded, current, shown }) => {
+      await withTwoUsers(async ({ db, userA, userB }) => {
+        const scope = householdScope(userA.session);
+        await db.insert(householdSettings).values({
+          householdId: userA.session.householdId,
+          timeZone: "America/Sao_Paulo",
+          reserveMultiple: 6,
+          analysisStart: current,
+        });
+        const record = {
+          closedMonth: "2026-08",
+          averageFixedCostCentavos: 80000,
+          monthsUsed: 3,
+          isEstimate: false,
+          reserveMultiple: 6,
+          targetCentavos: 480000,
+          currency: "BRL",
+        } as const;
+        await createReserveTargetRecordRepository(scope).insert(db, {
+          ...record,
+          analysisStart: recorded,
+        });
+        await createReserveTargetRecordRepository(householdScope(userB.session)).insert(db, {
+          ...record,
+          analysisStart: current,
+        });
+        await createReserveTargetNoticeRepository(scope).insert(db, {
+          closedMonth: "2026-08",
+          previousTargetCentavos: 120000,
+          newTargetCentavos: 480000,
+        });
+
+        const props = await getReservePageProps(userA.session, NOW);
+        const banner = await getReserveNoticeBannerProps(userA.session);
+
+        expect(props.notice !== null).toBe(shown);
+        expect(banner !== null).toBe(shown);
+      });
+    },
+  );
 
   it("does not list a notice once it has been dismissed", async () => {
     await withTwoUsers(async ({ db, userA }) => {
@@ -254,6 +315,66 @@ describe("getReservePageProps (integration)", () => {
         t.ranking.reasons.market_data_unavailable,
       );
       expect(props.ranking?.indicatorsLabel).toBe(t.ranking.indicatorsMissing);
+    });
+  });
+});
+
+describe("getReservePageProps with an analysis start (integration)", () => {
+  it("builds the live target and the monthly table from complete months since the start", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await db.insert(householdSettings).values({
+        householdId: userA.session.householdId,
+        timeZone: "America/Sao_Paulo",
+        reserveMultiple: 6,
+        analysisStart: "2026-06-10",
+      });
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        transactions: ["2026-06", "2026-07", "2026-08"].map((month, index) =>
+          seedTransaction({
+            providerTransactionId: `condo-${month}`,
+            date: `${month}-15`,
+            description: "PIX ENVIADO CONDOMINIO",
+            type: "debit",
+            amountCentavos: -(index + 1) * 10000,
+          }),
+        ),
+      });
+
+      const props = await getReservePageProps(userA.session, NOW);
+
+      expect(props.monthlyFixedCosts.map((row) => row.monthLabel)).toEqual([
+        formatYearMonth("2026-07"),
+        formatYearMonth("2026-08"),
+      ]);
+      expect(props.tiles?.averageFixedCost.value).toBe(
+        formatMoney({ amountCentavos: 25000, currency: "BRL" }),
+      );
+    });
+  });
+
+  it("says the target waits for a full month when none has closed since the start", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await db.insert(householdSettings).values({
+        householdId: userA.session.householdId,
+        timeZone: "America/Sao_Paulo",
+        reserveMultiple: 6,
+        analysisStart: "2026-09-10",
+      });
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        transactions: [seedTransaction()],
+      });
+
+      const props = await getReservePageProps(userA.session, NOW);
+
+      expect(props).toMatchObject({
+        awaitingSinceLabel: "10/09/2026",
+        hasHistory: false,
+        headline: "A meta da reserva sai depois do primeiro mês completo.",
+        monthlyFixedCosts: [],
+        tiles: null,
+      });
     });
   });
 });

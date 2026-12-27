@@ -13,6 +13,7 @@ import {
   type ProductCategoryId,
   type TransactionLinkKind,
   type YearMonth,
+  yearMonthDayRange,
 } from "@feudo/core";
 
 import { recordFinancialDataAccess } from "@/modules/audit";
@@ -36,6 +37,8 @@ export type UncategorizedSummaryView = { count: number; amountLabel: string };
 
 export type TotalsView = { incomeLabel: string; spendingLabel: string; transferCount: number };
 
+export type RecordOnlyView = { count: number; startLabel: string; all: boolean };
+
 export type CategoryFilterOption = { id: ProductCategoryId; label: string };
 
 export type TransactionsPageProps = {
@@ -55,8 +58,9 @@ export type TransactionsPageProps = {
   selectedKind: Kind | null;
   searchQuery: string | null;
   monthHasTransactions: boolean;
-  uncategorized: UncategorizedSummaryView;
+  uncategorized: UncategorizedSummaryView & { sinceLabel: string | null };
   totals: TotalsView;
+  recordOnly: RecordOnlyView | null;
   categoryGroups: SubcategoryOptionGroup[];
   transactions: TransactionRowView[];
   total: number;
@@ -197,10 +201,28 @@ function toRowView(
   };
 }
 
+function startWithin(analysisStart: string | null, period: IsoDateRange): string | null {
+  if (analysisStart === null || analysisStart <= period.from || analysisStart > period.to) {
+    return null;
+  }
+  return formatIsoDate(analysisStart);
+}
+
+function recordOnlyView(
+  filteredCount: number,
+  countedCount: number,
+  analysisStart: string | null,
+): RecordOnlyView | null {
+  const count = filteredCount - countedCount;
+  if (analysisStart === null || count === 0) return null;
+  return { count, startLabel: formatIsoDate(analysisStart), all: countedCount === 0 };
+}
+
 // Everything /transacoes renders, so the page stays a composition of this
 // slice's components (ADR-0011). The URL is read by readFilteredTransactions
 // (month clamp, account and filters); a page past the last one lands on the
-// last. Pairing and
+// last. Rows before the analysis start are listed like any other, but the
+// totals and the uncategorized notice leave them out. Pairing and
 // categorization are both resolved by readHouseholdLedger, the one read
 // path shared with /categorias (design contract's #16 review, item 3). The
 // audit write (ADR-0008, amended 2026-10-03 #27) happens only after the
@@ -226,6 +248,7 @@ async function buildTransactionsPageProps(
     month,
     range,
     todayIso,
+    analysisStart,
     accounts,
     selectedAccountId,
     uncategorizedOnly,
@@ -243,14 +266,18 @@ async function buildTransactionsPageProps(
   const taxonomy = buildTaxonomyView(kinds);
   const rowById = new Map(padded.map((row) => [row.id, row]));
 
+  const countedFilteredRows = filteredRows.filter((row) => row.counted);
+
   const summary = summarizeUncategorized(
-    monthRows.map((row) => ({
-      categorization: row.categorization,
-      amount: { amountCentavos: row.amountCentavos, currency: row.currency },
-    })),
+    monthRows
+      .filter((row) => row.counted)
+      .map((row) => ({
+        categorization: row.categorization,
+        amount: { amountCentavos: row.amountCentavos, currency: row.currency },
+      })),
   );
   const totals = summarizeLedger(
-    filteredRows.map((row) => ({
+    countedFilteredRows.map((row) => ({
       kind: row.kind,
       type: row.type,
       amount: { amountCentavos: row.amountCentavos, currency: row.currency },
@@ -291,12 +318,14 @@ async function buildTransactionsPageProps(
     uncategorized: {
       count: summary.count,
       amountLabel: summary.totals.map(formatMoney).join(" + "),
+      sinceLabel: startWithin(analysisStart, range ?? yearMonthDayRange(month)),
     },
     totals: {
       incomeLabel: amountsLabel(totals.income, totalsCurrency),
       spendingLabel: amountsLabel(totals.spending, totalsCurrency),
       transferCount: totals.transferCount,
     },
+    recordOnly: recordOnlyView(filteredRows.length, countedFilteredRows.length, analysisStart),
     categoryGroups: taxonomy.categories.map((category) => ({
       label: category.label,
       options: category.subcategories.map(({ value, label }) => ({ value, label })),

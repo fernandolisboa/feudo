@@ -37,7 +37,7 @@ vi.mock("./env", () => ({
 vi.mock("./provider", () => ({ createAiProvider: createAiProviderMock }));
 
 import { initialActionState } from "@/lib/action-state";
-import { removeAiKeyAction, saveAiSettingsAction } from "./actions";
+import { removeAiKeyAction, requestAnalysisAction, saveAiSettingsAction } from "./actions";
 import { t } from "./strings";
 
 beforeEach(() => {
@@ -218,5 +218,15 @@ describe("removeAiKeyAction", () => {
     const result = await removeAiKeyAction();
 
     expect(result).toEqual({ status: "error", message: t.aiSettings.outcomes.failed });
+  });
+});
+
+describe("requestAnalysisAction", () => {
+  it("explains that the last closed month is before the start of calculations", async () => {
+    runOnDemandAnalysisMock.mockResolvedValue({ status: "before_start" });
+
+    const result = await requestAnalysisAction();
+
+    expect(result).toEqual({ status: "info", message: t.outcomes.beforeStart });
   });
 });

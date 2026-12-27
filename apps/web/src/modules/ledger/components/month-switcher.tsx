@@ -11,6 +11,7 @@ export function MonthSwitcher({
   month,
   monthLabel,
   latestMonth,
+  earliestMonth = null,
   monthHref,
   previousHref,
   nextHref,
@@ -19,25 +20,33 @@ export function MonthSwitcher({
   month: YearMonth;
   monthLabel: string;
   latestMonth: YearMonth;
+  earliestMonth?: YearMonth | null;
   monthHref: string;
-  previousHref: string;
+  previousHref: string | null;
   nextHref: string | null;
   tourTarget?: string;
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1" data-tour={tourTarget}>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={t.monthSwitcher.previous}
-        render={<Link href={previousHref} />}
-      >
-        <ChevronLeft aria-hidden="true" />
-      </Button>
+      {previousHref ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t.monthSwitcher.previous}
+          render={<Link href={previousHref} />}
+        >
+          <ChevronLeft aria-hidden="true" />
+        </Button>
+      ) : (
+        <Button variant="ghost" size="icon" aria-label={t.monthSwitcher.previous} disabled>
+          <ChevronLeft aria-hidden="true" />
+        </Button>
+      )}
       <MonthPicker
         month={month}
         monthLabel={monthLabel}
         latestMonth={latestMonth}
+        earliestMonth={earliestMonth}
         monthHref={monthHref}
       />
       {nextHref ? (

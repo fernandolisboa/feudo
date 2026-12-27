@@ -75,6 +75,7 @@ export function OverviewSummary({
   tiles,
   categorySpending,
   series,
+  partialStartLabel,
 }: OverviewPageProps) {
   if (!hasAccounts) {
     return (
@@ -90,6 +91,11 @@ export function OverviewSummary({
 
   return (
     <>
+      {partialStartLabel !== null ? (
+        <p className="text-muted-foreground mb-4 text-[13px] tabular-nums">
+          {interpolate(t.overview.partialStart, "{date}", partialStartLabel)}
+        </p>
+      ) : null}
       {hasOtherCurrencyRows ? (
         <p className="text-muted-foreground mb-4 text-[13px]">{t.overview.otherCurrencyNotice}</p>
       ) : null}
@@ -129,8 +135,9 @@ export function OverviewHeader(props: OverviewPageProps) {
           month={props.month}
           monthLabel={props.monthLabel}
           latestMonth={props.latestMonth}
+          earliestMonth={props.earliestMonth}
           monthHref={overviewHref(props.month)}
-          previousHref={overviewHref(props.previousMonth)}
+          previousHref={props.previousMonth ? overviewHref(props.previousMonth) : null}
           nextHref={props.nextMonth ? overviewHref(props.nextMonth) : null}
         />
       }

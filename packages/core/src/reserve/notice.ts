@@ -2,6 +2,8 @@ import { RESERVE_TARGET_NOTICE_THRESHOLD_BASIS_POINTS } from "./constants";
 
 export type ReserveTargetNoticeInput = {
   previousAverageFixedCostCentavos: number | null;
+  previousAnalysisStart: string | null;
+  currentAnalysisStart: string | null;
   currentMultiple: number;
   nextTargetCentavos: number;
 };
@@ -22,11 +24,16 @@ export type ReserveTargetNoticeResult = {
 // than 10% notifies, exactly 10% does not. No previous record at all means
 // no notice. previousTargetCentavos is always returned (0 with no previous
 // record) so the caller persists the exact, already-floored value this
-// function compared, instead of rescaling the raw average a second time.
+// function compared, instead of rescaling the raw average a second time. A
+// previous average computed from another analysis start counts as no
+// previous record, so changing the start never notifies by itself.
 export function shouldNotifyReserveTargetChange(
   input: ReserveTargetNoticeInput,
 ): ReserveTargetNoticeResult {
-  if (input.previousAverageFixedCostCentavos === null) {
+  if (
+    input.previousAverageFixedCostCentavos === null ||
+    input.previousAnalysisStart !== input.currentAnalysisStart
+  ) {
     return { notify: false, previousTargetCentavos: 0 };
   }
 

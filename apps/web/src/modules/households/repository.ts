@@ -8,6 +8,11 @@ import type { HouseholdScope } from "./scope";
 export type HouseholdSettings = {
   timeZone: string;
   reserveMultiple: number;
+  analysisStart: string | null;
+};
+
+export type NewHouseholdSettings = Omit<HouseholdSettings, "analysisStart"> & {
+  analysisStart?: string | null;
 };
 
 export class HouseholdSettingsUpdateFailedError extends Error {
@@ -27,6 +32,7 @@ export function createHouseholdSettingsRepository(scope: HouseholdScope) {
         .select({
           timeZone: householdSettings.timeZone,
           reserveMultiple: householdSettings.reserveMultiple,
+          analysisStart: householdSettings.analysisStart,
         })
         .from(householdSettings)
         .where(eq(householdSettings.householdId, scope.householdId))
@@ -34,7 +40,7 @@ export function createHouseholdSettingsRepository(scope: HouseholdScope) {
       return rows[0];
     },
 
-    async create(db: Database, settings: HouseholdSettings): Promise<void> {
+    async create(db: Database, settings: NewHouseholdSettings): Promise<void> {
       await db.insert(householdSettings).values({ householdId: scope.householdId, ...settings });
     },
 

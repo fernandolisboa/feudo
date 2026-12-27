@@ -34,9 +34,12 @@ export function productSubcategoriesForPrompt(): AiSuggestibleSubcategory[] {
 // AI input at all) is a candidate only when it has no suggestion or only the
 // generic "money in" fallback — never one history already answered. Rows
 // come back in the queue's own order, largest amount first.
-export function aiBatchRowsFor(rows: readonly ResolvedLedgerRow[]): AiBatchRow[] {
+export function aiBatchRowsFor(
+  rows: readonly ResolvedLedgerRow[],
+  history: readonly ResolvedLedgerRow[],
+): AiBatchRow[] {
   const queue = buildCategorizationQueue(
-    rows.map((row) => ({
+    [...rows, ...history].map((row) => ({
       id: row.id,
       description: row.description,
       type: row.type,
@@ -80,7 +83,11 @@ export async function getAiSuggestionCandidates(
   scope: HouseholdScope,
   input: { now: Date; askedTransactionIds: ReadonlySet<string>; limit: number },
 ): Promise<AiSuggestionCandidates> {
-  const { rows } = await readCategorizationWindowForScope(scope, getDb(), input.now);
-  const groups = batchForAiSuggestion(aiBatchRowsFor(rows), input.askedTransactionIds, input.limit);
+  const { rows, history } = await readCategorizationWindowForScope(scope, getDb(), input.now);
+  const groups = batchForAiSuggestion(
+    aiBatchRowsFor(rows, history),
+    input.askedTransactionIds,
+    input.limit,
+  );
   return { groups };
 }

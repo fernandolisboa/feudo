@@ -124,3 +124,33 @@ describe("MonthSwitcher month picker", () => {
     );
   });
 });
+
+describe("MonthPicker with an earliest month", () => {
+  it("never links a month before the earliest one, nor an earlier year", async () => {
+    render(
+      <MonthSwitcher
+        month="2026-10"
+        monthLabel="outubro de 2026"
+        latestMonth="2026-10"
+        earliestMonth="2026-03"
+        monthHref="/?mes=2026-10"
+        previousHref={null}
+        nextHref={null}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Mês anterior" }).hasAttribute("disabled")).toBe(
+      true,
+    );
+    openPicker("outubro de 2026");
+
+    await screen.findByText("2026");
+    expect(screen.getByRole("link", { name: "março de 2026" })).not.toBeNull();
+    expect(screen.queryByRole("link", { name: "fevereiro de 2026" })).toBeNull();
+    expect(screen.getByRole("button", { name: "fevereiro de 2026" }).hasAttribute("disabled")).toBe(
+      true,
+    );
+    expect(screen.getByRole("button", { name: "Ano anterior" }).hasAttribute("disabled")).toBe(
+      true,
+    );
+  });
+});

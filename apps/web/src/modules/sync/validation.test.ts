@@ -111,11 +111,22 @@ describe("renameConnectionFormSchema", () => {
 
 describe("relabelAccountFormSchema", () => {
   it("accepts only the two labels", () => {
-    expect(relabelAccountFormSchema.safeParse({ accountId: "a", label: "shared" }).success).toBe(
-      true,
-    );
+    expect(
+      relabelAccountFormSchema.safeParse({ accountId: "a", label: "individual" }).success,
+    ).toBe(true);
     expect(relabelAccountFormSchema.safeParse({ accountId: "a", label: "joint" }).success).toBe(
       false,
     );
+  });
+
+  it("requires a real date from 2000 on to mark an account shared", () => {
+    const parse = (sharedSince: unknown) =>
+      relabelAccountFormSchema.safeParse({ accountId: "a", label: "shared", sharedSince }).success;
+
+    expect(parse("2026-03-10")).toBe(true);
+    expect(parse(null)).toBe(false);
+    expect(parse("")).toBe(false);
+    expect(parse("2026-02-30")).toBe(false);
+    expect(parse("1999-12-31")).toBe(false);
   });
 });

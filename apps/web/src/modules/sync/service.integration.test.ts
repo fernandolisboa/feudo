@@ -666,17 +666,29 @@ describe("addConnection, removeCredentials, deleteConnection, relabelAccount (in
       ).list(db);
       const accountId = account?.id ?? "";
 
-      expect(await relabelAccount({ accountId, label: "shared" }, userB.session, db)).toEqual({
+      expect(
+        await relabelAccount(
+          { accountId, label: "shared", sharedSince: "2026-03-10" },
+          userB.session,
+          db,
+        ),
+      ).toEqual({
         status: "not_found",
       });
       expect(
         await relabelAccount(
-          { accountId, label: "shared" },
+          { accountId, label: "shared", sharedSince: "2026-03-10" },
           { ...userB.session, householdId: userA.session.householdId },
           db,
         ),
       ).toEqual({ status: "not_found" });
-      expect(await relabelAccount({ accountId, label: "shared" }, userA.session, db)).toEqual({
+      expect(
+        await relabelAccount(
+          { accountId, label: "shared", sharedSince: "2026-03-10" },
+          userA.session,
+          db,
+        ),
+      ).toEqual({
         status: "ok",
       });
       const [after] = await createHouseholdAccountsRepository(
@@ -684,6 +696,44 @@ describe("addConnection, removeCredentials, deleteConnection, relabelAccount (in
         userA.scope,
       ).list(db);
       expect(after?.label).toBe("shared");
+    });
+  });
+
+  it("never lets another user or household write sharedSince, refuses a future date and clears it on individual", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      await connectBanco(db, userA);
+      const accounts = createHouseholdAccountsRepository(
+        householdScope(userA.session),
+        userA.scope,
+      );
+      const accountId = (await accounts.list(db))[0]?.id ?? "";
+      const now = new Date("2026-05-01T12:00:00.000Z");
+      const shared = (sharedSince: string) =>
+        ({ accountId, label: "shared", sharedSince }) as const;
+
+      await relabelAccount(shared("2026-03-10"), userA.session, db, now);
+      await relabelAccount(shared("2026-01-01"), userB.session, db, now);
+      await relabelAccount(
+        shared("2026-01-01"),
+        { ...userB.session, householdId: userA.session.householdId },
+        db,
+        now,
+      );
+      expect((await accounts.list(db))[0]?.sharedSince).toBe("2026-03-10");
+
+      expect(await relabelAccount(shared("2026-05-02"), userA.session, db, now)).toEqual({
+        status: "future_date",
+      });
+      expect((await accounts.list(db))[0]?.sharedSince).toBe("2026-03-10");
+
+      expect(await relabelAccount(shared("2026-05-01"), userA.session, db, now)).toEqual({
+        status: "ok",
+      });
+      await relabelAccount({ accountId, label: "individual" }, userA.session, db, now);
+      expect((await accounts.list(db))[0]).toMatchObject({
+        label: "individual",
+        sharedSince: null,
+      });
     });
   });
 });

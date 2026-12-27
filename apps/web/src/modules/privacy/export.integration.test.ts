@@ -108,7 +108,7 @@ async function seedCasa(db: Database) {
 describe("buildExportDocument (integration)", () => {
   it("isolation: never includes another member's connections, accounts, transactions, name, email or households", async () => {
     await withTestDb(async (db) => {
-      const { householdA, householdB, ana, bia, anaTransactionId, biaTransactionId } =
+      const { householdA, anaAccountId, householdB, ana, bia, anaTransactionId, biaTransactionId } =
         await seedCasa(db);
 
       await db.insert(householdSubcategory).values({
@@ -171,6 +171,11 @@ describe("buildExportDocument (integration)", () => {
         },
       ]);
 
+      await db
+        .update(bankAccount)
+        .set({ label: "shared", sharedSince: "2026-03-10" })
+        .where(eq(bankAccount.id, anaAccountId));
+
       const document = await buildExportDocument(sessionInHousehold(ana, householdA), NOW);
 
       expect(document.user.email).toBe(ana.session.email);
@@ -180,6 +185,7 @@ describe("buildExportDocument (integration)", () => {
       expect(document.bankConnections).toHaveLength(1);
       expect(document.bankConnections[0]?.institutionName).not.toContain("Bia");
       expect(document.accounts.map((a) => a.name)).toEqual(["Conta da Ana"]);
+      expect(document.accounts.map((a) => a.sharedSince)).toEqual(["2026-03-10"]);
       expect(document.transactions.map((t) => t.description)).toEqual(["SUPERMERCADO ANA"]);
 
       // Ana's own categorization and mark, plus her annotation on Bia's

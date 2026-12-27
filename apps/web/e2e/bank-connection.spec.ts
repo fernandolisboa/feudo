@@ -75,8 +75,11 @@ test("consent, wizard, synced accounts, relabel and credential removal", async (
   await expect(page.getByText("e2e-client-secret")).toHaveCount(0);
 
   await contaCorrente.getByRole("button", { name: "Ações: Conta corrente" }).click();
-  await page.getByRole("menuitem", { name: "Marcar como conta da casa" }).click();
-  await expect(contaCorrente).toContainText("Conta da casa");
+  await page.getByRole("menuitem", { name: "Marcar como conjunta" }).click();
+  await page.getByLabel("Conjunta desde").fill("2026-03-10");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(contaCorrente).toContainText("Conta conjunta");
+  await expect(contaCorrente).toContainText("desde 10/03/2026");
 
   await page.getByRole("button", { name: "Renomear" }).click();
   await page.getByLabel("Nome do banco").fill("Banco E2E Renomeado");

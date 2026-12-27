@@ -10,6 +10,9 @@ function props(overrides: Partial<OverviewPageProps> = {}): OverviewPageProps {
     previousMonth: "2026-08",
     nextMonth: "2026-10",
     latestMonth: "2026-10",
+    earliestMonth: null,
+    analysisStart: null,
+    partialStartLabel: null,
     hasAccounts: true,
     inProgress: false,
     incomeCentavos: 1_240_000,
@@ -139,5 +142,25 @@ describe("overviewAnalysisFacts", () => {
     expect(byKey.get("ledger.average_fixed_cost")).toBe("Ainda sem histórico de custo fixo.");
     expect(byKey.get("ledger.uncategorized")).toBe("nenhuma");
     expect(byKey.get("ledger.other_currency")).toBe("ficam fora destes números");
+  });
+
+  it("says from which day the numbers count, naming a quoted partial start month", () => {
+    const valueOf = (overrides: Partial<OverviewPageProps>) =>
+      overviewAnalysisFacts(props(overrides)).find((fact) => fact.key === "ledger.analysis_start")
+        ?.value;
+
+    expect(valueOf({})).toBeUndefined();
+    expect(valueOf({ analysisStart: "2026-09-10" })).toBe(
+      "os números contam a partir de 10/09/2026; setembro de 2026 conta só a partir desse dia",
+    );
+    expect(valueOf({ analysisStart: "2026-08-10" })).toBe(
+      "os números contam a partir de 10/08/2026; agosto de 2026 conta só a partir desse dia",
+    );
+    expect(valueOf({ analysisStart: "2026-09-01" })).toBe(
+      "os números contam a partir de 01/09/2026",
+    );
+    expect(valueOf({ analysisStart: "2026-05-10" })).toBe(
+      "os números contam a partir de 10/05/2026",
+    );
   });
 });

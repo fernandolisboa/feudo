@@ -24,6 +24,7 @@ function line(overrides: Partial<DashboardLine> = {}): DashboardLine {
 describe("buildLedgerDashboard totals", () => {
   it("adds income credits and subtracts income debits", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ kind: "income", type: "credit", amountCentavos: 500000 }),
@@ -35,6 +36,7 @@ describe("buildLedgerDashboard totals", () => {
 
   it("adds fixed and variable debits and subtracts refunds (credits)", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ kind: "fixed", type: "debit", amountCentavos: 100000 }),
@@ -49,6 +51,7 @@ describe("buildLedgerDashboard totals", () => {
 
   it("excludes internal transfers and uncategorized lines from every total", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ kind: "transfer", type: "debit", amountCentavos: 900000 }),
@@ -65,6 +68,7 @@ describe("buildLedgerDashboard totals", () => {
 
   it("ignores lines whose sign disagrees with type, reading direction from type only", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [line({ kind: "fixed", type: "debit", amountCentavos: -100000 })],
     });
@@ -75,6 +79,7 @@ describe("buildLedgerDashboard totals", () => {
 describe("savingsRateBasisPoints", () => {
   it("is positive when spending is below income", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ kind: "income", type: "credit", amountCentavos: 500000 }),
@@ -86,6 +91,7 @@ describe("savingsRateBasisPoints", () => {
 
   it("is negative when spending exceeds income", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ kind: "income", type: "credit", amountCentavos: 100000 }),
@@ -97,6 +103,7 @@ describe("savingsRateBasisPoints", () => {
 
   it("is null when income is zero", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [line({ kind: "fixed", type: "debit", amountCentavos: 1000 })],
     });
@@ -105,6 +112,7 @@ describe("savingsRateBasisPoints", () => {
 
   it("is null when income is negative (net refunds)", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [line({ kind: "income", type: "debit", amountCentavos: 1000 })],
     });
@@ -113,6 +121,7 @@ describe("savingsRateBasisPoints", () => {
 
   it("rounds an exact half basis point away from zero", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ kind: "income", type: "credit", amountCentavos: 800 }),
@@ -126,6 +135,7 @@ describe("savingsRateBasisPoints", () => {
 describe("spendingByCategory", () => {
   it("sums net spending per category for fixed and variable kinds only", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ kind: "fixed", type: "debit", amountCentavos: 100000, categoryId: "housing" }),
@@ -141,6 +151,7 @@ describe("spendingByCategory", () => {
 
   it("excludes income, transfer and uncategorized lines", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ kind: "income", type: "credit", amountCentavos: 100000, categoryId: "income" }),
@@ -153,6 +164,7 @@ describe("spendingByCategory", () => {
 
   it("drops categories whose net total is zero or negative", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ kind: "variable", type: "debit", amountCentavos: 5000, categoryId: "food" }),
@@ -165,6 +177,7 @@ describe("spendingByCategory", () => {
 
   it("sorts by amount descending, ties broken by product category order", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ kind: "variable", type: "debit", amountCentavos: 1000, categoryId: "leisure" }),
@@ -182,7 +195,7 @@ describe("spendingByCategory", () => {
 
 describe("series", () => {
   it("returns six points, oldest first, ending on the requested month", () => {
-    const result = buildLedgerDashboard({ month: MONTH, lines: [] });
+    const result = buildLedgerDashboard({ analysisStart: null, month: MONTH, lines: [] });
     expect(result.series.map((point) => point.month)).toEqual([
       shiftYearMonth(MONTH, -5),
       shiftYearMonth(MONTH, -4),
@@ -194,7 +207,7 @@ describe("series", () => {
   });
 
   it("reports zero for a month with no lines", () => {
-    const result = buildLedgerDashboard({ month: MONTH, lines: [] });
+    const result = buildLedgerDashboard({ analysisStart: null, month: MONTH, lines: [] });
     expect(
       result.series.every((point) => point.incomeCentavos === 0 && point.spendingCentavos === 0),
     ).toBe(true);
@@ -203,6 +216,7 @@ describe("series", () => {
   it("does not clamp a negative income or spending point", () => {
     const priorMonth = shiftYearMonth(MONTH, -1);
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ month: priorMonth, kind: "income", type: "debit", amountCentavos: 5000 }),
@@ -216,6 +230,7 @@ describe("series", () => {
   it("attributes income and spending to their own month across the series", () => {
     const twoMonthsAgo = shiftYearMonth(MONTH, -2);
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ month: twoMonthsAgo, kind: "income", type: "credit", amountCentavos: 200000 }),
@@ -239,13 +254,14 @@ describe("averageFixedCost", () => {
   }
 
   it("is null with no history at all in the window", () => {
-    const result = buildLedgerDashboard({ month: MONTH, lines: [] });
+    const result = buildLedgerDashboard({ analysisStart: null, month: MONTH, lines: [] });
     expect(result.averageFixedCost).toBeNull();
   });
 
   it("is an estimate with a single month of history", () => {
     const onlyMonth = shiftYearMonth(MONTH, -1);
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [fixedLine(onlyMonth, 90000)],
     });
@@ -260,6 +276,7 @@ describe("averageFixedCost", () => {
     const m1 = shiftYearMonth(MONTH, -2);
     const m2 = shiftYearMonth(MONTH, -1);
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [fixedLine(m1, 90000), fixedLine(m2, 110000)],
     });
@@ -275,6 +292,7 @@ describe("averageFixedCost", () => {
     const m2 = shiftYearMonth(MONTH, -2);
     const m3 = shiftYearMonth(MONTH, -1);
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [fixedLine(m1, 90000), fixedLine(m2, 100000), fixedLine(m3, 110000)],
     });
@@ -288,6 +306,7 @@ describe("averageFixedCost", () => {
   it("uses all six months of the window when every month has history", () => {
     const months = Array.from({ length: 6 }, (_, index) => shiftYearMonth(MONTH, index - 6));
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: months.map((month) => fixedLine(month, 60000)),
     });
@@ -302,6 +321,7 @@ describe("averageFixedCost", () => {
     const gapMonth = shiftYearMonth(MONTH, -2);
     const dataMonth = shiftYearMonth(MONTH, -1);
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ month: gapMonth, kind: null, type: "debit", amountCentavos: 1000 }),
@@ -319,6 +339,7 @@ describe("averageFixedCost", () => {
     const tooOld = shiftYearMonth(MONTH, -7);
     const withinWindow = shiftYearMonth(MONTH, -1);
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [fixedLine(tooOld, 999999), fixedLine(withinWindow, 50000), fixedLine(MONTH, 777777)],
     });
@@ -337,7 +358,11 @@ describe("averageFixedCost (public, with month breakdown)", () => {
 
   it("names every window month, oldest first, whether or not it counted", () => {
     const withinWindow = shiftYearMonth(MONTH, -1);
-    const result = averageFixedCost({ month: MONTH, lines: [fixedLine(withinWindow, 50000)] });
+    const result = averageFixedCost({
+      analysisStart: null,
+      month: MONTH,
+      lines: [fixedLine(withinWindow, 50000)],
+    });
     expect(result.months.map((entry) => entry.month)).toEqual([
       shiftYearMonth(MONTH, -6),
       shiftYearMonth(MONTH, -5),
@@ -352,6 +377,7 @@ describe("averageFixedCost (public, with month breakdown)", () => {
     const gapMonth = shiftYearMonth(MONTH, -2);
     const dataMonth = shiftYearMonth(MONTH, -1);
     const result = averageFixedCost({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ month: gapMonth, kind: null, type: "debit", amountCentavos: 1000 }),
@@ -367,6 +393,7 @@ describe("averageFixedCost (public, with month breakdown)", () => {
   it("reports a categorized month with zero fixed spending as 0, not a gap", () => {
     const month = shiftYearMonth(MONTH, -1);
     const result = averageFixedCost({
+      analysisStart: null,
       month: MONTH,
       lines: [line({ month, kind: "variable", type: "debit", amountCentavos: 5000 })],
     });
@@ -379,13 +406,13 @@ describe("averageFixedCost (public, with month breakdown)", () => {
     const m2 = shiftYearMonth(MONTH, -2);
     const m3 = shiftYearMonth(MONTH, -1);
     const lines = [fixedLine(m1, 90000), fixedLine(m2, 100000), fixedLine(m3, 110000)];
-    expect(averageFixedCost({ month: MONTH, lines }).average).toEqual(
-      buildLedgerDashboard({ month: MONTH, lines }).averageFixedCost,
+    expect(averageFixedCost({ analysisStart: null, month: MONTH, lines }).average).toEqual(
+      buildLedgerDashboard({ analysisStart: null, month: MONTH, lines }).averageFixedCost,
     );
   });
 
   it("returns a null average with a fully-populated month breakdown when every month is a gap", () => {
-    const result = averageFixedCost({ month: MONTH, lines: [] });
+    const result = averageFixedCost({ analysisStart: null, month: MONTH, lines: [] });
     expect(result.average).toBeNull();
     expect(result.months).toHaveLength(6);
     expect(result.months.every((entry) => entry.fixedCentavos === null)).toBe(true);
@@ -395,6 +422,7 @@ describe("averageFixedCost (public, with month breakdown)", () => {
 describe("currency", () => {
   it("ignores lines in any currency other than the household's own", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({ kind: "income", type: "credit", amountCentavos: 500000, currency: "USD" }),
@@ -414,6 +442,7 @@ describe("currency", () => {
 describe("range handling", () => {
   it("ignores lines outside month-6..month", () => {
     const result = buildLedgerDashboard({
+      analysisStart: null,
       month: MONTH,
       lines: [
         line({
@@ -442,5 +471,65 @@ describe("dashboardMonthRange", () => {
       from: shiftYearMonth(MONTH, -6),
       to: MONTH,
     });
+  });
+});
+
+describe("analysis start", () => {
+  const months = [-6, -5, -4, -3, -2, -1, 0].map((offset) => shiftYearMonth(MONTH, offset));
+  const lines = months.map((month, index) =>
+    line({ month, kind: "fixed", type: "debit", amountCentavos: (index + 1) * 1000 }),
+  );
+
+  it("leaves the partial start month out of the average and its month list", () => {
+    const result = averageFixedCost({ month: MONTH, lines, analysisStart: "2026-03-10" });
+
+    expect(result.months).toEqual([
+      { month: "2026-04", fixedCentavos: 5000 },
+      { month: "2026-05", fixedCentavos: 6000 },
+    ]);
+    expect(result.average).toEqual({
+      averageCentavos: 5500,
+      monthsUsed: ["2026-04", "2026-05"],
+      isEstimate: true,
+    });
+  });
+
+  it("averages the start month when it starts on day 1", () => {
+    const result = averageFixedCost({ month: MONTH, lines, analysisStart: "2026-03-01" });
+
+    expect(result.average?.monthsUsed).toEqual(["2026-03", "2026-04", "2026-05"]);
+    expect(result.average?.averageCentavos).toBe(5000);
+  });
+
+  it("has no average and no months when no complete month has closed since the start", () => {
+    expect(averageFixedCost({ month: MONTH, lines, analysisStart: "2026-05-02" })).toEqual({
+      average: null,
+      months: [],
+    });
+  });
+
+  it("keeps the partial start month in the series and drops the months before it", () => {
+    const result = buildLedgerDashboard({ month: MONTH, lines, analysisStart: "2026-03-10" });
+
+    expect(result.series.map((point) => point.month)).toEqual([
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+    ]);
+    expect(result.series[0]?.spendingCentavos).toBe(4000);
+  });
+
+  it("counts nothing for a month before the first counted one", () => {
+    const result = buildLedgerDashboard({
+      month: parseYearMonth("2026-03"),
+      lines,
+      analysisStart: "2026-05-01",
+    });
+
+    expect(result.totals.spendingCentavos).toBe(0);
+    expect(result.spendingByCategory).toEqual([]);
+    expect(result.series).toEqual([]);
+    expect(result.averageFixedCost).toBeNull();
   });
 });

@@ -82,4 +82,11 @@ describe("MonthlyBars", () => {
 
     expect(screen.getByText("ago")).not.toBeNull();
   });
+
+  it("names a single month once and keeps the bars at the six-month scale", () => {
+    render(<MonthlyBars points={[point({})]} />);
+
+    const chart = screen.getByRole("img", { name: "Renda e gastos de setembro de 2026" });
+    expect(chart.getAttribute("viewBox")).toBe("0 0 600 158");
+  });
 });

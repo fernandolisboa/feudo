@@ -30,6 +30,7 @@ const RECORD = {
   reserveMultiple: 6,
   targetCentavos: 540000,
   currency: "BRL",
+  analysisStart: null,
 };
 
 describe("reserve target record repository isolation (integration)", () => {

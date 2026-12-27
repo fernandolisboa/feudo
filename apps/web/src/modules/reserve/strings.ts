@@ -7,11 +7,13 @@ const en = {
     accounts: "Accounts",
     reading: "Analyst's reading",
   },
+  countingSince: "Counting from {date}.",
   headline: {
     target: "Your target is {amount}.",
     estimate: "Your estimated target is {amount}.",
     noAccounts: "Connect a bank to see the household's reserve target.",
     noHistory: "Categorize at least one month of spending to see the reserve target.",
+    awaitingFullMonth: "The reserve target comes after the first full month.",
   },
   multipleSelect: {
     label: "Reserve multiple",
@@ -147,6 +149,7 @@ const en = {
     coverage: "Reserve coverage",
     noHistory: "Reserve target",
     noHistoryValue: "not computed yet: no month with categorized spending",
+    awaitingFullMonthValue: "not computed yet: no full month since the start of calculations",
     ranked: "Placement ranking, place {place}",
     rankedValue:
       "{product} at {institution}; real yield {realYield}; {netYield}; income tax {tax}; {guarantee}",
@@ -201,11 +204,13 @@ const ptBR = {
     accounts: "Contas",
     reading: "Leitura do analista",
   },
+  countingSince: "Contando a partir de {date}.",
   headline: {
     target: "Sua meta é {amount}.",
     estimate: "Sua meta estimada é {amount}.",
     noAccounts: "Conecte um banco para ver a meta da reserva da casa.",
     noHistory: "Categorize pelo menos um mês de gastos para ver a meta da reserva.",
+    awaitingFullMonth: "A meta da reserva sai depois do primeiro mês completo.",
   },
   multipleSelect: {
     label: "Meses de reserva",
@@ -341,6 +346,7 @@ const ptBR = {
     coverage: "Cobertura da reserva",
     noHistory: "Meta da reserva",
     noHistoryValue: "ainda sem cálculo: nenhum mês com gastos categorizados",
+    awaitingFullMonthValue: "ainda sem cálculo: nenhum mês completo desde o início dos cálculos",
     ranked: "Ranking da reserva, {place} lugar",
     rankedValue:
       "{product} em {institution}; rendimento real {realYield}; {netYield}; IR {tax}; {guarantee}",
