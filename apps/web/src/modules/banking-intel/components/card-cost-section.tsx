@@ -25,7 +25,14 @@ function CostRow({ row }: { row: CardCostRow }) {
           {row.inUse ? <Badge variant="secondary">{t.candidates.inUse}</Badge> : null}
         </div>
       </TableCell>
-      <TableCell label={t.cardCost.table.card}>{row.cardName}</TableCell>
+      <TableCell label={t.cardCost.table.card} className="whitespace-normal">
+        {row.cardName}
+        {row.cardNote ? (
+          <span className="text-muted-foreground block max-w-[34ch] text-[12px]">
+            {row.cardNote}
+          </span>
+        ) : null}
+      </TableCell>
       <TableCell label={t.cardCost.table.waivers} className="whitespace-normal">
         {row.waivers.length > 0 ? (
           <div className="clear-both text-left">

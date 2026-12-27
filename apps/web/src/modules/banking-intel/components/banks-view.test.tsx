@@ -199,6 +199,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
           name: "Caixa",
           inUse: true,
           cardName: "Visa Infinite",
+          cardNote: "O desconto volta como cashback da parcela da anuidade.",
           waivers: [{ text: "Metade com R$ 4.000 por mês no cartão", applies: true, note: null }],
           packageLabel: "R$ 16,00 por mês",
           costLabel: "R$ 414,00",
@@ -432,6 +433,7 @@ describe("BanksView card cost", () => {
       "em 2 contas",
       "Visa Infinite",
       "anuidade cheia R$ 828,00",
+      "O desconto volta como cashback da parcela da anuidade.",
       t.candidates.inUse,
       t.cardCost.note,
     ]) {

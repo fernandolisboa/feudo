@@ -33,6 +33,7 @@ export type CardCostRow = {
   name: string;
   inUse: boolean;
   cardName: string;
+  cardNote: string | null;
   waivers: WaiverView[];
   packageLabel: string;
   costLabel: string;
@@ -236,6 +237,7 @@ function entryFor(institutionId: string, inUse: boolean, figures: HouseholdCardF
       row: {
         ...base,
         cardName: t.cardCost.notSurveyed,
+        cardNote: null,
         waivers: [],
         packageLabel: t.cardCost.unknown,
         costLabel: t.cardCost.unknown,
@@ -250,6 +252,7 @@ function entryFor(institutionId: string, inUse: boolean, figures: HouseholdCardF
     row: {
       ...base,
       cardName: pricing.card.name,
+      cardNote: pricing.card.notePtBr ?? null,
       waivers: waiverViews(institutionId, pricing, figures),
       packageLabel: packageLabel(pricing),
       costLabel: cost === null ? t.cardCost.unknown : money(cost),

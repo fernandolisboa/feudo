@@ -310,6 +310,8 @@ export function BankDetailView(props: BankDetailPageProps) {
 
       {paymentInstitutionNotice ? <Notice>{paymentInstitutionNotice}</Notice> : null}
 
+      {props.pricing ? <PricingSection pricing={props.pricing} /> : null}
+
       <section className="mb-8">
         <SectionHeader title={t.detail.criteriaTitle} />
         <ul className="divide-border flex flex-col divide-y border-y">
@@ -345,8 +347,6 @@ export function BankDetailView(props: BankDetailPageProps) {
           <p className="text-muted-foreground mt-3 text-[13px]">{t.accountTypes.readOnly}</p>
         )}
       </section>
-
-      {props.pricing ? <PricingSection pricing={props.pricing} /> : null}
 
       <p className="text-muted-foreground max-w-[68ch] text-[12px]">{t.method}</p>
     </>
