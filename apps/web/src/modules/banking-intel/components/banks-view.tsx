@@ -81,6 +81,11 @@ function CandidateCard({ candidate }: { candidate: CandidateView }) {
             {candidate.name}
           </Link>
         </h3>
+        {candidate.inUse ? (
+          <Badge variant="secondary" className="self-start">
+            {t.candidates.inUse}
+          </Badge>
+        ) : null}
         <div>
           <Score score={candidate.score} label={candidate.scoreLabel} size="lg" />
         </div>
@@ -118,7 +123,11 @@ function ReviewedRow({ row }: { row: ReviewedBankRow }) {
             <Link href={row.href} className={BANK_LINK_CLASS}>
               {row.name}
             </Link>
-            {row.tag ? <Badge variant="secondary">{row.tag}</Badge> : null}
+            {row.tags.map((tag) => (
+              <Badge key={tag} variant="secondary">
+                {tag}
+              </Badge>
+            ))}
             {row.overriddenLabel ? <Badge variant="outline">{row.overriddenLabel}</Badge> : null}
             {row.unmetLabel ? <Badge variant="outline">{row.unmetLabel}</Badge> : null}
           </span>

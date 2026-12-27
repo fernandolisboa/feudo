@@ -198,6 +198,7 @@ export type {
   BankCandidate,
   BankComparison,
   BankScore,
+  ComparisonBaseline,
   ComparisonSettings,
   CriterionComparison,
   ScorableBankProfile,

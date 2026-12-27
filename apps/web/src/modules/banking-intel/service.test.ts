@@ -77,7 +77,7 @@ describe("getHouseholdCriteriaWeights", () => {
       levels: {},
       options: {
         status: "found",
-        value: { accountTypeFilter: { jointBanking: "required" } },
+        value: { accountTypeFilter: { mei: "required" } },
         droppedFields: [],
       },
     });

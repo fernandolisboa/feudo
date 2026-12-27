@@ -85,12 +85,10 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
     weights: WEIGHTS,
     options: { candidateCount: 3, proConMinDifference: 10 },
     accountTypeFilter: {
-      jointBanking: "optional",
-      jointOnly: false,
       jointInvestment: "optional",
       mei: "optional",
     },
-    accountTypeFilterSummary: "Mostrando todos os 13 bancos.",
+    accountTypeFilterSummary: "6 dos 13 bancos avaliados têm conta conjunta.",
     hasAccounts: true,
     currentRows: [
       {
@@ -109,6 +107,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/nubank",
         rankLabel: "1º",
         name: "Nubank",
+        inUse: false,
         score: 77,
         scoreLabel: "77",
         review: { label: "Revisado em 09/09/2026", stale: false },
@@ -123,6 +122,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/btg",
         rankLabel: "2º",
         name: "BTG Pactual",
+        inUse: false,
         score: 76,
         scoreLabel: "76",
         review: { label: "Revisado em 01/03/2026", stale: true },
@@ -139,7 +139,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/nubank",
         positionLabel: "1º",
         name: "Nubank",
-        tag: t.reviewed.candidate,
+        tags: [t.reviewed.candidate],
         unmetLabel: null,
         overriddenLabel: null,
         offeredTypesLine: "conjunta · compartilhada (só no Ultravioleta)",
@@ -152,7 +152,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/btg",
         positionLabel: "2º",
         name: "BTG Pactual",
-        tag: t.reviewed.candidate,
+        tags: [t.reviewed.candidate],
         unmetLabel: null,
         overriddenLabel: null,
         offeredTypesLine: null,
@@ -165,7 +165,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/itau",
         positionLabel: "3º",
         name: "Itaú",
-        tag: t.reviewed.current,
+        tags: [t.reviewed.current],
         unmetLabel: null,
         overriddenLabel: null,
         offeredTypesLine: null,
@@ -178,7 +178,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/bradesco",
         positionLabel: "4º",
         name: "Bradesco",
-        tag: null,
+        tags: [],
         unmetLabel: "não tem: conta MEI",
         overriddenLabel: null,
         offeredTypesLine: "conjunta",
@@ -222,7 +222,7 @@ describe("BanksView", () => {
   it("shows the account-type filter summary under the panel", () => {
     render(<BanksView {...buildProps()} />);
 
-    expect(screen.getByText("Mostrando todos os 13 bancos.")).not.toBeNull();
+    expect(screen.getByText("6 dos 13 bancos avaliados têm conta conjunta.")).not.toBeNull();
   });
 
   it("heads the candidates and the reviewed banks without a caption beside the title", () => {
@@ -309,7 +309,7 @@ describe("BanksView", () => {
     expect(screen.getByRole("tab", { name: t.tabs.candidates }).getAttribute("aria-selected")).toBe(
       "true",
     );
-    expect(screen.getByText("Mostrando todos os 13 bancos.")).not.toBeNull();
+    expect(screen.getByText("6 dos 13 bancos avaliados têm conta conjunta.")).not.toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: t.tabs.weights }));

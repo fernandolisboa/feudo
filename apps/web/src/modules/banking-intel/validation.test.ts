@@ -150,12 +150,23 @@ describe("parseStoredComparisonOptions", () => {
   it("parses accountTypeFilter field by field, dropping only an invalid field present", () => {
     expect(
       parseStoredComparisonOptions({
-        accountTypeFilter: { jointBanking: "required", jointOnly: "yes", mei: "optional" },
+        accountTypeFilter: { jointInvestment: "maybe", mei: "optional" },
       }),
     ).toEqual({
-      value: { accountTypeFilter: { jointBanking: "required", mei: "optional" } },
-      droppedFields: ["accountTypeFilter.jointOnly"],
+      value: { accountTypeFilter: { mei: "optional" } },
+      droppedFields: ["accountTypeFilter.jointInvestment"],
     });
+  });
+
+  it("ignores the retired jointBanking and jointOnly keys without naming them", () => {
+    expect(
+      parseStoredComparisonOptions({
+        accountTypeFilter: { jointBanking: "essential", jointOnly: "yes", mei: "required" },
+      }),
+    ).toEqual({ value: { accountTypeFilter: { mei: "required" } }, droppedFields: [] });
+    expect(
+      parseStoredComparisonOptions({ accountTypeFilter: { jointBanking: "required" } }),
+    ).toEqual({ value: {}, droppedFields: [] });
   });
 
   it("names accountTypeFilter itself when it is present but not object-shaped", () => {
@@ -174,10 +185,8 @@ describe("parseStoredComparisonOptions", () => {
   });
 
   it("never names a filter field the household simply never set", () => {
-    expect(
-      parseStoredComparisonOptions({ accountTypeFilter: { jointBanking: "required" } }),
-    ).toEqual({
-      value: { accountTypeFilter: { jointBanking: "required" } },
+    expect(parseStoredComparisonOptions({ accountTypeFilter: { mei: "required" } })).toEqual({
+      value: { accountTypeFilter: { mei: "required" } },
       droppedFields: [],
     });
   });
@@ -204,40 +213,19 @@ describe("isReadableComparisonOptions", () => {
 });
 
 describe("parseAccountTypeFilterForm", () => {
-  it("accepts the four filter fields", () => {
+  it("accepts the two filter fields and reads nothing else", () => {
     expect(
       parseAccountTypeFilterForm(
-        form({
-          jointBanking: "required",
-          jointOnly: "true",
-          jointInvestment: "optional",
-          mei: "required",
-        }),
+        form({ jointBanking: "optional", jointInvestment: "optional", mei: "required" }),
       ),
-    ).toEqual({
-      status: "ok",
-      value: {
-        jointBanking: "required",
-        jointOnly: true,
-        jointInvestment: "optional",
-        mei: "required",
-      },
-    });
+    ).toEqual({ status: "ok", value: { jointInvestment: "optional", mei: "required" } });
   });
 
   it("refuses a missing or invalid field", () => {
     expect(
-      parseAccountTypeFilterForm(
-        form({
-          jointBanking: "essential",
-          jointOnly: "false",
-          jointInvestment: "optional",
-          mei: "optional",
-        }),
-      ).status,
+      parseAccountTypeFilterForm(form({ jointInvestment: "essential", mei: "optional" })).status,
     ).toBe("invalid");
-    const missing = form({ jointOnly: "false", jointInvestment: "optional", mei: "optional" });
-    expect(parseAccountTypeFilterForm(missing).status).toBe("invalid");
+    expect(parseAccountTypeFilterForm(form({ mei: "optional" })).status).toBe("invalid");
   });
 });
 

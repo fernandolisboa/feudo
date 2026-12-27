@@ -118,11 +118,7 @@ describe("buildBanksPageProps", () => {
       levels: DEFAULT_WEIGHT_LEVELS,
       options: {
         ...DEFAULT_COMPARISON_SETTINGS,
-        accountTypeFilter: {
-          ...DEFAULT_ACCOUNT_TYPE_FILTER,
-          jointBanking: "required",
-          jointOnly: true,
-        },
+        accountTypeFilter: DEFAULT_ACCOUNT_TYPE_FILTER,
       },
       isCustom: true,
     });
@@ -141,11 +137,7 @@ describe("buildBanksPageProps", () => {
       levels: DEFAULT_WEIGHT_LEVELS,
       options: {
         ...DEFAULT_COMPARISON_SETTINGS,
-        accountTypeFilter: {
-          ...DEFAULT_ACCOUNT_TYPE_FILTER,
-          jointBanking: "required",
-          jointOnly: true,
-        },
+        accountTypeFilter: DEFAULT_ACCOUNT_TYPE_FILTER,
       },
       isCustom: true,
     });
@@ -155,28 +147,40 @@ describe("buildBanksPageProps", () => {
       { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true },
     );
 
-    expect(props.accountTypeFilterSummary).toBe(
-      "Mostrando 1 de 2 bancos: os que têm conta conjunta.",
-    );
+    expect(props.accountTypeFilterSummary).toBe("1 dos 2 bancos avaliados tem conta conjunta.");
   });
 
-  it("joins three or more required account types with Portuguese list grammar (comma, then 'e' before the last)", () => {
+  it("joins three required account types with Portuguese list grammar, the joint account first", () => {
     const summary = accountTypeFilterSummary(
-      { jointBanking: "required", jointOnly: true, jointInvestment: "required", mei: "required" },
+      { jointInvestment: "required", mei: "required" },
       13,
-      1,
+      2,
     );
 
     expect(summary).toBe(
-      "Mostrando 1 de 13 bancos: os que têm conta conjunta, conta de investimento conjunta e conta MEI.",
+      "2 dos 13 bancos avaliados têm conta conjunta, conta de investimento conjunta e conta MEI.",
     );
   });
 
-  it("says every bank is shown when the household sets no requirement", async () => {
+  it("says in words when no bank or six banks have a joint account", () => {
+    expect(accountTypeFilterSummary(DEFAULT_ACCOUNT_TYPE_FILTER, 13, 6)).toBe(
+      "6 dos 13 bancos avaliados têm conta conjunta.",
+    );
+    expect(accountTypeFilterSummary(DEFAULT_ACCOUNT_TYPE_FILTER, 13, 0)).toBe(
+      "Nenhum dos 13 bancos avaliados tem conta conjunta.",
+    );
+  });
+
+  it("badges a candidate the household already uses and tags it twice in the full list", async () => {
     getHouseholdCriteriaWeightsMock.mockResolvedValue({
       levels: DEFAULT_WEIGHT_LEVELS,
       options: DEFAULT_COMPARISON_SETTINGS,
       isCustom: false,
+    });
+    getHouseholdInstitutionsMock.mockResolvedValue({
+      hasAccounts: true,
+      institutionIds: ["bank-a"],
+      unrecognizedLabels: [],
     });
 
     const props = await buildBanksPageProps(
@@ -184,7 +188,17 @@ describe("buildBanksPageProps", () => {
       { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true },
     );
 
-    expect(props.accountTypeFilterSummary).toBe("Mostrando todos os 2 bancos.");
+    expect(props.candidates.map((candidate) => [candidate.institutionId, candidate.inUse])).toEqual(
+      [["bank-a", true]],
+    );
+    expect(props.candidates[0]?.emptyPros).toBe(
+      t.candidates.noProsMedian.replace("{threshold}", "10"),
+    );
+    expect(props.baselineNotice).toBeNull();
+    expect(props.reviewed.find((row) => row.institutionId === "bank-a")?.tags).toEqual([
+      t.reviewed.current,
+      t.reviewed.candidate,
+    ]);
   });
 
   it("scores with the household's account-type corrections, marks the corrected bank and links every bank to its page", async () => {
@@ -192,11 +206,7 @@ describe("buildBanksPageProps", () => {
       levels: DEFAULT_WEIGHT_LEVELS,
       options: {
         ...DEFAULT_COMPARISON_SETTINGS,
-        accountTypeFilter: {
-          ...DEFAULT_ACCOUNT_TYPE_FILTER,
-          jointBanking: "required",
-          jointOnly: true,
-        },
+        accountTypeFilter: DEFAULT_ACCOUNT_TYPE_FILTER,
       },
       isCustom: true,
     });

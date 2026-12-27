@@ -72,7 +72,7 @@ function buildProps(overrides: Partial<BankDetailPageProps> = {}): BankDetailPag
   return {
     institutionId: "nubank",
     name: "Nubank",
-    tag: "vocês usam",
+    tags: ["vocês usam"],
     unmetLabel: null,
     stats: [
       { label: "Nota", value: "71", meta: "de 100" },

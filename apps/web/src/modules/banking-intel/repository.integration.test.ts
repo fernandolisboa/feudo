@@ -32,11 +32,9 @@ const CARDS_FIRST: WeightsSave = {
   candidateCount: 2,
   proConMinDifference: DEFAULT_PRO_CON_MIN_DIFFERENCE,
 };
-const REQUIRED_JOINT = {
-  jointBanking: "required" as const,
-  jointOnly: false,
+const REQUIRED_MEI = {
   jointInvestment: "optional" as const,
-  mei: "optional" as const,
+  mei: "required" as const,
 };
 
 async function renameConnection(db: Database, connectionId: string, label: string): Promise<void> {
@@ -110,7 +108,7 @@ describe("criteria weights repository isolation (integration)", () => {
   it("keeps a stored account-type filter when saving weights, without reading it first", async () => {
     await withTwoHouseholds(async ({ db, householdA }) => {
       const repository = createCriteriaWeightsRepository(householdA.scope);
-      await repository.saveAccountTypeFilter(db, REQUIRED_JOINT);
+      await repository.saveAccountTypeFilter(db, REQUIRED_MEI);
 
       await repository.saveWeights(db, FEES_FIRST);
 
@@ -119,7 +117,7 @@ describe("criteria weights repository isolation (integration)", () => {
         levels: FEES_FIRST.levels,
         options: {
           status: "found",
-          value: { ...optionsOf(FEES_FIRST), accountTypeFilter: REQUIRED_JOINT },
+          value: { ...optionsOf(FEES_FIRST), accountTypeFilter: REQUIRED_MEI },
           droppedFields: [],
         },
       });
@@ -131,14 +129,14 @@ describe("criteria weights repository isolation (integration)", () => {
       const repository = createCriteriaWeightsRepository(householdA.scope);
       await repository.saveWeights(db, CARDS_FIRST);
 
-      await repository.saveAccountTypeFilter(db, REQUIRED_JOINT);
+      await repository.saveAccountTypeFilter(db, REQUIRED_MEI);
 
       expect(await repository.get(db)).toEqual({
         status: "found",
         levels: CARDS_FIRST.levels,
         options: {
           status: "found",
-          value: { ...optionsOf(CARDS_FIRST), accountTypeFilter: REQUIRED_JOINT },
+          value: { ...optionsOf(CARDS_FIRST), accountTypeFilter: REQUIRED_MEI },
           droppedFields: [],
         },
       });
@@ -149,14 +147,14 @@ describe("criteria weights repository isolation (integration)", () => {
     await withTwoHouseholds(async ({ db, householdA }) => {
       const repository = createCriteriaWeightsRepository(householdA.scope);
 
-      await repository.saveAccountTypeFilter(db, REQUIRED_JOINT);
+      await repository.saveAccountTypeFilter(db, REQUIRED_MEI);
 
       expect(await repository.get(db)).toEqual({
         status: "found",
         levels: {},
         options: {
           status: "found",
-          value: { accountTypeFilter: REQUIRED_JOINT },
+          value: { accountTypeFilter: REQUIRED_MEI },
           droppedFields: [],
         },
       });
@@ -166,7 +164,7 @@ describe("criteria weights repository isolation (integration)", () => {
   it("keeps the stored account-type filter on a weights reset, dropping only weights and the weights options", async () => {
     await withTwoHouseholds(async ({ db, householdA }) => {
       const repository = createCriteriaWeightsRepository(householdA.scope);
-      await repository.saveAccountTypeFilter(db, REQUIRED_JOINT);
+      await repository.saveAccountTypeFilter(db, REQUIRED_MEI);
       await repository.saveWeights(db, FEES_FIRST);
 
       await repository.resetWeights(db);
@@ -176,7 +174,7 @@ describe("criteria weights repository isolation (integration)", () => {
         levels: {},
         options: {
           status: "found",
-          value: { accountTypeFilter: REQUIRED_JOINT },
+          value: { accountTypeFilter: REQUIRED_MEI },
           droppedFields: [],
         },
       });
@@ -270,7 +268,7 @@ describe("criteria weights repository isolation (integration)", () => {
 
       await createCriteriaWeightsRepository(householdA.scope).saveAccountTypeFilter(
         db,
-        REQUIRED_JOINT,
+        REQUIRED_MEI,
       );
 
       expect(await createCriteriaWeightsRepository(householdA.scope).get(db)).toEqual({
@@ -278,7 +276,7 @@ describe("criteria weights repository isolation (integration)", () => {
         levels: DEFAULT_WEIGHT_LEVELS,
         options: {
           status: "found",
-          value: { accountTypeFilter: REQUIRED_JOINT },
+          value: { accountTypeFilter: REQUIRED_MEI },
           droppedFields: [],
         },
       });

@@ -42,7 +42,10 @@ function profile(
       publicReviews: entry(scores.publicReviews, reviewedAt),
     },
     accountTypes: Object.fromEntries(
-      ACCOUNT_TYPES.map((type) => [type, accountTypes[type] ?? "not-found"]),
+      ACCOUNT_TYPES.map((type) => [
+        type,
+        accountTypes[type] ?? (type === "joint" ? "offered" : "not-found"),
+      ]),
     ) as ScorableBankProfile["accountTypes"],
   };
 }
@@ -227,7 +230,7 @@ describe("rankBankProfiles", () => {
 });
 
 describe("compareBanks", () => {
-  it(`offers the top ${String(DEFAULT_CANDIDATE_COUNT)} institutions the household does not use`, () => {
+  it(`offers the top ${String(DEFAULT_CANDIDATE_COUNT)} institutions, the household's own included`, () => {
     const comparison = compareBanks({
       profiles: PROFILES,
       levels: BASE_LEVELS,
@@ -243,6 +246,55 @@ describe("compareBanks", () => {
       "c6",
     ]);
     expect(comparison.noneMeetsRequirements).toBe(false);
+  });
+
+  it("lets a bank the household already uses be a candidate", () => {
+    const comparison = compareBanks({
+      profiles: PROFILES,
+      levels: BASE_LEVELS,
+      currentInstitutionIds: ["nubank"],
+      settings: DEFAULT_COMPARISON_SETTINGS,
+    });
+
+    expect(comparison.candidates[0]?.institutionId).toBe("nubank");
+  });
+
+  it("sets a candidate already in use against the household's other banks, never itself", () => {
+    const comparison = compareBanks({
+      profiles: PROFILES,
+      levels: ONLY_FEES_LEVELS,
+      currentInstitutionIds: ["nubank", "itau"],
+      settings: DEFAULT_COMPARISON_SETTINGS,
+    });
+    const nubank = comparison.candidates.find((candidate) => candidate.institutionId === "nubank");
+
+    expect(nubank?.baseline).toBe("current");
+    expect(nubank?.pros).toEqual([
+      {
+        criterion: "fees",
+        candidateScore: 100,
+        baselineScore: 40,
+        baselineInstitutionId: "itau",
+        difference: 60,
+      },
+    ]);
+  });
+
+  it("sets the household's only bank against the median when it is a candidate", () => {
+    const comparison = compareBanks({
+      profiles: PROFILES,
+      levels: ONLY_FEES_LEVELS,
+      currentInstitutionIds: ["nubank"],
+      settings: DEFAULT_COMPARISON_SETTINGS,
+    });
+    const nubank = comparison.candidates.find((candidate) => candidate.institutionId === "nubank");
+    const btg = comparison.candidates.find((candidate) => candidate.institutionId === "btg");
+
+    expect(comparison.baseline).toBe("current");
+    expect(nubank?.baseline).toBe("median");
+    expect(nubank?.pros[0]).toMatchObject({ baselineScore: 80, baselineInstitutionId: null });
+    expect(btg?.baseline).toBe("current");
+    expect(btg?.cons).toEqual([]);
   });
 
   it("scores every profiled institution, the household's own and the candidates alike", () => {
@@ -333,7 +385,7 @@ describe("compareBanks", () => {
       profiles: PROFILES,
       levels: BASE_LEVELS,
       currentInstitutionIds: ["nubank"],
-      settings: DEFAULT_COMPARISON_SETTINGS,
+      settings: { ...DEFAULT_COMPARISON_SETTINGS, candidateCount: 5 },
     });
     const inter = comparison.candidates.find((candidate) => candidate.institutionId === "inter");
 
@@ -352,6 +404,7 @@ describe("compareBanks", () => {
     });
 
     expect(comparison.baseline).toBe("median");
+    expect(comparison.candidates.every((candidate) => candidate.baseline === "median")).toBe(true);
     expect(comparison.current).toEqual([]);
     expect(comparison.candidates[0]?.pros).toEqual([
       {
@@ -387,156 +440,78 @@ describe("compareBanks", () => {
     expect(comparison.candidates[0]?.cons).toEqual([]);
   });
 
-  describe("the account-type requirement gate (ADR-0006 amendment 2026-10-16)", () => {
-    const JOINT_REQUIRED: ComparisonSettings = {
+  describe("the account-type requirement gate (ADR-0006 amendment 2026-12-27)", () => {
+    const SHARED_ONLY = profile(
+      "shared-only",
+      { ...nulls(), fees: 100 },
+      { joint: "not-offered", shared: "offered" },
+    );
+    const JOINT_UNKNOWN = profile(
+      "joint-unknown",
+      { ...nulls(), fees: 90 },
+      { joint: "not-found" },
+    );
+    const MEI_REQUIRED: ComparisonSettings = {
       ...DEFAULT_COMPARISON_SETTINGS,
-      accountTypeFilter: {
-        ...DEFAULT_COMPARISON_SETTINGS.accountTypeFilter,
-        jointBanking: "required",
-      },
+      accountTypeFilter: { ...DEFAULT_COMPARISON_SETTINGS.accountTypeFilter, mei: "required" },
     };
-    const JOINT_ONLY_REQUIRED: ComparisonSettings = {
-      ...DEFAULT_COMPARISON_SETTINGS,
-      accountTypeFilter: {
-        ...DEFAULT_COMPARISON_SETTINGS.accountTypeFilter,
-        jointBanking: "required",
-        jointOnly: true,
-      },
-    };
+    const GATED = [SHARED_ONLY, JOINT_UNKNOWN, ITAU, SANTANDER];
 
-    it("meets jointOrShared with either a joint or a shared account, marks a bank with neither unmet", () => {
-      const comparison = compareBanks({
-        profiles: PROFILES,
-        levels: BASE_LEVELS,
+    function compare(
+      profiles: ScorableBankProfile[],
+      settings: ComparisonSettings = DEFAULT_COMPARISON_SETTINGS,
+    ) {
+      return compareBanks({
+        profiles,
+        levels: ONLY_FEES_LEVELS,
         currentInstitutionIds: [],
-        settings: JOINT_REQUIRED,
+        settings,
       });
-      const nubank = comparison.reviewed.find((score) => score.institutionId === "nubank");
-      const inter = comparison.reviewed.find((score) => score.institutionId === "inter");
+    }
 
-      expect(nubank?.unmetRequirements).toEqual([]);
-      expect(inter?.unmetRequirements).toEqual(["jointOrShared"]);
-      expect(comparison.noneMeetsRequirements).toBe(false);
-    });
-
-    it("jointOnly demands a true joint account: a shared-only bank still fails", () => {
-      const comparison = compareBanks({
-        profiles: PROFILES,
-        levels: BASE_LEVELS,
-        currentInstitutionIds: [],
-        settings: JOINT_ONLY_REQUIRED,
-      });
-      const nubank = comparison.reviewed.find((score) => score.institutionId === "nubank");
-      const itau = comparison.reviewed.find((score) => score.institutionId === "itau");
-
-      expect(nubank?.unmetRequirements).toEqual(["joint"]);
-      expect(itau?.unmetRequirements).toEqual([]);
-    });
-
-    it("never yields a candidate that misses a requirement", () => {
-      const comparison = compareBanks({
-        profiles: PROFILES,
-        levels: BASE_LEVELS,
-        currentInstitutionIds: [],
-        settings: JOINT_ONLY_REQUIRED,
-      });
+    it("always requires a true joint account: a shared account or an unknown answer is not enough", () => {
+      const comparison = compare(GATED);
 
       expect(comparison.candidates.map((candidate) => candidate.institutionId)).toEqual([
         "itau",
         "santander",
       ]);
-    });
-
-    it("says no bank meets the requirements only when every reviewed bank fails", () => {
-      const noBankMeetsIt = compareBanks({
-        profiles: PROFILES,
-        levels: BASE_LEVELS,
-        currentInstitutionIds: [],
-        settings: {
-          ...DEFAULT_COMPARISON_SETTINGS,
-          accountTypeFilter: {
-            ...DEFAULT_COMPARISON_SETTINGS.accountTypeFilter,
-            jointInvestment: "required",
-          },
-        },
-      });
-
-      expect(noBankMeetsIt.candidates).toEqual([]);
-      expect(noBankMeetsIt.noneMeetsRequirements).toBe(true);
-
-      const someBankMeetsIt = compareBanks({
-        profiles: PROFILES,
-        levels: BASE_LEVELS,
-        currentInstitutionIds: [],
-        settings: JOINT_REQUIRED,
-      });
-
-      expect(someBankMeetsIt.noneMeetsRequirements).toBe(false);
-    });
-
-    it("never says no bank meets the requirements when the household sets none", () => {
-      const comparison = compareBanks({
-        profiles: PROFILES,
-        levels: BASE_LEVELS,
-        currentInstitutionIds: [],
-        settings: DEFAULT_COMPARISON_SETTINGS,
-      });
-
+      expect(
+        comparison.reviewed.map((score) => [score.institutionId, score.unmetRequirements]),
+      ).toEqual([
+        ["itau", []],
+        ["santander", []],
+        ["shared-only", ["joint"]],
+        ["joint-unknown", ["joint"]],
+      ]);
       expect(comparison.noneMeetsRequirements).toBe(false);
     });
 
-    it("orders reviewed banks that meet every requirement before the ones that miss one", () => {
-      const comparison = compareBanks({
-        profiles: PROFILES,
-        levels: BASE_LEVELS,
-        currentInstitutionIds: [],
-        settings: JOINT_ONLY_REQUIRED,
-      });
+    it("adds the household's other requirements to the joint account", () => {
+      const comparison = compare(GATED, MEI_REQUIRED);
 
-      const meetsCount = comparison.reviewed.filter(
-        (score) => score.unmetRequirements.length === 0,
-      ).length;
-      const metPrefix = comparison.reviewed.slice(0, meetsCount);
-      const missedSuffix = comparison.reviewed.slice(meetsCount);
-
-      expect(metPrefix.every((score) => score.unmetRequirements.length === 0)).toBe(true);
-      expect(missedSuffix.every((score) => score.unmetRequirements.length > 0)).toBe(true);
-      expect(metPrefix.map((score) => score.institutionId)).toEqual(["itau", "santander"]);
+      expect(comparison.candidates.map((candidate) => candidate.institutionId)).toEqual([
+        "santander",
+      ]);
     });
 
-    it("combines jointBanking and mei requirements", () => {
-      const comparison = compareBanks({
-        profiles: PROFILES,
-        levels: BASE_LEVELS,
-        currentInstitutionIds: [],
-        settings: {
-          ...DEFAULT_COMPARISON_SETTINGS,
-          accountTypeFilter: {
-            jointBanking: "required",
-            jointOnly: false,
-            jointInvestment: "optional",
-            mei: "required",
-          },
-        },
-      });
-      const metIds = comparison.reviewed
-        .filter((score) => score.unmetRequirements.length === 0)
-        .map((score) => score.institutionId);
+    it("says no bank meets the requirements only when every reviewed bank fails", () => {
+      const none = compare([SHARED_ONLY, JOINT_UNKNOWN]);
 
-      expect(metIds).toEqual(["santander"]);
+      expect(none.candidates).toEqual([]);
+      expect(none.noneMeetsRequirements).toBe(true);
     });
 
     it("overrides the candidate count and the pro/con threshold from settings", () => {
-      const settings: ComparisonSettings = {
-        ...DEFAULT_COMPARISON_SETTINGS,
-        candidateCount: 1,
-        proConMinDifference: 30,
-      };
       const comparison = compareBanks({
         profiles: PROFILES,
         levels: BASE_LEVELS,
         currentInstitutionIds: ["itau", "inter"],
-        settings,
+        settings: {
+          ...DEFAULT_COMPARISON_SETTINGS,
+          candidateCount: 1,
+          proConMinDifference: 30,
+        },
       });
 
       expect(comparison.candidates).toHaveLength(1);
@@ -555,14 +530,14 @@ describe("resolveComparisonSettings", () => {
       resolveComparisonSettings({
         candidateCount: 2,
         proConMinDifference: 7,
-        accountTypeFilter: { jointBanking: "required" },
+        accountTypeFilter: { mei: "required" },
       }),
     ).toEqual({
       candidateCount: 2,
       proConMinDifference: DEFAULT_COMPARISON_SETTINGS.proConMinDifference,
       accountTypeFilter: {
         ...DEFAULT_COMPARISON_SETTINGS.accountTypeFilter,
-        jointBanking: "required",
+        mei: "required",
       },
     });
   });

@@ -28,7 +28,7 @@ import { getDb } from "@/platform/db/client";
 import { referenceProfileOf } from "./bank-profiles";
 import {
   accountTypeLabel,
-  bankTag,
+  bankTags,
   criterionLabel,
   loadHouseholdBankComparison,
   positionLabel,
@@ -100,7 +100,7 @@ export type AccountTypeDetailView = {
 export type BankDetailPageProps = {
   institutionId: string;
   name: string;
-  tag: string | null;
+  tags: string[];
   unmetLabel: string | null;
   stats: StatView[];
   paymentInstitutionNotice: string | null;
@@ -266,7 +266,7 @@ async function buildBankDetailPageProps(
   return {
     institutionId,
     name: institution.name,
-    tag: bankTag(comparison, institutionId),
+    tags: bankTags(comparison, institutionId),
     unmetLabel: unmetLabel(score?.unmetRequirements ?? []),
     stats: [
       {

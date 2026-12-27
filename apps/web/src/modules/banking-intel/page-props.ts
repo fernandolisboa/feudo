@@ -76,7 +76,7 @@ export type ReviewedBankRow = {
   href: string;
   positionLabel: string;
   name: string;
-  tag: string | null;
+  tags: string[];
   overriddenLabel: string | null;
   unmetLabel: string | null;
   offeredTypesLine: string | null;
@@ -90,6 +90,7 @@ export type CandidateView = {
   href: string;
   rankLabel: string;
   name: string;
+  inUse: boolean;
   score: number | null;
   scoreLabel: string;
   review: ReviewView;
@@ -199,23 +200,24 @@ function joinWithAnd(items: readonly string[]): string {
   return `${rest} ${t.accountTypes.summary.and} ${last}`;
 }
 
-// What the household's filter requires, in plain words, for the summary
-// sentence above the candidates ("Mostrando 9 de 13 bancos: os que têm
-// conta conjunta e conta MEI.") and for the analyst's facts.
+// The joint account every bank must have, plus what the household's filter
+// requires, in plain words, for the sentence above the candidates ("6 dos 13
+// bancos avaliados têm conta conjunta e conta MEI.") and the analyst's facts.
 export function accountTypeFilterSummary(
   filter: AccountTypeFilter,
   total: number,
   meeting: number,
 ): string {
-  const requirements = accountTypeRequirementsOf(filter);
-  if (requirements.length === 0) {
-    return interpolate(t.accountTypes.summary.all, "{total}", String(total));
-  }
-  const types = joinWithAnd(requirements.map(requirementLabel));
-  return interpolateAll(t.accountTypes.summary.filtered, {
+  const template =
+    meeting === 0
+      ? t.accountTypes.summary.none
+      : meeting === 1
+        ? t.accountTypes.summary.one
+        : t.accountTypes.summary.many;
+  return interpolateAll(template, {
     meeting: String(meeting),
     total: String(total),
-    types,
+    types: joinWithAnd(accountTypeRequirementsOf(filter).map(requirementLabel)),
   });
 }
 
@@ -274,13 +276,16 @@ export function positionLabel(comparison: BankComparison, institutionId: string)
     : interpolate(t.candidates.rank, "{rank}", String(index + 1));
 }
 
-export function bankTag(comparison: BankComparison, institutionId: string): string | null {
-  if (comparison.current.some((score) => score.institutionId === institutionId)) {
-    return t.reviewed.current;
-  }
-  return comparison.candidates.some((score) => score.institutionId === institutionId)
-    ? t.reviewed.candidate
-    : null;
+function isInUse(comparison: BankComparison, institutionId: string): boolean {
+  return comparison.current.some((score) => score.institutionId === institutionId);
+}
+
+export function bankTags(comparison: BankComparison, institutionId: string): string[] {
+  const isCandidate = comparison.candidates.some((score) => score.institutionId === institutionId);
+  return [
+    ...(isInUse(comparison, institutionId) ? [t.reviewed.current] : []),
+    ...(isCandidate ? [t.reviewed.candidate] : []),
+  ];
 }
 
 function correctedItemsLabel(
@@ -315,7 +320,7 @@ function reviewedRows(
     href: bankHref(score.institutionId),
     positionLabel: positionLabel(comparison, score.institutionId),
     name: institutionName(score.institutionId),
-    tag: bankTag(comparison, score.institutionId),
+    tags: bankTags(comparison, score.institutionId),
     overriddenLabel: correctedItemsLabel(
       correctedCriteria.get(score.institutionId),
       correctedTypes.get(score.institutionId),
@@ -331,16 +336,18 @@ function reviewedRows(
 function candidateView(
   candidate: BankCandidate,
   index: number,
-  baseline: "current" | "median",
+  inUse: boolean,
   proConMinDifference: number,
   today: string,
 ): CandidateView {
+  const { baseline } = candidate;
   const threshold = String(proConMinDifference);
   return {
     institutionId: candidate.institutionId,
     href: bankHref(candidate.institutionId),
     rankLabel: interpolate(t.candidates.rank, "{rank}", String(index + 1)),
     name: institutionName(candidate.institutionId),
+    inUse,
     score: candidate.score,
     scoreLabel: scoreLabel(candidate.score),
     review: reviewView(candidate.reviewedAt, today),
@@ -529,7 +536,7 @@ export async function buildBanksPageProps(
       candidateView(
         candidate,
         index,
-        comparison.baseline,
+        isInUse(comparison, candidate.institutionId),
         stored.options.proConMinDifference,
         today,
       ),

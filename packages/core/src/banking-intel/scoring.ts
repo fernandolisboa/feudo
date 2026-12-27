@@ -104,13 +104,16 @@ export type CriterionComparison = {
   difference: number;
 };
 
+export type ComparisonBaseline = "current" | "median";
+
 export type BankCandidate = BankScore & {
+  baseline: ComparisonBaseline;
   pros: CriterionComparison[];
   cons: CriterionComparison[];
 };
 
 export type BankComparison = {
-  baseline: "current" | "median";
+  baseline: ComparisonBaseline;
   reviewed: BankScore[];
   current: BankScore[];
   candidates: BankCandidate[];
@@ -234,6 +237,26 @@ function lowerMedian(
   return median === undefined ? null : { score: median, institutionId: null };
 }
 
+// A candidate is set against the best of the household's other banks, never
+// against itself; with no other, against the median bank.
+function baselinesFor(
+  candidate: ScorableBankProfile,
+  currentProfiles: readonly ScorableBankProfile[],
+  profiles: readonly ScorableBankProfile[],
+): { baseline: ComparisonBaseline; baselines: ReadonlyMap<BankProfileCriterion, Baseline> } {
+  const others = currentProfiles.filter(
+    (profile) => profile.institutionId !== candidate.institutionId,
+  );
+  const baseline = others.length > 0 ? "current" : "median";
+  const baselines = new Map<BankProfileCriterion, Baseline>();
+  for (const criterion of BANK_PROFILE_CRITERIA) {
+    const found =
+      baseline === "current" ? bestCurrent(others, criterion) : lowerMedian(profiles, criterion);
+    if (found !== null) baselines.set(criterion, found);
+  }
+  return { baseline, baselines };
+}
+
 function prosAndCons(
   candidate: ScorableBankProfile,
   baselines: ReadonlyMap<BankProfileCriterion, Baseline>,
@@ -278,15 +301,11 @@ function byRequirementsThenScore(a: Ranked, b: Ranked): number {
 }
 
 // The bank comparison of ADR-0006: every profiled institution in score
-// order, banks that miss an account-type requirement (ADR-0006 amendment
-// 2026-10-16, "Dinheiro a dois" is a filter, not a criterion) ranked after
-// the ones that meet every requirement, and the top candidates the
-// household does not use yet among those that meet every requirement, each
-// set against the best score the household's own institutions already
-// reach on every weighted criterion. A household whose institutions are all
-// unrecognised is compared against the median bank instead. noneMeetsRequirements
-// is true only when the household set at least one requirement and no
-// reviewed bank meets every one of them.
+// order, banks that miss a required account type (a joint account always,
+// plus what the household's filter adds) ranked after the ones that meet
+// every requirement, and the top candidates among those that do, whether or
+// not the household already uses them. noneMeetsRequirements is true only
+// when no reviewed bank meets every requirement.
 export function compareBanks(input: {
   profiles: readonly ScorableBankProfile[];
   levels: WeightLevels;
@@ -302,38 +321,26 @@ export function compareBanks(input: {
   }));
   const current = ranked.filter((score) => currentIds.has(score.institutionId));
   const currentProfiles = current.map((score) => score.profile);
-  const baseline = currentProfiles.length > 0 ? "current" : "median";
-
-  const baselines = new Map<BankProfileCriterion, Baseline>();
-  for (const criterion of BANK_PROFILE_CRITERIA) {
-    const found =
-      baseline === "current"
-        ? bestCurrent(currentProfiles, criterion)
-        : lowerMedian(profiles, criterion);
-    if (found !== null) baselines.set(criterion, found);
-  }
 
   const candidates = ranked
-    .filter(
-      (score) =>
-        score.score !== null &&
-        score.unmetRequirements.length === 0 &&
-        !currentIds.has(score.institutionId),
-    )
+    .filter((score) => score.score !== null && score.unmetRequirements.length === 0)
     .slice(0, settings.candidateCount)
-    .map((score) => ({
-      ...withoutInternals(score, score.unmetRequirements),
-      ...prosAndCons(score.profile, baselines, levels, settings.proConMinDifference),
-    }));
+    .map((score) => {
+      const { baseline, baselines } = baselinesFor(score.profile, currentProfiles, profiles);
+      return {
+        ...withoutInternals(score, score.unmetRequirements),
+        baseline,
+        ...prosAndCons(score.profile, baselines, levels, settings.proConMinDifference),
+      };
+    });
 
   return {
-    baseline,
+    baseline: currentProfiles.length > 0 ? "current" : "median",
     reviewed: [...ranked]
       .sort(byRequirementsThenScore)
       .map((score) => withoutInternals(score, score.unmetRequirements)),
     current: current.map((score) => withoutInternals(score, score.unmetRequirements)),
     candidates,
-    noneMeetsRequirements:
-      requirements.length > 0 && ranked.every((score) => score.unmetRequirements.length > 0),
+    noneMeetsRequirements: ranked.every((score) => score.unmetRequirements.length > 0),
   };
 }

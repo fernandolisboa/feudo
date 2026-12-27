@@ -8,8 +8,8 @@ const en = {
     weights: "Weights",
   },
   headline: {
-    candidate: "{bank} is the bank that best fits the household's weights.",
-    noCandidate: "No bank outside the ones you already use has a score with these weights.",
+    candidate: "{bank} is the bank with a joint account that best fits the household's weights.",
+    noCandidate: "No bank with a joint account has a score with these weights.",
     noneMeetsRequirements: "No bank has the account types you marked.",
   },
   criteria: {
@@ -38,6 +38,7 @@ const en = {
   },
   candidates: {
     title: "Candidates",
+    inUse: "you already use it",
     rank: "#{rank}",
     reviewedAt: "Reviewed on {date}",
     stale: "review older than 180 days",
@@ -63,7 +64,7 @@ const en = {
     noPosition: "—",
     unmet: "doesn't have: {types}",
     overridden: "corrected by the household: {items}",
-    notMetHeading: "Don't have what you marked ({count})",
+    notMetHeading: "Missing what you need ({count})",
   },
   weights: {
     title: "Criteria weights",
@@ -90,13 +91,11 @@ const en = {
   accountTypes: {
     panelTitle: "Account types",
     filters: {
-      jointBanking: { label: "Money together", help: "a joint account or a shared account" },
       jointInvestment: { label: "Investing together", help: "a joint investment account" },
       mei: { label: "MEI account", help: "a business account for a sole proprietor (MEI)" },
     },
     levelOptional: "Optional",
     levelRequired: "Required",
-    jointOnly: "Joint account only",
     readOnly: "Only the household's owner or admin can change the account-type filter.",
     types: {
       joint: { label: "Joint account", shortLabel: "joint" },
@@ -110,20 +109,19 @@ const en = {
       notFound: "Not found",
     },
     requirementLabel: {
-      jointOrShared: "a joint or a shared account",
       joint: "a joint account",
       jointInvestment: "a joint investment account",
       mei: "an MEI account",
     },
     unmetLabel: {
-      jointOrShared: "a joint or shared account",
       joint: "a joint account",
       jointInvestment: "a joint investment account",
       mei: "an MEI account",
     },
     summary: {
-      all: "Showing all {total} banks.",
-      filtered: "Showing {meeting} of {total} banks: the ones that have {types}.",
+      none: "None of the {total} reviewed banks has {types}.",
+      one: "{meeting} of the {total} reviewed banks has {types}.",
+      many: "{meeting} of the {total} reviewed banks have {types}.",
       and: "and",
     },
     sectionTitle: "Account types",
@@ -153,7 +151,7 @@ const en = {
       "Feudo reviewed {type} on {date}, after your change (now: {status}). Use the new version?",
   },
   method:
-    "The score is the weighted mean of the household's seven criteria; a criterion with insufficient evidence is left out of the mean and shown as such. Account types are a filter, not part of the score: a bank missing a type the household marked as required is listed after the others and never becomes a candidate, even with a good score. A type Feudo could not find a source for counts as not having it. Scores and account types come from sources Feudo cites and reviews, and they are not a recommendation.",
+    "The score is the weighted mean of the household's seven criteria; a criterion with insufficient evidence is left out of the mean and shown as such. Account types are a filter, not part of the score: a bank without a joint account, or without another type the household marked as required, is listed after the others and never becomes a candidate, even with a good score. A type Feudo could not find a source for counts as not having it. Scores and account types come from sources Feudo cites and reviews, and they are not a recommendation.",
   stars: { label: "Score {score} out of 100", value: "{score}/100" },
   analysisFacts: {
     weights: "Household criteria weights",
@@ -166,7 +164,7 @@ const en = {
     pros: "In favour of {bank}",
     cons: "Against {bank}",
     missingEvidence: "Evidence gaps for {bank}",
-    unmetRequirements: "Banks that don't have an account type the household marked as required",
+    unmetRequirements: "Banks without a joint account or another required account type",
     corrections: "Data the household corrected itself (not Feudo's)",
   },
   detail: {
@@ -244,8 +242,8 @@ const ptBR = {
     weights: "Pesos",
   },
   headline: {
-    candidate: "{bank} é o banco que mais combina com os pesos da casa.",
-    noCandidate: "Nenhum banco além dos que vocês já usam tem nota com esses pesos.",
+    candidate: "{bank} é o banco com conta conjunta que mais combina com os pesos da casa.",
+    noCandidate: "Nenhum banco com conta conjunta tem nota com esses pesos.",
     noneMeetsRequirements: "Nenhum banco tem os tipos de conta que vocês marcaram.",
   },
   criteria: {
@@ -280,6 +278,7 @@ const ptBR = {
   },
   candidates: {
     title: "Candidatos",
+    inUse: "vocês já usam",
     rank: "{rank}º",
     reviewedAt: "Revisado em {date}",
     stale: "revisão com mais de 180 dias",
@@ -305,7 +304,7 @@ const ptBR = {
     noPosition: "—",
     unmet: "não tem: {types}",
     overridden: "corrigido pela casa: {items}",
-    notMetHeading: "Não têm o que vocês marcaram ({count})",
+    notMetHeading: "Sem o que vocês precisam ({count})",
   },
   weights: {
     title: "Pesos dos critérios",
@@ -332,7 +331,6 @@ const ptBR = {
   accountTypes: {
     panelTitle: "Tipos de conta",
     filters: {
-      jointBanking: { label: "Dinheiro a dois", help: "conta conjunta ou conta compartilhada" },
       jointInvestment: {
         label: "Investimentos em conjunto",
         help: "conta de investimento conjunta",
@@ -341,7 +339,6 @@ const ptBR = {
     },
     levelOptional: "Opcional",
     levelRequired: "Obrigatório",
-    jointOnly: "Só conta conjunta",
     readOnly:
       "Só o responsável pela casa ou um administrador pode mudar o filtro de tipos de conta.",
     types: {
@@ -359,20 +356,19 @@ const ptBR = {
       notFound: "Não encontrado",
     },
     requirementLabel: {
-      jointOrShared: "conta conjunta ou conta compartilhada",
       joint: "conta conjunta",
       jointInvestment: "conta de investimento conjunta",
       mei: "conta MEI",
     },
     unmetLabel: {
-      jointOrShared: "conta conjunta ou compartilhada",
       joint: "conta conjunta",
       jointInvestment: "conta de investimento conjunta",
       mei: "conta MEI",
     },
     summary: {
-      all: "Mostrando todos os {total} bancos.",
-      filtered: "Mostrando {meeting} de {total} bancos: os que têm {types}.",
+      none: "Nenhum dos {total} bancos avaliados tem {types}.",
+      one: "{meeting} dos {total} bancos avaliados tem {types}.",
+      many: "{meeting} dos {total} bancos avaliados têm {types}.",
       and: "e",
     },
     sectionTitle: "Tipos de conta",
@@ -402,7 +398,7 @@ const ptBR = {
       "O Feudo revisou {type} em {date}, depois da alteração de vocês (agora: {status}). Quer usar a versão nova?",
   },
   method:
-    "A nota é a média ponderada dos sete critérios da casa; um critério com evidência insuficiente fica fora da média e aparece indicado. Tipos de conta são um filtro, não fazem parte da nota: um banco sem um tipo que a casa marcou como obrigatório entra depois dos outros na lista e nunca é candidato, mesmo com uma nota boa. Um tipo que o Feudo não encontrou fonte para conta como não tendo. As notas e os tipos de conta vêm de fontes citadas e revisadas pelo Feudo e não são uma recomendação.",
+    "A nota é a média ponderada dos sete critérios da casa; um critério com evidência insuficiente fica fora da média e aparece indicado. Tipos de conta são um filtro, não fazem parte da nota: um banco sem conta conjunta, ou sem outro tipo que a casa marcou como obrigatório, entra depois dos outros na lista e nunca é candidato, mesmo com uma nota boa. Um tipo que o Feudo não encontrou fonte para conta como não tendo. As notas e os tipos de conta vêm de fontes citadas e revisadas pelo Feudo e não são uma recomendação.",
   stars: { label: "Nota {score} de 100", value: "{score}/100" },
   analysisFacts: {
     weights: "Pesos dos critérios da casa",
@@ -415,7 +411,7 @@ const ptBR = {
     pros: "A favor de {bank}",
     cons: "Contra {bank}",
     missingEvidence: "Evidência insuficiente sobre {bank}",
-    unmetRequirements: "Bancos que não têm um tipo de conta marcado como obrigatório",
+    unmetRequirements: "Bancos sem conta conjunta ou sem outro tipo de conta obrigatório",
     corrections: "Dados corrigidos pela própria casa (não são do Feudo)",
   },
   detail: {

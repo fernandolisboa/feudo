@@ -245,7 +245,7 @@ function AccountTypeBlock({
 }
 
 export function BankDetailView(props: BankDetailPageProps) {
-  const { institutionId, name, tag, unmetLabel, stats, paymentInstitutionNotice, canManage } =
+  const { institutionId, name, tags, unmetLabel, stats, paymentInstitutionNotice, canManage } =
     props;
   return (
     <>
@@ -260,9 +260,13 @@ export function BankDetailView(props: BankDetailPageProps) {
         overline={t.overline}
         title={name}
         actions={
-          tag || unmetLabel ? (
+          tags.length > 0 || unmetLabel ? (
             <>
-              {tag ? <Badge variant="secondary">{tag}</Badge> : null}
+              {tags.map((tag) => (
+                <Badge key={tag} variant="secondary">
+                  {tag}
+                </Badge>
+              ))}
               {unmetLabel ? <Badge variant="outline">{unmetLabel}</Badge> : null}
             </>
           ) : undefined

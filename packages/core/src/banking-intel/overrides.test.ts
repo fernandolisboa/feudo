@@ -81,15 +81,16 @@ describe("applyScoreOverrides", () => {
       ...Object.fromEntries(BANK_PROFILE_CRITERIA.map((criterion) => [criterion, 0])),
       fees: 5,
     } as WeightLevels;
+    const jointNubank = profile("nubank", { fees: 100 }, { joint: "offered" });
     const before = compareBanks({
-      profiles: [nubank, itau],
+      profiles: [jointNubank, itau],
       levels,
       currentInstitutionIds: [],
       settings: DEFAULT_COMPARISON_SETTINGS,
     });
     const after = compareBanks({
       profiles: applyScoreOverrides(
-        [nubank, itau],
+        [jointNubank, itau],
         [{ institutionId: "nubank", criterion: "fees", score: 10 }],
       ),
       levels,
@@ -175,15 +176,16 @@ describe("applyAccountTypeOverrides", () => {
         mei: "required" as const,
       },
     };
+    const jointNubank = profile("nubank", { fees: 100 }, { joint: "offered" });
     const before = compareBanks({
-      profiles: [nubank],
+      profiles: [jointNubank],
       levels,
       currentInstitutionIds: [],
       settings,
     });
     const after = compareBanks({
       profiles: applyAccountTypeOverrides(
-        [nubank],
+        [jointNubank],
         [{ institutionId: "nubank", accountType: "mei", offered: true }],
       ),
       levels,
