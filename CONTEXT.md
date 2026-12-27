@@ -234,7 +234,7 @@ Reference data on a bank profile: the monthly fee of the Central Bank standardiz
 _Avoid_: fees score (the `fees` criterion is a score), tariff table
 
 **Average card spend** (gasto médio no cartão):
-The household's mean monthly credit-card spend over the six months ending at the last complete one, counted from the first with a purchase; months without spend count as zero. Every purchase counts whatever its kind, except interest and fees; a categorized refund is subtracted; bill payments and unknown credits are ignored; a month never goes below zero.
+The household's mean monthly credit-card spend over the six months ending at the last complete one, counted from the first with a purchase and never before the first complete month after the household's analysis start; months without spend count as zero. Every purchase counts whatever its kind, except interest and fees; a categorized refund is subtracted; bill payments and unknown credits are ignored; a month never goes below zero.
 _Avoid_: card bill, card average
 
 **Household bank cost** (custo do banco para a casa):

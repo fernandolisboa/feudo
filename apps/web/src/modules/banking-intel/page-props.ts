@@ -400,7 +400,11 @@ export async function getBanksPageProps(
   const scope = householdScope(session);
   const loaded = await loadHouseholdBankComparison(scope, now);
   const view = banksComparisonView(loaded, canManageHouseholdSettings(viewerRole));
-  const figures = await loadHouseholdCardFigures(db, scope, { now, timeZone: loaded.timeZone });
+  const figures = await loadHouseholdCardFigures(db, scope, {
+    now,
+    timeZone: loaded.timeZone,
+    analysisStart: loaded.analysisStart,
+  });
   await recordFinancialDataAccess(session, "banks");
   return {
     ...view,
@@ -457,6 +461,7 @@ function overridesNotice(
 export type HouseholdBankComparison = {
   today: string;
   timeZone: string;
+  analysisStart: string | null;
   stored: HouseholdComparisonSettings;
   institutions: HouseholdInstitutions;
   overrides: StoredOverride[];
@@ -498,6 +503,7 @@ export async function loadHouseholdBankComparison(
   return {
     today: localDateOf(now, timeZone),
     timeZone,
+    analysisStart: settings?.analysisStart ?? null,
     stored,
     institutions,
     overrides,

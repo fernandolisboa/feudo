@@ -296,9 +296,21 @@ async function buildBankDetailPageProps(
   const reference = referenceProfileOf(institutionId);
   if (institution === undefined || reference === undefined) return null;
 
-  const { today, timeZone, stored, overrides, accountTypeOverrides, profiles, comparison } =
-    await loadHouseholdBankComparison(scope, options.now);
-  const figures = await loadHouseholdCardFigures(getDb(), scope, { now: options.now, timeZone });
+  const {
+    today,
+    timeZone,
+    analysisStart,
+    stored,
+    overrides,
+    accountTypeOverrides,
+    profiles,
+    comparison,
+  } = await loadHouseholdBankComparison(scope, options.now);
+  const figures = await loadHouseholdCardFigures(getDb(), scope, {
+    now: options.now,
+    timeZone,
+    analysisStart,
+  });
   const score = comparison.reviewed.find((entry) => entry.institutionId === institutionId);
   const weights = new Map(weightViews(stored.levels).map((view) => [view.criterion, view]));
   const ownOverrides = new Map(

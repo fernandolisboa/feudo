@@ -12,7 +12,7 @@ import {
 import { institutionById, type BankPricing } from "@feudo/core/reference-data";
 
 import type { HouseholdScope } from "@/modules/households";
-import { getHouseholdCardSpend } from "@/modules/ledger";
+import { getHouseholdCardSpend, type DashboardReadSettings } from "@/modules/ledger";
 
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 import type { Database } from "@/platform/db/client";
@@ -47,7 +47,7 @@ export type CardCostView = {
 export async function loadHouseholdCardFigures(
   db: Database,
   scope: HouseholdScope,
-  clock: { now: Date; timeZone: string },
+  clock: DashboardReadSettings & { now: Date },
 ): Promise<HouseholdCardFigures> {
   const [spend, savings] = await Promise.all([
     getHouseholdCardSpend(db, scope, clock),

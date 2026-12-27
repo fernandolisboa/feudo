@@ -12,7 +12,7 @@ import { withTwoUsers } from "@/modules/sync/test/with-two-users";
 import { getHouseholdCardSpend } from "./card-spend";
 
 const NOW = new Date("2026-12-10T12:00:00.000Z");
-const CLOCK = { now: NOW, timeZone: "America/Sao_Paulo" };
+const CLOCK = { now: NOW, timeZone: "America/Sao_Paulo", analysisStart: null };
 
 const ACCOUNTS = [
   seedAccount({ providerAccountId: "card", type: "credit_card", name: "Cartão" }),
@@ -46,6 +46,12 @@ describe("getHouseholdCardSpend (integration)", () => {
         averageCentavos: 200_00,
         monthsUsed: [parseYearMonth("2026-10"), parseYearMonth("2026-11")],
       });
+      expect(
+        await getHouseholdCardSpend(db, householdScope(userA.session), {
+          ...CLOCK,
+          analysisStart: "2026-10-04",
+        }),
+      ).toEqual({ averageCentavos: 100_00, monthsUsed: [parseYearMonth("2026-11")] });
       expect(await getHouseholdCardSpend(db, householdScope(userB.session), CLOCK)).toBeNull();
     });
   });
