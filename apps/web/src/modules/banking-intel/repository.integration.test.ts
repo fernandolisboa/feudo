@@ -18,6 +18,7 @@ import {
   createCriteriaWeightsRepository,
   createCriterionOverridesRepository,
   listHouseholdInstitutionLabels,
+  listHouseholdSavedBalances,
   type WeightsSave,
 } from "./repository";
 import { bankAccountTypeOverride, bankCriteriaWeights, bankCriterionOverride } from "./schema";
@@ -32,11 +33,9 @@ const CARDS_FIRST: WeightsSave = {
   candidateCount: 2,
   proConMinDifference: DEFAULT_PRO_CON_MIN_DIFFERENCE,
 };
-const REQUIRED_JOINT = {
-  jointBanking: "required" as const,
-  jointOnly: false,
+const REQUIRED_MEI = {
   jointInvestment: "optional" as const,
-  mei: "optional" as const,
+  mei: "required" as const,
 };
 
 async function renameConnection(db: Database, connectionId: string, label: string): Promise<void> {
@@ -110,7 +109,7 @@ describe("criteria weights repository isolation (integration)", () => {
   it("keeps a stored account-type filter when saving weights, without reading it first", async () => {
     await withTwoHouseholds(async ({ db, householdA }) => {
       const repository = createCriteriaWeightsRepository(householdA.scope);
-      await repository.saveAccountTypeFilter(db, REQUIRED_JOINT);
+      await repository.saveAccountTypeFilter(db, REQUIRED_MEI);
 
       await repository.saveWeights(db, FEES_FIRST);
 
@@ -119,7 +118,7 @@ describe("criteria weights repository isolation (integration)", () => {
         levels: FEES_FIRST.levels,
         options: {
           status: "found",
-          value: { ...optionsOf(FEES_FIRST), accountTypeFilter: REQUIRED_JOINT },
+          value: { ...optionsOf(FEES_FIRST), accountTypeFilter: REQUIRED_MEI },
           droppedFields: [],
         },
       });
@@ -131,14 +130,14 @@ describe("criteria weights repository isolation (integration)", () => {
       const repository = createCriteriaWeightsRepository(householdA.scope);
       await repository.saveWeights(db, CARDS_FIRST);
 
-      await repository.saveAccountTypeFilter(db, REQUIRED_JOINT);
+      await repository.saveAccountTypeFilter(db, REQUIRED_MEI);
 
       expect(await repository.get(db)).toEqual({
         status: "found",
         levels: CARDS_FIRST.levels,
         options: {
           status: "found",
-          value: { ...optionsOf(CARDS_FIRST), accountTypeFilter: REQUIRED_JOINT },
+          value: { ...optionsOf(CARDS_FIRST), accountTypeFilter: REQUIRED_MEI },
           droppedFields: [],
         },
       });
@@ -149,14 +148,14 @@ describe("criteria weights repository isolation (integration)", () => {
     await withTwoHouseholds(async ({ db, householdA }) => {
       const repository = createCriteriaWeightsRepository(householdA.scope);
 
-      await repository.saveAccountTypeFilter(db, REQUIRED_JOINT);
+      await repository.saveAccountTypeFilter(db, REQUIRED_MEI);
 
       expect(await repository.get(db)).toEqual({
         status: "found",
         levels: {},
         options: {
           status: "found",
-          value: { accountTypeFilter: REQUIRED_JOINT },
+          value: { accountTypeFilter: REQUIRED_MEI },
           droppedFields: [],
         },
       });
@@ -166,7 +165,7 @@ describe("criteria weights repository isolation (integration)", () => {
   it("keeps the stored account-type filter on a weights reset, dropping only weights and the weights options", async () => {
     await withTwoHouseholds(async ({ db, householdA }) => {
       const repository = createCriteriaWeightsRepository(householdA.scope);
-      await repository.saveAccountTypeFilter(db, REQUIRED_JOINT);
+      await repository.saveAccountTypeFilter(db, REQUIRED_MEI);
       await repository.saveWeights(db, FEES_FIRST);
 
       await repository.resetWeights(db);
@@ -176,7 +175,7 @@ describe("criteria weights repository isolation (integration)", () => {
         levels: {},
         options: {
           status: "found",
-          value: { accountTypeFilter: REQUIRED_JOINT },
+          value: { accountTypeFilter: REQUIRED_MEI },
           droppedFields: [],
         },
       });
@@ -270,7 +269,7 @@ describe("criteria weights repository isolation (integration)", () => {
 
       await createCriteriaWeightsRepository(householdA.scope).saveAccountTypeFilter(
         db,
-        REQUIRED_JOINT,
+        REQUIRED_MEI,
       );
 
       expect(await createCriteriaWeightsRepository(householdA.scope).get(db)).toEqual({
@@ -278,7 +277,7 @@ describe("criteria weights repository isolation (integration)", () => {
         levels: DEFAULT_WEIGHT_LEVELS,
         options: {
           status: "found",
-          value: { accountTypeFilter: REQUIRED_JOINT },
+          value: { accountTypeFilter: REQUIRED_MEI },
           droppedFields: [],
         },
       });
@@ -460,6 +459,47 @@ describe("account-type overrides repository isolation (integration)", () => {
         overrides: [],
         skipped: 2,
       });
+    });
+  });
+});
+
+describe("saved balances isolation (integration)", () => {
+  it("returns only the household's open BRL savings and investment accounts", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      const account = (providerAccountId: string, extra: Parameters<typeof seedAccount>[0]) =>
+        seedAccount({ providerAccountId, type: "investment", balanceCentavos: 100_00, ...extra });
+      const own = await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        institutionName: "Itaú",
+        accounts: [
+          account("invested", {}),
+          account("saved", { type: "savings", balanceCentavos: 50_00 }),
+          account("checking", { type: "checking" }),
+          account("card", { type: "credit_card" }),
+          account("abroad", { currency: "USD" }),
+          account("closed", {}),
+          account("unassigned", {}),
+        ],
+      });
+      await db
+        .update(bankAccount)
+        .set({ closedAt: new Date() })
+        .where(eq(bankAccount.id, own.accountIdsByProvider.get("closed") ?? ""));
+      await db
+        .update(bankAccount)
+        .set({ householdId: null })
+        .where(eq(bankAccount.id, own.accountIdsByProvider.get("unassigned") ?? ""));
+      await seedSyncedConnection(db, userB, {
+        household: householdScope(userB.session),
+        itemId: "1a2b3c4d-0000-4000-8000-000000000009",
+        institutionName: "Bradesco",
+        accounts: [account("other", { balanceCentavos: 999_00 })],
+      });
+
+      const rows = await listHouseholdSavedBalances(db, householdScope(userA.session));
+
+      expect(rows.map((row) => row.balanceCentavos).sort((a, b) => a - b)).toEqual([50_00, 100_00]);
+      expect(new Set(rows.map((row) => row.institutionName))).toEqual(new Set(["Itaú"]));
     });
   });
 });

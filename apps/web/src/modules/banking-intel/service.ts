@@ -20,6 +20,7 @@ import {
   createCriteriaWeightsRepository,
   createCriterionOverridesRepository,
   listHouseholdInstitutionLabels,
+  listHouseholdSavedBalances,
 } from "./repository";
 import type { WeightsSave } from "./repository";
 import type {
@@ -149,6 +150,28 @@ export async function getHouseholdInstitutions(
     institutionIds: [...institutionIds],
     unrecognizedLabels,
   };
+}
+
+export type HouseholdSavings = {
+  totalCentavos: number;
+  accountCount: number;
+  byInstitution: ReadonlyMap<string, number>;
+};
+
+// A connection whose label matches no institution counts in the total only.
+export async function getHouseholdSavings(
+  scope: HouseholdScope,
+  db: Database,
+): Promise<HouseholdSavings> {
+  const balances = await listHouseholdSavedBalances(db, scope);
+  const byInstitution = new Map<string, number>();
+  let totalCentavos = 0;
+  for (const { institutionName, balanceCentavos } of balances) {
+    totalCentavos += balanceCentavos;
+    const id = matchInstitutionByLabel(institutionName);
+    if (id !== null) byInstitution.set(id, (byInstitution.get(id) ?? 0) + balanceCentavos);
+  }
+  return { totalCentavos, accountCount: balances.length, byInstitution };
 }
 
 export async function getHouseholdOverrides(

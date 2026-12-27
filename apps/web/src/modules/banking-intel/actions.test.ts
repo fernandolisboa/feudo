@@ -66,8 +66,6 @@ function defaultsForm(): FormData {
 
 function filterForm(): FormData {
   const formData = new FormData();
-  formData.set("jointBanking", "required");
-  formData.set("jointOnly", "true");
   formData.set("jointInvestment", "optional");
   formData.set("mei", "optional");
   return formData;
@@ -157,7 +155,7 @@ describe("updateAccountTypeFilterAction", () => {
     expect(result).toEqual({ status: "success", message: t.saved });
     expect(setHouseholdAccountTypeFilterMock).toHaveBeenCalledWith(
       { householdId: "household-1" },
-      { jointBanking: "required", jointOnly: true, jointInvestment: "optional", mei: "optional" },
+      { jointInvestment: "optional", mei: "optional" },
       {},
     );
     expect(revalidatePathMock).toHaveBeenCalledWith("/bancos");

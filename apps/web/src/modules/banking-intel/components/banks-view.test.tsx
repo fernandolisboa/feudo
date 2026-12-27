@@ -79,18 +79,16 @@ const WEIGHTS: CriterionWeightView[] = [
 
 function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
   return {
-    headline: "Nubank é o banco que mais combina com os pesos da casa.",
+    headline: "Nubank é o banco com conta conjunta que mais combina com os pesos da casa.",
     canManage: true,
     weightsAreCustom: false,
     weights: WEIGHTS,
     options: { candidateCount: 3, proConMinDifference: 10 },
     accountTypeFilter: {
-      jointBanking: "optional",
-      jointOnly: false,
       jointInvestment: "optional",
       mei: "optional",
     },
-    accountTypeFilterSummary: "Mostrando todos os 13 bancos.",
+    accountTypeFilterSummary: "6 dos 13 bancos avaliados têm conta conjunta.",
     hasAccounts: true,
     currentRows: [
       {
@@ -109,6 +107,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/nubank",
         rankLabel: "1º",
         name: "Nubank",
+        inUse: false,
         score: 77,
         scoreLabel: "77",
         review: { label: "Revisado em 09/09/2026", stale: false },
@@ -117,12 +116,14 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         emptyPros: interpolate(t.candidates.noPros, "{threshold}", "10"),
         emptyCons: interpolate(t.candidates.noCons, "{threshold}", "10"),
         missingEvidence: null,
+        cardCostLine: null,
       },
       {
         institutionId: "btg",
         href: "/bancos/btg",
         rankLabel: "2º",
         name: "BTG Pactual",
+        inUse: false,
         score: 76,
         scoreLabel: "76",
         review: { label: "Revisado em 01/03/2026", stale: true },
@@ -131,6 +132,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         emptyPros: interpolate(t.candidates.noPros, "{threshold}", "10"),
         emptyCons: interpolate(t.candidates.noCons, "{threshold}", "10"),
         missingEvidence: "Evidência insuficiente em: Qualidade do app, Segurança.",
+        cardCostLine: null,
       },
     ],
     reviewed: [
@@ -139,7 +141,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/nubank",
         positionLabel: "1º",
         name: "Nubank",
-        tag: t.reviewed.candidate,
+        tags: [t.reviewed.candidate],
         unmetLabel: null,
         overriddenLabel: null,
         offeredTypesLine: "conjunta · compartilhada (só no Ultravioleta)",
@@ -152,7 +154,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/btg",
         positionLabel: "2º",
         name: "BTG Pactual",
-        tag: t.reviewed.candidate,
+        tags: [t.reviewed.candidate],
         unmetLabel: null,
         overriddenLabel: null,
         offeredTypesLine: null,
@@ -165,7 +167,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/itau",
         positionLabel: "3º",
         name: "Itaú",
-        tag: t.reviewed.current,
+        tags: [t.reviewed.current],
         unmetLabel: null,
         overriddenLabel: null,
         offeredTypesLine: null,
@@ -178,7 +180,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/bradesco",
         positionLabel: "4º",
         name: "Bradesco",
-        tag: null,
+        tags: [],
         unmetLabel: "não tem: conta MEI",
         overriddenLabel: null,
         offeredTypesLine: "conjunta",
@@ -187,6 +189,24 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         review: { label: "Revisado em 09/09/2026", stale: false },
       },
     ],
+    cardCost: {
+      spendTile: { label: "Gasto médio no cartão", value: "R$ 6.379,00", meta: null },
+      savingsTile: { label: "Investido e guardado", value: "R$ 38.700,00", meta: "em 2 contas" },
+      rows: [
+        {
+          institutionId: "caixa",
+          href: "/bancos/caixa",
+          name: "Caixa",
+          inUse: true,
+          cardName: "Visa Infinite",
+          cardNote: "O desconto volta como cashback da parcela da anuidade.",
+          waivers: [{ text: "Metade com R$ 4.000 por mês no cartão", applies: true, note: null }],
+          packageLabel: "R$ 16,00 por mês",
+          costLabel: "R$ 414,00",
+          fullFeeLabel: "anuidade cheia R$ 828,00",
+        },
+      ],
+    },
     ...overrides,
   };
 }
@@ -214,7 +234,7 @@ describe("BanksView", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Nubank é o banco que mais combina com os pesos da casa.",
+        name: "Nubank é o banco com conta conjunta que mais combina com os pesos da casa.",
       }),
     ).not.toBeNull();
   });
@@ -222,7 +242,7 @@ describe("BanksView", () => {
   it("shows the account-type filter summary under the panel", () => {
     render(<BanksView {...buildProps()} />);
 
-    expect(screen.getByText("Mostrando todos os 13 bancos.")).not.toBeNull();
+    expect(screen.getByText("6 dos 13 bancos avaliados têm conta conjunta.")).not.toBeNull();
   });
 
   it("heads the candidates and the reviewed banks without a caption beside the title", () => {
@@ -309,8 +329,8 @@ describe("BanksView", () => {
     expect(screen.getByRole("tab", { name: t.tabs.candidates }).getAttribute("aria-selected")).toBe(
       "true",
     );
-    expect(screen.getByText("Mostrando todos os 13 bancos.")).not.toBeNull();
-    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByText("6 dos 13 bancos avaliados têm conta conjunta.")).not.toBeNull();
+    expect(screen.queryByRole("heading", { name: t.reviewed.title })).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: t.tabs.weights }));
     expect(screen.getByRole("heading", { name: t.weights.title })).not.toBeNull();
@@ -400,5 +420,49 @@ describe("BanksView", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: t.headline.noneMeetsRequirements }),
     ).not.toBeNull();
+  });
+});
+
+describe("BanksView card cost", () => {
+  it("shows the household's figures and the table under the candidates, with the note", () => {
+    render(<BanksView {...buildProps()} />);
+
+    const section = screen.getByRole("region", { name: t.cardCost.title });
+    for (const text of [
+      "Gasto médio no cartão",
+      "em 2 contas",
+      "Visa Infinite",
+      "anuidade cheia R$ 828,00",
+      "O desconto volta como cashback da parcela da anuidade.",
+      t.candidates.inUse,
+      t.cardCost.note,
+    ]) {
+      expect(within(section).getByText(text)).not.toBeNull();
+    }
+    expect(within(section).getByRole("link", { name: "Caixa" }).getAttribute("href")).toBe(
+      "/bancos/caixa",
+    );
+  });
+
+  it("badges a candidate already in use and states its card cost", () => {
+    const [candidate] = buildProps().candidates;
+    if (!candidate) throw new Error("fixture has no candidate");
+    render(
+      <BanksView
+        {...buildProps({
+          candidates: [
+            {
+              ...candidate,
+              inUse: true,
+              cardCostLine: "Cartão: R$ 414,00 por ano para vocês",
+            },
+          ],
+        })}
+      />,
+    );
+
+    const card = screen.getByRole("article", { name: candidate.name });
+    expect(within(card).getByText(t.candidates.inUse)).not.toBeNull();
+    expect(within(card).getByText("Cartão: R$ 414,00 por ano para vocês")).not.toBeNull();
   });
 });

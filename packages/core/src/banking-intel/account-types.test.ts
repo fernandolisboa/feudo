@@ -9,6 +9,7 @@ import {
   type AccountType,
   type AccountTypeFilter,
   type AccountTypeStatus,
+  type StoredAccountTypeFilter,
 } from "./account-types";
 
 function statuses(
@@ -31,10 +32,8 @@ describe("account types", () => {
 });
 
 describe("DEFAULT_ACCOUNT_TYPE_FILTER", () => {
-  it("makes every account type optional and jointOnly false", () => {
+  it("makes every account type the household can filter on optional", () => {
     expect(DEFAULT_ACCOUNT_TYPE_FILTER).toEqual({
-      jointBanking: "optional",
-      jointOnly: false,
       jointInvestment: "optional",
       mei: "optional",
     });
@@ -47,18 +46,16 @@ describe("resolveAccountTypeFilter", () => {
   });
 
   it("keeps a valid stored field and falls back per field otherwise", () => {
-    expect(
-      resolveAccountTypeFilter({ jointBanking: "required", jointOnly: true, mei: "bogus" }),
-    ).toEqual({
-      jointBanking: "required",
-      jointOnly: true,
-      jointInvestment: "optional",
+    expect(resolveAccountTypeFilter({ jointInvestment: "required", mei: "bogus" })).toEqual({
+      jointInvestment: "required",
       mei: "optional",
     });
   });
 
-  it("refuses a non-boolean jointOnly", () => {
-    expect(resolveAccountTypeFilter({ jointOnly: "yes" })).toEqual(DEFAULT_ACCOUNT_TYPE_FILTER);
+  it("ignores the retired jointBanking and jointOnly keys", () => {
+    const stored = { jointBanking: "required", jointOnly: true } as StoredAccountTypeFilter;
+
+    expect(resolveAccountTypeFilter(stored)).toEqual(DEFAULT_ACCOUNT_TYPE_FILTER);
   });
 
   it("keeps a valid stored jointInvestment and mei", () => {
@@ -71,39 +68,12 @@ describe("resolveAccountTypeFilter", () => {
 });
 
 describe("accountTypeRequirementsOf", () => {
-  it("sets no requirement for the product default", () => {
-    expect(accountTypeRequirementsOf(DEFAULT_ACCOUNT_TYPE_FILTER)).toEqual([]);
+  it("always requires a joint account, even for the product default", () => {
+    expect(accountTypeRequirementsOf(DEFAULT_ACCOUNT_TYPE_FILTER)).toEqual(["joint"]);
   });
 
-  it("requires joint or shared when jointBanking is required and jointOnly is false", () => {
-    const filter: AccountTypeFilter = { ...DEFAULT_ACCOUNT_TYPE_FILTER, jointBanking: "required" };
-
-    expect(accountTypeRequirementsOf(filter)).toEqual(["jointOrShared"]);
-  });
-
-  it("requires joint only when jointBanking is required and jointOnly is true", () => {
-    const filter: AccountTypeFilter = {
-      ...DEFAULT_ACCOUNT_TYPE_FILTER,
-      jointBanking: "required",
-      jointOnly: true,
-    };
-
-    expect(accountTypeRequirementsOf(filter)).toEqual(["joint"]);
-  });
-
-  it("ignores jointOnly when jointBanking is optional", () => {
-    const filter: AccountTypeFilter = { ...DEFAULT_ACCOUNT_TYPE_FILTER, jointOnly: true };
-
-    expect(accountTypeRequirementsOf(filter)).toEqual([]);
-  });
-
-  it("adds jointInvestment and mei when required, alongside jointBanking", () => {
-    const filter: AccountTypeFilter = {
-      jointBanking: "required",
-      jointOnly: true,
-      jointInvestment: "required",
-      mei: "required",
-    };
+  it("adds jointInvestment and mei when required, after the joint account", () => {
+    const filter: AccountTypeFilter = { jointInvestment: "required", mei: "required" };
 
     expect(accountTypeRequirementsOf(filter)).toEqual(["joint", "jointInvestment", "mei"]);
   });
@@ -114,19 +84,7 @@ describe("unmetAccountTypeRequirements", () => {
     expect(unmetAccountTypeRequirements(statuses({}), [])).toEqual([]);
   });
 
-  it("meets jointOrShared with either joint or shared offered", () => {
-    expect(unmetAccountTypeRequirements(statuses({ joint: "offered" }), ["jointOrShared"])).toEqual(
-      [],
-    );
-    expect(
-      unmetAccountTypeRequirements(statuses({ shared: "offered" }), ["jointOrShared"]),
-    ).toEqual([]);
-    expect(unmetAccountTypeRequirements(statuses({}), ["jointOrShared"])).toEqual([
-      "jointOrShared",
-    ]);
-  });
-
-  it("requires true joint for the joint requirement, shared does not satisfy it", () => {
+  it("requires a true joint account, a shared one does not satisfy it", () => {
     expect(unmetAccountTypeRequirements(statuses({ shared: "offered" }), ["joint"])).toEqual([
       "joint",
     ]);

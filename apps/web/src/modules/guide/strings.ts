@@ -196,15 +196,19 @@ const en = {
       topics: [
         {
           title: "Candidates and scores",
-          body: "Banks shows the reviewed banks that best fit your household's weights, among the ones you do not use yet (three by default; the household can show from one to five) and that offer the account types the household marked as required. Each criterion gets a score from 0 to 100 from sources Feudo cites and reviews, and the bank's score is the average weighted by the household's weights. On the page, that score shows as five stars, each worth 20 points; hover over or tap them to see the exact score, such as 65/100. A criterion with insufficient evidence stays out of the average and is shown as such. The review date sits under each bank. A bank that lacks a required account type never shows up as a candidate, even with a good score; All reviewed banks shows it with what it is missing. If no bank has every required account type, the page says so instead of naming a candidate.",
+          body: "Banks helps you choose the bank for your joint account. It shows the reviewed banks with a joint account that best fit your household's weights, including ones you already use, which are marked (three by default; the household can show from one to five). Account types the household marked as required narrow the list further. Each criterion gets a score from 0 to 100 from sources Feudo cites and reviews, and the bank's score is the average weighted by the household's weights. On the page, that score shows as five stars, each worth 20 points; hover over or tap them to see the exact score, such as 65/100. A criterion with insufficient evidence stays out of the average and is shown as such. The review date sits under each bank. A bank without a joint account, or without a required account type, never shows up as a candidate, even with a good score; All reviewed banks shows it with what it is missing. If no bank has everything required, the page says so instead of naming a candidate.",
         },
         {
           title: "Account types",
-          body: "Above the candidates, the household sets Money together (a joint or a shared account), Investing together and MEI account each to Optional or Required. Required is a filter, not part of the score: a bank without it is simply left out of the candidates, however good its score. Money together set to Required also offers Joint account only, to stop a shared account from counting. The sentence under the panel always says how many of the reviewed banks are shown.",
+          body: "A joint account is always required. On the Account types tab, the household also sets Investing together and MEI account each to Optional or Required. Required is a filter, not part of the score: a bank without it is simply left out of the candidates, however good its score. The sentence under the headline says how many of the reviewed banks have what is required.",
+        },
+        {
+          title: "What the card would cost you",
+          body: "Under the candidates, Feudo compares one card with points and lounge access per bank, with what waives its annual fee and what you would pay a year, using the average card spend of the last complete months and what you already have invested at each bank. It also shows each bank's simplest package. The Banks screens show your own figures, so opening them appears in Your recent access.",
         },
         {
           title: "For and against",
-          body: "For and against compare the candidate, criterion by criterion, with the best score the banks you already use reach. By default a gap of 10 points or more counts as a pro or a con; the household can widen or narrow that gap. Feudo recognizes those banks by the name of each connection; if a connection still says MeuPluggy, whoever made it can rename it to the bank's name.",
+          body: "For and against compare the candidate, criterion by criterion, with the best score your other banks reach; if you use no other, with the median bank. By default a gap of 10 points or more counts as a pro or a con; the household can widen or narrow that gap. Feudo recognizes those banks by the name of each connection; if a connection still says MeuPluggy, whoever made it can rename it to the bank's name.",
         },
         {
           title: "Criteria weights",
@@ -463,15 +467,19 @@ const ptBR = {
       topics: [
         {
           title: "Candidatos e notas",
-          body: "Bancos mostra os bancos avaliados que mais combinam com os pesos da casa, entre os que vocês ainda não usam (três por padrão; a casa pode mostrar de um a cinco) e que têm os tipos de conta que a casa marcou como obrigatórios. Cada critério recebe uma nota de 0 a 100 com base em fontes citadas e revisadas pelo Feudo, e a nota do banco é a média ponderada pelos pesos da casa. Na página, essa nota aparece em cinco estrelas, cada uma valendo 20 pontos; passe o mouse ou toque nelas para ver a nota exata, como 65/100. Critério com evidência insuficiente fica fora da média e aparece indicado. A data da revisão aparece embaixo de cada banco. Um banco que não tem um tipo de conta obrigatório nunca entra na lista de candidatos, mesmo com boa nota; Todos os bancos avaliados mostra esse banco e o que falta. Se nenhum banco tem todos os tipos de conta obrigatórios, a página avisa em vez de indicar um candidato.",
+          body: "Bancos ajuda a escolher o banco da conta conjunta. A página mostra os bancos avaliados com conta conjunta que mais combinam com os pesos da casa, inclusive os que vocês já usam, que aparecem marcados (três por padrão; a casa pode mostrar de um a cinco). Os tipos de conta que a casa marcou como obrigatórios restringem ainda mais a lista. Cada critério recebe uma nota de 0 a 100 com base em fontes citadas e revisadas pelo Feudo, e a nota do banco é a média ponderada pelos pesos da casa. Na página, essa nota aparece em cinco estrelas, cada uma valendo 20 pontos; passe o mouse ou toque nelas para ver a nota exata, como 65/100. Critério com evidência insuficiente fica fora da média e aparece indicado. A data da revisão aparece embaixo de cada banco. Um banco sem conta conjunta, ou sem um tipo de conta obrigatório, nunca entra na lista de candidatos, mesmo com boa nota; Todos os bancos avaliados mostra esse banco e o que falta. Se nenhum banco tem tudo o que é obrigatório, a página avisa em vez de indicar um candidato.",
         },
         {
           title: "Tipos de conta",
-          body: "Acima dos candidatos, a casa marca Dinheiro a dois (conta conjunta ou conta compartilhada), Investimentos em conjunto e Conta MEI como Opcional ou Obrigatório. Obrigatório é um filtro, não entra na nota: um banco sem aquele tipo de conta simplesmente sai da lista de candidatos, por melhor que seja a nota dele. Dinheiro a dois em Obrigatório também libera Só conta conjunta, para a conta compartilhada não valer. A frase embaixo do painel sempre diz quantos dos bancos avaliados estão sendo mostrados.",
+          body: "A conta conjunta é sempre obrigatória. Na aba Tipos de conta, a casa também marca Investimentos em conjunto e Conta MEI como Opcional ou Obrigatório. Obrigatório é um filtro, não entra na nota: um banco sem aquele tipo de conta simplesmente sai da lista de candidatos, por melhor que seja a nota dele. A frase embaixo do título diz quantos dos bancos avaliados têm o que é obrigatório.",
+        },
+        {
+          title: "Quanto o cartão custaria",
+          body: "Abaixo dos candidatos, o Feudo compara um cartão com pontos e acesso a salas VIP de cada banco, mostra o que isenta a anuidade e quanto vocês pagariam por ano, usando o gasto médio no cartão nos últimos meses completos e o que vocês já têm investido em cada banco. Mostra também o pacote mais simples de cada um. Como as telas de Bancos usam os números da casa, abrir uma delas aparece em Seus acessos recentes.",
         },
         {
           title: "A favor e contra",
-          body: "A favor e Contra comparam o candidato, critério por critério, com a melhor nota que os bancos que vocês já usam alcançam. Por padrão, uma diferença de 10 pontos ou mais conta como a favor ou contra; a casa pode aumentar ou diminuir essa diferença. O Feudo reconhece esses bancos pelo nome de cada conexão; se uma conexão ainda se chama MeuPluggy, quem a fez pode renomeá-la com o nome do banco.",
+          body: "A favor e Contra comparam o candidato, critério por critério, com a melhor nota dos outros bancos que vocês usam; se não usam outro, com o banco mediano. Por padrão, uma diferença de 10 pontos ou mais conta como a favor ou contra; a casa pode aumentar ou diminuir essa diferença. O Feudo reconhece esses bancos pelo nome de cada conexão; se uma conexão ainda se chama MeuPluggy, quem a fez pode renomeá-la com o nome do banco.",
         },
         {
           title: "Pesos dos critérios",

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { banksAnalysisFacts } from "./analysis-facts";
-import type { BanksPageProps } from "./page-props";
+import type { BanksComparisonView } from "./page-props";
 import { t } from "./strings";
 
-function props(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
+function props(overrides: Partial<BanksComparisonView> = {}): BanksComparisonView {
   return {
     headline: "",
     canManage: false,
@@ -29,12 +29,10 @@ function props(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
     ],
     options: { candidateCount: 3, proConMinDifference: 10 },
     accountTypeFilter: {
-      jointBanking: "optional",
-      jointOnly: false,
       jointInvestment: "optional",
       mei: "optional",
     },
-    accountTypeFilterSummary: "Mostrando todos os 13 bancos.",
+    accountTypeFilterSummary: "6 dos 13 bancos avaliados têm conta conjunta.",
     hasAccounts: true,
     currentRows: [
       {
@@ -53,6 +51,7 @@ function props(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/nubank",
         rankLabel: "1º",
         name: "Nubank",
+        inUse: false,
         score: 77,
         scoreLabel: "77",
         review: { label: "", stale: false },
@@ -67,6 +66,7 @@ function props(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         href: "/bancos/c6",
         rankLabel: "2º",
         name: "C6 Bank",
+        inUse: false,
         score: null,
         scoreLabel: t.candidates.noScore,
         review: { label: "", stale: false },
@@ -93,7 +93,7 @@ describe("banksAnalysisFacts", () => {
       {
         key: "banks.account_type_filter",
         label: "Filtro de tipos de conta",
-        value: "Mostrando todos os 13 bancos.",
+        value: "6 dos 13 bancos avaliados têm conta conjunta.",
       },
       { key: "banks.current.1", label: "Banco que a casa usa: Itaú", value: "nota 60 de 100" },
       { key: "banks.candidate.1", label: "Banco candidato 1º: Nubank", value: "nota 77 de 100" },
@@ -138,13 +138,15 @@ describe("banksAnalysisFacts", () => {
 
   it("states the account-type filter in plain words", () => {
     const facts = banksAnalysisFacts(
-      props({ accountTypeFilterSummary: "Mostrando 9 de 13 bancos: os que têm conta MEI." }),
+      props({
+        accountTypeFilterSummary: "6 dos 13 bancos avaliados têm conta conjunta e conta MEI.",
+      }),
     );
 
     expect(facts.find((fact) => fact.key === "banks.account_type_filter")).toEqual({
       key: "banks.account_type_filter",
       label: "Filtro de tipos de conta",
-      value: "Mostrando 9 de 13 bancos: os que têm conta MEI.",
+      value: "6 dos 13 bancos avaliados têm conta conjunta e conta MEI.",
     });
   });
 
@@ -157,7 +159,7 @@ describe("banksAnalysisFacts", () => {
             href: "/bancos/nubank",
             positionLabel: "4º",
             name: "Nubank",
-            tag: null,
+            tags: [],
             unmetLabel: "não tem: conta MEI",
             overriddenLabel: null,
             offeredTypesLine: null,
@@ -171,7 +173,7 @@ describe("banksAnalysisFacts", () => {
 
     expect(facts.find((fact) => fact.key === "banks.unmet_requirements")).toEqual({
       key: "banks.unmet_requirements",
-      label: "Bancos que não têm um tipo de conta marcado como obrigatório",
+      label: "Bancos sem conta conjunta ou sem outro tipo de conta obrigatório",
       value: "Nubank (não tem: conta MEI)",
     });
   });
@@ -185,7 +187,7 @@ describe("banksAnalysisFacts", () => {
             href: "/bancos/nubank",
             positionLabel: "1º",
             name: "Nubank",
-            tag: "candidato",
+            tags: ["candidato"],
             unmetLabel: null,
             overriddenLabel: "corrigido pela casa: Tarifas, Conta MEI",
             offeredTypesLine: null,

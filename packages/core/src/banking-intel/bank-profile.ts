@@ -82,10 +82,44 @@ const accountTypesShape = Object.fromEntries(
   ACCOUNT_TYPES.map((type) => [type, accountTypeEntrySchema]),
 ) as Record<AccountType, typeof accountTypeEntrySchema>;
 
+const positiveCentavosSchema = z.int().positive().nullable();
+
+const cardWaiverSchema = z
+  .object({
+    minMonthlySpendCentavos: positiveCentavosSchema,
+    minInvestedCentavos: positiveCentavosSchema,
+    discountPercent: z.int().min(1).max(100),
+  })
+  .refine(
+    (waiver) => waiver.minMonthlySpendCentavos !== null || waiver.minInvestedCentavos !== null,
+    { message: "a waiver needs at least one minimum" },
+  );
+
+const pricingSchema = z
+  .object({
+    basicPackage: z.object({ monthlyFeeCentavos: z.int().min(0) }).nullable(),
+    basicPackageNotePtBr: z.string().trim().min(1).optional(),
+    card: z.object({
+      name: z.string().trim().min(1),
+      annualFeeCentavos: z.int().min(0),
+      waivers: z.array(cardWaiverSchema),
+      notePtBr: z.string().trim().min(1).optional(),
+    }),
+    evidence: z.string().trim().min(1),
+    summaryPtBr: z.string().trim().min(1),
+    citations: z.array(citationSchema).min(1),
+    reviewedAt: isoDateSchema,
+  })
+  .refine((entry) => !reviewPredatesEvidence(entry.reviewedAt, entry.citations), {
+    message: "reviewedAt is earlier than a citation's checkedAt",
+    path: ["reviewedAt"],
+  });
+
 export const bankProfileSchema = z.object({
   institutionId: institutionIdSchema,
   criteria: z.strictObject(criteriaShape),
   accountTypes: z.strictObject(accountTypesShape),
+  pricing: pricingSchema.optional(),
 });
 
 export const bankProfilesDatasetSchema = z
@@ -113,6 +147,13 @@ export const bankProfilesDatasetSchema = z
         });
       }
       seen.add(profile.institutionId);
+      if (profile.accountTypes.joint.status === "offered" && profile.pricing === undefined) {
+        ctx.addIssue({
+          code: "custom",
+          message: `"${profile.institutionId}" offers a joint account but no pricing`,
+          path: ["profiles", index, "pricing"],
+        });
+      }
     });
     for (const id of known) {
       if (!seen.has(id)) {
@@ -128,6 +169,7 @@ export const bankProfilesDatasetSchema = z
 export type BankProfile = z.infer<typeof bankProfileSchema>;
 export type BankProfileCriterionEntry = BankProfile["criteria"][BankProfileCriterion];
 export type BankProfileAccountTypeEntry = BankProfile["accountTypes"][AccountType];
+export type BankPricing = NonNullable<BankProfile["pricing"]>;
 export type BankProfilesDatasetInput = z.input<typeof bankProfilesDatasetSchema>;
 
 export function parseBankProfilesDataset(raw: unknown): readonly BankProfile[] {

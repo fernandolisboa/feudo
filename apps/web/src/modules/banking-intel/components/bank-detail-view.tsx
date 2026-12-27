@@ -11,15 +11,96 @@ import { interpolate } from "@/lib/interpolate";
 import type {
   AccountTypeDetailView,
   BankDetailPageProps,
+  CardPricingView,
   CriterionDetailView,
+  SourceView,
 } from "../bank-detail-props";
+import type { ReviewView } from "../page-props";
 import { t } from "../strings";
 import { AccountTypeCorrectionDialog } from "./account-type-correction-dialog";
 import { AccountTypeOverrideActions } from "./account-type-override-actions";
 import { CriterionOverrideDialog } from "./criterion-override-dialog";
 import { OverrideActions } from "./override-actions";
+import { WaiverList } from "./waiver-list";
 
 const LINK_CLASS = "text-brand hover:text-brand-hover underline underline-offset-4";
+
+function SourceList({ sources }: { sources: SourceView[] }) {
+  return sources.length > 0 ? (
+    <div className="flex flex-col gap-1">
+      <h4 className="text-muted-foreground text-[11px] tracking-wide uppercase">
+        {t.detail.sources}
+      </h4>
+      <ul className="flex flex-col gap-1 text-[13px]">
+        {sources.map((source) => (
+          <li key={source.url} className="flex flex-wrap items-baseline gap-x-2">
+            <a
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${LINK_CLASS} break-all`}
+            >
+              {source.host}
+            </a>
+            <span className="text-muted-foreground text-[12px] tabular-nums">{source.label}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null;
+}
+
+function ReviewLine({ review }: { review: ReviewView }) {
+  return (
+    <span className="text-muted-foreground flex flex-wrap items-center gap-2 text-[12px] tabular-nums">
+      {review.label}
+      {review.stale ? <Badge variant="outline">{t.candidates.stale}</Badge> : null}
+    </span>
+  );
+}
+
+function PricingSection({ pricing }: { pricing: CardPricingView }) {
+  return (
+    <section className="mb-8">
+      <SectionHeader title={t.cardCost.detailTitle} />
+      <div className="border-border flex flex-col gap-3 border-y py-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h3 className="font-heading text-[18px]">{pricing.cardName}</h3>
+          <dl className="flex flex-col items-start gap-1 tabular-nums sm:items-end">
+            {pricing.costLabel ? (
+              <div className="flex items-baseline gap-2">
+                <dt className="text-muted-foreground text-[12px]">{t.cardCost.detailCost}</dt>
+                <dd className="font-heading text-[18px]">{pricing.costLabel}</dd>
+              </div>
+            ) : null}
+            <div className="flex items-baseline gap-2">
+              <dt className="text-muted-foreground text-[12px]">{t.cardCost.detailFullFee}</dt>
+              <dd className="text-[13px]">{pricing.annualFeeLabel}</dd>
+            </div>
+            <div className="flex items-baseline gap-2">
+              <dt className="text-muted-foreground text-[12px]">{t.cardCost.detailPackage}</dt>
+              <dd className="text-[13px]">{pricing.packageLabel}</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="flex flex-col gap-1">
+          <h4 className="text-muted-foreground text-[11px] tracking-wide uppercase">
+            {t.cardCost.detailWaivers}
+          </h4>
+          <WaiverList waivers={pricing.waivers} />
+        </div>
+        {pricing.notes.map((note) => (
+          <p key={note} className="text-muted-foreground max-w-[68ch] text-[13px]">
+            {note}
+          </p>
+        ))}
+        <p className="max-w-[68ch] text-[14px]">{pricing.summary}</p>
+        <SourceList sources={pricing.sources} />
+        <ReviewLine review={pricing.review} />
+      </div>
+    </section>
+  );
+}
 
 function CriterionBlock({
   item,
@@ -89,36 +170,10 @@ function CriterionBlock({
         {item.summary}
       </p>
 
-      {item.sources.length > 0 ? (
-        <div className="flex flex-col gap-1">
-          <h4 className="text-muted-foreground text-[11px] tracking-wide uppercase">
-            {t.detail.sources}
-          </h4>
-          <ul className="flex flex-col gap-1 text-[13px]">
-            {item.sources.map((source) => (
-              <li key={source.url} className="flex flex-wrap items-baseline gap-x-2">
-                <a
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`${LINK_CLASS} break-all`}
-                >
-                  {source.host}
-                </a>
-                <span className="text-muted-foreground text-[12px] tabular-nums">
-                  {source.label}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <SourceList sources={item.sources} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-muted-foreground flex flex-wrap items-center gap-2 text-[12px] tabular-nums">
-          {item.review.label}
-          {item.review.stale ? <Badge variant="outline">{t.candidates.stale}</Badge> : null}
-        </span>
+        <ReviewLine review={item.review} />
         {canManage ? (
           <CriterionOverrideDialog
             institutionId={institutionId}
@@ -198,36 +253,10 @@ function AccountTypeBlock({
         {item.summary}
       </p>
 
-      {item.sources.length > 0 ? (
-        <div className="flex flex-col gap-1">
-          <h4 className="text-muted-foreground text-[11px] tracking-wide uppercase">
-            {t.detail.sources}
-          </h4>
-          <ul className="flex flex-col gap-1 text-[13px]">
-            {item.sources.map((source) => (
-              <li key={source.url} className="flex flex-wrap items-baseline gap-x-2">
-                <a
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`${LINK_CLASS} break-all`}
-                >
-                  {source.host}
-                </a>
-                <span className="text-muted-foreground text-[12px] tabular-nums">
-                  {source.label}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <SourceList sources={item.sources} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-muted-foreground flex flex-wrap items-center gap-2 text-[12px] tabular-nums">
-          {item.review.label}
-          {item.review.stale ? <Badge variant="outline">{t.candidates.stale}</Badge> : null}
-        </span>
+        <ReviewLine review={item.review} />
         {canManage ? (
           <AccountTypeCorrectionDialog
             institutionId={institutionId}
@@ -245,7 +274,7 @@ function AccountTypeBlock({
 }
 
 export function BankDetailView(props: BankDetailPageProps) {
-  const { institutionId, name, tag, unmetLabel, stats, paymentInstitutionNotice, canManage } =
+  const { institutionId, name, tags, unmetLabel, stats, paymentInstitutionNotice, canManage } =
     props;
   return (
     <>
@@ -260,9 +289,13 @@ export function BankDetailView(props: BankDetailPageProps) {
         overline={t.overline}
         title={name}
         actions={
-          tag || unmetLabel ? (
+          tags.length > 0 || unmetLabel ? (
             <>
-              {tag ? <Badge variant="secondary">{tag}</Badge> : null}
+              {tags.map((tag) => (
+                <Badge key={tag} variant="secondary">
+                  {tag}
+                </Badge>
+              ))}
               {unmetLabel ? <Badge variant="outline">{unmetLabel}</Badge> : null}
             </>
           ) : undefined
@@ -276,6 +309,8 @@ export function BankDetailView(props: BankDetailPageProps) {
       </div>
 
       {paymentInstitutionNotice ? <Notice>{paymentInstitutionNotice}</Notice> : null}
+
+      {props.pricing ? <PricingSection pricing={props.pricing} /> : null}
 
       <section className="mb-8">
         <SectionHeader title={t.detail.criteriaTitle} />

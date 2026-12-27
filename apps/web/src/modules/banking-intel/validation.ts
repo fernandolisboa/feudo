@@ -57,8 +57,9 @@ type ParsedAccountTypeFilter = {
   droppedFields: string[];
 };
 
-// Each field falls back to its own default independently, same as the rest
-// of the stored options; only a field that is present and fails validation
+// The retired jointBanking and jointOnly keys are never read and never
+// reported (ADR-0006 amendment 2026-12-27). Each other field falls back to its
+// own default independently, same as the rest of the stored options; only a field that is present and fails validation
 // is named, never one the household simply never set.
 function parseStoredAccountTypeFilter(value: unknown): ParsedAccountTypeFilter {
   if (value === undefined) {
@@ -71,15 +72,6 @@ function parseStoredAccountTypeFilter(value: unknown): ParsedAccountTypeFilter {
   const accountTypeFilter: Partial<AccountTypeFilter> = {};
   const droppedFields: string[] = [];
 
-  if ("jointBanking" in record) {
-    const parsed = requirementLevelSchema.safeParse(record.jointBanking);
-    if (parsed.success) accountTypeFilter.jointBanking = parsed.data;
-    else droppedFields.push("accountTypeFilter.jointBanking");
-  }
-  if ("jointOnly" in record) {
-    if (typeof record.jointOnly === "boolean") accountTypeFilter.jointOnly = record.jointOnly;
-    else droppedFields.push("accountTypeFilter.jointOnly");
-  }
   if ("jointInvestment" in record) {
     const parsed = requirementLevelSchema.safeParse(record.jointInvestment);
     if (parsed.success) accountTypeFilter.jointInvestment = parsed.data;
@@ -186,10 +178,8 @@ export const comparisonSettingsFormSchema = z.object({
 // form above: it patches only `options.accountTypeFilter` in a single SQL
 // statement (repository.ts, saveAccountTypeFilter), never touching the
 // household's stored weights, so this schema only ever needs the filter's
-// own four fields.
+// own two fields.
 export const accountTypeFilterFormSchema = z.object({
-  jointBanking: requirementLevelSchema,
-  jointOnly: formBooleanSchema,
   jointInvestment: requirementLevelSchema,
   mei: requirementLevelSchema,
 });
@@ -198,8 +188,6 @@ export const accountTypeFilterFormSchema = z.object({
 // AccountTypeFilterPanel posts.
 export function accountTypeFilterFormEntries(filter: AccountTypeFilter): Record<string, string> {
   return {
-    jointBanking: filter.jointBanking,
-    jointOnly: filter.jointOnly ? "true" : "false",
     jointInvestment: filter.jointInvestment,
     mei: filter.mei,
   };
@@ -210,8 +198,6 @@ export type AccountTypeFilterFormResult =
 
 export function parseAccountTypeFilterForm(formData: FormData): AccountTypeFilterFormResult {
   const parsed = accountTypeFilterFormSchema.safeParse({
-    jointBanking: formData.get("jointBanking"),
-    jointOnly: formData.get("jointOnly"),
     jointInvestment: formData.get("jointInvestment"),
     mei: formData.get("mei"),
   });

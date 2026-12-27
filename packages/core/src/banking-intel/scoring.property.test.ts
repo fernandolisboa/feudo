@@ -71,8 +71,6 @@ const criterionArb = fc.constantFrom(...BANK_PROFILE_CRITERIA);
 const requirementLevelArb = fc.constantFrom("optional" as const, "required" as const);
 
 const accountTypeFilterArb = fc.record({
-  jointBanking: requirementLevelArb,
-  jointOnly: fc.boolean(),
   jointInvestment: requirementLevelArb,
   mei: requirementLevelArb,
 });
@@ -180,7 +178,7 @@ describe("bank scoring properties", () => {
     );
   });
 
-  it(`never offers an institution the household already uses, and offers at most ${String(DEFAULT_CANDIDATE_COUNT)}`, () => {
+  it(`offers at most ${String(DEFAULT_CANDIDATE_COUNT)} candidates, never set against themselves`, () => {
     fc.assert(
       fc.property(
         profilesArb,
@@ -197,11 +195,17 @@ describe("bank scoring properties", () => {
 
           expect(candidates.length).toBeLessThanOrEqual(DEFAULT_CANDIDATE_COUNT);
           for (const candidate of candidates) {
-            expect(currentInstitutionIds).not.toContain(candidate.institutionId);
             expect(candidate.score).not.toBeNull();
+            const others = profiles.filter(
+              (profile) =>
+                profile.institutionId !== candidate.institutionId &&
+                currentInstitutionIds.includes(profile.institutionId),
+            );
+            expect(candidate.baseline).toBe(others.length > 0 ? "current" : "median");
             for (const item of [...candidate.pros, ...candidate.cons]) {
               expect(weights[item.criterion]).toBeGreaterThan(0);
               expect(item.difference).toBe(item.candidateScore - item.baselineScore);
+              expect(item.baselineInstitutionId).not.toBe(candidate.institutionId);
             }
           }
         },
@@ -228,16 +232,7 @@ describe("bank scoring properties", () => {
 
           for (const candidate of candidates) {
             const profile = profiles.find((p) => p.institutionId === candidate.institutionId);
-            if (accountTypeFilter.jointBanking === "required") {
-              if (accountTypeFilter.jointOnly) {
-                expect(profile?.accountTypes.joint).toBe("offered");
-              } else {
-                expect(
-                  profile?.accountTypes.joint === "offered" ||
-                    profile?.accountTypes.shared === "offered",
-                ).toBe(true);
-              }
-            }
+            expect(profile?.accountTypes.joint).toBe("offered");
             if (accountTypeFilter.jointInvestment === "required") {
               expect(profile?.accountTypes.jointInvestment).toBe("offered");
             }

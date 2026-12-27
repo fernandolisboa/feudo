@@ -17,6 +17,7 @@ describe("financialDataKindLabel", () => {
       "Exportação de dados",
       "Análises",
       "Sugestões de categoria (IA)",
+      "Bancos",
     ]);
   });
 });

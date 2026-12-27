@@ -20,8 +20,9 @@ import {
   type ScorableBankProfile,
   type WeightLevels,
 } from "@feudo/core";
-import { institutionById, isStale } from "@feudo/core/reference-data";
+import { isStale } from "@feudo/core/reference-data";
 
+import { recordFinancialDataAccess } from "@/modules/audit";
 import {
   canManageHouseholdSettings,
   DEFAULT_TIME_ZONE,
@@ -36,6 +37,13 @@ import { formatIsoDate } from "@/lib/format-date";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { getDb } from "@/platform/db/client";
 import { BANK_PROFILES, referenceProfileOf, scorableProfiles } from "./bank-profiles";
+import {
+  buildCardCostView,
+  cardCostLine,
+  loadHouseholdCardFigures,
+  type CardCostView,
+} from "./card-cost-view";
+import { bankHref, institutionName, isInUse } from "./bank-identity";
 import { levelLabel } from "./level-label";
 import {
   getHouseholdAccountTypeOverrides,
@@ -76,7 +84,7 @@ export type ReviewedBankRow = {
   href: string;
   positionLabel: string;
   name: string;
-  tag: string | null;
+  tags: string[];
   overriddenLabel: string | null;
   unmetLabel: string | null;
   offeredTypesLine: string | null;
@@ -90,6 +98,7 @@ export type CandidateView = {
   href: string;
   rankLabel: string;
   name: string;
+  inUse: boolean;
   score: number | null;
   scoreLabel: string;
   review: ReviewView;
@@ -100,7 +109,9 @@ export type CandidateView = {
   missingEvidence: string | null;
 };
 
-export type BanksPageProps = {
+// What the analyst's facts are built from: the household's card spend and
+// balances are not in it.
+export type BanksComparisonView = {
   headline: string;
   canManage: boolean;
   weightsAreCustom: boolean;
@@ -117,13 +128,12 @@ export type BanksPageProps = {
   reviewed: ReviewedBankRow[];
 };
 
-export function bankHref(institutionId: string): string {
-  return `/bancos/${institutionId}`;
-}
+export type PageCandidateView = CandidateView & { cardCostLine: string | null };
 
-function institutionName(institutionId: string): string {
-  return institutionById(institutionId)?.name ?? institutionId;
-}
+export type BanksPageProps = Omit<BanksComparisonView, "candidates"> & {
+  candidates: PageCandidateView[];
+  cardCost: CardCostView;
+};
 
 export function criterionLabel(criterion: BankProfileCriterion): string {
   return t.criteria[criterion].label;
@@ -199,23 +209,24 @@ function joinWithAnd(items: readonly string[]): string {
   return `${rest} ${t.accountTypes.summary.and} ${last}`;
 }
 
-// What the household's filter requires, in plain words, for the summary
-// sentence above the candidates ("Mostrando 9 de 13 bancos: os que têm
-// conta conjunta e conta MEI.") and for the analyst's facts.
+// The joint account every bank must have, plus what the household's filter
+// requires, in plain words, for the sentence above the candidates ("6 dos 13
+// bancos avaliados têm conta conjunta e conta MEI.") and the analyst's facts.
 export function accountTypeFilterSummary(
   filter: AccountTypeFilter,
   total: number,
   meeting: number,
 ): string {
-  const requirements = accountTypeRequirementsOf(filter);
-  if (requirements.length === 0) {
-    return interpolate(t.accountTypes.summary.all, "{total}", String(total));
-  }
-  const types = joinWithAnd(requirements.map(requirementLabel));
-  return interpolateAll(t.accountTypes.summary.filtered, {
+  const template =
+    meeting === 0
+      ? t.accountTypes.summary.none
+      : meeting === 1
+        ? t.accountTypes.summary.one
+        : t.accountTypes.summary.many;
+  return interpolateAll(template, {
     meeting: String(meeting),
     total: String(total),
-    types,
+    types: joinWithAnd(accountTypeRequirementsOf(filter).map(requirementLabel)),
   });
 }
 
@@ -274,13 +285,12 @@ export function positionLabel(comparison: BankComparison, institutionId: string)
     : interpolate(t.candidates.rank, "{rank}", String(index + 1));
 }
 
-export function bankTag(comparison: BankComparison, institutionId: string): string | null {
-  if (comparison.current.some((score) => score.institutionId === institutionId)) {
-    return t.reviewed.current;
-  }
-  return comparison.candidates.some((score) => score.institutionId === institutionId)
-    ? t.reviewed.candidate
-    : null;
+export function bankTags(comparison: BankComparison, institutionId: string): string[] {
+  const isCandidate = comparison.candidates.some((score) => score.institutionId === institutionId);
+  return [
+    ...(isInUse(comparison, institutionId) ? [t.reviewed.current] : []),
+    ...(isCandidate ? [t.reviewed.candidate] : []),
+  ];
 }
 
 function correctedItemsLabel(
@@ -315,7 +325,7 @@ function reviewedRows(
     href: bankHref(score.institutionId),
     positionLabel: positionLabel(comparison, score.institutionId),
     name: institutionName(score.institutionId),
-    tag: bankTag(comparison, score.institutionId),
+    tags: bankTags(comparison, score.institutionId),
     overriddenLabel: correctedItemsLabel(
       correctedCriteria.get(score.institutionId),
       correctedTypes.get(score.institutionId),
@@ -331,16 +341,18 @@ function reviewedRows(
 function candidateView(
   candidate: BankCandidate,
   index: number,
-  baseline: "current" | "median",
+  inUse: boolean,
   proConMinDifference: number,
   today: string,
 ): CandidateView {
+  const { baseline } = candidate;
   const threshold = String(proConMinDifference);
   return {
     institutionId: candidate.institutionId,
     href: bankHref(candidate.institutionId),
     rankLabel: interpolate(t.candidates.rank, "{rank}", String(index + 1)),
     name: institutionName(candidate.institutionId),
+    inUse,
     score: candidate.score,
     scoreLabel: scoreLabel(candidate.score),
     review: reviewView(candidate.reviewedAt, today),
@@ -367,19 +379,33 @@ function candidateView(
   };
 }
 
-// Everything the Bancos page renders. The ranking, the scores and every pro
-// and con come from packages/core's compareBanks over the shipped profiles
-// and the household's own weights and account-type filter (ADR-0006); this
-// only turns them into text.
+// Everything the Bancos page renders. The ranking, the scores, every pro and
+// con and the card costs come from packages/core over the shipped profiles and
+// the household's own settings and figures (ADR-0006); this only turns them
+// into text. The access is recorded only after the reads succeeded (ADR-0008).
 export async function getBanksPageProps(
   session: HouseholdSession,
   now: Date = new Date(),
 ): Promise<BanksPageProps> {
-  const viewerRole = await getViewerRole(session, getDb());
-  return buildBanksPageProps(householdScope(session), {
+  const db = getDb();
+  const viewerRole = await getViewerRole(session, db);
+  const scope = householdScope(session);
+  const loaded = await loadHouseholdBankComparison(scope, now);
+  const view = banksComparisonView(loaded, canManageHouseholdSettings(viewerRole));
+  const figures = await loadHouseholdCardFigures(db, scope, {
     now,
-    canManage: canManageHouseholdSettings(viewerRole),
+    timeZone: loaded.timeZone,
+    analysisStart: loaded.analysisStart,
   });
+  await recordFinancialDataAccess(session, "banks");
+  return {
+    ...view,
+    candidates: view.candidates.map((candidate) => ({
+      ...candidate,
+      cardCostLine: cardCostLine(candidate.institutionId, figures),
+    })),
+    cardCost: buildCardCostView(loaded.comparison, figures),
+  };
 }
 
 function outdatedOverrides(overrides: readonly StoredOverride[]): StoredOverride[] {
@@ -427,6 +453,7 @@ function overridesNotice(
 export type HouseholdBankComparison = {
   today: string;
   timeZone: string;
+  analysisStart: string | null;
   stored: HouseholdComparisonSettings;
   institutions: HouseholdInstitutions;
   overrides: StoredOverride[];
@@ -468,6 +495,7 @@ export async function loadHouseholdBankComparison(
   return {
     today: localDateOf(now, timeZone),
     timeZone,
+    analysisStart: settings?.analysisStart ?? null,
     stored,
     institutions,
     overrides,
@@ -480,10 +508,19 @@ export async function loadHouseholdBankComparison(
 export async function buildBanksPageProps(
   scope: HouseholdScope,
   options: { now: Date; canManage: boolean },
-): Promise<BanksPageProps> {
-  const { canManage } = options;
+): Promise<BanksComparisonView> {
+  return banksComparisonView(
+    await loadHouseholdBankComparison(scope, options.now),
+    options.canManage,
+  );
+}
+
+function banksComparisonView(
+  loaded: HouseholdBankComparison,
+  canManage: boolean,
+): BanksComparisonView {
   const { today, stored, institutions, overrides, accountTypeOverrides, profiles, comparison } =
-    await loadHouseholdBankComparison(scope, options.now);
+    loaded;
   const [top] = comparison.candidates;
   const meeting = comparison.reviewed.filter(
     (score) => score.unmetRequirements.length === 0,
@@ -529,7 +566,7 @@ export async function buildBanksPageProps(
       candidateView(
         candidate,
         index,
-        comparison.baseline,
+        isInUse(comparison, candidate.institutionId),
         stored.options.proConMinDifference,
         today,
       ),

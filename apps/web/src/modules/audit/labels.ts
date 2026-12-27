@@ -20,5 +20,7 @@ export function financialDataKindLabel(kind: FinancialDataKind): string {
       return t.kinds.analyses;
     case "category_suggestions":
       return t.kinds.category_suggestions;
+    case "banks":
+      return t.kinds.banks;
   }
 }

@@ -15,9 +15,10 @@ vi.mock("@/modules/auth", async (importOriginal) => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
+import { financialDataAccess } from "@/modules/audit/schema";
 import { householdScope, type HouseholdSession } from "@/modules/households";
 import { bankConnection } from "@/modules/sync/schema";
-import { seedSyncedConnection } from "@/modules/sync/test/seed-synced-connection";
+import { seedAccount, seedSyncedConnection } from "@/modules/sync/test/seed-synced-connection";
 import { joinHousehold, withTwoUsers } from "@/modules/sync/test/with-two-users";
 
 import { initialActionState } from "@/lib/action-state";
@@ -62,15 +63,10 @@ function settingsForm(
   return formData;
 }
 
-function accountTypeFilterForm(
-  jointBanking: "optional" | "required",
-  jointOnly: boolean,
-): FormData {
+function accountTypeFilterForm(mei: "optional" | "required"): FormData {
   const formData = new FormData();
-  formData.set("jointBanking", jointBanking);
-  formData.set("jointOnly", jointOnly ? "true" : "false");
   formData.set("jointInvestment", "optional");
-  formData.set("mei", "optional");
+  formData.set("mei", mei);
   return formData;
 }
 
@@ -139,7 +135,7 @@ describe("Bancos server boundary (integration)", () => {
       const props = await getBanksPageProps(userA.session, NOW);
 
       expect(props.weightsAreCustom).toBe(false);
-      expect(props.accountTypeFilter.jointBanking).toBe("optional");
+      expect(props.accountTypeFilter.mei).toBe("optional");
       expect(props.hasAccounts).toBe(false);
       expect(props.baselineNotice).toBe(t.current.noAccounts);
       expect(props.currentRows).toEqual([]);
@@ -166,9 +162,9 @@ describe("Bancos server boundary (integration)", () => {
       const props = await getBanksPageProps(userA.session, NOW);
 
       expect(props.currentRows.map((row) => row.name)).toEqual(["Nubank"]);
-      expect(props.reviewed.find((row) => row.institutionId === "nubank")?.tag).toBe(
+      expect(props.reviewed.find((row) => row.institutionId === "nubank")?.tags).toEqual([
         t.reviewed.current,
-      );
+      ]);
       expect(props.candidates.map((candidate) => candidate.institutionId)).not.toContain("nubank");
       expect(props.baselineNotice).toBeNull();
       expect(props.unrecognizedNotice).toContain("MeuPluggy");
@@ -188,7 +184,7 @@ describe("Bancos server boundary (integration)", () => {
       const propsA = await getBanksPageProps(userA.session, NOW);
       expect(propsA.weightsAreCustom).toBe(true);
       expect(propsA.weights.find((entry) => entry.criterion === "cardBenefits")?.level).toBe(5);
-      expect(propsA.candidates.every((candidate) => candidate.scoreLabel === "80")).toBe(true);
+      expect(propsA.candidates[0]?.scoreLabel).toBe("80");
       const propsB = await getBanksPageProps(userB.session, NOW);
       expect(propsB.weightsAreCustom).toBe(false);
     });
@@ -250,16 +246,14 @@ describe("Bancos server boundary (integration)", () => {
 
       const result = await updateAccountTypeFilterAction(
         initialActionState,
-        accountTypeFilterForm("required", true),
+        accountTypeFilterForm("required"),
       );
       const props = await getBanksPageProps(userA.session, NOW);
 
       expect(result).toEqual({ status: "success", message: t.saved });
       expect(props.accountTypeFilter).toEqual({
-        jointBanking: "required",
-        jointOnly: true,
         jointInvestment: "optional",
-        mei: "optional",
+        mei: "required",
       });
       expect(props.weights.find((entry) => entry.criterion === "cardBenefits")?.level).toBe(5);
       for (const candidate of props.candidates) {
@@ -268,26 +262,21 @@ describe("Bancos server boundary (integration)", () => {
         ).toBeNull();
       }
       const propsB = await getBanksPageProps(userB.session, NOW);
-      expect(propsB.accountTypeFilter.jointBanking).toBe("optional");
+      expect(propsB.accountTypeFilter.mei).toBe("optional");
     });
   });
 
   it("keeps the household's account-type filter when it saves its weights afterwards", async () => {
     await withTwoUsers(async ({ userA }) => {
       signInAs(userA.session);
-      await updateAccountTypeFilterAction(
-        initialActionState,
-        accountTypeFilterForm("required", true),
-      );
+      await updateAccountTypeFilterAction(initialActionState, accountTypeFilterForm("required"));
 
       await updateComparisonSettingsAction(initialActionState, settingsForm(ONLY_CARDS));
 
       const props = await getBanksPageProps(userA.session, NOW);
       expect(props.accountTypeFilter).toEqual({
-        jointBanking: "required",
-        jointOnly: true,
         jointInvestment: "optional",
-        mei: "optional",
+        mei: "required",
       });
       expect(props.weights.find((entry) => entry.criterion === "cardBenefits")?.level).toBe(5);
     });
@@ -296,10 +285,7 @@ describe("Bancos server boundary (integration)", () => {
   it("keeps the household's account-type filter after resetting its weights", async () => {
     await withTwoUsers(async ({ userA }) => {
       signInAs(userA.session);
-      await updateAccountTypeFilterAction(
-        initialActionState,
-        accountTypeFilterForm("required", true),
-      );
+      await updateAccountTypeFilterAction(initialActionState, accountTypeFilterForm("required"));
       await updateComparisonSettingsAction(initialActionState, settingsForm(ONLY_CARDS));
 
       const result = await resetCriteriaWeightsAction();
@@ -308,10 +294,8 @@ describe("Bancos server boundary (integration)", () => {
       const props = await getBanksPageProps(userA.session, NOW);
       expect(props.weightsAreCustom).toBe(false);
       expect(props.accountTypeFilter).toEqual({
-        jointBanking: "required",
-        jointOnly: true,
         jointInvestment: "optional",
-        mei: "optional",
+        mei: "required",
       });
     });
   });
@@ -320,14 +304,11 @@ describe("Bancos server boundary (integration)", () => {
     await withTwoUsers(async ({ userA }) => {
       signInAs(userA.session);
 
-      await updateAccountTypeFilterAction(
-        initialActionState,
-        accountTypeFilterForm("required", false),
-      );
+      await updateAccountTypeFilterAction(initialActionState, accountTypeFilterForm("required"));
 
       const props = await getBanksPageProps(userA.session, NOW);
       expect(props.weightsAreCustom).toBe(false);
-      expect(props.accountTypeFilter.jointBanking).toBe("required");
+      expect(props.accountTypeFilter.mei).toBe("required");
       expect(props.weights.find((entry) => entry.criterion === "cardBenefits")?.level).toBe(
         DEFAULT_WEIGHT_LEVELS.cardBenefits,
       );
@@ -559,6 +540,29 @@ describe("Bancos server boundary (integration)", () => {
       expect(
         detail?.criteria.find((item) => item.criterion === "fees")?.override?.outdatedHint,
       ).not.toBeNull();
+    });
+  });
+
+  it("shows each household only its own figures and records the read as a banks access", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        institutionName: "Itaú",
+        accounts: [seedAccount({ type: "investment", balanceCentavos: 1_234_00 })],
+      });
+
+      const propsA = await getBanksPageProps(userA.session, NOW);
+      const propsB = await getBanksPageProps(userB.session, NOW);
+
+      expect(propsA.cardCost.savingsTile.meta).toBe(t.cardCost.savings.oneAccount);
+      expect(propsB.cardCost.savingsTile.meta).toBe(t.cardCost.savings.noAccounts);
+      const accesses = await db.select().from(financialDataAccess);
+      expect(accesses.map((access) => [access.householdId, access.kind]).sort()).toEqual(
+        [
+          [userA.session.householdId, "banks"],
+          [userB.session.householdId, "banks"],
+        ].sort(),
+      );
     });
   });
 });

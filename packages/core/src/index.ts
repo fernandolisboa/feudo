@@ -132,6 +132,9 @@ export { resolveLedger } from "./ledger/transfers/resolve-ledger";
 
 export { summarizeLedger } from "./ledger/totals";
 
+export type { AverageCardSpend, CardSpendLine } from "./ledger/card-spend";
+export { averageCardSpend } from "./ledger/card-spend";
+
 export type {
   AverageFixedCost,
   AverageFixedCostDetail,
@@ -195,6 +198,7 @@ export type {
   BankCandidate,
   BankComparison,
   BankScore,
+  ComparisonBaseline,
   ComparisonSettings,
   CriterionComparison,
   ScorableBankProfile,
@@ -214,6 +218,8 @@ export {
   PRO_CON_MIN_DIFFERENCE_STEP,
   resolveComparisonSettings,
 } from "./banking-intel/scoring";
+export type { CardWaiver, HouseholdBankCost, WaiverStatus } from "./banking-intel/household-cost";
+export { bankCostForHousehold } from "./banking-intel/household-cost";
 export type { AccountTypeOverride, CriterionScoreOverride } from "./banking-intel/overrides";
 export {
   applyAccountTypeOverrides,

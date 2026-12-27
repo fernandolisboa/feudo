@@ -10,6 +10,7 @@ export const FINANCIAL_DATA_KINDS = [
   "export",
   "analyses",
   "category_suggestions",
+  "banks",
 ] as const;
 
 export type FinancialDataKind = (typeof FINANCIAL_DATA_KINDS)[number];

@@ -4,6 +4,10 @@ A PWA for households that pool their income. The first household is the owner's,
 is multi-tenant from day one: anyone can register, connect their own banks and invite their
 partner.
 
+Its centre is one decision: which bank the household should use for its joint account, and what
+that would cost. Bank connections, spending and balances exist to answer it with the household's
+own figures.
+
 ## Who it is for
 
 Couples and small households that share income and want one calm place to see where the money
@@ -39,9 +43,7 @@ with reasoning, refreshed periodically.
 2. Ledger dashboard: balances, spending by category, monthly evolution, savings rate.
 3. Reserve view: target, current coverage, ranked placement options with trade-offs.
 
-Later: bank comparison view, monthly AI analysis, settings (members, data export, deletion). The
-app shell reserves their destinations (Bancos, Casa) from the start; they stay disabled until their
-tickets land.
+4. Bancos: which bank fits the household's joint account, and what its card would cost them.
 
 ## Principles that shape the product
 

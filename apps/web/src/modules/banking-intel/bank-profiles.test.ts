@@ -42,6 +42,33 @@ describe("bank profiles dataset", () => {
     ]);
   });
 
+  it("lists bank pricing whose review is older than the threshold", () => {
+    const itau = BANK_PROFILES.find((profile) => profile.institutionId === "itau");
+    if (!itau?.pricing) throw new Error("itau has no pricing");
+    const profile: BankProfile = {
+      ...itau,
+      criteria: Object.fromEntries(
+        Object.entries(itau.criteria).map(([criterion, entry]) => [
+          criterion,
+          { ...entry, reviewedAt: "2026-06-30" },
+        ]),
+      ) as BankProfile["criteria"],
+      pricing: { ...itau.pricing, reviewedAt: "2026-01-01" },
+    };
+
+    expect(staleCriteria([profile], "2026-07-01")).toEqual([
+      { institutionId: "itau", criterion: "pricing", reviewedAt: "2026-01-01" },
+    ]);
+  });
+
+  it("prices every bank that offers a joint account", () => {
+    const priced = BANK_PROFILES.filter((profile) => profile.pricing).map(
+      (profile) => profile.institutionId,
+    );
+
+    expect(priced).toEqual(["itau", "bradesco", "banco-do-brasil", "caixa", "santander", "sicoob"]);
+  });
+
   it("reports stale reference data without failing", () => {
     const today = new Date().toISOString().slice(0, 10);
     const staleInstitutions = INSTITUTIONS.filter((institution) =>

@@ -6,6 +6,7 @@ export { INSTITUTIONS, institutionById } from "../institutions/institutions";
 export { matchInstitutionByLabel } from "../institutions/match";
 
 export type {
+  BankPricing,
   BankProfile,
   BankProfileAccountTypeEntry,
   BankProfileCriterionEntry,

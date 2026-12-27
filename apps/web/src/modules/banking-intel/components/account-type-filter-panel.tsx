@@ -3,8 +3,6 @@
 import { useState } from "react";
 import type { AccountTypeFilter, RequirementLevel } from "@feudo/core";
 
-import { Checkbox } from "@/ui/checkbox";
-import { Label } from "@/ui/label";
 import { SectionHeader } from "@/ui/section-header";
 import { ToggleGroup, ToggleGroupItem } from "@/ui/toggle-group";
 import { initialActionState } from "@/lib/action-state";
@@ -14,7 +12,7 @@ import { updateAccountTypeFilterAction } from "../actions";
 import { t } from "../strings";
 import { accountTypeFilterFormEntries } from "../validation";
 
-type FilterRowKey = "jointBanking" | "jointInvestment" | "mei";
+type FilterRowKey = keyof AccountTypeFilter;
 
 function toFormData(filter: AccountTypeFilter): FormData {
   const formData = new FormData();
@@ -51,7 +49,6 @@ function LevelToggle({
 }
 
 const ROWS: { key: FilterRowKey; label: string; help: string }[] = [
-  { key: "jointBanking", ...t.accountTypes.filters.jointBanking },
   { key: "jointInvestment", ...t.accountTypes.filters.jointInvestment },
   { key: "mei", ...t.accountTypes.filters.mei },
 ];
@@ -102,18 +99,6 @@ export function AccountTypeFilterPanel({ filter }: { filter: AccountTypeFilter }
                 }}
               />
             </div>
-            {row.key === "jointBanking" && state.jointBanking === "required" ? (
-              <Label className="flex items-center gap-2 pl-0.5 text-[13px] font-normal">
-                <Checkbox
-                  checked={state.jointOnly}
-                  disabled={isPending}
-                  onCheckedChange={(checked) => {
-                    save({ ...state, jointOnly: checked });
-                  }}
-                />
-                {t.accountTypes.jointOnly}
-              </Label>
-            ) : null}
           </li>
         ))}
       </ul>
@@ -139,24 +124,15 @@ export function AccountTypeFilterReadOnly({ filter }: { filter: AccountTypeFilte
                 <span className="text-muted-foreground text-[12px]">{row.help}</span>
               </div>
               <span className="text-[14px]">
-                {levelOf(row.key, filter) === "required"
+                {filter[row.key] === "required"
                   ? t.accountTypes.levelRequired
                   : t.accountTypes.levelOptional}
               </span>
             </div>
-            {row.key === "jointBanking" &&
-            filter.jointBanking === "required" &&
-            filter.jointOnly ? (
-              <span className="text-muted-foreground text-[12px]">{t.accountTypes.jointOnly}</span>
-            ) : null}
           </li>
         ))}
       </ul>
       <p className="text-muted-foreground mt-3 text-[13px]">{t.accountTypes.readOnly}</p>
     </section>
   );
-}
-
-function levelOf(key: FilterRowKey, filter: AccountTypeFilter): RequirementLevel {
-  return filter[key];
 }

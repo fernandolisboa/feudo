@@ -2,14 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_COMPARISON_SETTINGS, DEFAULT_WEIGHT_LEVELS } from "@feudo/core";
 
 const getMock = vi.hoisted(() => vi.fn());
+const listBalancesMock = vi.hoisted(() => vi.fn());
 
 vi.mock("./repository", () => ({
   createCriteriaWeightsRepository: () => ({ get: getMock }),
+  listHouseholdSavedBalances: listBalancesMock,
 }));
 
 import type { HouseholdScope } from "@/modules/households";
 import type { Database } from "@/platform/db/client";
-import { getHouseholdCriteriaWeights } from "./service";
+import { getHouseholdCriteriaWeights, getHouseholdSavings } from "./service";
 
 const scope: HouseholdScope = { householdId: "household-1" };
 const db = {} as Database;
@@ -77,7 +79,7 @@ describe("getHouseholdCriteriaWeights", () => {
       levels: {},
       options: {
         status: "found",
-        value: { accountTypeFilter: { jointBanking: "required" } },
+        value: { accountTypeFilter: { mei: "required" } },
         droppedFields: [],
       },
     });
@@ -109,5 +111,21 @@ describe("getHouseholdCriteriaWeights", () => {
     await getHouseholdCriteriaWeights(scope, db);
 
     expect(console.warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("getHouseholdSavings", () => {
+  it("sums per recognised bank and in total, an unrecognised name counting only in the total", async () => {
+    listBalancesMock.mockResolvedValue([
+      { institutionName: "Itaú", balanceCentavos: 100_00 },
+      { institutionName: "itau", balanceCentavos: 50_00 },
+      { institutionName: "MeuPluggy", balanceCentavos: 7_00 },
+    ]);
+
+    const savings = await getHouseholdSavings(scope, db);
+
+    expect(savings.totalCentavos).toBe(157_00);
+    expect(savings.accountCount).toBe(3);
+    expect([...savings.byInstitution]).toEqual([["itau", 150_00]]);
   });
 });

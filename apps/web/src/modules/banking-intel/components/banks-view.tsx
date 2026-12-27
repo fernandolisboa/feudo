@@ -10,9 +10,10 @@ import { SectionHeader } from "@/ui/section-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui/table";
 import { interpolate } from "@/lib/interpolate";
 
-import type { BanksPageProps, CandidateView, ReviewedBankRow, ReviewView } from "../page-props";
+import type { BanksPageProps, PageCandidateView, ReviewedBankRow, ReviewView } from "../page-props";
 import { t } from "../strings";
 import { AccountTypeFilterPanel, AccountTypeFilterReadOnly } from "./account-type-filter-panel";
+import { CardCostSection } from "./card-cost-section";
 import { CriteriaWeightsEditor } from "./criteria-weights-editor";
 import { ScoreStars } from "./score-stars";
 
@@ -69,7 +70,7 @@ function ComparisonList({
   );
 }
 
-function CandidateCard({ candidate }: { candidate: CandidateView }) {
+function CandidateCard({ candidate }: { candidate: PageCandidateView }) {
   return (
     <article className="bg-card flex flex-col gap-4 p-4" aria-label={candidate.name}>
       <div className="flex flex-col gap-1">
@@ -81,11 +82,19 @@ function CandidateCard({ candidate }: { candidate: CandidateView }) {
             {candidate.name}
           </Link>
         </h3>
+        {candidate.inUse ? (
+          <Badge variant="secondary" className="self-start">
+            {t.candidates.inUse}
+          </Badge>
+        ) : null}
         <div>
           <Score score={candidate.score} label={candidate.scoreLabel} size="lg" />
         </div>
         <Review review={candidate.review} />
       </div>
+      {candidate.cardCostLine ? (
+        <p className="text-[13px] tabular-nums">{candidate.cardCostLine}</p>
+      ) : null}
       <ComparisonList
         title={t.candidates.pros}
         items={candidate.pros}
@@ -118,7 +127,11 @@ function ReviewedRow({ row }: { row: ReviewedBankRow }) {
             <Link href={row.href} className={BANK_LINK_CLASS}>
               {row.name}
             </Link>
-            {row.tag ? <Badge variant="secondary">{row.tag}</Badge> : null}
+            {row.tags.map((tag) => (
+              <Badge key={tag} variant="secondary">
+                {tag}
+              </Badge>
+            ))}
             {row.overriddenLabel ? <Badge variant="outline">{row.overriddenLabel}</Badge> : null}
             {row.unmetLabel ? <Badge variant="outline">{row.unmetLabel}</Badge> : null}
           </span>
@@ -243,6 +256,7 @@ export function BanksView(
     overridesNotice,
     candidates,
     reviewed,
+    cardCost,
     analystNote,
     initialTab,
   } = props;
@@ -265,6 +279,7 @@ export function BanksView(
               ))}
             </div>
           </section>
+          <CardCostSection {...cardCost} />
           {analystNote}
         </>
       ),
