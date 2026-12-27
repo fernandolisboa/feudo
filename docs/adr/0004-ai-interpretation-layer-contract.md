@@ -62,3 +62,7 @@ Language models are unreliable at arithmetic and eager to recommend, while a hou
 - **Model and budget.** On-demand readings got longer: the action's budget is 120 s and a standard call's timeout 60 s; every page hosting the button exports `maxDuration = 120`.
 - **One source.** `getBankChoiceContext` (banking-intel) replaces `getBanksAnalysisFacts`: the screen and the analyst read the options and the facts from it.
 - **Screens.** No page view calls the model. `/` (Nosso banco) shows the newest reading's choice while its bank is still an option, and says when it is stale: a newer month has closed, or the set of options, which options the household already uses, the weights, the account types required, an option's score or position, or an option's card cost differs from what the reading was given. A balance movement by itself does not count; one that changes a card's cost does. With the analyst off the page keeps banking-intel's deterministic headline. The bank paragraph on Bancos ("O que o analista diz") is gone.
+
+## Amendment 2026-12-28: the reading is shown in one place
+
+- **Where readings show.** Only Análises (`/analises`) shows the analyst's reading. Visão geral and Reserva no longer repeat its summary, so no excerpt of a reading exists to carry its counter-argument with it. Nosso banco and Análises keep showing the **Bank choice**. Bancos shows no bank paragraph (analyst-v3 removed it). Facts, prompts, validator, quota and `maxDuration` are unchanged; the pages that host the analysis button are Nosso banco and Análises.

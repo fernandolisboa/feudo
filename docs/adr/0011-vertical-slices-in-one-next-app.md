@@ -101,3 +101,7 @@ ADR-0013 gives the household Anthropic key its own encrypted secret, read with t
 ## Amendment 2026-12-28: the uncategorized notice and its slot are gone
 
 The app-wide uncategorized notice, its cookie and `shell.AppShell`'s `notice` slot were removed: the count now lives on Nosso banco (`/`), under "O que pode mudar a resposta", read through `ledger.countUncategorizedTransactions`. Transações keeps its own month notice. Nosso banco itself belongs to `analysis` (its page props and components), which composes `banking-intel`'s bank-choice context, `ledger`'s count and `sync`'s list of members without an account. This supersedes the notice part of the 2026-10-13 amendment.
+
+## Amendment 2026-12-28: menu sections are routes, owned by `shell`
+
+The menu has four destinations, three of them with parts. Each part is a real route under a nested layout that renders `shell.SectionTabs`, a row of links with `aria-current`; `shell` owns the section definitions and their strings, and every address lives in `lib/routes.ts`. Client-side tabs were rejected: they would load every part's data on each visit, record accesses to financial data nobody looked at (ADR-0008) and leave the parts without addresses of their own to link, redirect or keep offline (ADR-0007). Old addresses are answered with a permanent redirect by `proxy.ts`, through the pure `platform/legacy-routes`.

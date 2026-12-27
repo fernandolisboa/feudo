@@ -189,7 +189,7 @@ and inviter), so with the registration mode at `invite` nobody can ever sign up.
 is: set the mode to `open` (the `registration_mode` Global Config item, see "Registration modes"
 above; the `REGISTRATION_MODE` env var plus a redeploy where no store is configured), sign up at
 `/registrar`, open the verification link, sign in, create the household at `/comecar`, invite the
-rest of the household from `/casa`, then set the mode back to `invite`. Invitees who already signed up while the mode was `open` find the pending invitation
+rest of the household from `/configuracoes`, then set the mode back to `invite`. Invitees who already signed up while the mode was `open` find the pending invitation
 on `/comecar`'s "Tenho um convite" tab, without needing the invitation email.
 
 ## Test-only route
