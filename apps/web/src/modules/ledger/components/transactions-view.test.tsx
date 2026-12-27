@@ -60,6 +60,7 @@ function buildProps(overrides: Partial<TransactionsPageProps> = {}): Transaction
     monthHasTransactions: true,
     uncategorized: { count: 0, amountLabel: "R$ 0,00" },
     totals: { incomeLabel: "R$ 0,00", spendingLabel: "R$ 0,00", transferCount: 0 },
+    recordOnly: null,
     categoryGroups: [],
     transactions: [],
     total: 0,

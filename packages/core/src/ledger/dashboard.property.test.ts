@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { buildLedgerDashboard, type DashboardLine } from "./dashboard";
+import { firstCompleteMonth } from "./analysis-start";
+import { averageFixedCost, buildLedgerDashboard, type DashboardLine } from "./dashboard";
 import {
   KINDS,
   PRODUCT_CATEGORY_IDS,
@@ -43,7 +44,7 @@ describe("buildLedgerDashboard property tests", () => {
   it("keeps spendingCentavos equal to fixedCentavos plus variableCentavos", () => {
     fc.assert(
       fc.property(fc.array(lineArb), (lines) => {
-        const result = buildLedgerDashboard({ month: MONTH, lines });
+        const result = buildLedgerDashboard({ analysisStart: null, month: MONTH, lines });
         expect(result.totals.spendingCentavos).toBe(
           result.totals.fixedCentavos + result.totals.variableCentavos,
         );
@@ -55,9 +56,9 @@ describe("buildLedgerDashboard property tests", () => {
     fc.assert(
       fc.property(fc.array(lineArb), fc.integer(), (lines, seed) => {
         const shuffled = shuffle(lines, seed);
-        expect(buildLedgerDashboard({ month: MONTH, lines: shuffled })).toEqual(
-          buildLedgerDashboard({ month: MONTH, lines }),
-        );
+        expect(
+          buildLedgerDashboard({ analysisStart: null, month: MONTH, lines: shuffled }),
+        ).toEqual(buildLedgerDashboard({ analysisStart: null, month: MONTH, lines }));
       }),
     );
   });
@@ -65,7 +66,7 @@ describe("buildLedgerDashboard property tests", () => {
   it("matches the series' last point to the month's own totals", () => {
     fc.assert(
       fc.property(fc.array(lineArb), (lines) => {
-        const result = buildLedgerDashboard({ month: MONTH, lines });
+        const result = buildLedgerDashboard({ analysisStart: null, month: MONTH, lines });
         const lastPoint = result.series[result.series.length - 1];
         expect(lastPoint).toEqual({
           month: MONTH,
@@ -79,7 +80,7 @@ describe("buildLedgerDashboard property tests", () => {
   it("gives a savings rate that is zero only when the rounded difference is zero, and agrees in sign otherwise", () => {
     fc.assert(
       fc.property(fc.array(lineArb), (lines) => {
-        const result = buildLedgerDashboard({ month: MONTH, lines });
+        const result = buildLedgerDashboard({ analysisStart: null, month: MONTH, lines });
         const { incomeCentavos, spendingCentavos } = result.totals;
         if (incomeCentavos <= 0) {
           expect(result.savingsRateBasisPoints).toBeNull();
@@ -101,7 +102,7 @@ describe("buildLedgerDashboard property tests", () => {
   it("keeps the average fixed cost within the range of the months it uses", () => {
     fc.assert(
       fc.property(fc.array(lineArb), (lines) => {
-        const result = buildLedgerDashboard({ month: MONTH, lines });
+        const result = buildLedgerDashboard({ analysisStart: null, month: MONTH, lines });
         if (result.averageFixedCost === null) return;
 
         const { monthsUsed, averageCentavos } = result.averageFixedCost;
@@ -116,6 +117,44 @@ describe("buildLedgerDashboard property tests", () => {
         );
         expect(averageCentavos).toBeGreaterThanOrEqual(Math.min(...monthlyFixed));
         expect(averageCentavos).toBeLessThanOrEqual(Math.max(...monthlyFixed));
+      }),
+    );
+  });
+});
+
+describe("analysis start properties", () => {
+  const startArb = fc
+    .record({ offset: fc.integer({ min: -12, max: 0 }), day: fc.integer({ min: 1, max: 28 }) })
+    .map(({ offset, day }) => `${shiftYearMonth(MONTH, offset)}-${String(day).padStart(2, "0")}`);
+
+  it("changes nothing when the start is older than every line and window", () => {
+    fc.assert(
+      fc.property(fc.array(lineArb), (lines) => {
+        expect(buildLedgerDashboard({ month: MONTH, lines, analysisStart: "2000-01-01" })).toEqual(
+          buildLedgerDashboard({ month: MONTH, lines, analysisStart: null }),
+        );
+      }),
+    );
+  });
+
+  it("ignores any line of a month before the first counted one", () => {
+    fc.assert(
+      fc.property(fc.array(lineArb), startArb, (lines, analysisStart) => {
+        const counted = lines.filter((line) => line.month >= analysisStart.slice(0, 7));
+        expect(buildLedgerDashboard({ month: MONTH, lines, analysisStart })).toEqual(
+          buildLedgerDashboard({ month: MONTH, lines: counted, analysisStart }),
+        );
+      }),
+    );
+  });
+
+  it("never averages a month before the first complete one", () => {
+    fc.assert(
+      fc.property(fc.array(lineArb), startArb, (lines, analysisStart) => {
+        const { months } = averageFixedCost({ month: MONTH, lines, analysisStart });
+        for (const entry of months) {
+          expect(entry.month >= firstCompleteMonth(analysisStart)).toBe(true);
+        }
       }),
     );
   });

@@ -3,6 +3,7 @@ import { formatMoney, formatYearMonth } from "@feudo/core";
 
 import { interpolate } from "@/lib/interpolate";
 import { householdScope } from "@/modules/households";
+import { householdSettings } from "@/modules/households/schema";
 import { marketData } from "@/modules/market-data/schema";
 import {
   FAKE_ITEM_BANCO_FIXTURE,
@@ -88,6 +89,7 @@ describe("getReservePageProps (integration)", () => {
         reserveMultiple: 6,
         targetCentavos: 120000,
         currency: "BRL",
+        analysisStart: null,
       });
       await createReserveTargetNoticeRepository(scope).insert(db, {
         closedMonth: "2026-08",
@@ -254,6 +256,41 @@ describe("getReservePageProps (integration)", () => {
         t.ranking.reasons.market_data_unavailable,
       );
       expect(props.ranking?.indicatorsLabel).toBe(t.ranking.indicatorsMissing);
+    });
+  });
+});
+
+describe("getReservePageProps with an analysis start (integration)", () => {
+  it("builds the live target and the monthly table from complete months since the start", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await db.insert(householdSettings).values({
+        householdId: userA.session.householdId,
+        timeZone: "America/Sao_Paulo",
+        reserveMultiple: 6,
+        analysisStart: "2026-06-10",
+      });
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        transactions: ["2026-06", "2026-07", "2026-08"].map((month, index) =>
+          seedTransaction({
+            providerTransactionId: `condo-${month}`,
+            date: `${month}-15`,
+            description: "PIX ENVIADO CONDOMINIO",
+            type: "debit",
+            amountCentavos: -(index + 1) * 10000,
+          }),
+        ),
+      });
+
+      const props = await getReservePageProps(userA.session, NOW);
+
+      expect(props.monthlyFixedCosts.map((row) => row.monthLabel)).toEqual([
+        formatYearMonth("2026-07"),
+        formatYearMonth("2026-08"),
+      ]);
+      expect(props.tiles?.averageFixedCost.value).toBe(
+        formatMoney({ amountCentavos: 25000, currency: "BRL" }),
+      );
     });
   });
 });

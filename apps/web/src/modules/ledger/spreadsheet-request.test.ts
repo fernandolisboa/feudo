@@ -59,6 +59,7 @@ function filtered(
     currentMonth: "2026-10",
     month: "2026-09",
     range: null,
+    analysisStart: null,
     todayIso: "2026-10-13",
     accounts: [],
     selectedAccountId: null,

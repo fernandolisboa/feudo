@@ -43,6 +43,8 @@ export {
   yearOf,
 } from "./ledger/year-month";
 
+export { firstCompleteMonth, firstCountedMonth, isCounted } from "./ledger/analysis-start";
+
 export type {
   HouseholdSubcategory,
   Kind,

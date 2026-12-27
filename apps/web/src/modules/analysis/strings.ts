@@ -44,6 +44,8 @@ const en = {
   outcomes: {
     ok: "New reading ready.",
     noAccounts: "Connect a bank before asking for a reading.",
+    beforeStart:
+      "The last closed month is before the start of calculations, so there is nothing to read yet. No reading was spent.",
     exhausted: "The household used today's {limit} readings. Try again tomorrow.",
     inProgress: "A reading is already being generated for this household.",
     disabled: "The analyst is turned off at the moment.",
@@ -178,6 +180,8 @@ const ptBR = {
   outcomes: {
     ok: "Nova leitura pronta.",
     noAccounts: "Conecte um banco antes de pedir uma leitura.",
+    beforeStart:
+      "O último mês fechado é anterior ao início dos cálculos, então ainda não há o que ler. Nenhuma leitura foi gasta.",
     exhausted: "A casa usou as {limit} leituras de hoje. Tente de novo amanhã.",
     inProgress: "Já tem uma leitura sendo gerada para esta casa.",
     disabled: "O analista está desligado no momento.",

@@ -1,13 +1,34 @@
-import type { AnalysisFact, YearMonth } from "@feudo/core";
+import {
+  firstCompleteMonth,
+  firstCountedMonth,
+  formatYearMonth,
+  type AnalysisFact,
+  type YearMonth,
+} from "@feudo/core";
 
 import type { HouseholdScope } from "@/modules/households";
 
+import { formatIsoDate } from "@/lib/format-date";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { buildOverviewPageProps, type OverviewPageProps } from "./overview-page-props";
 import { t } from "./strings";
 
 function seriesKey(month: YearMonth): string {
   return month.replace("-", "_");
+}
+
+function analysisStartValue(analysisStart: string, props: OverviewPageProps): string {
+  const date = formatIsoDate(analysisStart);
+  const startMonth = firstCountedMonth(analysisStart);
+  const quotesPartialMonth =
+    startMonth !== firstCompleteMonth(analysisStart) &&
+    (props.month === startMonth || props.series.some((point) => point.month === startMonth));
+  return quotesPartialMonth
+    ? interpolateAll(t.analysisFacts.analysisStartPartial, {
+        date,
+        month: formatYearMonth(startMonth),
+      })
+    : interpolate(t.analysisFacts.analysisStartValue, "{date}", date);
 }
 
 // The analyst reads the same strings Visão geral shows for the month, so a
@@ -36,6 +57,13 @@ export function overviewAnalysisFacts(props: OverviewPageProps): AnalysisFact[] 
       value: tiles.spending.value,
     },
   ];
+  if (props.analysisStart !== null) {
+    facts.push({
+      key: "ledger.analysis_start",
+      label: strings.analysisStart,
+      value: analysisStartValue(props.analysisStart, props),
+    });
+  }
   if (tiles.spending.meta !== null) {
     facts.push({
       key: "ledger.spending_split",

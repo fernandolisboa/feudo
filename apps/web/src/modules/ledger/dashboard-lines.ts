@@ -1,6 +1,7 @@
 import {
   categoryOf,
   dashboardMonthRange,
+  isCounted,
   parseYearMonth,
   yearMonthDayRange,
   type DashboardLine,
@@ -41,6 +42,12 @@ export type HouseholdDashboardLines = {
   kinds: KindContext;
   rows: ResolvedLedgerRow[];
   lines: DashboardLine[];
+  earlierRows: ResolvedLedgerRow[];
+};
+
+export type DashboardReadSettings = {
+  timeZone: string;
+  analysisStart: string | null;
 };
 
 // The one read path behind every household-currency calculation keyed off
@@ -52,20 +59,31 @@ export type HouseholdDashboardLines = {
 // caller agrees on. Callers that only need the computed lines destructure
 // `lines`; the overview also needs the raw `rows` for its own uncategorized
 // count, and guided categorization needs `rows` and `kinds` to label its
-// suggestions over the same window the overview's numbers come from.
+// suggestions over the same window the overview's numbers come from. Rows
+// before the analysis start come back apart, in `earlierRows`, and only
+// after pairing and links were resolved over everything read, since a pair
+// may straddle the start.
 export async function readHouseholdDashboardLines(
   db: Database,
   scope: HouseholdScope,
   month: YearMonth,
-  timeZone: string,
+  { timeZone, analysisStart }: DashboardReadSettings,
 ): Promise<HouseholdDashboardLines> {
   const readRange = dashboardMonthRange(month);
   const dayRange = {
     from: yearMonthDayRange(readRange.from).from,
     to: yearMonthDayRange(month).to,
   };
-  const { kinds, rows } = await readHouseholdLedger(db, scope, dayRange, null, timeZone);
-  return { kinds, rows, lines: toDashboardLines(rows, kinds) };
+  const { kinds, rows: windowRows } = await readHouseholdLedger(
+    db,
+    scope,
+    dayRange,
+    null,
+    timeZone,
+  );
+  const rows = windowRows.filter((row) => isCounted(row.date, analysisStart));
+  const earlierRows = windowRows.filter((row) => !isCounted(row.date, analysisStart));
+  return { kinds, rows, lines: toDashboardLines(rows, kinds), earlierRows };
 }
 
 // Whether the household has any bank account at all, the same check the

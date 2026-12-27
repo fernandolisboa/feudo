@@ -27,6 +27,7 @@ export type FilteredTransactions = {
   month: YearMonth;
   range: IsoDateRange | null;
   todayIso: string;
+  analysisStart: string | null;
   accounts: LedgerAccount[];
   selectedAccountId: string | null;
   uncategorizedOnly: boolean;
@@ -154,6 +155,7 @@ export async function readFilteredTransactions(
     month,
     range,
     todayIso,
+    analysisStart: settings?.analysisStart ?? null,
     accounts,
     selectedAccountId,
     uncategorizedOnly,

@@ -1,5 +1,6 @@
 import {
   formatMoney,
+  isCounted,
   isTooBroadRule,
   orderRules,
   parseYearMonth,
@@ -85,8 +86,9 @@ async function buildCategoriesPageProps(
   // on, so only resolveLedger's own answer (already applied by
   // readHouseholdLedger) can be trusted to keep it out of a fixed-cost
   // suggestion.
+  const analysisStart = settings?.analysisStart ?? null;
   const recurringInputs = rows.flatMap((row): RecurringInput[] => {
-    if (!row.categorization || row.kind === null) {
+    if (!isCounted(row.date, analysisStart) || !row.categorization || row.kind === null) {
       return [];
     }
     return [

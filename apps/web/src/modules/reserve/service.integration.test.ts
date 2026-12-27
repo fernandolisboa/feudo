@@ -77,6 +77,7 @@ describe("closeReserveTargetMonthForHousehold (integration)", () => {
         reserveMultiple: 6,
         targetCentavos: 480000,
         currency: "BRL",
+        analysisStart: null,
       });
     });
   });
@@ -120,6 +121,7 @@ describe("closeReserveTargetMonthForHousehold (integration)", () => {
         reserveMultiple: 6,
         targetCentavos: 600000,
         currency: "BRL",
+        analysisStart: null,
       });
 
       const outcome = await closeReserveTargetMonthForHousehold(db, scope, NOW);
@@ -147,6 +149,7 @@ describe("closeReserveTargetMonthForHousehold (integration)", () => {
         reserveMultiple: 6,
         targetCentavos: 600000,
         currency: "BRL",
+        analysisStart: null,
       });
 
       const outcome = await closeReserveTargetMonthForHousehold(db, scope, NOW);
@@ -325,6 +328,7 @@ describe("reserve target push notification (integration)", () => {
         reserveMultiple: 6,
         targetCentavos: 600000,
         currency: "BRL",
+        analysisStart: null,
       });
       const deviceA = await seedPushDevice(db, userA.id);
       await seedPushDevice(db, userB.id);
@@ -341,6 +345,68 @@ describe("reserve target push notification (integration)", () => {
         tag: `reserve-target:${scopeA.householdId}:2026-08`,
       });
       expect(sender.sent[0]?.payload.body).not.toMatch(/R\$|7\.200|6\.000/);
+    });
+  });
+});
+
+describe("reserve target month close with an analysis start (integration)", () => {
+  async function seedWithStart(db: Database, user: SeededUser, scope: HouseholdScope) {
+    await db.insert(householdSettings).values({
+      householdId: scope.householdId,
+      timeZone: "America/Sao_Paulo",
+      reserveMultiple: 6,
+      analysisStart: "2026-06-10",
+    });
+    await seedFixedHistory(db, user, scope, ["2026-06", "2026-07", "2026-08"], 80000);
+  }
+
+  function previousRecord(analysisStart: string | null) {
+    return {
+      closedMonth: "2026-07" as const,
+      averageFixedCostCentavos: 10000,
+      monthsUsed: 1,
+      isEstimate: true,
+      reserveMultiple: 6,
+      targetCentavos: 60000,
+      currency: "BRL",
+      analysisStart,
+    };
+  }
+
+  it("averages only the complete months and records the start it used", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const scope = householdScope(userA.session);
+      await seedWithStart(db, userA, scope);
+
+      await closeReserveTargetMonthForHousehold(db, scope, NOW);
+
+      const record = await createReserveTargetRecordRepository(scope).getByMonth(db, "2026-08");
+      expect(record).toMatchObject({ monthsUsed: 2, analysisStart: "2026-06-10" });
+    });
+  });
+
+  it("does not notify when the previous record was computed with another start", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const scope = householdScope(userA.session);
+      await seedWithStart(db, userA, scope);
+      await createReserveTargetRecordRepository(scope).insert(db, previousRecord(null));
+
+      const outcome = await closeReserveTargetMonthForHousehold(db, scope, NOW);
+
+      expect(outcome).toMatchObject({ status: "recorded", notified: false });
+      expect(await createReserveTargetNoticeRepository(scope).getUndismissed(db)).toBeUndefined();
+    });
+  });
+
+  it("still notifies when both records share the start", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const scope = householdScope(userA.session);
+      await seedWithStart(db, userA, scope);
+      await createReserveTargetRecordRepository(scope).insert(db, previousRecord("2026-06-10"));
+
+      const outcome = await closeReserveTargetMonthForHousehold(db, scope, NOW);
+
+      expect(outcome).toMatchObject({ status: "recorded", notified: true });
     });
   });
 });

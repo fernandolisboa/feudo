@@ -49,6 +49,7 @@ const transactionsProps: TransactionsPageProps = {
   monthHasTransactions: true,
   uncategorized: { count: 0, amountLabel: "R$ 0,00" },
   totals: { incomeLabel: "R$ 0,00", spendingLabel: "R$ 50,00", transferCount: 0 },
+  recordOnly: null,
   categoryGroups: [],
   transactions: [
     {

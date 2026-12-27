@@ -130,7 +130,7 @@ export function OverviewHeader(props: OverviewPageProps) {
           monthLabel={props.monthLabel}
           latestMonth={props.latestMonth}
           monthHref={overviewHref(props.month)}
-          previousHref={overviewHref(props.previousMonth)}
+          previousHref={props.previousMonth ? overviewHref(props.previousMonth) : null}
           nextHref={props.nextMonth ? overviewHref(props.nextMonth) : null}
         />
       }

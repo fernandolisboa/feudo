@@ -38,10 +38,12 @@ export async function withTwoHouseholds(
     const householdA = await seedHousehold(db, "Household A", {
       timeZone: "America/Sao_Paulo",
       reserveMultiple: 6,
+      analysisStart: null,
     });
     const householdB = await seedHousehold(db, "Household B", {
       timeZone: "America/Recife",
       reserveMultiple: 9,
+      analysisStart: null,
     });
 
     await run({ db, householdA, householdB });

@@ -2,10 +2,12 @@ import { cache } from "react";
 
 import {
   dashboardMonthRange,
+  firstCountedMonth,
   formatYearMonth,
   HOUSEHOLD_CURRENCY,
   yearMonthOf,
   type KindContext,
+  type YearMonth,
 } from "@feudo/core";
 
 import type { HouseholdScope, HouseholdSession } from "@/modules/households";
@@ -19,13 +21,22 @@ export type UncategorizedWindow = {
   sinceLabel: string;
   kinds: KindContext;
   rows: ResolvedLedgerRow[];
+  history: ResolvedLedgerRow[];
 };
+
+function laterMonth(windowStart: YearMonth, analysisStart: string | null): YearMonth {
+  if (analysisStart === null) return windowStart;
+  const counted = firstCountedMonth(analysisStart);
+  return counted > windowStart ? counted : windowStart;
+}
 
 // The same window and currency as the overview's numbers (dashboardMonthRange
 // through readHouseholdDashboardLines, household currency only per
 // ADR-0002): what is uncategorized here is exactly what keeps Visão geral and
 // the reserve target incomplete. A foreign-currency row is in no number, so
 // counting it would claim an incompleteness that categorizing cannot fix.
+// The same goes for a row before the analysis start: only the categorized
+// ones come back, as `history`, for suggestions to learn from.
 // Scope-only (no session) so analysis's category-suggestions service — which
 // only ever holds a HouseholdScope, never a full session — can read the same
 // window a press would send (ledger/ai-suggestion-candidates.ts). Not cached:
@@ -38,12 +49,19 @@ export async function readCategorizationWindowForScope(
 ): Promise<UncategorizedWindow> {
   const settings = await getHouseholdSettings(scope, db);
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
+  const analysisStart = settings?.analysisStart ?? null;
   const month = yearMonthOf(now, timeZone);
-  const { kinds, rows } = await readHouseholdDashboardLines(db, scope, month, timeZone);
+  const { kinds, rows, earlierRows } = await readHouseholdDashboardLines(db, scope, month, {
+    timeZone,
+    analysisStart,
+  });
   return {
-    sinceLabel: formatYearMonth(dashboardMonthRange(month).from),
+    sinceLabel: formatYearMonth(laterMonth(dashboardMonthRange(month).from, analysisStart)),
     kinds,
     rows: rows.filter((row) => row.currency === HOUSEHOLD_CURRENCY),
+    history: earlierRows.filter(
+      (row) => row.currency === HOUSEHOLD_CURRENCY && row.categorization !== null,
+    ),
   };
 }
 

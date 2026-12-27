@@ -1,6 +1,7 @@
 import {
   bigint,
   boolean,
+  date,
   integer,
   pgEnum,
   pgTable,
@@ -33,6 +34,7 @@ export const reserveTargetRecord = pgTable(
     reserveMultiple: integer("reserve_multiple").notNull(),
     targetCentavos: bigint("target_centavos", { mode: "number" }).notNull(),
     currency: text("currency").notNull(),
+    analysisStart: date("analysis_start", { mode: "string" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [

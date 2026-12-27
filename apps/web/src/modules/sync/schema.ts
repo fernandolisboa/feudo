@@ -158,6 +158,7 @@ export const bankAccount = pgTable(
     balanceCentavos: bigint("balance_centavos", { mode: "number" }).notNull(),
     currency: text("currency").notNull(),
     label: bankAccountLabelEnum("label").notNull().default("individual"),
+    sharedSince: date("shared_since", { mode: "string" }),
     holderDocumentHash: text("holder_document_hash"),
     ratePpm: integer("rate_ppm"),
     rateType: rateTypeEnum("rate_type"),

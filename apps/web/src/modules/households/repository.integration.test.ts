@@ -52,4 +52,20 @@ describe("household settings repository isolation (integration)", () => {
       expect(settingsB?.reserveMultiple).toBe(householdB.settings.reserveMultiple);
     });
   });
+
+  it("never reads or writes another household's analysis start", async () => {
+    await withTwoHouseholds(async ({ db, householdA, householdB }) => {
+      await createHouseholdSettingsRepository(householdB.scope).update(db, {
+        analysisStart: "2026-05-01",
+      });
+      await createHouseholdSettingsRepository(householdA.scope).update(db, {
+        analysisStart: "2026-03-10",
+      });
+
+      const settingsA = await createHouseholdSettingsRepository(householdA.scope).get(db);
+      const settingsB = await createHouseholdSettingsRepository(householdB.scope).get(db);
+      expect(settingsA?.analysisStart).toBe("2026-03-10");
+      expect(settingsB?.analysisStart).toBe("2026-05-01");
+    });
+  });
 });

@@ -1,5 +1,7 @@
 import {
   buildLedgerDashboard,
+  firstCompleteMonth,
+  firstCountedMonth,
   formatBasisPointsPercent,
   formatCompactReais,
   formatMoney,
@@ -18,6 +20,7 @@ import {
 } from "@feudo/core";
 
 import { recordFinancialDataAccess } from "@/modules/audit";
+import { formatIsoDate } from "@/lib/format-date";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { getDb } from "@/platform/db/client";
 import type { HouseholdScope, HouseholdSession } from "@/modules/households";
@@ -48,9 +51,12 @@ export type MonthlyBarPointView = {
 export type OverviewPageProps = {
   month: YearMonth;
   monthLabel: string;
-  previousMonth: YearMonth;
+  previousMonth: YearMonth | null;
   nextMonth: YearMonth | null;
   latestMonth: YearMonth;
+  earliestMonth: YearMonth | null;
+  analysisStart: string | null;
+  partialStartLabel: string | null;
   hasAccounts: boolean;
   inProgress: boolean;
   incomeCentavos: number;
@@ -172,10 +178,20 @@ function seriesPoints(series: readonly MonthlyPoint[]): MonthlyBarPointView[] {
   }));
 }
 
+function clampMonth(month: YearMonth, earliest: YearMonth | null, latest: YearMonth): YearMonth {
+  const notBefore = earliest !== null && month < earliest ? earliest : month;
+  return notBefore > latest ? latest : notBefore;
+}
+
+function partialStartLabel(month: YearMonth, analysisStart: string | null): string | null {
+  if (analysisStart === null || month !== firstCountedMonth(analysisStart)) return null;
+  return month === firstCompleteMonth(analysisStart) ? null : formatIsoDate(analysisStart);
+}
+
 // Everything / renders above the accounts table, so the page stays a
 // composition of this slice's components (ADR-0011). The month defaults to
-// today's in the household's time zone and never moves past it, even from a
-// crafted URL. Reads once, through readHouseholdDashboardLines — the same
+// today's in the household's time zone and never moves past it, nor before
+// the analysis start's month, even from a crafted URL. Reads once, through readHouseholdDashboardLines — the same
 // entry point the Reserva page and the reserve month-close job call, so the
 // three can never disagree over dashboardMonthRange's window (the current
 // month plus the six months behind it) — then hands the lines to
@@ -209,11 +225,15 @@ export async function buildOverviewPageProps(
   ]);
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
   const currentMonth = yearMonthOf(now, timeZone);
-  const requestedMonth = params.mes ?? currentMonth;
-  const month = requestedMonth > currentMonth ? currentMonth : requestedMonth;
+  const analysisStart = settings?.analysisStart ?? null;
+  const earliestMonth = analysisStart === null ? null : firstCountedMonth(analysisStart);
+  const month = clampMonth(params.mes ?? currentMonth, earliestMonth, currentMonth);
 
-  const { rows, lines } = await readHouseholdDashboardLines(db, scope, month, timeZone);
-  const dashboard = buildLedgerDashboard({ month, lines });
+  const { rows, lines } = await readHouseholdDashboardLines(db, scope, month, {
+    timeZone,
+    analysisStart,
+  });
+  const dashboard = buildLedgerDashboard({ month, lines, analysisStart });
 
   const monthDays = yearMonthDayRange(month);
   const monthRows = rows.filter((row) => row.date >= monthDays.from && row.date <= monthDays.to);
@@ -232,9 +252,13 @@ export async function buildOverviewPageProps(
   return {
     month,
     monthLabel: formatYearMonth(month),
-    previousMonth: shiftYearMonth(month, -1),
+    previousMonth:
+      earliestMonth !== null && month <= earliestMonth ? null : shiftYearMonth(month, -1),
     nextMonth: month < currentMonth ? shiftYearMonth(month, 1) : null,
     latestMonth: currentMonth,
+    earliestMonth,
+    analysisStart,
+    partialStartLabel: partialStartLabel(month, analysisStart),
     hasAccounts: accounts.length > 0,
     inProgress: month === currentMonth,
     incomeCentavos: dashboard.totals.incomeCentavos,

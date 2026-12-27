@@ -241,6 +241,7 @@ export async function buildReservePageProps(
   ]);
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
   const multiple = settings?.reserveMultiple ?? DEFAULT_RESERVE_MULTIPLE;
+  const analysisStart = settings?.analysisStart ?? null;
   const month = yearMonthOf(now, timeZone);
   const base = {
     monthLabel: formatYearMonth(month),
@@ -265,7 +266,7 @@ export async function buildReservePageProps(
   }
 
   const [{ lines }, positionRows, indicators] = await Promise.all([
-    readHouseholdDashboardLines(db, scope, month, timeZone),
+    readHouseholdDashboardLines(db, scope, month, { timeZone, analysisStart }),
     createReserveMarkRepository(scope).listPositions(db),
     getLatestIndicators(db),
   ]);
@@ -274,7 +275,7 @@ export async function buildReservePageProps(
     marketRates(indicators),
     localDateOf(now, timeZone),
   );
-  const detail = averageFixedCost({ month, lines });
+  const detail = averageFixedCost({ month, lines, analysisStart });
   const monthlyFixedCosts = monthlyFixedCostRows(detail.months);
 
   if (detail.average === null) {

@@ -517,6 +517,9 @@ const en = {
   analysisFacts: {
     month: "Month analysed",
     inProgress: "{month} (in progress)",
+    analysisStart: "Start of calculations",
+    analysisStartValue: "the numbers count from {date}",
+    analysisStartPartial: "the numbers count from {date}; {month} counts only from that day",
     income: "Income in {month}",
     spending: "Spending in {month}",
     spendingSplit: "Fixed and variable spending in {month}",
@@ -951,6 +954,10 @@ const ptBR = {
   analysisFacts: {
     month: "Mês analisado",
     inProgress: "{month} (em andamento)",
+    analysisStart: "Início dos cálculos",
+    analysisStartValue: "os números contam a partir de {date}",
+    analysisStartPartial:
+      "os números contam a partir de {date}; {month} conta só a partir desse dia",
     income: "Renda em {month}",
     spending: "Gastos em {month}",
     spendingSplit: "Gastos fixos e variáveis em {month}",

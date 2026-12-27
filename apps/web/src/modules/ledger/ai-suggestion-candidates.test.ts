@@ -45,12 +45,12 @@ describe("productSubcategoriesForPrompt", () => {
 
 describe("aiBatchRowsFor", () => {
   it("marks a transaction with no suggestion at all as eligible", () => {
-    const rows = aiBatchRowsFor([row({ type: "debit", amountCentavos: -1000 })]);
+    const rows = aiBatchRowsFor([row({ type: "debit", amountCentavos: -1000 })], []);
     expect(rows[0]?.eligible).toBe(true);
   });
 
   it("marks a transaction whose only suggestion is the credit fallback as eligible", () => {
-    const rows = aiBatchRowsFor([row({ type: "credit", amountCentavos: 5000 })]);
+    const rows = aiBatchRowsFor([row({ type: "credit", amountCentavos: 5000 })], []);
     expect(rows[0]?.eligible).toBe(true);
   });
 
@@ -73,7 +73,7 @@ describe("aiBatchRowsFor", () => {
       type: "debit",
     });
 
-    const rows = aiBatchRowsFor([history, pending]);
+    const rows = aiBatchRowsFor([history, pending], []);
 
     expect(rows.find((r) => r.id === "pending")?.eligible).toBe(false);
   });
@@ -82,7 +82,7 @@ describe("aiBatchRowsFor", () => {
     const small = row({ id: "small", amountCentavos: 500 });
     const big = row({ id: "big", amountCentavos: 90000 });
 
-    const rows = aiBatchRowsFor([small, big]);
+    const rows = aiBatchRowsFor([small, big], []);
 
     expect(rows.map((r) => r.id)).toEqual(["big", "small"]);
   });

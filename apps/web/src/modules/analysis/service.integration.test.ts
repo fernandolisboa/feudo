@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { analysisInputSchema } from "@feudo/core";
 import { asc, eq } from "drizzle-orm";
 
 import { organization, user } from "@/modules/auth/schema";
@@ -25,6 +26,7 @@ import { HOUSEHOLD_HOURLY_LIMIT } from "./key-verification-attempts";
 import { CURRENT_ANALYST_PROMPT } from "./prompts";
 import type { AiProvider } from "./provider";
 import { createAnalysisRepository } from "./repository";
+import { householdSettings } from "@/modules/households/schema";
 import { householdAnalysis } from "./schema";
 import {
   isAnalysisEnabled,
@@ -294,6 +296,54 @@ describe("requestOnDemandAnalysis (integration)", () => {
       expect(await rowsOf(db, householdA)).toEqual([]);
       expect(await requestOnDemandAnalysis(userA.session, db, fakeDeps, options())).toEqual({
         status: "ok",
+      });
+    });
+  });
+});
+
+describe("analysis start (integration)", () => {
+  const NOW = new Date("2026-10-15T12:00:00.000Z");
+
+  async function startCalculationsOn(db: Database, householdId: string, analysisStart: string) {
+    await db.insert(householdSettings).values({
+      householdId,
+      timeZone: "America/Sao_Paulo",
+      reserveMultiple: 6,
+      analysisStart,
+    });
+  }
+
+  it("spends nothing while the last closed month ends before the start", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await seedLedger(db, userA, householdA);
+      await startCalculationsOn(db, householdA, "2026-10-01");
+
+      expect(await requestOnDemandAnalysis(userA.session, db, fakeDeps, options(NOW))).toEqual({
+        status: "before_start",
+      });
+      expect(await runMonthlyAnalysis(db, fakeDeps, options(NOW))).toMatchObject({
+        succeeded: 0,
+        skipped: 1,
+      });
+      expect(await rowsOf(db, householdA)).toEqual([]);
+    });
+  });
+
+  it("reads a partial start month and tells the model the date it counts from", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await seedLedger(db, userA, householdA);
+      await startCalculationsOn(db, householdA, "2026-09-06");
+
+      expect(await requestOnDemandAnalysis(userA.session, db, fakeDeps, options(NOW))).toEqual({
+        status: "ok",
+      });
+
+      const [row] = await rowsOf(db, householdA);
+      expect(analysisInputSchema.parse(row?.input).facts).toContainEqual({
+        key: "ledger.analysis_start",
+        label: "Início dos cálculos",
+        value:
+          "os números contam a partir de 06/09/2026; setembro de 2026 conta só a partir desse dia",
       });
     });
   });
