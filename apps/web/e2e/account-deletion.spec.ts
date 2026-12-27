@@ -39,5 +39,5 @@ test("account deletion signs out at once and can be cancelled by signing in agai
 
   await page.getByRole("button", { name: "Cancelar exclusão" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText(/^Visão geral · /)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "O retrato da casa" })).toBeVisible();
 });

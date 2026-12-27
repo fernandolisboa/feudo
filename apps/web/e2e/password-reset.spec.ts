@@ -48,7 +48,7 @@ test("reset a forgotten password by email: the new one signs in, the old one and
   await expectSignInRefused(resetPage, credentials);
   await resetPage.goto("/entrar");
   await signInWithPassword(resetPage, { email: credentials.email, password: newPassword }, /\/$/);
-  await expect(resetPage.getByText(/^Visão geral · /)).toBeVisible();
+  await expect(resetPage.getByRole("heading", { name: "O retrato da casa" })).toBeVisible();
 
   await page.reload();
   await expect(page).toHaveURL(/\/entrar/);

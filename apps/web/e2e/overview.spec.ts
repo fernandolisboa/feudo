@@ -35,6 +35,7 @@ test("overview dashboard shows the month's headline and totals from the synced f
   await page.setViewportSize({ width: 1280, height: 900 });
   await signUpVerifyAndSignIn(page, request, baseURL, member);
 
+  await page.goto("/visao-geral");
   await expect(page.getByText("Conecte um banco para ver os gastos da casa aqui.")).toBeVisible();
   await page.getByRole("link", { name: "Conectar banco" }).click();
   await page.getByRole("checkbox", { name: "Li e autorizo o Feudo" }).check();
@@ -46,7 +47,7 @@ test("overview dashboard shows the month's headline and totals from the synced f
   await page.getByRole("button", { name: "Conectar e sincronizar" }).click();
   await expect(page).toHaveURL(/\/$/);
 
-  await page.goto("/?mes=2026-09");
+  await page.goto("/visao-geral?mes=2026-09");
 
   await expect(page.getByRole("heading", { name: /da renda em setembro de 2026/ })).toBeVisible();
 
@@ -78,7 +79,7 @@ test("overview dashboard shows the month's headline and totals from the synced f
   await monthButton.click();
   await page.getByRole("button", { name: "Ano anterior" }).click();
   await page.getByRole("link", { name: "dezembro de 2025" }).click();
-  await expect(page).toHaveURL(/\?mes=2025-12$/);
+  await expect(page).toHaveURL(/\/visao-geral\?mes=2025-12$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Escolher mês, dezembro de 2025" })).toBeVisible();
 });
