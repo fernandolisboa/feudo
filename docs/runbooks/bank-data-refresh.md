@@ -7,8 +7,8 @@ The output is one pull request that changes only
 
 ## Scope of one run
 
-- Every institution in the data file, every criterion and every account type. Start with whichever
-  `reviewedAt` is oldest, criterion or account type; if the run cannot finish all 13 banks, stop
+- Every institution in the data file, every criterion, every account type and every `pricing` entry.
+  Start with whichever `reviewedAt` is oldest, criterion, account type or pricing; if the run cannot finish all 13 banks, stop
   after the ones it verified and say which were left for the next run.
 - Re-read each citation. Prefer primary sources (the bank's own pages, the Banco Central tariff
   registry `bcb.gov.br/fis/tarifas/htms/<ISPB>.asp`, Reclame Aqui's company page for public
@@ -24,6 +24,14 @@ The output is one pull request that changes only
   or `not-offered` once a source turns up; the reverse never happens without a source saying the
   bank changed the product.
 
+- Pricing (`pricing`, ADR-0006 amendment 2026-12-27) is required for every bank whose joint account is
+  `offered`: the Central Bank standardized package I (`basicPackage`, from the tariff registry; `null`
+  with `basicPackageNotePtBr` saying why when there is no single fee) and one reference card, the most
+  accessible one with points and lounge access, so banks are compared on the same kind of card. Record
+  its annual fee and each waiver (monthly card spend, amount invested, or both, and the discount) in
+  integer centavos. A waiver the schema cannot express goes in `card.notePtBr`. Never guess a fee or a
+  threshold.
+
 ## Writing a change
 
 - A criterion whose facts are unchanged: update `checkedAt` on the citations you re-read and
@@ -36,8 +44,10 @@ The output is one pull request that changes only
   changed facts update `evidence`, `summaryPtBr`, `conditionPtBr` (a short chip, optional), the
   citations and `reviewedAt`. Changing `status` needs a citation, except when a `not-found` without
   one turns into another `not-found` with newly checked sources that still found nothing.
+- Pricing follows the same rules: unchanged facts only bump `checkedAt` and `reviewedAt`; changed
+  facts update `evidence`, `summaryPtBr`, the values, the notes, the citations and `reviewedAt`.
 - `reviewedAt` must not be earlier than any citation's `checkedAt` (the schema refuses it), for a
-  criterion or an account type alike.
+  criterion, an account type or pricing alike.
 - A source that cannot be read (blocked, gone): keep the old citation, add one saying what was tried,
   and only lower confidence through `kind: "secondary"` or `insufficient-evidence` (or, for an
   account type, `not-found`) when nothing else backs the fact.
@@ -50,7 +60,8 @@ The output is one pull request that changes only
   `chore(banking-intel): refresh bank data <YYYY-MM-DD>`.
 - The description lists, per bank, the criteria whose score or facts changed (old → new score, one
   line on what changed, the source) and the account types whose status or facts changed (old → new
-  status, one line on what changed, the source), then what was only re-confirmed, then anything
+  status, one line on what changed, the source) and the fees or waivers that changed (old → new, the
+  source), then what was only re-confirmed, then anything
   left for the next run.
 - Run `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm format:check` before pushing; one push.
 - Then follow the repository's PR rules: review, merge when green, confirm production.

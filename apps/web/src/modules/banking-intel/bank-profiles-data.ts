@@ -1219,6 +1219,48 @@ export const BANK_PROFILES_DATASET = {
           reviewedAt: "2026-12-01",
         },
       },
+      pricing: {
+        basicPackage: {
+          monthlyFeeCentavos: 1610,
+        },
+        card: {
+          name: "Uniclass Black",
+          annualFeeCentavos: 96000,
+          waivers: [
+            {
+              minMonthlySpendCentavos: 800000,
+              minInvestedCentavos: null,
+              discountPercent: 100,
+            },
+            {
+              minMonthlySpendCentavos: null,
+              minInvestedCentavos: 5000000,
+              discountPercent: 100,
+            },
+          ],
+          notePtBr: "Também fica sem anuidade a partir do nível 4 do Minhas Vantagens.",
+        },
+        evidence:
+          "BCB standardized package I costs R$ 16.10 a month. The Uniclass Black card costs R$ 960 a year (12 x R$ 80) and is free with R$ 8,000 of monthly spend or R$ 50,000 invested; it is also free at level 4 or above of Minhas Vantagens.",
+        summaryPtBr:
+          "O pacote padronizado I custa R$ 16,10 por mês. O cartão Uniclass Black custa R$ 960,00 por ano (12 x R$ 80,00) e sai de graça com R$ 8.000,00 de gasto por mês ou R$ 50.000,00 investidos, além de ficar sem anuidade a partir do nível 4 do Minhas Vantagens.",
+        citations: [
+          {
+            url: "https://altarendablog.com.br/2026/10/30/novo-uniclass-black-do-itau-4-acessos-a-salas-vip-ate-25-pontos-por-dolar-e-2-meses-gratis-para-testar/",
+            kind: "secondary",
+            checkedAt: "2026-12-27",
+            finding:
+              "Uniclass Black: R$ 960 a year in 12 x R$ 80, waived at R$ 8,000 of monthly spend or R$ 50,000 invested, or level 4 or above of Minhas Vantagens.",
+          },
+          {
+            url: "https://www.bcb.gov.br/fis/tarifas/htms/60701190.asp?seg=bancossegmento01&frame=1",
+            kind: "primary",
+            checkedAt: "2026-12-01",
+            finding: "Standard package I R$ 16.10; page last updated 01/12/2026.",
+          },
+        ],
+        reviewedAt: "2026-12-27",
+      },
     },
     {
       institutionId: "bradesco",
@@ -1613,6 +1655,53 @@ export const BANK_PROFILES_DATASET = {
           reviewedAt: "2026-12-01",
         },
       },
+      pricing: {
+        basicPackage: {
+          monthlyFeeCentavos: 1865,
+        },
+        card: {
+          name: "Prime Visa Infinite",
+          annualFeeCentavos: 126000,
+          waivers: [
+            {
+              minMonthlySpendCentavos: 500000,
+              minInvestedCentavos: null,
+              discountPercent: 50,
+            },
+            {
+              minMonthlySpendCentavos: 1000000,
+              minInvestedCentavos: null,
+              discountPercent: 100,
+            },
+            {
+              minMonthlySpendCentavos: null,
+              minInvestedCentavos: 25000000,
+              discountPercent: 100,
+            },
+          ],
+          notePtBr: "Cartão do segmento Prime.",
+        },
+        evidence:
+          "BCB standardized package I costs R$ 18.65 a month. The Prime Visa Infinite card costs R$ 1,260 a year (12 x R$ 105), half price with R$ 5,000 of monthly spend and free with R$ 10,000 of monthly spend or R$ 250,000 invested. It is for the Prime segment.",
+        summaryPtBr:
+          "O pacote padronizado I custa R$ 18,65 por mês. O cartão Prime Visa Infinite, do segmento Prime, custa R$ 1.260,00 por ano (12 x R$ 105,00), com metade do preço a partir de R$ 5.000,00 de gasto por mês e de graça com R$ 10.000,00 por mês ou R$ 250.000,00 investidos.",
+        citations: [
+          {
+            url: "https://altarendablog.com.br/2026/10/03/bradesco-prime-2026-requisitos-isencao-de-tarifas-e-melhores-cartoes-com-pontos-livelo-que-nao-expiram/",
+            kind: "secondary",
+            checkedAt: "2026-12-27",
+            finding:
+              "Prime Visa Infinite: R$ 1,260 a year in 12 x R$ 105; 50% off at R$ 5,000 of monthly spend, free at R$ 10,000 or with R$ 250,000 invested.",
+          },
+          {
+            url: "https://www.bcb.gov.br/fis/tarifas/htms/60746948.asp?seg=bancossegmento01&frame=1",
+            kind: "primary",
+            checkedAt: "2026-12-01",
+            finding: "Standard package I R$ 18.65; page last updated 29/09/2026.",
+          },
+        ],
+        reviewedAt: "2026-12-27",
+      },
     },
     {
       institutionId: "banco-do-brasil",
@@ -1997,6 +2086,49 @@ export const BANK_PROFILES_DATASET = {
           ],
           reviewedAt: "2026-12-01",
         },
+      },
+      pricing: {
+        basicPackage: {
+          monthlyFeeCentavos: 1590,
+        },
+        card: {
+          name: "Ourocard Visa Infinite",
+          annualFeeCentavos: 99600,
+          waivers: [
+            {
+              minMonthlySpendCentavos: 1500000,
+              minInvestedCentavos: null,
+              discountPercent: 100,
+            },
+            {
+              minMonthlySpendCentavos: null,
+              minInvestedCentavos: 25000000,
+              discountPercent: 100,
+            },
+          ],
+          notePtBr:
+            "Um comparativo sem data fala em R$ 10.000,00 por mês para a isenção por gasto.",
+        },
+        evidence:
+          "BCB standardized package I costs R$ 15.90 a month. The Ourocard Visa Infinite card costs R$ 996 a year (12 x R$ 83) and is free with R$ 15,000 of monthly spend or R$ 250,000 invested. An undated comparison says R$ 10,000.",
+        summaryPtBr:
+          "O pacote padronizado I custa R$ 15,90 por mês. O cartão Ourocard Visa Infinite custa R$ 996,00 por ano (12 x R$ 83,00) e sai de graça com R$ 15.000,00 de gasto por mês ou R$ 250.000,00 investidos. Um comparativo sem data fala em R$ 10.000,00 por mês.",
+        citations: [
+          {
+            url: "https://altarendablog.com.br/2026/06/21/ourocard-visa-infinite-o-guia-completo-do-cartao-de-alta-renda-do-banco-do-brasil/",
+            kind: "secondary",
+            checkedAt: "2026-12-27",
+            finding:
+              "Ourocard Visa Infinite: R$ 996 a year in 12 x R$ 83, free at R$ 15,000 of monthly spend or R$ 250,000 invested.",
+          },
+          {
+            url: "https://www.bcb.gov.br/fis/tarifas/htms/00000000.asp?idpai=TARIFA&frame=1",
+            kind: "primary",
+            checkedAt: "2026-12-01",
+            finding: "Standard package I R$ 15.90; page last updated 25/11/2026.",
+          },
+        ],
+        reviewedAt: "2026-12-27",
       },
     },
     {
@@ -2467,6 +2599,55 @@ export const BANK_PROFILES_DATASET = {
           reviewedAt: "2026-12-01",
         },
       },
+      pricing: {
+        basicPackage: {
+          monthlyFeeCentavos: 1600,
+        },
+        card: {
+          name: "Visa Infinite",
+          annualFeeCentavos: 82800,
+          waivers: [
+            {
+              minMonthlySpendCentavos: 400000,
+              minInvestedCentavos: null,
+              discountPercent: 50,
+            },
+            {
+              minMonthlySpendCentavos: 800000,
+              minInvestedCentavos: null,
+              discountPercent: 100,
+            },
+          ],
+          notePtBr: "O desconto volta como cashback da parcela da anuidade.",
+        },
+        evidence:
+          "BCB standardized package I costs R$ 16.00 a month. The Caixa Visa Infinite card costs R$ 828 a year (12 x R$ 69), with half the instalment returned as cashback at R$ 4,000 of monthly spend and all of it at R$ 8,000. The bank's own page could not be re-read on 27 December 2026.",
+        summaryPtBr:
+          "O pacote padronizado I custa R$ 16,00 por mês. O cartão Visa Infinite custa R$ 828,00 por ano (12 x R$ 69,00); com R$ 4.000,00 de gasto por mês volta metade da parcela como cashback e com R$ 8.000,00 volta tudo. A página da Caixa não pôde ser relida em 27 de dezembro de 2026.",
+        citations: [
+          {
+            url: "https://www.caixa.gov.br/voce/cartoes/programa-pontos/Paginas/default.aspx",
+            kind: "primary",
+            checkedAt: "2026-12-01",
+            finding:
+              "Annuity values and cashback-of-annuity tiers by card; could not be re-read on 27 December 2026.",
+          },
+          {
+            url: "https://altarendablog.com.br/2026/09/26/cartoes-caixa-veja-a-pontuacao-a-anuidade-e-os-beneficios-de-cada-modelo/",
+            kind: "secondary",
+            checkedAt: "2026-12-27",
+            finding:
+              "Visa Infinite: R$ 828 a year in 12 x R$ 69; 50% back at R$ 4,000 of monthly spend and 100% at R$ 8,000.",
+          },
+          {
+            url: "https://www.bcb.gov.br/fis/tarifas/htms/00360305.asp?frame=1",
+            kind: "primary",
+            checkedAt: "2026-12-01",
+            finding: "Standard package I R$ 16.00; page last updated 27/11/2026.",
+          },
+        ],
+        reviewedAt: "2026-12-27",
+      },
     },
     {
       institutionId: "santander",
@@ -2902,6 +3083,67 @@ export const BANK_PROFILES_DATASET = {
           ],
           reviewedAt: "2026-12-01",
         },
+      },
+      pricing: {
+        basicPackage: {
+          monthlyFeeCentavos: 1685,
+        },
+        card: {
+          name: "Unique",
+          annualFeeCentavos: 115500,
+          waivers: [
+            {
+              minMonthlySpendCentavos: 800000,
+              minInvestedCentavos: null,
+              discountPercent: 50,
+            },
+            {
+              minMonthlySpendCentavos: null,
+              minInvestedCentavos: 5000000,
+              discountPercent: 50,
+            },
+            {
+              minMonthlySpendCentavos: 800000,
+              minInvestedCentavos: 5000000,
+              discountPercent: 100,
+            },
+          ],
+          notePtBr:
+            "Conta corrente com pacote pago (que não seja o Essencial nem o Free) conta como um dos dois critérios. A anuidade passa para R$ 1.260,00 em fevereiro de 2027.",
+        },
+        evidence:
+          "BCB standardized package I costs R$ 16.85 a month. The Unique card costs R$ 1,155 a year (12 x R$ 96.25), half price with R$ 8,000 of monthly spend or R$ 50,000 invested and free with both. A checking account with a paid package (not Essencial nor Free) counts as one of the two criteria. The annuity goes to R$ 1,260 in February 2027. The bank page and both secondary sources were read through search excerpts.",
+        summaryPtBr:
+          "O pacote padronizado I custa R$ 16,85 por mês. O cartão Unique custa R$ 1.155,00 por ano (12 x R$ 96,25), com metade do preço com R$ 8.000,00 de gasto por mês ou R$ 50.000,00 investidos e de graça com os dois. Ter conta corrente com pacote pago conta como um dos critérios. A anuidade passa para R$ 1.260,00 em fevereiro de 2027.",
+        citations: [
+          {
+            url: "https://www.santander.com.br/banco/unique",
+            kind: "primary",
+            checkedAt: "2026-12-27",
+            finding:
+              "Unique card annuity and waiver criteria, read through a search excerpt; the direct fetch was refused.",
+          },
+          {
+            url: "https://cartoesaltarenda.com/santander-unique-visa-infinite-2026/",
+            kind: "secondary",
+            checkedAt: "2026-12-27",
+            finding:
+              "Unique Visa Infinite: R$ 1,155 a year, 50% off with R$ 8,000 of monthly spend or R$ 50,000 invested, free with both (search excerpt).",
+          },
+          {
+            url: "https://www.melhorescartoes.com.br/aumento-anuidade-cartoes-santander-dez26.html",
+            kind: "secondary",
+            checkedAt: "2026-12-27",
+            finding: "The Unique annuity goes to R$ 1,260 in February 2027 (search excerpt).",
+          },
+          {
+            url: "https://www.bcb.gov.br/fis/tarifas/htms/90400888.asp?idpai=tarifa&frame=1",
+            kind: "primary",
+            checkedAt: "2026-12-01",
+            finding: "Standard package I R$ 16.85; page last updated 16/11/2026.",
+          },
+        ],
+        reviewedAt: "2026-12-27",
       },
     },
     {
@@ -4546,6 +4788,42 @@ export const BANK_PROFILES_DATASET = {
           ],
           reviewedAt: "2026-12-01",
         },
+      },
+      pricing: {
+        basicPackage: null,
+        basicPackageNotePtBr: "Cada cooperativa publica a própria tabela de tarifas.",
+        card: {
+          name: "Verth",
+          annualFeeCentavos: 70800,
+          waivers: [
+            {
+              minMonthlySpendCentavos: 600000,
+              minInvestedCentavos: null,
+              discountPercent: 50,
+            },
+            {
+              minMonthlySpendCentavos: 1000000,
+              minInvestedCentavos: null,
+              discountPercent: 100,
+            },
+          ],
+          notePtBr:
+            "Valores de referência do guia de uma cooperativa (Coopemata); cada cooperativa pode definir os seus.",
+        },
+        evidence:
+          "Each Sicoob cooperative publishes its own fee table, so no package fee is recorded. The Verth card costs R$ 708 a year (12 x R$ 59), half price with R$ 6,000 of monthly spend and free with R$ 10,000, as reference values from one cooperative's guide (Coopemata).",
+        summaryPtBr:
+          "Cada cooperativa publica a própria tabela de tarifas, por isso não há valor de pacote. O cartão Verth custa R$ 708,00 por ano (12 x R$ 59,00), com metade do preço com R$ 6.000,00 de gasto por mês e de graça com R$ 10.000,00. São valores de referência do guia de uma cooperativa (Coopemata).",
+        citations: [
+          {
+            url: "https://altarendablog.com.br/2026/11/20/sicoob-verth-merith-e-zenith-compare-anuidade-pontos-salas-vip-e-spread-zero/",
+            kind: "secondary",
+            checkedAt: "2026-12-27",
+            finding:
+              "Verth: R$ 708 a year in 12 x R$ 59, 50% off at R$ 6,000 of monthly spend and free at R$ 10,000, per the Coopemata guide.",
+          },
+        ],
+        reviewedAt: "2026-12-27",
       },
     },
     {

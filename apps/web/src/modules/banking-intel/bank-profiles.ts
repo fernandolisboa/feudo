@@ -26,9 +26,13 @@ export type StaleCriterion = {
   reviewedAt: string;
 };
 
+// Bank pricing is reported as one more entry, under the name "pricing".
 export function staleCriteria(profiles: readonly BankProfile[], today: string): StaleCriterion[] {
   return profiles.flatMap((profile) =>
-    Object.entries(profile.criteria)
+    [
+      ...Object.entries(profile.criteria),
+      ...(profile.pricing ? [["pricing", profile.pricing] as const] : []),
+    ]
       .filter(([, entry]) => isStale(entry.reviewedAt, today))
       .map(([criterion, entry]) => ({
         institutionId: profile.institutionId,
