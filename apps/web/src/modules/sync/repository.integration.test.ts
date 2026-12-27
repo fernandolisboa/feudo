@@ -561,7 +561,7 @@ describe("members without an account in the household (integration)", () => {
 
   it("names every member who connected nothing, by name", async () => {
     await withTwoUsers(async ({ db, userA, householdA }) => {
-      const partner = await seedUser(db, "Zeca", householdA);
+      const partner = await seedUser(db, "Zeca", householdA, "member");
       await connectFor(db, userA);
 
       expect(await withoutAccount(db, householdA)).toEqual([{ userId: partner.id, name: "Zeca" }]);
