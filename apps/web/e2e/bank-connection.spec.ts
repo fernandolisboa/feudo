@@ -26,7 +26,8 @@ test("consent, wizard, synced accounts, relabel and credential removal", async (
   await page.setViewportSize({ width: 1280, height: 900 });
   await signUpVerifyAndSignIn(page, request, baseURL, member);
 
-  await page.goto("/visao-geral");
+  await page.getByRole("link", { name: "Visão geral", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/visao-geral$/);
   await page.getByRole("tab", { name: "Contas" }).click();
   await expect(page.getByText("Nenhuma conta ainda.")).toBeVisible();
   await page
@@ -58,7 +59,8 @@ test("consent, wizard, synced accounts, relabel and credential removal", async (
   await page.getByRole("button", { name: "Conectar e sincronizar" }).click();
 
   await expect(page).toHaveURL(/\/$/);
-  await page.goto("/visao-geral");
+  await page.getByRole("link", { name: "Visão geral", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/visao-geral$/);
   await page.getByRole("tab", { name: "Contas" }).click();
   await expect(page).toHaveURL(/\/visao-geral\?aba=contas$/);
   await expect(page.getByRole("heading", { name: "Contas", exact: true })).toBeVisible();
