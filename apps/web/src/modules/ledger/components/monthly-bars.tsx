@@ -115,25 +115,27 @@ export function MonthlyBars({ points }: { points: MonthlyBarPointView[] }) {
           );
         })}
       </svg>
-      <table className="sr-only">
-        <caption>{accessibleName}</caption>
-        <thead>
-          <tr>
-            <th>{t.overview.chart.month}</th>
-            <th>{t.overview.chart.income}</th>
-            <th>{t.overview.chart.spending}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map((point) => (
-            <tr key={point.month}>
-              <td>{point.monthLabel}</td>
-              <td>{point.incomeAmountLabel}</td>
-              <td>{point.spendingAmountLabel}</td>
+      <div className="sr-only">
+        <table>
+          <caption>{accessibleName}</caption>
+          <thead>
+            <tr>
+              <th>{t.overview.chart.month}</th>
+              <th>{t.overview.chart.income}</th>
+              <th>{t.overview.chart.spending}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {points.map((point) => (
+              <tr key={point.month}>
+                <td>{point.monthLabel}</td>
+                <td>{point.incomeAmountLabel}</td>
+                <td>{point.spendingAmountLabel}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

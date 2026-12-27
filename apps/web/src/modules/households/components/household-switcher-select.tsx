@@ -31,14 +31,14 @@ export function HouseholdSwitcherSelect({
   const items = households.map((household) => ({ value: household.id, label: household.name }));
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <Select
         items={items}
         value={activeHouseholdId}
         onValueChange={handleValueChange}
         disabled={isPending}
       >
-        <SelectTrigger aria-label={t.switcher.label}>
+        <SelectTrigger aria-label={t.switcher.label} className="max-w-full min-w-0">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
