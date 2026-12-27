@@ -5,6 +5,17 @@ import { lastEmailLink, signUpVerifyAndSignIn, uniqueEmail } from "./support/aut
 
 const OFFLINE_COPIES_CACHE = "feudo-offline-copies";
 
+// While Playwright emulates being offline, Chromium can still fire a stray
+// "online" event as a navigation starts, and Serwist reloads the page on that
+// event: the old screen comes back over the one the test just opened.
+async function ignoreOnlineEvents(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.addEventListener("online", (event) => {
+      event.stopImmediatePropagation();
+    });
+  });
+}
+
 async function waitForServiceWorker(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -39,6 +50,7 @@ test("offline: last copy of each screen, writes refused, nothing left after sign
   // out Better Auth's shared rate-limit window (support/auth.ts).
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1280, height: 900 });
+  await ignoreOnlineEvents(page);
 
   const first = {
     name: "Offline Ana",
