@@ -22,7 +22,7 @@ shadows, one accent used sparingly, dense enough for a desktop that is open ever
   Transações, Configurações. Household switcher at the nav foot (sidebar), in the bar (topnav) or in
   the mobile header, where a long household name truncates.
 - **Section row**: a destination with parts shows them as a row of links above the page header, the
-  open one underlined in accent; each part is its own route. Nosso banco: Indicação, Bancos,
+  open one underlined; each part is its own route. Nosso banco: Indicação, Bancos,
   Critérios, Análises. Finanças: Visão geral, Contas, Reserva. Configurações: Pessoas, Preferências,
   IA, Privacidade. 13px on a phone and 14px up, targets at least 44px on a phone and 36px on
   desktop, and the whole row fits at 360px in every theme without scrolling.
