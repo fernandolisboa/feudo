@@ -273,12 +273,16 @@ export type {
   AnalysisInput,
   AnalysisKind,
   AnalysisOutput,
+  BankChoice,
+  BankOption,
 } from "./analysis/contract";
 export {
   ANALYSIS_KINDS,
   analysisFactSchema,
   analysisInputSchema,
   analysisOutputSchema,
+  bankChoiceSchema,
+  bankOptionSchema,
   currentAnalysisOutputSchema,
 } from "./analysis/contract";
 export { extractNumberTokens } from "./analysis/numbers";

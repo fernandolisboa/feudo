@@ -32,10 +32,10 @@ import {
   annualCostCentavos,
   annualFeeLabel,
   costPerYearLabel,
-  loadHouseholdCardFigures,
+  loadHouseholdFigures,
   packageLabel,
   waiverViews,
-  type HouseholdCardFigures,
+  type HouseholdFigures,
   type WaiverView,
 } from "./card-cost-view";
 import {
@@ -199,7 +199,7 @@ function overrideView(
 function pricingView(
   institutionId: string,
   pricing: BankPricing,
-  figures: HouseholdCardFigures,
+  figures: HouseholdFigures,
   today: string,
 ): CardPricingView {
   const cost = annualCostCentavos(institutionId, pricing, figures);
@@ -306,7 +306,7 @@ async function buildBankDetailPageProps(
     profiles,
     comparison,
   } = await loadHouseholdBankComparison(scope, options.now);
-  const figures = await loadHouseholdCardFigures(getDb(), scope, {
+  const figures = await loadHouseholdFigures(getDb(), scope, {
     now: options.now,
     timeZone,
     analysisStart,

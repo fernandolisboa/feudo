@@ -1,9 +1,28 @@
-import { analysisOutputSchema, findAnalysisViolations } from "@feudo/core";
+import {
+  currentAnalysisOutputSchema,
+  findAnalysisViolations,
+  type AnalysisInput,
+} from "@feudo/core";
 import { describe, expect, it } from "vitest";
 
 import { createFakeAiClient } from "./fake-client";
 import { renderCategorySuggesterV1User } from "./prompts/category-suggester-v1";
-import { FIXTURE_INPUT } from "./test/fixtures";
+import { FIXTURE_CHOICE_INPUT, FIXTURE_INPUT } from "./test/fixtures";
+
+async function fakeOutput(input: AnalysisInput) {
+  const result = await createFakeAiClient().complete({
+    tier: "standard",
+    family: "sonnet",
+    model: "claude-sonnet-5-5",
+    system: "",
+    user: "",
+    input,
+    timeoutMs: 1_000,
+  });
+  const output = currentAnalysisOutputSchema.parse(result.status === "ok" ? result.output : null);
+  expect(findAnalysisViolations(input, output)).toEqual([]);
+  return output;
+}
 
 describe("fake AI client", () => {
   it("writes a reading that passes the contract, so preview can exercise the panel", async () => {
@@ -21,12 +40,35 @@ describe("fake AI client", () => {
 
     expect(result.status).toBe("ok");
     if (result.status !== "ok") return;
-    const output = analysisOutputSchema.parse(result.output);
+    const output = currentAnalysisOutputSchema.parse(result.output);
     expect(findAnalysisViolations(FIXTURE_INPUT, output)).toEqual([]);
     expect(output.reading).toContain("demonstração");
     expect(output.summary).toContain("demonstração");
-    expect(output.banks).toContain("demonstração");
+    expect(output.bankChoice).toBeNull();
     expect(result.model).toBe("fake-claude-sonnet-5-5");
+  });
+
+  it("chooses the first option with the second behind it, quoting facts of the chosen bank", async () => {
+    const output = await fakeOutput(FIXTURE_CHOICE_INPUT);
+
+    expect(output.bankChoice).toMatchObject({
+      bank: "itau",
+      runnerUp: { bank: "caixa" },
+      citedKeys: [
+        "banks.option.itau.score",
+        "banks.option.itau.criteria",
+        "banks.option.itau.card_cost",
+      ],
+    });
+  });
+
+  it("names no runner-up with a single option and still passes without its facts", async () => {
+    const output = await fakeOutput({
+      ...FIXTURE_INPUT,
+      bankOptions: [{ id: "banco-do-brasil", name: "Banco do Brasil" }],
+    });
+
+    expect(output.bankChoice).toMatchObject({ bank: "banco-do-brasil", runnerUp: null });
   });
 
   it("ignores the family's key, resolving the same pinned id for every family", async () => {

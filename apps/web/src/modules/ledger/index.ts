@@ -40,5 +40,5 @@ export {
   getLinkSuggestionsPendingCount,
   getLinkSuggestionsProps,
 } from "./link-suggestions-page-props";
-export { getHouseholdCardSpend } from "./card-spend";
-export type { CardSpendClock } from "./card-spend";
+export { getHouseholdAverages } from "./averages";
+export type { AveragesClock, HouseholdAverages } from "./averages";

@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import type { AiClient, AiRequest, AiResult } from "./ai-client";
 import { CURRENT_ANALYST_PROMPT } from "./prompts";
 import { generateReading, isAnalysisEnabled } from "./service";
-import { FIXTURE_INPUT, FIXTURE_OUTPUT } from "./test/fixtures";
+import {
+  FIXTURE_CHOICE_INPUT,
+  FIXTURE_CHOICE_OUTPUT,
+  FIXTURE_INPUT,
+  FIXTURE_OUTPUT,
+} from "./test/fixtures";
 
 const USAGE = { inputTokens: 1000, outputTokens: 200 };
 
@@ -113,6 +118,26 @@ describe("generateReading", () => {
     expect(result).toMatchObject({ status: "failed", reason: "contract_violation" });
   });
 
+  it("asks again when the answer chooses no bank although there are options, then stores the choice", async () => {
+    const client = scriptedClient([
+      ok({ ...FIXTURE_CHOICE_OUTPUT, bankChoice: null }),
+      ok(FIXTURE_CHOICE_OUTPUT),
+    ]);
+
+    const result = await generateReading(
+      client,
+      CURRENT_ANALYST_PROMPT,
+      FIXTURE_CHOICE_INPUT,
+      "standard",
+      "sonnet",
+      "claude-sonnet-5-5",
+      FAR_DEADLINE(),
+    );
+
+    expect(result).toMatchObject({ status: "succeeded", output: FIXTURE_CHOICE_OUTPUT });
+    expect(client.requests[1]?.user).toContain("bankChoice is required");
+  });
+
   it("retries an answer that does not match the output fields", async () => {
     const client = scriptedClient([ok({ reading: "só isso" }), ok(FIXTURE_OUTPUT)]);
 
@@ -130,9 +155,9 @@ describe("generateReading", () => {
     expect(client.requests[1]?.user).toContain("did not match the requested fields");
   });
 
-  it("never stores an answer without the summary or the bank paragraph", async () => {
-    const withoutBanks = { ...FIXTURE_OUTPUT, banks: undefined };
-    const client = scriptedClient([ok(withoutBanks), ok(withoutBanks)]);
+  it("never stores an answer without the summary or the bank choice field", async () => {
+    const withoutChoice = { ...FIXTURE_OUTPUT, bankChoice: undefined };
+    const client = scriptedClient([ok(withoutChoice), ok(withoutChoice)]);
 
     const result = await generateReading(
       client,

@@ -1,7 +1,6 @@
 import type { AnalysisInput } from "@feudo/core";
 
-import { renderAnalystV1User } from "./analyst-v1";
-import { ANALYST_V2_SYSTEM, ANALYST_V2_VERSION } from "./analyst-v2";
+import { ANALYST_V3_SYSTEM, ANALYST_V3_VERSION, renderAnalystV3User } from "./analyst-v3";
 import { renderCategorySuggesterV1User } from "./category-suggester-v1";
 import {
   CATEGORY_SUGGESTER_V2_SYSTEM,
@@ -15,9 +14,9 @@ export type AnalystPrompt = {
 };
 
 export const CURRENT_ANALYST_PROMPT: AnalystPrompt = {
-  version: ANALYST_V2_VERSION,
-  system: ANALYST_V2_SYSTEM,
-  renderUser: renderAnalystV1User,
+  version: ANALYST_V3_VERSION,
+  system: ANALYST_V3_SYSTEM,
+  renderUser: renderAnalystV3User,
 };
 
 export type CategorySuggesterPrompt = {

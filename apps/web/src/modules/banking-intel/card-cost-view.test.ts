@@ -6,10 +6,10 @@ const profiles = vi.hoisted(() => new Map<string, unknown>());
 vi.mock("./bank-profiles", () => ({
   referenceProfileOf: (institutionId: string) => profiles.get(institutionId),
 }));
-vi.mock("./service", () => ({ getHouseholdSavings: vi.fn() }));
-vi.mock("@/modules/ledger", () => ({ getHouseholdCardSpend: vi.fn() }));
+vi.mock("./service", () => ({ getHouseholdBalances: vi.fn() }));
+vi.mock("@/modules/ledger", () => ({ getHouseholdAverages: vi.fn() }));
 
-import { buildCardCostView, cardCostLine, type HouseholdCardFigures } from "./card-cost-view";
+import { buildCardCostView, cardCostLine, type HouseholdFigures } from "./card-cost-view";
 
 function pricing(
   annualFeeCentavos: number,
@@ -74,13 +74,15 @@ const comparison: BankComparison = {
 };
 
 function figures(
-  spend: HouseholdCardFigures["spend"] = {
+  spend: HouseholdFigures["cardSpend"] = {
     averageCentavos: 6_379_00,
     monthsUsed: ["2026-08", "2026-09", "2026-10", "2026-11"].map(parseYearMonth),
   },
-): HouseholdCardFigures {
+): HouseholdFigures {
   return {
-    spend,
+    income: null,
+    cardSpend: spend,
+    checkingCentavos: 0,
     savings: {
       totalCentavos: 38_700_00,
       accountCount: 2,

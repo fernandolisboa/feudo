@@ -12,7 +12,7 @@ import { PageSkeleton } from "@/ui/page-skeleton";
 
 // "Gerar nova leitura" runs inside this page's function; analysis'
 // ON_DEMAND_BUDGET_MS mirrors it (page.test.ts pins the two together).
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 type AnalysesSearchParams = Record<string, string | string[] | undefined>;
 

@@ -18,7 +18,7 @@ import {
   createCriteriaWeightsRepository,
   createCriterionOverridesRepository,
   listHouseholdInstitutionLabels,
-  listHouseholdSavedBalances,
+  listHouseholdBalances,
   type WeightsSave,
 } from "./repository";
 import { bankAccountTypeOverride, bankCriteriaWeights, bankCriterionOverride } from "./schema";
@@ -463,8 +463,8 @@ describe("account-type overrides repository isolation (integration)", () => {
   });
 });
 
-describe("saved balances isolation (integration)", () => {
-  it("returns only the household's open BRL savings and investment accounts", async () => {
+describe("household balances isolation (integration)", () => {
+  it("returns only the household's open BRL checking, savings and investment accounts", async () => {
     await withTwoUsers(async ({ db, userA, userB }) => {
       const account = (providerAccountId: string, extra: Parameters<typeof seedAccount>[0]) =>
         seedAccount({ providerAccountId, type: "investment", balanceCentavos: 100_00, ...extra });
@@ -474,7 +474,8 @@ describe("saved balances isolation (integration)", () => {
         accounts: [
           account("invested", {}),
           account("saved", { type: "savings", balanceCentavos: 50_00 }),
-          account("checking", { type: "checking" }),
+          account("checking", { type: "checking", balanceCentavos: 30_00 }),
+          account("closed-checking", { type: "checking" }),
           account("card", { type: "credit_card" }),
           account("abroad", { currency: "USD" }),
           account("closed", {}),
@@ -487,18 +488,30 @@ describe("saved balances isolation (integration)", () => {
         .where(eq(bankAccount.id, own.accountIdsByProvider.get("closed") ?? ""));
       await db
         .update(bankAccount)
+        .set({ closedAt: new Date() })
+        .where(eq(bankAccount.id, own.accountIdsByProvider.get("closed-checking") ?? ""));
+      await db
+        .update(bankAccount)
         .set({ householdId: null })
         .where(eq(bankAccount.id, own.accountIdsByProvider.get("unassigned") ?? ""));
       await seedSyncedConnection(db, userB, {
         household: householdScope(userB.session),
         itemId: "1a2b3c4d-0000-4000-8000-000000000009",
         institutionName: "Bradesco",
-        accounts: [account("other", { balanceCentavos: 999_00 })],
+        accounts: [
+          account("other", { balanceCentavos: 999_00 }),
+          account("other-checking", { type: "checking", balanceCentavos: 888_00 }),
+        ],
       });
 
-      const rows = await listHouseholdSavedBalances(db, householdScope(userA.session));
+      const rows = await listHouseholdBalances(db, householdScope(userA.session));
 
-      expect(rows.map((row) => row.balanceCentavos).sort((a, b) => a - b)).toEqual([50_00, 100_00]);
+      expect(rows.map((row) => row.balanceCentavos).sort((a, b) => a - b)).toEqual([
+        30_00, 50_00, 100_00,
+      ]);
+      expect(
+        rows.filter((row) => row.accountType === "checking").map((row) => row.balanceCentavos),
+      ).toEqual([30_00]);
       expect(new Set(rows.map((row) => row.institutionName))).toEqual(new Set(["Itaú"]));
     });
   });

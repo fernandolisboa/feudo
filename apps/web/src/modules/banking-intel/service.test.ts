@@ -6,12 +6,12 @@ const listBalancesMock = vi.hoisted(() => vi.fn());
 
 vi.mock("./repository", () => ({
   createCriteriaWeightsRepository: () => ({ get: getMock }),
-  listHouseholdSavedBalances: listBalancesMock,
+  listHouseholdBalances: listBalancesMock,
 }));
 
 import type { HouseholdScope } from "@/modules/households";
 import type { Database } from "@/platform/db/client";
-import { getHouseholdCriteriaWeights, getHouseholdSavings } from "./service";
+import { getHouseholdCriteriaWeights, getHouseholdBalances } from "./service";
 
 const scope: HouseholdScope = { householdId: "household-1" };
 const db = {} as Database;
@@ -114,16 +114,19 @@ describe("getHouseholdCriteriaWeights", () => {
   });
 });
 
-describe("getHouseholdSavings", () => {
-  it("sums per recognised bank and in total, an unrecognised name counting only in the total", async () => {
+describe("getHouseholdBalances", () => {
+  it("sums savings per recognised bank and checking apart, an unrecognised name counting only in the totals", async () => {
     listBalancesMock.mockResolvedValue([
-      { institutionName: "Itaú", balanceCentavos: 100_00 },
-      { institutionName: "itau", balanceCentavos: 50_00 },
-      { institutionName: "MeuPluggy", balanceCentavos: 7_00 },
+      { institutionName: "Itaú", accountType: "investment", balanceCentavos: 100_00 },
+      { institutionName: "itau", accountType: "savings", balanceCentavos: 50_00 },
+      { institutionName: "MeuPluggy", accountType: "investment", balanceCentavos: 7_00 },
+      { institutionName: "Itaú", accountType: "checking", balanceCentavos: 30_00 },
+      { institutionName: "MeuPluggy", accountType: "checking", balanceCentavos: 2_00 },
     ]);
 
-    const savings = await getHouseholdSavings(scope, db);
+    const { savings, checkingCentavos } = await getHouseholdBalances(scope, db);
 
+    expect(checkingCentavos).toBe(32_00);
     expect(savings.totalCentavos).toBe(157_00);
     expect(savings.accountCount).toBe(3);
     expect([...savings.byInstitution]).toEqual([["itau", 150_00]]);

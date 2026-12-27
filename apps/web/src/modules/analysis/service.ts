@@ -3,6 +3,7 @@ import {
   currentAnalysisOutputSchema,
   describeViolations,
   findAnalysisViolations,
+  firstCompleteMonth,
   firstCountedMonth,
   formatYearMonth,
   localDateOf,
@@ -14,7 +15,7 @@ import {
   type YearMonth,
 } from "@feudo/core";
 
-import { getBanksAnalysisFacts } from "@/modules/banking-intel";
+import { getBankChoiceContext } from "@/modules/banking-intel";
 import {
   DEFAULT_TIME_ZONE,
   getHouseholdSettings,
@@ -46,9 +47,9 @@ import { createAnalysisRepository, listHouseholdsWithAccounts } from "./reposito
 export const ON_DEMAND_ANALYSES_PER_DAY = 3;
 
 // The Server Action's own time limit: the maxDuration exported by the pages
-// that render the button (app/(app)/page.tsx and reserva/page.tsx), which
-// must stay in step (their page tests pin it).
-export const ON_DEMAND_BUDGET_MS = 60_000;
+// that render the button (app/(app)/page.tsx, reserva/page.tsx and
+// analises/page.tsx), which must stay in step (their page tests pin it).
+export const ON_DEMAND_BUDGET_MS = 120_000;
 
 // What the row update and the action's response need back once the model
 // call returns.
@@ -67,7 +68,7 @@ const ATTEMPTS = 2;
 // directly, this module's own functions already close over it.
 export const TIMEOUT_MS: Record<AiTier, number> = {
   light: 25_000,
-  standard: 45_000,
+  standard: 60_000,
   deep: 150_000,
 };
 
@@ -183,6 +184,12 @@ function endsBeforeStart({ analysedMonth, analysisStart }: HouseholdClock): bool
   return analysisStart !== null && analysedMonth < firstCountedMonth(analysisStart);
 }
 
+// A bank is only chosen on at least one complete month: without one the model
+// gets no options and has to answer bankChoice null.
+function hasCompleteMonth({ analysedMonth, analysisStart }: HouseholdClock): boolean {
+  return analysisStart === null || analysedMonth >= firstCompleteMonth(analysisStart);
+}
+
 // Both kinds read the last closed month for the ledger, so a reading never
 // rests on a month still filling in; the reserve and the bank comparison
 // are read live, as their pages show them now. Null when the household has
@@ -198,15 +205,17 @@ export async function buildAnalysisInput(
   if (ledgerFacts.length === 0) {
     return null;
   }
-  const [reserveFacts, banksFacts] = await Promise.all([
+  const [reserveFacts, bankChoice] = await Promise.all([
     getReserveAnalysisFacts(scope, now),
-    getBanksAnalysisFacts(scope, now),
+    getBankChoiceContext(scope, now),
   ]);
   return analysisInputSchema.parse({
     kind,
     month,
     monthLabel: formatYearMonth(month),
-    facts: [...ledgerFacts, ...reserveFacts, ...banksFacts, ...referenceFacts()],
+    facts: [...ledgerFacts, ...reserveFacts, ...bankChoice.facts, ...referenceFacts()],
+    bankOptions: hasCompleteMonth(clock) ? bankChoice.options : [],
+    banksInUse: bankChoice.banksInUse,
   });
 }
 

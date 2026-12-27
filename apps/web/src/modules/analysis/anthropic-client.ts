@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import type { AnalysisInput } from "@feudo/core";
 
 import { errorName } from "@/lib/error-name";
 import {
@@ -26,22 +27,51 @@ const MAX_TOKENS_LIGHT = 8_000;
 // `fallbacks` for it is rejected by the API, so only Sonnet and Opus get them.
 const SERVER_SIDE_FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
-// Structured outputs constrain the reply to this shape; the length and
-// citation rules the schema cannot express are checked afterwards by
+type JsonSchema = Record<string, unknown>;
+
+const STRING_SCHEMA: JsonSchema = { type: "string" };
+const STRINGS_SCHEMA: JsonSchema = { type: "array", items: STRING_SCHEMA };
+const NULL_SCHEMA: JsonSchema = { type: "null" };
+
+function objectSchema(properties: Record<string, JsonSchema>): JsonSchema {
+  return {
+    type: "object",
+    properties,
+    required: Object.keys(properties),
+    additionalProperties: false,
+  };
+}
+
+function bankChoiceSchemaFor(optionIds: readonly string[]): JsonSchema {
+  if (optionIds.length === 0) {
+    return NULL_SCHEMA;
+  }
+  const bank: JsonSchema = { type: "string", enum: optionIds };
+  return objectSchema({
+    bank,
+    verdict: STRING_SCHEMA,
+    reasons: STRINGS_SCHEMA,
+    counterArgument: STRING_SCHEMA,
+    runnerUp:
+      optionIds.length === 1 ? NULL_SCHEMA : objectSchema({ bank, wouldWinIf: STRING_SCHEMA }),
+    confirmAtBranch: STRINGS_SCHEMA,
+    citedKeys: STRINGS_SCHEMA,
+  });
+}
+
+// Structured outputs constrain the reply to this shape; the length, citation
+// and cross-field rules the schema cannot express are checked afterwards by
 // packages/core's analysisOutputSchema and findAnalysisViolations.
-const OUTPUT_JSON_SCHEMA = {
-  type: "object",
-  properties: {
-    summary: { type: "string" },
-    reading: { type: "string" },
-    banks: { type: "string" },
-    tradeOffs: { type: "array", items: { type: "string" } },
-    counterArgument: { type: "string" },
-    citedKeys: { type: "array", items: { type: "string" } },
-  },
-  required: ["summary", "reading", "banks", "tradeOffs", "counterArgument", "citedKeys"],
-  additionalProperties: false,
-};
+function outputSchemaFor(input: AnalysisInput): JsonSchema {
+  return objectSchema({
+    bankChoice: bankChoiceSchemaFor((input.bankOptions ?? []).map((option) => option.id)),
+    summary: STRING_SCHEMA,
+    reading: STRING_SCHEMA,
+    tradeOffs: STRINGS_SCHEMA,
+    counterArgument: STRING_SCHEMA,
+    citedKeys: STRINGS_SCHEMA,
+  });
+}
 
 type CreateParams = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 type Effort = "low" | "medium" | "high";
@@ -234,7 +264,7 @@ export function createAnthropicAiClient(apiKey: string): AiClient {
             EFFORT[request.tier],
             request.system,
             request.user,
-            OUTPUT_JSON_SCHEMA,
+            outputSchemaFor(request.input),
             MAX_TOKENS,
           ),
       );

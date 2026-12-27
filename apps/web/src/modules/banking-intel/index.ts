@@ -4,6 +4,7 @@ export { BanksSkeleton } from "./components/banks-skeleton";
 export { BanksErrorBoundary } from "./components/banks-error-boundary";
 export { getBanksPageProps } from "./page-props";
 export type { BanksPageProps } from "./page-props";
-export { getBanksAnalysisFacts } from "./analysis-facts";
+export { getBankChoiceContext } from "./bank-choice-context";
+export type { BankChoiceContext } from "./bank-choice-context";
 export { BankDetailView } from "./components/bank-detail-view";
 export { getBankDetailPageProps } from "./bank-detail-props";

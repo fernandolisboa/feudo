@@ -16,7 +16,7 @@ import {
 
 // "Gerar nova leitura" runs inside this page's function; analysis'
 // ON_DEMAND_BUDGET_MS mirrors it (page.test.ts pins the two together).
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 async function AnalystReadingContent({ session }: { session: HouseholdSession }) {
   const props = await getAnalystReadingProps(session);

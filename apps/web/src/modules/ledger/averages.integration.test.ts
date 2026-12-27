@@ -9,7 +9,7 @@ import {
 } from "@/modules/sync/test/seed-synced-connection";
 import { withTwoUsers } from "@/modules/sync/test/with-two-users";
 
-import { getHouseholdCardSpend } from "./card-spend";
+import { getHouseholdAverages } from "./averages";
 import { transactionIdFor } from "./test/transaction-id-for";
 import { createTransactionLinkRepository } from "./transaction-link-repository";
 
@@ -30,7 +30,7 @@ function spend(id: string, account: string, date: string, amountCentavos: number
   });
 }
 
-describe("getHouseholdCardSpend (integration)", () => {
+describe("getHouseholdAverages (integration)", () => {
   it("averages only the household's credit card debits over its complete months", async () => {
     await withTwoUsers(async ({ db, userA, userB }) => {
       await seedSyncedConnection(db, userA, {
@@ -44,17 +44,24 @@ describe("getHouseholdCardSpend (integration)", () => {
         ],
       });
 
-      expect(await getHouseholdCardSpend(db, householdScope(userA.session), CLOCK)).toEqual({
+      expect(
+        (await getHouseholdAverages(db, householdScope(userA.session), CLOCK)).cardSpend,
+      ).toEqual({
         averageCentavos: 200_00,
         monthsUsed: [parseYearMonth("2026-10"), parseYearMonth("2026-11")],
       });
       expect(
-        await getHouseholdCardSpend(db, householdScope(userA.session), {
-          ...CLOCK,
-          analysisStart: "2026-10-04",
-        }),
+        (
+          await getHouseholdAverages(db, householdScope(userA.session), {
+            ...CLOCK,
+            analysisStart: "2026-10-04",
+          })
+        ).cardSpend,
       ).toEqual({ averageCentavos: 100_00, monthsUsed: [parseYearMonth("2026-11")] });
-      expect(await getHouseholdCardSpend(db, householdScope(userB.session), CLOCK)).toBeNull();
+      expect(await getHouseholdAverages(db, householdScope(userB.session), CLOCK)).toEqual({
+        income: null,
+        cardSpend: null,
+      });
     });
   });
 
@@ -100,10 +107,43 @@ describe("getHouseholdCardSpend (integration)", () => {
         ).toBe("ok");
       }
 
-      expect(await getHouseholdCardSpend(db, household, CLOCK)).toEqual({
+      expect((await getHouseholdAverages(db, household, CLOCK)).cardSpend).toEqual({
         averageCentavos: 200_00,
         monthsUsed: [parseYearMonth("2026-10"), parseYearMonth("2026-11")],
       });
+    });
+  });
+
+  it("averages only the household's own income over its complete months", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      const salary = (id: string, date: string, amountCentavos: number) =>
+        seedTransaction({
+          providerTransactionId: id,
+          providerAccountId: "checking",
+          date,
+          amountCentavos,
+          type: "credit",
+          providerCategory: "Salary",
+        });
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        accounts: ACCOUNTS,
+        transactions: [
+          salary("s1", "2026-10-05", 500_00),
+          salary("s2", "2026-11-05", 300_00),
+          salary("s3", "2026-12-05", 999_00),
+        ],
+      });
+
+      expect((await getHouseholdAverages(db, householdScope(userA.session), CLOCK)).income).toEqual(
+        {
+          averageCentavos: 400_00,
+          monthsUsed: [parseYearMonth("2026-10"), parseYearMonth("2026-11")],
+        },
+      );
+      expect(
+        (await getHouseholdAverages(db, householdScope(userB.session), CLOCK)).income,
+      ).toBeNull();
     });
   });
 });

@@ -40,7 +40,7 @@ import { BANK_PROFILES, referenceProfileOf, scorableProfiles } from "./bank-prof
 import {
   buildCardCostView,
   cardCostLine,
-  loadHouseholdCardFigures,
+  loadHouseholdFigures,
   type CardCostView,
 } from "./card-cost-view";
 import { bankHref, institutionName, isInUse } from "./bank-identity";
@@ -109,8 +109,6 @@ export type CandidateView = {
   missingEvidence: string | null;
 };
 
-// What the analyst's facts are built from: the household's card spend and
-// balances are not in it.
 export type BanksComparisonView = {
   headline: string;
   canManage: boolean;
@@ -392,7 +390,7 @@ export async function getBanksPageProps(
   const scope = householdScope(session);
   const loaded = await loadHouseholdBankComparison(scope, now);
   const view = banksComparisonView(loaded, canManageHouseholdSettings(viewerRole));
-  const figures = await loadHouseholdCardFigures(db, scope, {
+  const figures = await loadHouseholdFigures(db, scope, {
     now,
     timeZone: loaded.timeZone,
     analysisStart: loaded.analysisStart,
@@ -505,17 +503,7 @@ export async function loadHouseholdBankComparison(
   };
 }
 
-export async function buildBanksPageProps(
-  scope: HouseholdScope,
-  options: { now: Date; canManage: boolean },
-): Promise<BanksComparisonView> {
-  return banksComparisonView(
-    await loadHouseholdBankComparison(scope, options.now),
-    options.canManage,
-  );
-}
-
-function banksComparisonView(
+export function banksComparisonView(
   loaded: HouseholdBankComparison,
   canManage: boolean,
 ): BanksComparisonView {

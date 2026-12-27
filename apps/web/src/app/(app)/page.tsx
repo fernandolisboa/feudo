@@ -29,7 +29,7 @@ import { AccountsSection, getAccountsSectionProps } from "@/modules/sync";
 // "Sincronizar agora" and "Gerar nova leitura" run inside this page's
 // function; sync's MANUAL_SYNC_BUDGET_MS and analysis' ON_DEMAND_BUDGET_MS
 // mirror it (page.test.ts pins them together).
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 // The header and the summary tab render from the same read; one call per
 // request also keeps the access audit to a single row.
