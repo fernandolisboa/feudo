@@ -193,3 +193,13 @@ describe("suggestFixedSubcategories", () => {
     expect(result).toEqual([{ subcategory: fitness, description: "ACADEMIA XYZ", months: MONTHS }]);
   });
 });
+
+describe("suggestFixedSubcategories on lines with no usable pattern", () => {
+  it("groups them by their normalized description", () => {
+    const fuel = { type: "product" as const, id: "transport.fuel" as const };
+    const items = MONTHS.map((month) => debit(month, "Pagamento efetuado", 10000, fuel));
+    expect(suggestFixedSubcategories(items, MONTHS)).toEqual([
+      { subcategory: fuel, description: "PAGAMENTO EFETUADO", months: MONTHS },
+    ]);
+  });
+});

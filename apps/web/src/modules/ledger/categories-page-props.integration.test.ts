@@ -34,7 +34,7 @@ describe("getCategoriesPageProps (integration)", () => {
       await repository.saveRule(
         db,
         {
-          pattern: "PIX ENVIADO CONDOMINIO",
+          pattern: "PIX ENVIADO CONDOMINIO GARAGEM",
           direction: "debit",
           amount: null,
           subcategory: { type: "product", id: "housing.rent" },
@@ -68,7 +68,7 @@ describe("getCategoriesPageProps (integration)", () => {
       expect(props.rules.map((rule) => [rule.pattern, rule.amountLabel])).toEqual([
         ["JOAO SILVA", formatMoney({ amountCentavos: 150000, currency: "BRL" })],
         ["AMAZON US", formatMoney({ amountCentavos: 9900, currency: "USD" })],
-        ["PIX ENVIADO CONDOMINIO", null],
+        ["CONDOMINIO GARAGEM", null],
         ["CONDOMINIO", null],
       ]);
       expect(
@@ -79,7 +79,7 @@ describe("getCategoriesPageProps (integration)", () => {
         })),
       ).toEqual([
         {
-          pattern: "PIX ENVIADO CONDOMINIO",
+          pattern: "CONDOMINIO GARAGEM",
           appliesTo: t.categoriesPage.ruleTable.debit,
           target: `${t.categories.housing} · ${t.subcategories["housing.rent"]}`,
         },
@@ -90,6 +90,32 @@ describe("getCategoriesPageProps (integration)", () => {
         },
       ]);
       expect(props.rules.every((rule) => rule.id.length > 0)).toBe(true);
+      expect(props.rules.some((rule) => rule.isGeneric)).toBe(false);
+    });
+  });
+
+  it("marks a stored rule too broad to apply, but not one bound to an amount", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const repository = createCategorizationRepository(householdScope(userA.session));
+      for (const amount of [null, { amountCentavos: 4200, currency: "BRL" }]) {
+        await repository.saveRule(
+          db,
+          {
+            pattern: "PIX ENVIADO",
+            direction: "debit",
+            amount,
+            subcategory: { type: "product", id: "housing.rent" },
+          },
+          userA.id,
+        );
+      }
+
+      const props = await getCategoriesPageProps(userA.session, NOW);
+
+      expect(props.rules.map((rule) => [rule.amountLabel === null, rule.isGeneric])).toEqual([
+        [false, false],
+        [true, true],
+      ]);
     });
   });
 
@@ -180,7 +206,14 @@ describe("getCategoriesPageProps (integration)", () => {
     await withTwoUsers(async ({ db, userA }) => {
       await seedSyncedConnection(db, userA, {
         household: householdScope(userA.session),
-        accounts: [seedAccount(), seedAccount({ providerAccountId: "acc-2", name: "Poupança" })],
+        accounts: [
+          seedAccount({ holderDocumentHash: "holder-a" }),
+          seedAccount({
+            providerAccountId: "acc-2",
+            name: "Poupança",
+            holderDocumentHash: "holder-a",
+          }),
+        ],
         transactions: [
           // June's other leg lands before the 3-month window (which starts
           // June 1st): one business day earlier, on the preceding Friday.
@@ -190,6 +223,8 @@ describe("getCategoriesPageProps (integration)", () => {
             date: "2026-06-01",
             description: "TRANSFERENCIA CASA",
             providerCategory: "Groceries",
+            counterpartType: "cpf",
+            counterpartDocumentHash: "holder-a",
             type: "debit",
             amountCentavos: -9900,
           }),
@@ -207,6 +242,8 @@ describe("getCategoriesPageProps (integration)", () => {
             date: "2026-07-01",
             description: "TRANSFERENCIA CASA",
             providerCategory: "Groceries",
+            counterpartType: "cpf",
+            counterpartDocumentHash: "holder-a",
             type: "debit",
             amountCentavos: -9950,
           }),
@@ -226,6 +263,8 @@ describe("getCategoriesPageProps (integration)", () => {
             date: "2026-08-31",
             description: "TRANSFERENCIA CASA",
             providerCategory: "Groceries",
+            counterpartType: "cpf",
+            counterpartDocumentHash: "holder-a",
             type: "debit",
             amountCentavos: -10000,
           }),

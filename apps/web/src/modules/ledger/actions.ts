@@ -112,6 +112,19 @@ function stateForConfirmAllLinks(outcome: ConfirmAllLinksOutcome): ActionState {
   }
 }
 
+function categorizeErrorMessage(issues: readonly { code: string; path: PropertyKey[] }[]): string {
+  const patternIssue = issues.find((issue) => issue.path[0] === "pattern");
+  if (patternIssue === undefined) {
+    return t.errors.invalidInput;
+  }
+  return patternIssue.code === "custom"
+    ? t.errors.genericPattern
+    : interpolateAll(t.errors.invalidPattern, {
+        min: String(RULE_PATTERN_MIN_LENGTH),
+        max: String(RULE_PATTERN_MAX_LENGTH),
+      });
+}
+
 export async function categorizeTransactionAction(
   _prevState: ActionState,
   formData: FormData,
@@ -125,15 +138,7 @@ export async function categorizeTransactionAction(
     onlyThisAmount: formData.get("onlyThisAmount") === "on" ? "on" : "off",
   });
   if (!parsed.success) {
-    return {
-      status: "error",
-      message: parsed.error.issues.some((issue) => issue.path[0] === "pattern")
-        ? interpolateAll(t.errors.invalidPattern, {
-            min: String(RULE_PATTERN_MIN_LENGTH),
-            max: String(RULE_PATTERN_MAX_LENGTH),
-          })
-        : t.errors.invalidInput,
-    };
+    return { status: "error", message: categorizeErrorMessage(parsed.error.issues) };
   }
   const session = await requireHouseholdSession();
   return stateFor(await categorizeTransaction(parsed.data, session, getDb()), t.categorize.saved);

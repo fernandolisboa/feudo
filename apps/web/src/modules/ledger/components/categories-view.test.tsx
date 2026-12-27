@@ -25,6 +25,7 @@ function rule(overrides: Partial<RuleRow>): RuleRow {
     amountLabel: null,
     appliesTo: t.categoriesPage.ruleTable.debit,
     target: "Moradia · Aluguel",
+    isGeneric: false,
     ...overrides,
   };
 }
@@ -55,5 +56,20 @@ describe("CategoriesView rules", () => {
         name: interpolate(t.categoriesPage.removeRuleFor, "{pattern}", "PIX JOAO SILVA"),
       }),
     ).toBeTruthy();
+  });
+
+  it("marks a rule too broad to be applied, and only that one", () => {
+    render(
+      <CategoriesView
+        categories={[]}
+        suggestions={[]}
+        rules={[
+          rule({ id: "broad", pattern: "PIX ENVIADO", isGeneric: true }),
+          rule({ id: "fine" }),
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText(t.categoriesPage.ruleTable.tooBroad)).toHaveLength(1);
   });
 });

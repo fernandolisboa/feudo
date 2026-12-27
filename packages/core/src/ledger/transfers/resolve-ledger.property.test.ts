@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { normalizeDescription } from "../categories/description";
 import type { KindContext } from "../categories/kinds";
 import type { TransactionDirection } from "../categories/taxonomy";
 import type { TransactionLink, TransactionLinkKind } from "./links";
@@ -96,6 +97,107 @@ describe("resolveLedger property tests", () => {
           }
         }
       }),
+    );
+  });
+
+  it("never pairs a card debit the member did not mark", () => {
+    fc.assert(
+      fc.property(transactionsArb, (transactions) => {
+        const resolved = resolveLedger(transactions, ledgerContext);
+        const transactionById = new Map(transactions.map((item) => [item.id, item]));
+        for (const item of resolved) {
+          const ids = [item.id];
+          if (item.internalTransfer?.source === "pair") {
+            ids.push(item.internalTransfer.counterpartId);
+          } else {
+            continue;
+          }
+          for (const id of ids) {
+            const leg = transactionById.get(id);
+            if (leg?.accountType === "credit_card" && leg.type === "debit") {
+              expect(leg.transferMark).toBe(true);
+            }
+          }
+        }
+      }),
+    );
+  });
+
+  it("is never changed by a generic rule", () => {
+    const genericRuleArb = fc.record({
+      id: fc.uuid(),
+      pattern: fc
+        .array(fc.constantFrom("PIX", "RECEBIDO", "COMPRA", "CARTAO", "PAGAMENTO"), {
+          minLength: 1,
+          maxLength: 3,
+        })
+        .map((words) => words.join(" ")),
+      direction: fc.constantFrom<TransactionDirection | null>("credit", "debit", null),
+      amount: fc.constant(null),
+      subcategory: fc.constant({ type: "product" as const, id: "food.groceries" as const }),
+      createdAt: fc.constant(new Date("2026-01-01T00:00:00Z")),
+    });
+    fc.assert(
+      fc.property(
+        transactionsArb,
+        fc.array(genericRuleArb, { minLength: 1, maxLength: 4 }),
+        (transactions, rules) => {
+          expect(resolveLedger(transactions, { ...ledgerContext, rules })).toEqual(
+            resolveLedger(transactions, ledgerContext),
+          );
+        },
+      ),
+    );
+  });
+
+  it("resolves two wordings of the same payee alike under a direction-bound rule", () => {
+    const payeeArb = fc.constantFrom("ACME TECNOLOGIA LTDA", "MARIA EXEMPLO", "LOJA EXEMPLO");
+    const wordings = {
+      credit: ["", "Transferência Recebida|", "Pix recebido ", "Transferência Pix recebida "],
+      debit: ["", "Transferência enviada pelo Pix|", "Pix enviado ", "Pagamento efetuado "],
+    };
+    fc.assert(
+      fc.property(
+        fc.constantFrom<TransactionDirection>("credit", "debit").chain((type) =>
+          fc.record({
+            type: fc.constant(type),
+            stored: fc.constantFrom(...wordings[type]),
+            first: fc.constantFrom(...wordings[type]),
+            second: fc.constantFrom(...wordings[type]),
+            payee: payeeArb,
+          }),
+        ),
+        ({ type, stored, first, second, payee }) => {
+          const rows = [first, second].map((prefix, index): LedgerTransaction => ({
+            id: `t${String(index)}`,
+            accountId: "acc-1",
+            accountType: "checking",
+            date: "2026-09-21",
+            amountCentavos: 1000,
+            currency: "BRL",
+            type,
+            counterpartDocumentHash: null,
+            counterpartType: null,
+            accountHolderDocumentHash: null,
+            description: `${prefix}${payee}`,
+            providerCategory: null,
+            manual: null,
+            transferMark: null,
+          }));
+          const rules = [
+            {
+              id: "rule",
+              pattern: normalizeDescription(`${stored}${payee}`),
+              direction: type,
+              amount: null,
+              subcategory: { type: "product" as const, id: "food.groceries" as const },
+              createdAt: new Date("2026-01-01T00:00:00Z"),
+            },
+          ];
+          const resolved = resolveLedger(rows, { ...ledgerContext, rules });
+          expect(resolved.map((row) => row.categorization?.ruleId)).toEqual(["rule", "rule"]);
+        },
+      ),
     );
   });
 

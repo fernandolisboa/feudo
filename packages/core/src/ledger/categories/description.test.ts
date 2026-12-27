@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  OPERATION_PREFIXES,
+  isGenericPattern,
   matchesPattern,
   normalizeDescription,
   rulePatternFromDescription,
   stripInstallmentMarker,
+  stripOperationPrefix,
   stripStoredPatternInstallmentMarker,
 } from "./description";
 
@@ -94,23 +97,21 @@ describe("stripStoredPatternInstallmentMarker", () => {
 });
 
 describe("rulePatternFromDescription", () => {
-  it("drops purely numeric tokens", () => {
-    expect(rulePatternFromDescription("Pix enviado – Condomínio 09/2026")).toBe(
-      "PIX ENVIADO CONDOMINIO",
-    );
+  it("drops purely numeric tokens and the operation words", () => {
+    expect(rulePatternFromDescription("Pix enviado – Condomínio 09/2026")).toBe("CONDOMINIO");
   });
 
-  it("falls back to the normalized description when every token is numeric", () => {
-    expect(rulePatternFromDescription("09/2026")).toBe("09 2026");
+  it("proposes nothing when every token is numeric", () => {
+    expect(rulePatternFromDescription("09/2026")).toBe("");
   });
 
-  it("falls back to the normalized description for empty input", () => {
+  it("proposes nothing for empty input", () => {
     expect(rulePatternFromDescription("   ")).toBe("");
   });
 
   it("keeps the longest contiguous non-numeric run when a number sits in the middle", () => {
     expect(rulePatternFromDescription("Pix enviado condominio residencial 0912 abc")).toBe(
-      "PIX ENVIADO CONDOMINIO RESIDENCIAL",
+      "CONDOMINIO RESIDENCIAL",
     );
   });
 
@@ -130,6 +131,110 @@ describe("rulePatternFromDescription", () => {
     const description = "Compra cartao 1234 Academia XYZ";
     const pattern = rulePatternFromDescription(description);
     expect(matchesPattern(normalizeDescription(description), pattern)).toBe(true);
+  });
+});
+
+describe("rulePatternFromDescription on bank wordings", () => {
+  it.each([
+    ["Transferência enviada pelo Pix|99 EXEMPLO LTDA.", "EXEMPLO LTDA"],
+    ["Transferência Recebida|ACME TECNOLOGIA LTDA", "ACME TECNOLOGIA LTDA"],
+    ["Pix recebido ACME TECNOLOGIA LTDA", "ACME TECNOLOGIA LTDA"],
+    ["Transferência Pix recebida ACME TECNOLOGIA LTDA", "ACME TECNOLOGIA LTDA"],
+    ["Pagamento com QR Pix MARIA EXEMPLO", "MARIA EXEMPLO"],
+    ["Compra no débito via NuPay|LOJA EXEMPLO", "LOJA EXEMPLO"],
+    ["MP *EXEMPLO        .CIDADE   BRA", "MP EXEMPLO"],
+    ["GITHUB, INC.       5.0000.CIDADE EXEM FL", "GITHUB INC"],
+    ["SQ *LOJA EXEMPLO   5.0000.CIDADE EXEM  FL", "SQ LOJA EXEMPLO"],
+    ["Apple.Com/Bill", "APPLE COM BILL"],
+    ["ELEVENLABS.IO", "ELEVENLABS IO"],
+    ["Loja Exemplo PARC01/10        .CIDADE   BRA", "LOJA EXEMPLO"],
+  ])("proposes, for %s, %s", (description, pattern) => {
+    expect(rulePatternFromDescription(description)).toBe(pattern);
+    expect(matchesPattern(normalizeDescription(description), pattern)).toBe(true);
+  });
+
+  it.each([
+    "Transferência enviada pelo Pix",
+    "Pix recebido",
+    "Pagamento efetuado",
+    "Pagamento de boleto 123456",
+    "TED 001 LTDA",
+  ])("proposes nothing for the bare operation line %s", (description) => {
+    expect(rulePatternFromDescription(description)).toBe("");
+  });
+
+  it("keeps the location in the normalized description, so stored patterns still match", () => {
+    expect(normalizeDescription("MP *EXEMPLO        .CIDADE   BRA")).toBe("MP EXEMPLO CIDADE BRA");
+  });
+});
+
+describe("rulePatternFromDescription floor and cost", () => {
+  it.each([
+    ["Pix recebido AB", "PIX RECEBIDO AB"],
+    ["Pix recebido AB 123 4", "PIX RECEBIDO AB"],
+    ["AB", ""],
+    ["LOJA 123 AB", "LOJA"],
+    ["AB 123 SA", ""],
+  ])("never proposes a text under the minimum length: %s gives %j", (description, pattern) => {
+    expect(rulePatternFromDescription(description)).toBe(pattern);
+  });
+
+  it.each([
+    ["spaces", `LOJA .${" ".repeat(40_000)}1`],
+    ["spaced words", `LOJA .${" a".repeat(20_000)}1`],
+    ["dots", `LOJA${" .".repeat(20_000)}1`],
+  ])("reads a hostile line of %s quickly", (_, description) => {
+    const started = Date.now();
+    rulePatternFromDescription(description);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+});
+
+describe("stripOperationPrefix", () => {
+  it("lists the prefixes longest first", () => {
+    const lengths = OPERATION_PREFIXES.map((prefix) => prefix.length);
+    expect(lengths).toEqual([...lengths].sort((a, b) => b - a));
+    for (const prefix of OPERATION_PREFIXES) {
+      expect(normalizeDescription(prefix)).toBe(prefix);
+    }
+  });
+
+  it.each([
+    ["TRANSFERENCIA ENVIADA PELO PIX ACME", "ACME"],
+    ["COMPRA NO DEBITO VIA NUPAY LOJA", "LOJA"],
+    ["REEMBOLSO RECEBIDO PELO PIX ACME", "ACME"],
+    ["PAGAMENTO COM CODIGO QR PIX ACME", "ACME"],
+  ])("strips one prefix from the start of %s", (text, stripped) => {
+    expect(stripOperationPrefix(text)).toBe(stripped);
+  });
+
+  it.each(["PIX RECEBIDO", "ACME PIX RECEBIDO", "PIX RECEBIDOS ACME"])(
+    "leaves %s alone",
+    (text) => {
+      expect(stripOperationPrefix(text)).toBe(text);
+    },
+  );
+});
+
+describe("isGenericPattern", () => {
+  it.each(["", "PIX", "TRANSFERENCIA ENVIADA PELO PIX", "COMPRA NO DEBITO 123", "LTDA S A"])(
+    "treats %j as generic",
+    (pattern) => {
+      expect(isGenericPattern(pattern)).toBe(true);
+    },
+  );
+
+  it.each([
+    "PAGAMENTO DE FATURA",
+    "DEPOSITO",
+    "SALDO",
+    "DINHEIRO RESERVADO",
+    "DINHEIRO RETIRADO",
+    "RESGATE",
+    "APLICACAO",
+    "PIX ACME",
+  ])("treats %s as specific", (pattern) => {
+    expect(isGenericPattern(pattern)).toBe(false);
   });
 });
 

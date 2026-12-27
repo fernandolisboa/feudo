@@ -2,6 +2,8 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
+  RULE_PATTERN_MIN_LENGTH,
+  isGenericPattern,
   matchesPattern,
   normalizeDescription,
   rulePatternFromDescription,
@@ -27,6 +29,29 @@ describe("rulePatternFromDescription property tests", () => {
         if (pattern === "") {
           return;
         }
+        expect(matchesPattern(normalizeDescription(description), pattern)).toBe(true);
+      }),
+    );
+  });
+
+  const statementArb = fc
+    .tuple(
+      fc.constantFrom("", "Pix recebido ", "Compra no débito ", "Transferência enviada pelo Pix|"),
+      descriptionArb,
+      fc.constantFrom("", " PARC01/10", "PARC02/03", " PARC04"),
+      fc.constantFrom("", "        .CIDADE   BRA", "   5.0000.CIDADE EXEM  FL"),
+    )
+    .map((parts) => parts.join(""));
+
+  it("never proposes a generic pattern, nor one that misses the statement line it came from", () => {
+    fc.assert(
+      fc.property(statementArb, (description) => {
+        const pattern = rulePatternFromDescription(description);
+        if (pattern === "") {
+          return;
+        }
+        expect(pattern.length).toBeGreaterThanOrEqual(RULE_PATTERN_MIN_LENGTH);
+        expect(isGenericPattern(pattern)).toBe(false);
         expect(matchesPattern(normalizeDescription(description), pattern)).toBe(true);
       }),
     );

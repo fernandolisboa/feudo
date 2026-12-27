@@ -90,7 +90,7 @@ describe("transaction link service (integration)", () => {
           seedTransaction({
             providerTransactionId: "funding-credit",
             date: "2026-09-12",
-            description: "RESGATE RDB",
+            description: "CREDITO AVULSO FIXTURE",
             type: "credit",
             amountCentavos: 30000,
           }),

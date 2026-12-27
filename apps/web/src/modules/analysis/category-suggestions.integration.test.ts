@@ -87,7 +87,7 @@ describe("category_ai_suggestion isolation (integration)", () => {
         userA,
         householdScope(userA.session),
         "a1",
-        "Padaria Estrela A",
+        "Bazar Estrela A",
       );
 
       expect(await requestCategorySuggestions(userA.session, db, deps(), options())).toEqual(
@@ -108,7 +108,7 @@ describe("category_ai_suggestion isolation (integration)", () => {
         userA,
         householdScope(userA.session),
         "a2",
-        "Padaria Estrela A",
+        "Bazar Estrela A",
       );
       const repositoryB = createCategorySuggestionsRepository({ householdId: householdB });
 
@@ -133,7 +133,7 @@ describe("category_ai_suggestion isolation (integration)", () => {
         userA,
         householdScope(userA.session),
         "a3",
-        "Padaria Estrela A",
+        "Bazar Estrela A",
       );
       await seedPendingTransaction(
         db,
@@ -167,7 +167,7 @@ describe("category_ai_suggestion isolation (integration)", () => {
       expect(requests).toHaveLength(1);
       const sentUserText = requests[0] ?? "";
       expect(sentUserText).toContain("Mercado da Esquina B");
-      expect(sentUserText).not.toContain("Padaria Estrela A");
+      expect(sentUserText).not.toContain("Bazar Estrela A");
     });
   });
 
@@ -179,7 +179,7 @@ describe("category_ai_suggestion isolation (integration)", () => {
         transactions: [
           seedTransaction({
             providerTransactionId: "a4",
-            description: "Padaria Estrela A",
+            description: "Bazar Estrela A",
             date: "2026-10-15",
             amountCentavos: -2_000,
           }),
@@ -247,7 +247,7 @@ describe("category_suggestion_run isolation (integration)", () => {
           userA,
           householdScope(userA.session),
           `a5-${String(press)}`,
-          `Padaria A ${String(press)}`,
+          `Bazar A ${String(press)}`,
         );
         expect(await requestCategorySuggestions(userA.session, db, deps(), options())).toEqual(
           expect.objectContaining({ status: "ok" }),
@@ -321,7 +321,7 @@ describe("category-suggestions run completion races (integration)", () => {
 describe("category-suggestions concurrency and quota (integration)", () => {
   it("refuses a second press while one is already running, and frees a stale one", async () => {
     await withTwoUsers(async ({ db, userA, householdA }) => {
-      await seedPendingTransaction(db, userA, householdScope(userA.session), "a6", "Padaria A");
+      await seedPendingTransaction(db, userA, householdScope(userA.session), "a6", "Bazar A");
       const repository = createCategorySuggestionsRepository({ householdId: householdA });
       const now = new Date();
       const reserved = await repository.reserveRun(db, {
@@ -357,14 +357,14 @@ describe("category-suggestions concurrency and quota (integration)", () => {
           userA,
           householdScope(userA.session),
           `a7-${String(press)}`,
-          `Padaria A ${String(press)}`,
+          `Bazar A ${String(press)}`,
         );
         expect(await requestCategorySuggestions(userA.session, db, deps(), options())).toEqual(
           expect.objectContaining({ status: "ok" }),
         );
       }
 
-      await seedPendingTransaction(db, userA, householdScope(userA.session), "a7-5", "Padaria A 5");
+      await seedPendingTransaction(db, userA, householdScope(userA.session), "a7-5", "Bazar A 5");
       expect(await requestCategorySuggestions(userA.session, db, deps(), options())).toEqual({
         status: "quota_exhausted",
       });
@@ -380,7 +380,7 @@ describe("category-suggestions cascades (integration)", () => {
         userA,
         householdScope(userA.session),
         "a8",
-        "Padaria A",
+        "Bazar A",
       );
       expect(await requestCategorySuggestions(userA.session, db, deps(), options())).toEqual(
         expect.objectContaining({ status: "ok" }),
@@ -400,7 +400,7 @@ describe("category-suggestions cascades (integration)", () => {
 
   it("deletes every row of both tables when the household is deleted", async () => {
     await withTwoUsers(async ({ db, userA, householdA }) => {
-      await seedPendingTransaction(db, userA, householdScope(userA.session), "a9", "Padaria A");
+      await seedPendingTransaction(db, userA, householdScope(userA.session), "a9", "Bazar A");
       expect(await requestCategorySuggestions(userA.session, db, deps(), options())).toEqual(
         expect.objectContaining({ status: "ok" }),
       );
@@ -424,7 +424,7 @@ describe("category-suggestions cascades (integration)", () => {
 
   it("sets requested_by_user_id to null instead of deleting the run when the requester is deleted", async () => {
     await withTwoUsers(async ({ db, userA, householdA }) => {
-      await seedPendingTransaction(db, userA, householdScope(userA.session), "a10", "Padaria A");
+      await seedPendingTransaction(db, userA, householdScope(userA.session), "a10", "Bazar A");
       expect(await requestCategorySuggestions(userA.session, db, deps(), options())).toEqual(
         expect.objectContaining({ status: "ok" }),
       );
@@ -443,7 +443,7 @@ describe("category-suggestions cascades (integration)", () => {
 describe("category-suggestions prune (integration)", () => {
   it("deletes runs past 30 days and suggestions past 240 days, and nothing younger", async () => {
     await withTwoUsers(async ({ db, userA, householdA }) => {
-      await seedPendingTransaction(db, userA, householdScope(userA.session), "a11", "Padaria A");
+      await seedPendingTransaction(db, userA, householdScope(userA.session), "a11", "Bazar A");
       expect(await requestCategorySuggestions(userA.session, db, deps(), options())).toEqual(
         expect.objectContaining({ status: "ok" }),
       );
@@ -481,7 +481,7 @@ describe("category-suggestions prune (integration)", () => {
 
   it("keeps a run and a suggestion younger than their retention window", async () => {
     await withTwoUsers(async ({ db, userA, householdA }) => {
-      await seedPendingTransaction(db, userA, householdScope(userA.session), "a12", "Padaria A");
+      await seedPendingTransaction(db, userA, householdScope(userA.session), "a12", "Bazar A");
       expect(await requestCategorySuggestions(userA.session, db, deps(), options())).toEqual(
         expect.objectContaining({ status: "ok" }),
       );
@@ -512,7 +512,7 @@ describe("category suggestions feed guided categorization (integration)", () => 
         userA,
         householdScope(userA.session),
         "a13",
-        "Padaria Estrela A",
+        "Bazar Estrela A",
       );
 
       const before = await getGuidedCategorizationProps(userA.session, NOW);

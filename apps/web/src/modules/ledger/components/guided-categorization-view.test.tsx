@@ -192,7 +192,7 @@ describe("GuidedCategorizationView", () => {
           items: [
             item({
               id: "6f1c2b3a-4d5e-4f60-8a9b-0c1d2e3f4a5b",
-              pattern: "TED RECEBIDA",
+              pattern: "EMPRESA X",
               sameAmountCount: 1,
               similarCount: 1,
             }),
@@ -216,7 +216,7 @@ describe("GuidedCategorizationView", () => {
     expect(parsed.success).toBe(true);
     expect(parsed.data).toMatchObject({
       createRule: "on",
-      pattern: "TED RECEBIDA",
+      pattern: "EMPRESA X",
       direction: "credit",
       onlyThisAmount: "on",
     });
@@ -445,5 +445,11 @@ describe("GuidedCategorizationView", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: t.guided.createRule }));
 
     expect(screen.queryByText(/vão receber a mesma categoria/)).toBeNull();
+  });
+
+  it("offers no rule for a line with no usable pattern", () => {
+    render(<GuidedCategorizationView {...props({ items: [item({ pattern: "" })] })} />);
+
+    expect(screen.queryByRole("checkbox", { name: t.guided.createRule })).toBeNull();
   });
 });

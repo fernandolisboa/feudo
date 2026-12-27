@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   categorize,
+  isTooBroadRule,
   orderRules,
   type CategorizableTransaction,
   type CategorizationRule,
@@ -508,5 +509,114 @@ describe("categorize with amount-bound rules", () => {
     });
 
     expect(orderRules([short, other, rent]).map((r) => r.id)).toEqual(["other", "rent", "short"]);
+  });
+});
+
+describe("orderRules on stored patterns that carry operation words", () => {
+  it.each(["debit", "credit"] as const)("strips the prefix from a %s rule", (direction) => {
+    const [prepared] = orderRules([rule({ pattern: "TRANSFERENCIA RECEBIDA ACME", direction })]);
+    expect(prepared?.pattern).toBe("ACME");
+  });
+
+  it("keeps a direction-less pattern as stored, so it never widens to the other direction", () => {
+    const [prepared] = orderRules([rule({ pattern: "TRANSFERENCIA ENVIADA ACME" })]);
+    expect(prepared?.pattern).toBe("TRANSFERENCIA ENVIADA ACME");
+  });
+
+  it.each(["PIX RECEBIDO LTDA", "PIX RECEBIDO AB", "PIX RECEBIDO"])(
+    "keeps %s, whose remainder is too short, generic or empty",
+    (pattern) => {
+      const [prepared] = orderRules([rule({ pattern, direction: "credit" })]);
+      expect(prepared?.pattern).toBe(pattern);
+    },
+  );
+
+  it("returns generic rules too", () => {
+    expect(orderRules([rule({ pattern: "TRANSFERENCIA ENVIADA PELO PIX" })])).toHaveLength(1);
+  });
+});
+
+describe("categorize provider mapping and direction", () => {
+  it("ignores an income subcategory from the provider for money going out", () => {
+    const result = categorize(
+      transaction({ type: "debit", providerCategory: "Entrepreneurial activities" }),
+      [],
+    );
+    expect(result).toBeNull();
+  });
+
+  it("keeps it for money coming in", () => {
+    const result = categorize(
+      transaction({ type: "credit", providerCategory: "Entrepreneurial activities" }),
+      [],
+    );
+    expect(result?.subcategory).toEqual({ type: "product", id: "income.self-employed" });
+  });
+});
+
+describe("categorize a line carrying the issuer's location", () => {
+  const line = "MP *EXEMPLO        .CIDADE   BRA";
+  const old = rule({ id: "old", pattern: "MP EXEMPLO CIDADE BRA" });
+  const city = rule({ id: "city", pattern: "CIDADE BRA" });
+  const proposed = rule({
+    id: "new",
+    pattern: "MP EXEMPLO",
+    createdAt: new Date("2026-06-01T00:00:00Z"),
+  });
+
+  function appliedRule(description: string, rules: CategorizationRule[]): string | null {
+    return categorize(transaction({ description }), orderRules(rules))?.ruleId ?? null;
+  }
+
+  it("lets the newer merchant rule beat an older one that also carries the city", () => {
+    expect(appliedRule(line, [old, proposed])).toBe("new");
+  });
+
+  it("lets the rule naming more of the merchant beat a newer, shorter one", () => {
+    const long = rule({ id: "long", pattern: "MERCADO LIVRE EXEMPLO CIDADE BRA" });
+    const short = rule({ id: "short", pattern: "MERCADO", createdAt: proposed.createdAt });
+    expect(appliedRule("MERCADO LIVRE EXEMPLO     .CIDADE   BRA", [short, long])).toBe("long");
+  });
+
+  it("keeps an amount-bound rule ahead of an unbound one", () => {
+    const bound = rule({
+      id: "bound",
+      pattern: "MP EXEMPLO CIDADE BRA",
+      amount: { amountCentavos: 10000, currency: "BRL" },
+    });
+    const result = categorize(
+      transaction({ description: line, amountCentavos: -10000 }),
+      orderRules([proposed, bound]),
+    );
+    expect(result?.ruleId).toBe("bound");
+  });
+
+  it("ranks a city-only rule below any merchant rule, and still applies it alone", () => {
+    const newerCity = { ...city, createdAt: new Date("2026-09-01T00:00:00Z") };
+    expect(appliedRule(line, [newerCity, proposed])).toBe("new");
+    expect(appliedRule(line, [city])).toBe("city");
+  });
+});
+
+describe("categorize rules with too broad a text", () => {
+  const description = "Pix enviado MARIA EXEMPLO";
+
+  it("never applies one that covers any amount", () => {
+    const broad = rule({ pattern: "PIX ENVIADO" });
+    expect(categorize(transaction({ description }), orderRules([broad]))).toBeNull();
+    expect(isTooBroadRule(broad)).toBe(true);
+  });
+
+  it("applies one bound to an amount, to that amount only", () => {
+    const bound = rule({
+      pattern: "PIX ENVIADO",
+      direction: "debit",
+      amount: { amountCentavos: 1000, currency: "BRL" },
+    });
+    const rules = orderRules([bound]);
+
+    expect(categorize(transaction({ description }), rules)?.ruleId).toBe(bound.id);
+    expect(categorize(transaction({ description, amountCentavos: -5000 }), rules)).toBeNull();
+    expect(isTooBroadRule(bound)).toBe(false);
   });
 });

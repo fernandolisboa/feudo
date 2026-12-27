@@ -163,49 +163,51 @@ function GuidedItem({
           </Select>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <Label className="items-start gap-2 font-normal">
-            <Checkbox
-              name="createRule"
-              checked={createRule}
-              onCheckedChange={setCreateRule}
-              className="mt-0.5"
-            />
-            {t.guided.createRule}
-          </Label>
-          {createRule ? (
-            <div className="flex flex-col gap-1.5 pl-6">
-              <Label htmlFor={patternId} className="sr-only">
-                {t.guided.patternLabel}
-              </Label>
-              <Input
-                id={patternId}
-                name="pattern"
-                defaultValue={item.pattern}
-                maxLength={RULE_PATTERN_MAX_LENGTH}
-                required
+        {item.pattern === "" ? null : (
+          <div className="flex flex-col gap-2">
+            <Label className="items-start gap-2 font-normal">
+              <Checkbox
+                name="createRule"
+                checked={createRule}
+                onCheckedChange={setCreateRule}
+                className="mt-0.5"
               />
-              {item.ruleAmountLabel === null ? null : (
-                <Label className="items-start gap-2 font-normal tabular-nums">
-                  <Checkbox
-                    name="onlyThisAmount"
-                    checked={onlyThisAmount}
-                    onCheckedChange={setOnlyThisAmount}
-                    className="mt-0.5"
-                  />
-                  {interpolate(t.rules.onlyThisAmount, "{amount}", item.ruleAmountLabel)}
+              {t.guided.createRule}
+            </Label>
+            {createRule ? (
+              <div className="flex flex-col gap-1.5 pl-6">
+                <Label htmlFor={patternId} className="sr-only">
+                  {t.guided.patternLabel}
                 </Label>
-              )}
-            </div>
-          ) : null}
-          {createRule && coveredCount > 0 ? (
-            <p className="text-muted-foreground pl-6 text-xs">
-              {onlyThisAmount
-                ? countLine(coveredCount, t.guided.sameAmountOne, t.guided.sameAmountMany)
-                : countLine(coveredCount, t.guided.similarOne, t.guided.similarMany)}
-            </p>
-          ) : null}
-        </div>
+                <Input
+                  id={patternId}
+                  name="pattern"
+                  defaultValue={item.pattern}
+                  maxLength={RULE_PATTERN_MAX_LENGTH}
+                  required
+                />
+                {item.ruleAmountLabel === null ? null : (
+                  <Label className="items-start gap-2 font-normal tabular-nums">
+                    <Checkbox
+                      name="onlyThisAmount"
+                      checked={onlyThisAmount}
+                      onCheckedChange={setOnlyThisAmount}
+                      className="mt-0.5"
+                    />
+                    {interpolate(t.rules.onlyThisAmount, "{amount}", item.ruleAmountLabel)}
+                  </Label>
+                )}
+              </div>
+            ) : null}
+            {createRule && coveredCount > 0 ? (
+              <p className="text-muted-foreground pl-6 text-xs">
+                {onlyThisAmount
+                  ? countLine(coveredCount, t.guided.sameAmountOne, t.guided.sameAmountMany)
+                  : countLine(coveredCount, t.guided.similarOne, t.guided.similarMany)}
+              </p>
+            ) : null}
+          </div>
+        )}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
           {item.deferred ? (

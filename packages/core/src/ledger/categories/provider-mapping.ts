@@ -97,6 +97,7 @@ export const PLUGGY_CATEGORY_MAP: Readonly<Record<string, ProductSubcategoryId |
   Travel: "leisure.travel",
   "Airport and airlines": "leisure.travel",
   Accommodation: "leisure.travel",
+  Accomodation: "leisure.travel",
   "Mileage programs": "leisure.travel",
   "Bus tickets": "leisure.travel",
 

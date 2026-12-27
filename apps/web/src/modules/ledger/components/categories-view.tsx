@@ -84,6 +84,11 @@ export function CategoriesView({ categories, rules, suggestions }: CategoriesPag
               <TableRow key={rule.id} className="h-[var(--density-row)]">
                 <TableCell card="title" className="font-mono text-[13px] tabular-nums">
                   {ruleLabel(rule)}
+                  {rule.isGeneric ? (
+                    <span className="text-muted-foreground ml-2 font-sans text-xs">
+                      {t.categoriesPage.ruleTable.tooBroad}
+                    </span>
+                  ) : null}
                 </TableCell>
                 <TableCell
                   label={t.categoriesPage.ruleTable.direction}

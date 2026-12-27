@@ -67,6 +67,8 @@ export {
   normalizeDescription,
   rulePatternFromDescription,
   matchesPattern,
+  isGenericPattern,
+  RULE_PATTERN_MIN_LENGTH,
 } from "./ledger/categories/description";
 
 export { mapProviderCategory, PLUGGY_CATEGORY_MAP } from "./ledger/categories/provider-mapping";
@@ -81,7 +83,7 @@ export type {
   CategorizationSource,
   Categorization,
 } from "./ledger/categories/categorize";
-export { categorize, orderRules, RULE_PATTERN_MIN_LENGTH } from "./ledger/categories/categorize";
+export { categorize, isTooBroadRule, orderRules } from "./ledger/categories/categorize";
 
 export type { KindContext } from "./ledger/categories/kinds";
 export { categoryOf, kindOf } from "./ledger/categories/kinds";

@@ -58,6 +58,105 @@ export function normalizeDescription(text: string): string {
   return stripInstallmentMarker(foldDescription(text));
 }
 
+export const RULE_PATTERN_MIN_LENGTH = 3;
+
+export const OPERATION_PREFIXES: readonly string[] = [
+  "TRANSFERENCIA ENVIADA PELO PIX",
+  "TRANSFERENCIA RECEBIDA PELO PIX",
+  "TRANSFERENCIA PIX ENVIADA",
+  "TRANSFERENCIA PIX RECEBIDA",
+  "TRANSFERENCIA PIX DEVOLVIDA",
+  "TRANSFERENCIA ENVIADA",
+  "TRANSFERENCIA RECEBIDA",
+  "REEMBOLSO RECEBIDO PELO PIX",
+  "PIX ENVIADO",
+  "PIX RECEBIDO",
+  "PAGAMENTO COM QR PIX",
+  "PAGAMENTO COM CODIGO QR PIX",
+  "PAGAMENTO EFETUADO",
+  "PAGAMENTO DE CONTA",
+  "COMPRA NO DEBITO VIA NUPAY",
+  "COMPRA NO DEBITO",
+  "COMPRA NO CREDITO",
+].sort((a, b) => b.length - a.length);
+
+export function stripOperationPrefix(normalized: string): string {
+  const prefix = OPERATION_PREFIXES.find((candidate) =>
+    `${normalized} `.startsWith(`${candidate} `),
+  );
+  if (prefix === undefined) {
+    return normalized;
+  }
+  const rest = normalized.slice(prefix.length + 1);
+  return rest === "" ? normalized : rest;
+}
+
+// FATURA, DEPOSITO, SALDO, RESERVADO, RETIRADO, RESGATE and APLICACAO are
+// left out on purpose: each names a specific movement, not just an operation.
+const GENERIC_TOKENS: ReadonlySet<string> = new Set(
+  (
+    "TRANSFERENCIA PIX TED DOC ENVIADO ENVIADA RECEBIDO RECEBIDA DEVOLVIDO DEVOLVIDA PELO PELA " +
+    "PAGAMENTO PAGTO PGTO COM DE DO DA NO NA QR CODIGO COMPRA DEBITO CREDITO CARTAO VIA EFETUADO " +
+    "EFETUADA CONTA BOLETO VALOR ESTORNO REEMBOLSO LTDA SA S A ME EPP EIRELI"
+  ).split(" "),
+);
+
+export function isGenericPattern(pattern: string): boolean {
+  return pattern
+    .split(" ")
+    .every((token) => token === "" || GENERIC_TOKENS.has(token) || NUMERIC_TOKEN.test(token));
+}
+
+// One card issuer appends the city and country to the merchant, after a run
+// of spaces: "SHOP   .CIDADE   BRA", "SHOP   5.0000.CIDADE EXEM  FL". The
+// leading space keeps "Apple.Com/Bill" and "ELEVENLABS.IO" whole. It is only
+// applied to whitespace-collapsed text: on runs of spaces it backtracks
+// cubically.
+const TRAILING_ISSUER_LOCATION = / (?:\d\.\d{4})?\.[A-Za-z\u00C0-\u00FF ]* [A-Z]{2,3} ?$/;
+const WHITESPACE_RUN = /\s+/g;
+const GLUED_INSTALLMENT_COUNTER = /PARC[0-9]{2}$/;
+
+// With a location after it, an installment marker is not trailing in the full
+// description, so it survives there and must not be stripped here either, or
+// what is left would no longer match the line it came from.
+function splitIssuerLocation(text: string): { normalized: string; hadLocation: boolean } {
+  const collapsed = text.replace(WHITESPACE_RUN, " ");
+  const withoutLocation = collapsed.replace(TRAILING_ISSUER_LOCATION, "");
+  const hadLocation = withoutLocation !== collapsed;
+  return {
+    normalized: hadLocation
+      ? foldDescription(withoutLocation)
+      : normalizeDescription(withoutLocation),
+    hadLocation,
+  };
+}
+
+export function descriptionWithoutLocation(text: string): string | null {
+  const { normalized, hadLocation } = splitIssuerLocation(text);
+  return hadLocation ? normalized : null;
+}
+
+function longestSpecificRun(
+  tokens: readonly string[],
+  breaksRun: (token: string) => boolean,
+  minLength: number,
+): string {
+  let best: string[] = [];
+  let run: string[] = [];
+  for (const token of [...tokens, ""]) {
+    if (token !== "" && !breaksRun(token)) {
+      run.push(token);
+      continue;
+    }
+    const text = run.join(" ");
+    if (run.length >= best.length && text.length >= minLength && !isGenericPattern(text)) {
+      best = run;
+    }
+    run = [];
+  }
+  return best.join(" ");
+}
+
 // matchesPattern requires a contiguous token run, so the pattern proposed
 // here must be one too: dropping numeric tokens wherever they sit (as a
 // simple filter would) can scatter the survivors across a description that
@@ -67,31 +166,19 @@ export function normalizeDescription(text: string): string {
 // the last run wins, because bank statements put the generic operation
 // ("COMPRA CARTAO") before the card number and the merchant after it.
 export function rulePatternFromDescription(text: string): string {
-  const normalized = normalizeDescription(text);
-  const tokens = normalized.split(" ").filter((token) => token !== "");
+  const { normalized, hadLocation } = splitIssuerLocation(text);
+  const breaksRun = (token: string): boolean =>
+    NUMERIC_TOKEN.test(token) || (hadLocation && GLUED_INSTALLMENT_COUNTER.test(token));
 
-  let bestStart = 0;
-  let bestLength = 0;
-  let runStart = -1;
-  for (let index = 0; index <= tokens.length; index += 1) {
-    const isNumeric = index < tokens.length && NUMERIC_TOKEN.test(tokens[index] ?? "");
-    if (index < tokens.length && !isNumeric) {
-      if (runStart === -1) {
-        runStart = index;
-      }
-      continue;
-    }
-    if (runStart !== -1) {
-      const runLength = index - runStart;
-      if (runLength >= bestLength) {
-        bestLength = runLength;
-        bestStart = runStart;
-      }
-      runStart = -1;
-    }
+  const counterparty = longestSpecificRun(
+    stripOperationPrefix(normalized).split(" "),
+    breaksRun,
+    0,
+  );
+  if (counterparty === "" || counterparty.length >= RULE_PATTERN_MIN_LENGTH) {
+    return counterparty;
   }
-
-  return bestLength > 0 ? tokens.slice(bestStart, bestStart + bestLength).join(" ") : normalized;
+  return longestSpecificRun(normalized.split(" "), breaksRun, RULE_PATTERN_MIN_LENGTH);
 }
 
 export function matchesPattern(normalizedDescription: string, normalizedPattern: string): boolean {

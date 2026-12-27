@@ -2,6 +2,7 @@ import {
   KINDS,
   PRODUCT_CATEGORY_IDS,
   RULE_PATTERN_MIN_LENGTH,
+  isGenericPattern,
   isYearMonth,
   normalizeDescription,
   type YearMonth,
@@ -147,14 +148,20 @@ export const categorizeTransactionFormSchema = z.discriminatedUnion("createRule"
     subcategory: subcategoryRefSchema,
     createRule: z.literal("off"),
   }),
-  z.object({
-    transactionId: idSchema,
-    subcategory: subcategoryRefSchema,
-    createRule: z.literal("on"),
-    pattern: rulePatternSchema,
-    direction: ruleDirectionSchema,
-    onlyThisAmount: z.enum(["on", "off"]).optional(),
-  }),
+  z
+    .object({
+      transactionId: idSchema,
+      subcategory: subcategoryRefSchema,
+      createRule: z.literal("on"),
+      pattern: rulePatternSchema,
+      direction: ruleDirectionSchema,
+      onlyThisAmount: z.enum(["on", "off"]).optional(),
+    })
+    .superRefine((rule, context) => {
+      if (rule.onlyThisAmount !== "on" && isGenericPattern(rule.pattern)) {
+        context.addIssue({ code: "custom", path: ["pattern"] });
+      }
+    }),
 ]);
 export type CategorizeTransactionFormInput = z.infer<typeof categorizeTransactionFormSchema>;
 

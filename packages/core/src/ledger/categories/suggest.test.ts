@@ -460,3 +460,41 @@ describe("buildCategorizationQueue", () => {
     expect(counts.get(credit.id)).toEqual([0, 0]);
   });
 });
+
+describe("buildCategorizationQueue on lines with no usable pattern", () => {
+  it("counts and follows only rows with exactly the same description", () => {
+    const pending = candidate({ description: "Pix recebido", type: "credit" });
+    const queue = buildCategorizationQueue([
+      pending,
+      candidate({ description: "PIX RECEBIDO", type: "credit", amountCentavos: -1000 }),
+      candidate({ description: "Pix recebido MARIA EXEMPLO", type: "credit" }),
+      candidate({
+        description: "Pix recebido",
+        type: "credit",
+        categorization: categorized(SALARY),
+      }),
+      candidate({
+        description: "Pix recebido ACME",
+        type: "credit",
+        categorization: categorized(OWN_ACCOUNTS),
+      }),
+    ]);
+    const item = queue.find((queued) => queued.id === pending.id);
+
+    expect(item?.pattern).toBe("");
+    expect(item?.suggestion).toEqual({
+      subcategory: SALARY,
+      reason: "history_amount",
+      matches: 1,
+    });
+    expect([item?.similarCount, item?.sameAmountCount]).toEqual([1, 1]);
+  });
+
+  it("finds nothing in common between lines with no text at all", () => {
+    const queue = buildCategorizationQueue([
+      candidate({ description: "***" }),
+      candidate({ description: "---" }),
+    ]);
+    expect(queue.map((item) => item.similarCount)).toEqual([0, 0]);
+  });
+});
