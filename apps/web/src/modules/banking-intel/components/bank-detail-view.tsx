@@ -66,7 +66,7 @@ function PricingSection({ pricing }: { pricing: CardPricingView }) {
       <div className="border-border flex flex-col gap-3 border-y py-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h3 className="font-heading text-[18px]">{pricing.cardName}</h3>
-          <dl className="flex flex-col items-end gap-1 tabular-nums">
+          <dl className="flex flex-col items-start gap-1 tabular-nums sm:items-end">
             {pricing.costLabel ? (
               <div className="flex items-baseline gap-2">
                 <dt className="text-muted-foreground text-[12px]">{t.cardCost.detailCost}</dt>
