@@ -2,7 +2,6 @@ import {
   formatMoney,
   formatYearMonth,
   HOUSEHOLD_CURRENCY,
-  isCounted,
   rulePatternFromDescription,
   shiftYearMonth,
   summarizeLedger,
@@ -14,6 +13,7 @@ import {
   type ProductCategoryId,
   type TransactionLinkKind,
   type YearMonth,
+  yearMonthDayRange,
 } from "@feudo/core";
 
 import { recordFinancialDataAccess } from "@/modules/audit";
@@ -58,7 +58,7 @@ export type TransactionsPageProps = {
   selectedKind: Kind | null;
   searchQuery: string | null;
   monthHasTransactions: boolean;
-  uncategorized: UncategorizedSummaryView;
+  uncategorized: UncategorizedSummaryView & { sinceLabel: string | null };
   totals: TotalsView;
   recordOnly: RecordOnlyView | null;
   categoryGroups: SubcategoryOptionGroup[];
@@ -201,6 +201,13 @@ function toRowView(
   };
 }
 
+function startWithin(analysisStart: string | null, period: IsoDateRange): string | null {
+  if (analysisStart === null || analysisStart <= period.from || analysisStart > period.to) {
+    return null;
+  }
+  return formatIsoDate(analysisStart);
+}
+
 function recordOnlyView(
   filteredCount: number,
   countedCount: number,
@@ -259,14 +266,15 @@ async function buildTransactionsPageProps(
   const taxonomy = buildTaxonomyView(kinds);
   const rowById = new Map(padded.map((row) => [row.id, row]));
 
-  const counted = (row: ResolvedLedgerRow) => isCounted(row.date, analysisStart);
-  const countedFilteredRows = filteredRows.filter(counted);
+  const countedFilteredRows = filteredRows.filter((row) => row.counted);
 
   const summary = summarizeUncategorized(
-    monthRows.filter(counted).map((row) => ({
-      categorization: row.categorization,
-      amount: { amountCentavos: row.amountCentavos, currency: row.currency },
-    })),
+    monthRows
+      .filter((row) => row.counted)
+      .map((row) => ({
+        categorization: row.categorization,
+        amount: { amountCentavos: row.amountCentavos, currency: row.currency },
+      })),
   );
   const totals = summarizeLedger(
     countedFilteredRows.map((row) => ({
@@ -310,6 +318,7 @@ async function buildTransactionsPageProps(
     uncategorized: {
       count: summary.count,
       amountLabel: summary.totals.map(formatMoney).join(" + "),
+      sinceLabel: startWithin(analysisStart, range ?? yearMonthDayRange(month)),
     },
     totals: {
       incomeLabel: amountsLabel(totals.income, totalsCurrency),

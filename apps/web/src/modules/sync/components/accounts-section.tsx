@@ -22,6 +22,7 @@ export function AccountsSection({
   viewerUserId,
   timeZone,
   now,
+  analysisStart,
   manualSyncQuota,
 }: AccountsSectionProps) {
   const householdAccounts = [...domesticAccounts, ...foreignAccounts];
@@ -57,6 +58,7 @@ export function AccountsSection({
             viewerUserId={viewerUserId}
             timeZone={timeZone}
             now={now}
+            analysisStart={analysisStart}
           />
         )}
       </section>
@@ -70,6 +72,7 @@ export function AccountsSection({
             viewerUserId={viewerUserId}
             timeZone={timeZone}
             now={now}
+            analysisStart={analysisStart}
           />
         </section>
       ) : null}

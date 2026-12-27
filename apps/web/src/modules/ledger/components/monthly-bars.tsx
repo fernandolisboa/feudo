@@ -8,6 +8,7 @@ const PLOT_TOP = 24;
 const SLOT_WIDTH = 100;
 const BAR_WIDTH = 28;
 const BAR_GAP = 4;
+const AXIS_SLOTS = 6;
 const GRID_FRACTIONS = [0, 0.25, 0.5, 0.75, 1];
 
 function barHeight(value: number, maxValue: number): number {
@@ -17,15 +18,18 @@ function barHeight(value: number, maxValue: number): number {
 
 export function MonthlyBars({ points }: { points: MonthlyBarPointView[] }) {
   const plotBottom = PLOT_TOP + PLOT_HEIGHT;
-  const width = SLOT_WIDTH * points.length;
+  const width = SLOT_WIDTH * Math.max(points.length, AXIS_SLOTS);
   const maxValue = points.reduce(
     (top, point) => Math.max(top, point.incomeCentavos, point.spendingCentavos),
     0,
   );
-  const accessibleName = interpolateAll(t.overview.chart.accessibleName, {
-    from: points[0]?.monthLabel ?? "",
-    to: points[points.length - 1]?.monthLabel ?? "",
-  });
+  const accessibleName = interpolateAll(
+    points.length === 1 ? t.overview.chart.accessibleNameOne : t.overview.chart.accessibleName,
+    {
+      from: points[0]?.monthLabel ?? "",
+      to: points[points.length - 1]?.monthLabel ?? "",
+    },
+  );
 
   return (
     <div>

@@ -22,6 +22,7 @@ function account(overrides: Partial<HouseholdAccount>): HouseholdAccount {
     balanceCentavos: 0,
     currency: "BRL",
     label: "individual",
+    sharedSince: null,
     ratePpm: null,
     rateType: null,
     dueDate: null,

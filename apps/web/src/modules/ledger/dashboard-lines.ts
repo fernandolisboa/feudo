@@ -1,7 +1,6 @@
 import {
   categoryOf,
   dashboardMonthRange,
-  isCounted,
   parseYearMonth,
   yearMonthDayRange,
   type DashboardLine,
@@ -74,15 +73,12 @@ export async function readHouseholdDashboardLines(
     from: yearMonthDayRange(readRange.from).from,
     to: yearMonthDayRange(month).to,
   };
-  const { kinds, rows: windowRows } = await readHouseholdLedger(
-    db,
-    scope,
-    dayRange,
-    null,
+  const { kinds, rows: windowRows } = await readHouseholdLedger(db, scope, dayRange, null, {
     timeZone,
-  );
-  const rows = windowRows.filter((row) => isCounted(row.date, analysisStart));
-  const earlierRows = windowRows.filter((row) => !isCounted(row.date, analysisStart));
+    analysisStart,
+  });
+  const rows = windowRows.filter((row) => row.counted);
+  const earlierRows = windowRows.filter((row) => !row.counted);
   return { kinds, rows, lines: toDashboardLines(rows, kinds), earlierRows };
 }
 

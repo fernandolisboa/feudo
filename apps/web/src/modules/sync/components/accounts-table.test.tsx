@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../actions", () => ({ relabelAccountAction: vi.fn() }));
+const relabelMock = vi.hoisted(() => vi.fn());
+
+vi.mock("../actions", () => ({ relabelAccountAction: relabelMock }));
 
 import type { HouseholdAccount } from "../repository";
 import { ACCOUNTS_PAGE_SIZE, AccountsTable } from "./accounts-table";
 
 afterEach(() => {
   cleanup();
+  relabelMock.mockReset();
 });
 
 const NOW = new Date("2026-10-01T15:00:00Z");
@@ -23,6 +26,7 @@ const base: HouseholdAccount = {
   balanceCentavos: 0,
   currency: "BRL",
   label: "individual",
+  sharedSince: null,
   ratePpm: null,
   rateType: null,
   dueDate: null,
@@ -51,6 +55,7 @@ describe("AccountsTable freshness", () => {
         viewerUserId="someone-else"
         timeZone="America/Sao_Paulo"
         now={NOW}
+        analysisStart={null}
       />,
     );
 
@@ -77,6 +82,7 @@ describe("AccountsTable closed accounts", () => {
         viewerUserId="someone-else"
         timeZone="America/Sao_Paulo"
         now={NOW}
+        analysisStart={null}
       />,
     );
 
@@ -99,6 +105,7 @@ describe("AccountsTable pages and cards", () => {
         viewerUserId="someone-else"
         timeZone="America/Sao_Paulo"
         now={NOW}
+        analysisStart={null}
       />,
     );
 
@@ -119,6 +126,7 @@ describe("AccountsTable pages and cards", () => {
         viewerUserId="user-1"
         timeZone="America/Sao_Paulo"
         now={NOW}
+        analysisStart={null}
       />,
     );
 
@@ -132,5 +140,113 @@ describe("AccountsTable pages and cards", () => {
       "actions",
     ]);
     expect(cells[0]?.textContent).toBe("Conta correnteItaú · Conta corrente");
+  });
+});
+
+describe("AccountsTable joint accounts", () => {
+  function renderTable(account: Partial<HouseholdAccount>, analysisStart: string | null = null) {
+    render(
+      <AccountsTable
+        accounts={[{ ...base, ...account }]}
+        viewerUserId="user-1"
+        timeZone="America/Sao_Paulo"
+        now={NOW}
+        analysisStart={analysisStart}
+      />,
+    );
+  }
+
+  async function choose(item: string) {
+    fireEvent.click(screen.getByRole("button", { name: "Ações: Conta corrente" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+  }
+
+  function dateField(): HTMLInputElement {
+    return screen.getByLabelText<HTMLInputElement>("Conjunta desde");
+  }
+
+  it("says since when a joint account is shared", () => {
+    renderTable({ label: "shared", sharedSince: "2026-03-10" });
+
+    expect(screen.getByText("Conta conjunta")).not.toBeNull();
+    expect(screen.getByText("desde 10/03/2026")).not.toBeNull();
+  });
+
+  it("shows no date for a joint account marked before dates existed", () => {
+    renderTable({ label: "shared", sharedSince: null });
+
+    expect(screen.queryByText(/^desde/)).toBeNull();
+  });
+
+  it("asks for the date when marking as joint, starting at the analysis start", async () => {
+    renderTable({}, "2026-03-10");
+    await choose("Marcar como conjunta");
+
+    expect(dateField().value).toBe("2026-03-10");
+    expect(dateField().required).toBe(true);
+    expect(dateField().max).toBe("2026-10-01");
+  });
+
+  it("starts the date at today without an analysis start", async () => {
+    renderTable({});
+    await choose("Marcar como conjunta");
+
+    expect(dateField().value).toBe("2026-10-01");
+  });
+
+  it("changes the date of a joint account from the one it has", async () => {
+    renderTable({ label: "shared", sharedSince: "2026-05-01" }, "2026-03-10");
+    await choose("Alterar data");
+
+    expect(dateField().value).toBe("2026-05-01");
+  });
+
+  it("keeps the chosen date after an error, so saving again sends it", async () => {
+    relabelMock.mockResolvedValue({ status: "error", message: "Não deu." });
+    renderTable({});
+    await choose("Marcar como conjunta");
+    fireEvent.change(dateField(), { target: { value: "2026-04-02" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await screen.findByRole("alert");
+
+    expect(dateField().value).toBe("2026-04-02");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => {
+      expect(relabelMock).toHaveBeenCalledTimes(2);
+    });
+    expect((relabelMock.mock.calls[1]?.[1] as FormData).get("sharedSince")).toBe("2026-04-02");
+  });
+
+  it("leaves no error behind when the dialog closes, nor shows it on reopening", async () => {
+    relabelMock.mockResolvedValue({ status: "error", message: "Não deu." });
+    renderTable({});
+    await choose("Marcar como conjunta");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await screen.findByRole("alert");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => {
+      expect(screen.queryByText("Não deu.")).toBeNull();
+    });
+
+    await choose("Marcar como conjunta");
+    expect(screen.queryByText("Não deu.")).toBeNull();
+    expect(dateField().value).toBe("2026-10-01");
+  });
+
+  it("clears an earlier row error once a new date is saved", async () => {
+    relabelMock.mockResolvedValueOnce({ status: "error", message: "Não deu." });
+    renderTable({ label: "shared", sharedSince: "2026-03-10" });
+    await choose("Marcar como conta individual");
+    await screen.findByText("Não deu.");
+
+    relabelMock.mockResolvedValueOnce({ status: "success", message: "Rótulo atualizado." });
+    await choose("Alterar data");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(screen.queryByText("Não deu.")).toBeNull();
   });
 });

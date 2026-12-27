@@ -15,6 +15,7 @@ function buildProps(overrides: Partial<ReservePageProps> = {}): ReservePageProps
     canManage: true,
     hasAccounts: true,
     hasHistory: true,
+    awaitingSinceLabel: null,
     headline: "Sua meta é R$ 5.883,00.",
     tiles: {
       target: { label: t.tiles.target, value: "R$ 5.883,00", meta: "6 meses de custo fixo" },
@@ -75,6 +76,22 @@ describe("ReserveView", () => {
     const link = screen.getByRole("link", { name: t.empty.categorizeAction });
     expect(link.getAttribute("href")).toBe("/transacoes");
     expect(screen.getByRole("heading", { name: t.headline.noHistory })).not.toBeNull();
+  });
+
+  it("says since when it counts, with no link to transactions, while waiting for the first full month", () => {
+    render(
+      <ReserveView
+        {...buildProps({
+          hasHistory: false,
+          awaitingSinceLabel: "10/03/2026",
+          headline: t.headline.awaitingFullMonth,
+          tiles: null,
+        })}
+      />,
+    );
+
+    expect(screen.queryByRole("link", { name: t.empty.categorizeAction })).toBeNull();
+    expect(screen.getByText("Contando a partir de 10/03/2026.")).not.toBeNull();
   });
 
   it("renders the headline and the four stat tiles once there is a target", () => {

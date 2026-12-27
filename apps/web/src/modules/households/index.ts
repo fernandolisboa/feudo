@@ -1,3 +1,4 @@
+export { AnalysisStartForm } from "./components/analysis-start-form";
 export { AcceptInvitationButton } from "./components/accept-invitation-button";
 export { DeleteHouseholdSection } from "./components/delete-household-section";
 export { PendingHouseholdDeletions } from "./components/pending-household-deletions";

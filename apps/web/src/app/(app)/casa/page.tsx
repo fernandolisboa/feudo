@@ -16,6 +16,7 @@ import {
   t as auditT,
 } from "@/modules/audit";
 import {
+  AnalysisStartForm,
   DeleteHouseholdSection,
   InviteMemberDialog,
   MembersTable,
@@ -42,8 +43,8 @@ export default async function CasaPage({
   searchParams: Promise<{ aba?: string }>;
 }) {
   const session = await requireHouseholdSession();
-  const [{ members, viewerRole, canManage, invitations, timeZone, deletion }, { aba }] =
-    await Promise.all([getCasaPageProps(session), searchParams]);
+  const [casa, { aba }] = await Promise.all([getCasaPageProps(session), searchParams]);
+  const { members, viewerRole, canManage, invitations, timeZone, deletion } = casa;
 
   const tabs: PageTab[] = [
     {
@@ -61,6 +62,14 @@ export default async function CasaPage({
               currentUserId={session.userId}
               viewerRole={viewerRole}
               timeZone={timeZone}
+            />
+          </section>
+          <section className="mt-8">
+            <SectionHeader title={t.casa.analysisStart.sectionTitle} />
+            <AnalysisStartForm
+              analysisStart={casa.analysisStart}
+              todayIso={casa.todayIso}
+              canManage={canManage}
             />
           </section>
           {canManage ? (

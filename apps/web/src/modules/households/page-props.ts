@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
-import { deletionPurgeAt } from "@feudo/core";
+import { deletionPurgeAt, localDateOf } from "@feudo/core";
 
 import { getDb, type Database } from "@/platform/db/client";
 
@@ -33,6 +33,8 @@ export type CasaPageProps = {
   canManage: boolean;
   invitations: PendingInvitation[];
   timeZone: string;
+  analysisStart: string | null;
+  todayIso: string;
   deletion: { householdName: string; restorableUntil: string } | null;
 };
 
@@ -58,6 +60,8 @@ export async function getCasaPageProps(session: HouseholdSession): Promise<CasaP
     canManage,
     invitations,
     timeZone,
+    analysisStart: settings?.analysisStart ?? null,
+    todayIso: localDateOf(new Date(), timeZone),
     deletion:
       viewerRole === "owner"
         ? {

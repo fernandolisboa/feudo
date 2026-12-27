@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { firstCompleteMonth, firstCountedMonth, isCounted } from "./analysis-start";
+import {
+  firstCompleteMonth,
+  firstCountedMonth,
+  isCounted,
+  partialStartMonth,
+} from "./analysis-start";
 
 describe("isCounted", () => {
   it("counts every date when there is no start", () => {
@@ -34,5 +39,16 @@ describe("firstCompleteMonth", () => {
   it("is the following month when it starts after day 1", () => {
     expect(firstCompleteMonth("2026-03-02")).toBe("2026-04");
     expect(firstCompleteMonth("2026-12-10")).toBe("2027-01");
+  });
+});
+
+describe("partialStartMonth", () => {
+  it("is the start's month when the start is after day 1", () => {
+    expect(partialStartMonth("2026-03-10")).toBe("2026-03");
+  });
+
+  it("is null without a start or when the start is day 1", () => {
+    expect(partialStartMonth(null)).toBeNull();
+    expect(partialStartMonth("2026-05-01")).toBeNull();
   });
 });

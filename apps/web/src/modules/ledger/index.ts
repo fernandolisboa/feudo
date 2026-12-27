@@ -21,7 +21,6 @@ export type { OverviewSearchParams, OverviewTab } from "./validation";
 export { categorizeTabOf } from "./validation";
 export type { CategorizeSearchParams } from "./validation";
 export { householdHasAccounts, readHouseholdDashboardLines } from "./dashboard-lines";
-export type { DashboardReadSettings, HouseholdDashboardLines } from "./dashboard-lines";
 export { getLedgerAnalysisFacts } from "./analysis-facts";
 export { getLedgerExportAnnotations } from "./export";
 export { handleTransactionsSpreadsheetRequest } from "./spreadsheet-request";

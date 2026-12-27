@@ -75,6 +75,7 @@ export type ExportDocument = {
     balanceCentavos: number;
     currency: string;
     label: string;
+    sharedSince: string | null;
     ratePpm: number | null;
     rateType: string | null;
     dueDate: string | null;
@@ -262,6 +263,7 @@ export async function buildExportDocument(
       balanceCentavos: account.balanceCentavos,
       currency: account.currency,
       label: account.label,
+      sharedSince: account.sharedSince,
       ratePpm: account.ratePpm,
       rateType: account.rateType,
       dueDate: account.dueDate,

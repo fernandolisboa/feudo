@@ -11,6 +11,7 @@ export function MonthSwitcher({
   month,
   monthLabel,
   latestMonth,
+  earliestMonth = null,
   monthHref,
   previousHref,
   nextHref,
@@ -19,6 +20,7 @@ export function MonthSwitcher({
   month: YearMonth;
   monthLabel: string;
   latestMonth: YearMonth;
+  earliestMonth?: YearMonth | null;
   monthHref: string;
   previousHref: string | null;
   nextHref: string | null;
@@ -44,6 +46,7 @@ export function MonthSwitcher({
         month={month}
         monthLabel={monthLabel}
         latestMonth={latestMonth}
+        earliestMonth={earliestMonth}
         monthHref={monthHref}
       />
       {nextHref ? (

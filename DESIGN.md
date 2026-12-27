@@ -55,7 +55,7 @@ sRGB hex; text tokens meet 4.5:1 on both `bg` and `surface`, chart fills meet 3:
 | `--muted`        | `#6f675d`                                            | secondary text, axis labels                       |
 | `--accent`       | `#4f6f52`                                            | links, actions                                    |
 | `--accent-hover` | `#3a5440`                                            |                                                   |
-| `--accent-soft`  | `#e2ebe0`                                            | "conta da casa" tag background                    |
+| `--accent-soft`  | `#e2ebe0`                                            | "conta conjunta" tag background                   |
 | `--chart-1`      | `#3d8756`                                            | income, category bars, progress                   |
 | `--chart-2`      | `#6a63c9`                                            | spending series                                   |
 | `--warning`      | `#7a5f18`                                            | uncategorized notice, unassigned-account flag     |

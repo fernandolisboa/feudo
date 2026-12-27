@@ -127,13 +127,10 @@ describe("categorizeTransaction (integration)", () => {
 
       const sourceOf = async (session: typeof userA.session, providerTransactionId: string) => {
         const transactionId = await transactionIdFor(db, providerTransactionId);
-        const { rows } = await readHouseholdLedger(
-          db,
-          householdScope(session),
-          SEPTEMBER,
-          null,
-          "America/Sao_Paulo",
-        );
+        const { rows } = await readHouseholdLedger(db, householdScope(session), SEPTEMBER, null, {
+          timeZone: "America/Sao_Paulo",
+          analysisStart: null,
+        });
         const row = rows.find((candidate) => candidate.id === transactionId);
         return row ? (row.categorization?.source ?? "uncategorized") : "not visible";
       };
@@ -249,7 +246,7 @@ describe("categorizeTransaction (integration)", () => {
         householdScope(userA.session),
         SEPTEMBER,
         null,
-        "America/Sao_Paulo",
+        { timeZone: "America/Sao_Paulo", analysisStart: null },
       );
       expect(rows.find((row) => row.id === transactionId)?.categorization).toMatchObject({
         source: "manual",
@@ -317,7 +314,7 @@ describe("categorizeTransaction (integration)", () => {
         householdScope(userA.session),
         SEPTEMBER,
         null,
-        "America/Sao_Paulo",
+        { timeZone: "America/Sao_Paulo", analysisStart: null },
       );
       expect(rows.find((row) => row.id === transactionId)?.categorization).toMatchObject({
         source: "manual",
@@ -364,7 +361,7 @@ describe("categorizeTransaction (integration)", () => {
         householdScope(userA.session),
         SEPTEMBER,
         null,
-        "America/Sao_Paulo",
+        { timeZone: "America/Sao_Paulo", analysisStart: null },
       );
       expect(rows.find((row) => row.id === transactionId)?.categorization).toBeNull();
     });

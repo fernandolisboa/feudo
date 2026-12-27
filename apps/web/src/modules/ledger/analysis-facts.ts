@@ -1,10 +1,4 @@
-import {
-  firstCompleteMonth,
-  firstCountedMonth,
-  formatYearMonth,
-  type AnalysisFact,
-  type YearMonth,
-} from "@feudo/core";
+import { formatYearMonth, partialStartMonth, type AnalysisFact, type YearMonth } from "@feudo/core";
 
 import type { HouseholdScope } from "@/modules/households";
 
@@ -19,14 +13,14 @@ function seriesKey(month: YearMonth): string {
 
 function analysisStartValue(analysisStart: string, props: OverviewPageProps): string {
   const date = formatIsoDate(analysisStart);
-  const startMonth = firstCountedMonth(analysisStart);
+  const partial = partialStartMonth(analysisStart);
   const quotesPartialMonth =
-    startMonth !== firstCompleteMonth(analysisStart) &&
-    (props.month === startMonth || props.series.some((point) => point.month === startMonth));
+    partial !== null &&
+    (props.month === partial || props.series.some((point) => point.month === partial));
   return quotesPartialMonth
     ? interpolateAll(t.analysisFacts.analysisStartPartial, {
         date,
-        month: formatYearMonth(startMonth),
+        month: formatYearMonth(partial),
       })
     : interpolate(t.analysisFacts.analysisStartValue, "{date}", date);
 }

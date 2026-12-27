@@ -1,8 +1,10 @@
-import { formatMoney } from "@feudo/core";
+import { formatMoney, localDateOf } from "@feudo/core";
 
 import { Badge } from "@/ui/badge";
 import { PaginatedTable } from "@/ui/paginated-table";
 import { TableCell, TableHead, TableRow } from "@/ui/table";
+import { formatIsoDate } from "@/lib/format-date";
+import { interpolate } from "@/lib/interpolate";
 import { closedLabel, describeFreshness, freshnessLabel, isStale } from "../freshness";
 import type { HouseholdAccount } from "../repository";
 import { AccountRowActions } from "./account-row-actions";
@@ -17,13 +19,16 @@ export function AccountsTable({
   viewerUserId,
   timeZone,
   now,
+  analysisStart,
 }: {
   accounts: HouseholdAccount[];
   viewerUserId: string;
   timeZone: string;
   now: Date;
+  analysisStart: string | null;
 }) {
   const columns = t.accounts.table;
+  const todayIso = localDateOf(now, timeZone);
   return (
     <PaginatedTable
       stackOnNarrow
@@ -56,6 +61,15 @@ export function AccountsTable({
               <Badge variant={account.label === "shared" ? "default" : "outline"}>
                 {t.accounts.labels[account.label]}
               </Badge>
+              {account.label === "shared" && account.sharedSince !== null ? (
+                <span className="text-muted-foreground mt-0.5 block text-[12px] tabular-nums">
+                  {interpolate(
+                    t.accounts.sharedSince,
+                    "{date}",
+                    formatIsoDate(account.sharedSince),
+                  )}
+                </span>
+              ) : null}
             </TableCell>
             <TableCell label={columns.connectedBy} className="text-muted-foreground">
               {account.connectedByName}
@@ -88,6 +102,9 @@ export function AccountsTable({
                   accountId={account.id}
                   accountName={account.name}
                   label={account.label}
+                  sharedSince={account.sharedSince}
+                  defaultSharedSince={analysisStart ?? todayIso}
+                  todayIso={todayIso}
                 />
               ) : null}
             </TableCell>

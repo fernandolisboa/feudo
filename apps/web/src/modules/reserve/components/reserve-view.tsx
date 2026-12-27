@@ -68,6 +68,7 @@ export function ReserveView(
     hasAccounts,
     hasHistory,
     headline,
+    awaitingSinceLabel,
     tiles,
     coverage,
     monthlyFixedCosts,
@@ -81,7 +82,11 @@ export function ReserveView(
 
   const summary = (
     <>
-      {!hasHistory || !tiles ? (
+      {awaitingSinceLabel !== null ? (
+        <p className="text-muted-foreground text-[13px]">
+          {interpolate(t.countingSince, "{date}", awaitingSinceLabel)}
+        </p>
+      ) : !hasHistory || !tiles ? (
         <Button className="mb-8" variant="outline" render={<Link href="/transacoes" />}>
           {t.empty.categorizeAction}
         </Button>

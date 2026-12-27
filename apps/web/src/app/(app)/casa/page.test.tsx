@@ -8,6 +8,7 @@ vi.mock("@/modules/households", async (importOriginal) => ({
   t: (await importOriginal<typeof import("@/modules/households")>()).t,
   requireHouseholdSession: vi.fn().mockResolvedValue({ userId: "user-1", householdId: "h-1" }),
   getCasaPageProps: getCasaPagePropsMock,
+  AnalysisStartForm: () => <p>data dos cálculos</p>,
   InviteMemberDialog: () => <button type="button">Convidar</button>,
   MembersTable: () => <p>Ana e Bia</p>,
   PendingInvitationsTable: () => <p>convite pendente</p>,
@@ -42,6 +43,8 @@ const PROPS = {
   canManage: true,
   invitations: [],
   timeZone: "America/Sao_Paulo",
+  analysisStart: null,
+  todayIso: "2026-05-01",
   deletion: { householdName: "Casa", restorableUntil: "01/11/2026" },
 };
 
@@ -76,6 +79,8 @@ describe("CasaPage", () => {
     ]);
     expect(isShown("Ana e Bia")).toBe(true);
     expect(isShown("convite pendente")).toBe(true);
+    expect(isShown("data dos cálculos")).toBe(true);
+    expect(screen.getByRole("heading", { name: "Início dos cálculos" })).not.toBeNull();
     expect(isShown("chave do analista")).toBe(false);
     expect(isShown("acessos recentes")).toBe(false);
     expect(isShown("apagar tudo")).toBe(false);

@@ -273,6 +273,10 @@ const en = {
     many: "{count} transactions in {month} have no category yet ({amount}). They count in no total until they get one.",
     show: "Categorize one by one",
   },
+  uncategorizedSince: {
+    one: "1 transaction from {scope}, counting from {date}, has no category yet ({amount}). It counts in no total until it gets one.",
+    many: "{count} transactions from {scope}, counting from {date}, have no category yet ({amount}). They count in no total until they get one.",
+  },
   uncategorizedRange: {
     one: "1 transaction from {period} has no category yet ({amount}). It counts in no total until it gets one.",
     many: "{count} transactions from {period} have no category yet ({amount}). They count in no total until they get one.",
@@ -282,6 +286,8 @@ const en = {
     spending: "Spending {amount}",
     transfersOne: "1 transfer transaction left out of the totals",
     transfersMany: "{count} transfer transactions left out of the totals",
+    beforeStartOne: "1 transaction before {date} does not count in the totals",
+    beforeStartMany: "{count} transactions before {date} do not count in the totals",
   },
   categoriesLink: "Categories and rules",
   spreadsheet: {
@@ -475,6 +481,7 @@ const en = {
       noActivity: "Nothing was registered in {month}.",
     },
     inProgressSuffix: "so far",
+    partialStart: "Counting from {date}.",
     otherCurrencyNotice:
       "Accounts in another currency stay out of these numbers; see them in Transactions.",
     tiles: {
@@ -487,17 +494,19 @@ const en = {
       averageFixedCostAverage: "average of {count} months",
       averageFixedCostEstimate: "estimate based on: {months}",
       averageFixedCostNoHistory: "No fixed-cost history yet.",
+      averageFixedCostAwaiting: "Waiting for the first full month.",
     },
     categorySpending: {
       title: "Spending by category",
       empty: "No categorized spending this month.",
     },
     chart: {
-      title: "Last six months",
+      title: "Month by month",
       income: "Income",
       spending: "Spending",
       month: "Month",
       accessibleName: "Income and spending from {from} to {to}",
+      accessibleNameOne: "Income and spending in {from}",
     },
     empty: {
       noAccounts: "Connect a bank to see the household's spending here.",
@@ -710,6 +719,10 @@ const ptBR = {
     many: "{count} transações de {month} ainda estão sem categoria ({amount}). Elas ficam fora de todos os totais até ganharem uma.",
     show: "Categorizar uma a uma",
   },
+  uncategorizedSince: {
+    one: "1 transação de {scope}, a partir de {date}, ainda está sem categoria ({amount}). Ela fica fora de todos os totais até ganhar uma.",
+    many: "{count} transações de {scope}, a partir de {date}, ainda estão sem categoria ({amount}). Elas ficam fora de todos os totais até ganharem uma.",
+  },
   uncategorizedRange: {
     one: "1 transação de {period} ainda está sem categoria ({amount}). Ela fica fora de todos os totais até ganhar uma.",
     many: "{count} transações de {period} ainda estão sem categoria ({amount}). Elas ficam fora de todos os totais até ganharem uma.",
@@ -719,6 +732,8 @@ const ptBR = {
     spending: "Gastos {amount}",
     transfersOne: "1 transação de transferência ficou fora dos totais",
     transfersMany: "{count} transações de transferência ficaram fora dos totais",
+    beforeStartOne: "1 transação antes de {date} não entra nos totais",
+    beforeStartMany: "{count} transações antes de {date} não entram nos totais",
   },
   categoriesLink: "Categorias e regras",
   spreadsheet: {
@@ -913,6 +928,7 @@ const ptBR = {
       noActivity: "Nada foi registrado em {month}.",
     },
     inProgressSuffix: "até agora",
+    partialStart: "Contando a partir de {date}.",
     otherCurrencyNotice: "Contas em outra moeda ficam fora desses números; veja-as em Transações.",
     tiles: {
       income: "Renda",
@@ -924,17 +940,19 @@ const ptBR = {
       averageFixedCostAverage: "média de {count} meses",
       averageFixedCostEstimate: "estimativa com base em: {months}",
       averageFixedCostNoHistory: "Ainda sem histórico de custo fixo.",
+      averageFixedCostAwaiting: "Aguarda o primeiro mês completo.",
     },
     categorySpending: {
       title: "Gastos por categoria",
       empty: "Nenhum gasto categorizado neste mês.",
     },
     chart: {
-      title: "Últimos seis meses",
+      title: "Mês a mês",
       income: "Renda",
       spending: "Gastos",
       month: "Mês",
       accessibleName: "Renda e gastos de {from} a {to}",
+      accessibleNameOne: "Renda e gastos de {from}",
     },
     empty: {
       noAccounts: "Conecte um banco para ver os gastos da casa aqui.",

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { calendarDateSchema } from "@/lib/calendar-date";
+
 export const ACCOUNT_LABELS = ["individual", "shared"] as const;
 
 const providerItemIdSchema = z.string().trim().toLowerCase().pipe(z.uuid());
@@ -41,10 +43,10 @@ export const renameConnectionFormSchema = z.object({
 });
 export type RenameConnectionFormInput = z.infer<typeof renameConnectionFormSchema>;
 
-export const relabelAccountFormSchema = z.object({
-  accountId: idSchema,
-  label: z.enum(ACCOUNT_LABELS),
-});
+export const relabelAccountFormSchema = z.discriminatedUnion("label", [
+  z.object({ accountId: idSchema, label: z.literal("shared"), sharedSince: calendarDateSchema }),
+  z.object({ accountId: idSchema, label: z.literal("individual") }),
+]);
 export type RelabelAccountFormInput = z.infer<typeof relabelAccountFormSchema>;
 
 export const moveAccountFormSchema = z.object({

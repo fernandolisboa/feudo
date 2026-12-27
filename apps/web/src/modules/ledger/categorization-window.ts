@@ -5,6 +5,7 @@ import {
   firstCountedMonth,
   formatYearMonth,
   HOUSEHOLD_CURRENCY,
+  partialStartMonth,
   yearMonthOf,
   type KindContext,
   type YearMonth,
@@ -12,6 +13,7 @@ import {
 
 import type { HouseholdScope, HouseholdSession } from "@/modules/households";
 import { DEFAULT_TIME_ZONE, getHouseholdSettings, householdScope } from "@/modules/households";
+import { formatIsoDate } from "@/lib/format-date";
 import { getDb, type Database } from "@/platform/db/client";
 
 import type { ResolvedLedgerRow } from "./resolve-ledger-rows";
@@ -24,10 +26,12 @@ export type UncategorizedWindow = {
   history: ResolvedLedgerRow[];
 };
 
-function laterMonth(windowStart: YearMonth, analysisStart: string | null): YearMonth {
-  if (analysisStart === null) return windowStart;
-  const counted = firstCountedMonth(analysisStart);
-  return counted > windowStart ? counted : windowStart;
+function windowStartLabel(windowStart: YearMonth, analysisStart: string | null): string {
+  if (analysisStart === null) return formatYearMonth(windowStart);
+  const partial = partialStartMonth(analysisStart);
+  if (partial !== null && partial >= windowStart) return formatIsoDate(analysisStart);
+  const startMonth = firstCountedMonth(analysisStart);
+  return formatYearMonth(startMonth > windowStart ? startMonth : windowStart);
 }
 
 // The same window and currency as the overview's numbers (dashboardMonthRange
@@ -56,7 +60,7 @@ export async function readCategorizationWindowForScope(
     analysisStart,
   });
   return {
-    sinceLabel: formatYearMonth(laterMonth(dashboardMonthRange(month).from, analysisStart)),
+    sinceLabel: windowStartLabel(dashboardMonthRange(month).from, analysisStart),
     kinds,
     rows: rows.filter((row) => row.currency === HOUSEHOLD_CURRENCY),
     history: earlierRows.filter(

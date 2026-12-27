@@ -1,6 +1,5 @@
 import {
   formatMoney,
-  isCounted,
   isTooBroadRule,
   orderRules,
   parseYearMonth,
@@ -77,7 +76,10 @@ async function buildCategoriesPageProps(
     from: yearMonthDayRange(months[0] ?? currentMonth).from,
     to: yearMonthDayRange(months[months.length - 1] ?? currentMonth).to,
   };
-  const { kinds, rules, rows } = await readHouseholdLedger(db, scope, range, null, timeZone);
+  const { kinds, rules, rows } = await readHouseholdLedger(db, scope, range, null, {
+    timeZone,
+    analysisStart: settings?.analysisStart ?? null,
+  });
   const taxonomy = buildTaxonomyView(kinds);
 
   // row.kind, not taxonomy.kindOf(row.categorization.subcategory): an
@@ -86,9 +88,8 @@ async function buildCategoriesPageProps(
   // on, so only resolveLedger's own answer (already applied by
   // readHouseholdLedger) can be trusted to keep it out of a fixed-cost
   // suggestion.
-  const analysisStart = settings?.analysisStart ?? null;
   const recurringInputs = rows.flatMap((row): RecurringInput[] => {
-    if (!isCounted(row.date, analysisStart) || !row.categorization || row.kind === null) {
+    if (!row.counted || !row.categorization || row.kind === null) {
       return [];
     }
     return [

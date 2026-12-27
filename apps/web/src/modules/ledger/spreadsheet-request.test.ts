@@ -6,7 +6,7 @@ vi.mock("./transactions-read", () => ({ readFilteredTransactions: vi.fn() }));
 
 import type { HouseholdSession } from "@/modules/households";
 
-import type { ResolvedLedgerRow } from "./resolve-ledger-rows";
+import type { LedgerRow } from "./ledger-read";
 import {
   handleTransactionsSpreadsheetRequest,
   type SpreadsheetRequestDeps,
@@ -24,7 +24,7 @@ const SESSION: HouseholdSession = {
 };
 const NOW = new Date("2026-10-13T12:00:00.000Z");
 
-function ledgerRow(overrides: Partial<ResolvedLedgerRow> = {}): ResolvedLedgerRow {
+function ledgerRow(overrides: Partial<LedgerRow> = {}): LedgerRow {
   return {
     id: "tx-1",
     date: "2026-09-15",
@@ -47,12 +47,13 @@ function ledgerRow(overrides: Partial<ResolvedLedgerRow> = {}): ResolvedLedgerRo
     kind: null,
     internalTransfer: null,
     link: null,
+    counted: true,
     ...overrides,
   };
 }
 
 function filtered(
-  listed: ResolvedLedgerRow[],
+  listed: LedgerRow[],
   overrides: Partial<Pick<FilteredTransactions, "range" | "month">> = {},
 ): FilteredTransactions {
   return {

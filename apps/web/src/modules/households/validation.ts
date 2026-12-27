@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { DEFAULT_RESERVE_MULTIPLE, MAX_RESERVE_MULTIPLE, MIN_RESERVE_MULTIPLE } from "@feudo/core";
 
+import { calendarDateSchema } from "@/lib/calendar-date";
+
 export const DEFAULT_TIME_ZONE = "America/Sao_Paulo";
 
 export const IANA_TIME_ZONES: readonly string[] = Intl.supportedValuesOf("timeZone");
@@ -54,3 +56,8 @@ export const updateMemberRoleFormSchema = z.object({
   role: z.enum(INVITABLE_ROLES),
 });
 export type UpdateMemberRoleFormInput = z.infer<typeof updateMemberRoleFormSchema>;
+
+export const analysisStartFormSchema = z.discriminatedUnion("intent", [
+  z.object({ intent: z.literal("set"), analysisStart: calendarDateSchema }),
+  z.object({ intent: z.literal("clear") }),
+]);

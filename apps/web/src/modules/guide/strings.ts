@@ -55,8 +55,12 @@ const en = {
       screen: "Overview",
       topics: [
         {
-          title: "Individual account and household account",
-          body: "The accounts you connect join your active household as individual accounts. In the Overview's Accounts tab, whoever connected an account can mark it as a household account. Everyone in the household sees the accounts, balances and transactions, whatever the label.",
+          title: "Individual account and joint account",
+          body: "The accounts you connect join your active household as individual accounts. In the Overview's Accounts tab, whoever connected an account can open its menu, choose Mark as joint and say since when. Change date and Mark as individual account are in the same menu. Everyone in the household sees the accounts, balances and transactions, whatever the label.",
+        },
+        {
+          title: "Start of calculations",
+          body: "In Household, the People tab, an owner or admin can set the day calculations count from, for example the day you started sharing money. Earlier transactions stay listed and can still be categorized, but they count in no total, average, reserve target or analyst reading. The average fixed cost uses only full months since that day. Count everything removes the date.",
         },
         {
           title: "No household",
@@ -160,7 +164,7 @@ const en = {
         },
         {
           title: "Tabs and charts",
-          body: "The Overview has three tabs: Summary, Analyst's reading and Accounts; the headline and the month stay on top. In Summary, Spending by category shows where the money went in the month, and Last six months compares income and spending month by month. Transfers, transactions without a category and accounts in other currencies stay out of every number. Accounts and Your connections live in the Accounts tab.",
+          body: "The Overview has three tabs: Summary, Analyst's reading and Accounts; the headline and the month stay on top. In Summary, Spending by category shows where the money went in the month, and Month by month compares the income and spending of up to six months. Transfers, transactions without a category and accounts in other currencies stay out of every number. Accounts and Your connections live in the Accounts tab.",
         },
         {
           title: "Analyst's reading",
@@ -318,8 +322,12 @@ const ptBR = {
       screen: "Visão geral",
       topics: [
         {
-          title: "Conta individual e conta da casa",
-          body: "As contas que você conecta entram na sua casa ativa como conta individual. Na aba Contas da Visão geral, quem conectou a conta pode marcá-la como conta da casa. Todos na casa veem as contas, os saldos e as transações, independentemente do rótulo.",
+          title: "Conta individual e conta conjunta",
+          body: "As contas que você conecta entram na sua casa ativa como conta individual. Na aba Contas da Visão geral, quem conectou a conta pode abrir o menu dela, escolher Marcar como conjunta e dizer desde quando. Alterar data e Marcar como conta individual ficam no mesmo menu. Todos na casa veem as contas, os saldos e as transações, independentemente do rótulo.",
+        },
+        {
+          title: "Início dos cálculos",
+          body: "Em Casa, na aba Pessoas, o responsável ou um administrador pode definir a partir de que dia os cálculos contam, por exemplo o dia em que vocês passaram a dividir o dinheiro. O que veio antes continua listado e pode ser categorizado, mas não entra em totais, médias, meta da reserva nem leitura do analista. O custo fixo médio usa só meses completos a partir desse dia. Contar tudo remove a data.",
         },
         {
           title: "Sem casa",
@@ -423,7 +431,7 @@ const ptBR = {
         },
         {
           title: "Abas e gráficos",
-          body: "A Visão geral tem três abas: Resumo, Leitura do analista e Contas; a frase do topo e o mês ficam sempre em cima. No Resumo, Gastos por categoria mostra para onde foi o dinheiro no mês, e Últimos seis meses compara renda e gastos mês a mês. Transferências, transações sem categoria e contas em outras moedas ficam fora de todos os números. Contas e Suas conexões ficam na aba Contas.",
+          body: "A Visão geral tem três abas: Resumo, Leitura do analista e Contas; a frase do topo e o mês ficam sempre em cima. No Resumo, Gastos por categoria mostra para onde foi o dinheiro no mês, e Mês a mês compara renda e gastos de até seis meses. Transferências, transações sem categoria e contas em outras moedas ficam fora de todos os números. Contas e Suas conexões ficam na aba Contas.",
         },
         {
           title: "Leitura do analista",

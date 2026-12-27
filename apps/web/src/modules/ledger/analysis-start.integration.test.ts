@@ -149,6 +149,43 @@ describe("transactions with an analysis start (integration)", () => {
     });
   });
 
+  it("words the uncategorized notice from the start only in the period holding it", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await startCalculationsOn(db, userA, START);
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        transactions: [
+          payment("in-march", "2026-03-20", -1000, "COMPRA CARTAO MERCADO"),
+          payment("in-april", "2026-04-20", -1000, "COMPRA CARTAO MERCADO"),
+        ],
+      });
+
+      const march = await getTransactionsPageProps(userA.session, { mes: "2026-03" }, NOW);
+      const april = await getTransactionsPageProps(userA.session, { mes: "2026-04" }, NOW);
+
+      expect(march.uncategorized.sinceLabel).toBe("10/03/2026");
+      expect(april.uncategorized.sinceLabel).toBeNull();
+    });
+  });
+
+  it.each([
+    { start: null, meta: "Ainda sem histórico de custo fixo." },
+    { start: "2026-06-10", meta: "Aguarda o primeiro mês completo." },
+    { start: START, meta: "Ainda sem histórico de custo fixo." },
+  ])("describes a missing average with start $start", async ({ start, meta }) => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await startCalculationsOn(db, userA, start);
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        transactions: [payment("in-june", "2026-06-11", -1000, "COMPRA CARTAO MERCADO")],
+      });
+
+      const props = await getOverviewPageProps(userA.session, {}, NOW);
+
+      expect(props.tiles.averageFixedCost.meta).toBe(meta);
+    });
+  });
+
   it("says when every listed transaction is before the start", async () => {
     await withTwoUsers(async ({ db, userA }) => {
       await startCalculationsOn(db, userA, START);
@@ -254,10 +291,10 @@ describe("categorization with an analysis start (integration)", () => {
 
       expect(guided.items.map((item) => item.id)).toEqual([newId]);
       expect(guided.items[0]?.suggestion?.source).toBe("history");
-      expect(guided.sinceLabel).toBe("março de 2026");
+      expect(guided.sinceLabel).toBe("10/03/2026");
       expect(guided.aiPendingCount).toBe(0);
       expect(candidates.groups).toEqual([]);
-      expect(nudge).toMatchObject({ count: 1, sinceLabel: "março de 2026" });
+      expect(nudge).toMatchObject({ count: 1, sinceLabel: "10/03/2026" });
     });
   });
 
@@ -304,6 +341,25 @@ describe("categorization with an analysis start (integration)", () => {
       const props = await getCategoriesPageProps(userA.session, NOW);
 
       expect(props.suggestions).toEqual([]);
+    });
+  });
+
+  it.each([
+    { start: null, label: "dezembro de 2025" },
+    { start: "2025-10-10", label: "dezembro de 2025" },
+    { start: "2025-12-10", label: "10/12/2025" },
+    { start: "2026-03-01", label: "março de 2026" },
+  ])("labels the window as $label with start $start", async ({ start, label }) => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await startCalculationsOn(db, userA, start);
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        transactions: [payment("in-june", "2026-06-11", -1000, "COMPRA CARTAO MERCADO")],
+      });
+
+      const guided = await getGuidedCategorizationProps(userA.session, NOW);
+
+      expect(guided.sinceLabel).toBe(label);
     });
   });
 });

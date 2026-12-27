@@ -1,6 +1,7 @@
 import {
   buildLedgerDashboard,
   firstCompleteMonth,
+  partialStartMonth,
   firstCountedMonth,
   formatBasisPointsPercent,
   formatCompactReais,
@@ -119,12 +120,17 @@ function savingsRateTile(basisPoints: number | null): StatTileView {
   };
 }
 
-function averageFixedCostTile(average: AverageFixedCost | null): StatTileView {
+function averageFixedCostTile(
+  average: AverageFixedCost | null,
+  awaitingFullMonth: boolean,
+): StatTileView {
   if (average === null) {
     return {
       label: t.overview.tiles.averageFixedCost,
       value: "—",
-      meta: t.overview.tiles.averageFixedCostNoHistory,
+      meta: awaitingFullMonth
+        ? t.overview.tiles.averageFixedCostAwaiting
+        : t.overview.tiles.averageFixedCostNoHistory,
     };
   }
   const value = formatMoney({
@@ -184,8 +190,8 @@ function clampMonth(month: YearMonth, earliest: YearMonth | null, latest: YearMo
 }
 
 function partialStartLabel(month: YearMonth, analysisStart: string | null): string | null {
-  if (analysisStart === null || month !== firstCountedMonth(analysisStart)) return null;
-  return month === firstCompleteMonth(analysisStart) ? null : formatIsoDate(analysisStart);
+  if (analysisStart === null || month !== partialStartMonth(analysisStart)) return null;
+  return formatIsoDate(analysisStart);
 }
 
 // Everything / renders above the accounts table, so the page stays a
@@ -273,7 +279,10 @@ export async function buildOverviewPageProps(
       income: incomeTile(dashboard.totals),
       spending: spendingTile(dashboard.totals),
       savingsRate: savingsRateTile(dashboard.savingsRateBasisPoints),
-      averageFixedCost: averageFixedCostTile(dashboard.averageFixedCost),
+      averageFixedCost: averageFixedCostTile(
+        dashboard.averageFixedCost,
+        analysisStart !== null && firstCompleteMonth(analysisStart) >= month,
+      ),
     },
     categorySpending: categoryBars(dashboard.spendingByCategory),
     series: seriesPoints(dashboard.series),

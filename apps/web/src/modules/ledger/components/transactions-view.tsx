@@ -7,7 +7,7 @@ import { PageHeader } from "@/ui/page-header";
 import { PageNav, paginationStatus } from "@/ui/page-nav";
 import { PageNumbers } from "@/ui/page-numbers";
 import { SMALLEST_PAGE_SIZE } from "@/lib/page-size";
-import { interpolate } from "@/lib/interpolate";
+import { interpolate, interpolateAll } from "@/lib/interpolate";
 
 import { GUIDED_CATEGORIZATION_PATH, transactionsHref, type TransactionsRouteBase } from "../href";
 import type { TransactionsPageProps } from "../page-props";
@@ -65,19 +65,18 @@ function emptyStateMessage(
 }
 
 function uncategorizedMessage(
-  count: number,
-  amountLabel: string,
+  { count, amountLabel, sinceLabel }: TransactionsPageProps["uncategorized"],
   scopeLabel: string,
   isRange: boolean,
 ): string {
-  const token = scopeToken(isRange);
+  const counts = { count: String(count), amount: amountLabel };
+  if (sinceLabel !== null) {
+    const copy = count === 1 ? t.uncategorizedSince.one : t.uncategorizedSince.many;
+    return interpolateAll(copy, { ...counts, scope: scopeLabel, date: sinceLabel });
+  }
   const table = isRange ? t.uncategorizedRange : t.uncategorized;
   const copy = count === 1 ? table.one : table.many;
-  return interpolate(
-    interpolate(interpolate(copy, "{count}", String(count)), "{amount}", amountLabel),
-    token,
-    scopeLabel,
-  );
+  return interpolate(interpolateAll(copy, counts), scopeToken(isRange), scopeLabel);
 }
 
 function totalsLine(totals: TransactionsPageProps["totals"]): string {
@@ -93,6 +92,13 @@ function totalsLine(totals: TransactionsPageProps["totals"]): string {
     );
   }
   return parts.join(" · ");
+}
+
+function recordOnlyLine({ count, startLabel }: NonNullable<TransactionsPageProps["recordOnly"]>) {
+  return interpolateAll(count === 1 ? t.totals.beforeStartOne : t.totals.beforeStartMany, {
+    count: String(count),
+    date: startLabel,
+  });
 }
 
 export function TransactionsView({
@@ -114,6 +120,7 @@ export function TransactionsView({
   monthHasTransactions,
   uncategorized,
   totals,
+  recordOnly,
   categoryGroups,
   transactions,
   total,
@@ -198,7 +205,8 @@ export function TransactionsView({
           className="text-muted-foreground mb-3 text-[13px] tabular-nums"
           data-tour="transactions.totals"
         >
-          {totalsLine(totals)}
+          {recordOnly?.all ? null : <span className="block">{totalsLine(totals)}</span>}
+          {recordOnly ? <span className="block">{recordOnlyLine(recordOnly)}</span> : null}
         </p>
       ) : null}
       {uncategorized.count > 0 && !uncategorizedOnly ? (
@@ -209,12 +217,7 @@ export function TransactionsView({
             </Button>
           }
         >
-          {uncategorizedMessage(
-            uncategorized.count,
-            uncategorized.amountLabel,
-            scopeLabel,
-            isRange,
-          )}
+          {uncategorizedMessage(uncategorized, scopeLabel, isRange)}
         </Notice>
       ) : null}
       {accounts.length === 0 ? (
