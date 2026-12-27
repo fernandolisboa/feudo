@@ -8,3 +8,4 @@ export { getBankChoiceContext } from "./bank-choice-context";
 export type { BankChoiceContext } from "./bank-choice-context";
 export { BankDetailView } from "./components/bank-detail-view";
 export { getBankDetailPageProps } from "./bank-detail-props";
+export { bankHref } from "./bank-identity";

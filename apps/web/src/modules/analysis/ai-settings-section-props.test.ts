@@ -5,6 +5,7 @@ import { encryptSecret, HOUSEHOLD_AI_KEY_PURPOSE } from "@/platform/crypto";
 const getAiSettingsMock = vi.hoisted(() => vi.fn());
 const getViewerRoleMock = vi.hoisted(() => vi.fn());
 
+vi.mock("@/modules/banking-intel", () => ({ bankHref: (id: string) => `/bancos/${id}` }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/modules/households", () => ({
   DEFAULT_TIME_ZONE: "America/Sao_Paulo",

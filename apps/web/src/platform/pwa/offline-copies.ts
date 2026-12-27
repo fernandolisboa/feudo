@@ -20,6 +20,7 @@ export const OFFLINE_COPY_MAX_ENTRIES = 32;
 
 const OFFLINE_COPY_SCREENS: ReadonlySet<string> = new Set([
   "/",
+  "/visao-geral",
   "/transacoes",
   "/reserva",
   "/bancos",

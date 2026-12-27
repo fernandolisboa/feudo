@@ -6,13 +6,14 @@ import {
   ConnectionNotOwnedError,
   createHouseholdAccountsRepository,
   createSyncUserRepository,
+  listMembersWithoutAccounts,
   pruneOldAuthAttempts,
   pruneOrphanConsents,
 } from "./repository";
 import { member } from "@/modules/auth/schema";
 import { householdScope, type HouseholdScope } from "@/modules/households";
 import { moveSeededAccount } from "./test/seed-synced-connection";
-import { joinHousehold, withTwoUsers, type TwoUsers } from "./test/with-two-users";
+import { joinHousehold, seedUser, withTwoUsers, type TwoUsers } from "./test/with-two-users";
 
 import type { NormalizedAccount } from "./provider/provider";
 import type { Database } from "@/platform/db/client";
@@ -519,6 +520,51 @@ describe("moveAccount (integration, #13)", () => {
       expect(await moveSeededAccount(db, userA, accountId, householdB)).toBe("not_found");
       expect(await moveSeededAccount(db, userA, accountId, householdA)).toBe("not_found");
       expect((await repositoryB.listOwnedAccounts(db))[0]?.householdId).toBe(householdB);
+    });
+  });
+});
+
+describe("members without an account in the household (integration)", () => {
+  const withoutAccount = (db: Database, household: string) =>
+    listMembersWithoutAccounts({ householdId: household }, db);
+
+  it("lists only this household's members, never another household's member or account", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA, householdB }) => {
+      expect(await withoutAccount(db, householdA)).toEqual([{ userId: userA.id, name: "Ana" }]);
+
+      await connectFor(db, userB);
+
+      expect(await withoutAccount(db, householdB)).toEqual([]);
+      expect(await withoutAccount(db, householdA)).toEqual([{ userId: userA.id, name: "Ana" }]);
+    });
+  });
+
+  it("counts an unassigned account, or one in another household, as none here", async () => {
+    await withTwoUsers(async ({ db, userA, householdA, householdB }) => {
+      await joinHousehold(db, userA.id, householdB);
+      const connectionId = await connectFor(db, userA);
+      expect(await withoutAccount(db, householdA)).toEqual([]);
+
+      await db
+        .update(bankAccount)
+        .set({ householdId: householdB })
+        .where(eq(bankAccount.connectionId, connectionId));
+      expect((await withoutAccount(db, householdA)).map((row) => row.userId)).toEqual([userA.id]);
+
+      await db
+        .update(bankAccount)
+        .set({ householdId: null })
+        .where(eq(bankAccount.connectionId, connectionId));
+      expect((await withoutAccount(db, householdA)).map((row) => row.userId)).toEqual([userA.id]);
+    });
+  });
+
+  it("names every member who connected nothing, by name", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      const partner = await seedUser(db, "Zeca", householdA);
+      await connectFor(db, userA);
+
+      expect(await withoutAccount(db, householdA)).toEqual([{ userId: partner.id, name: "Zeca" }]);
     });
   });
 });

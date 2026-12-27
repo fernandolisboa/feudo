@@ -16,6 +16,7 @@ describe("GUIDE_SECTIONS", () => {
     expect(GUIDE_SECTIONS.map((section) => section.id)).toEqual([
       "primeiros-passos",
       "meu-pluggy",
+      "nosso-banco",
       "contas-e-casas",
       "sincronizacao",
       "transacoes",

@@ -1,5 +1,6 @@
 const en = {
   overline: "Banks",
+  backToChoice: "Our bank",
   tabs: {
     label: "Bank sections",
     candidates: "Candidates",
@@ -75,7 +76,7 @@ const en = {
       noMonth: "no complete month yet",
     },
     savings: {
-      label: "Invested and saved",
+      label: "Saved and invested",
       accounts: "in {count} accounts",
       oneAccount: "in 1 account",
       noAccounts: "in no account",
@@ -313,6 +314,7 @@ const en = {
 
 const ptBR = {
   overline: "Bancos",
+  backToChoice: "Nosso banco",
   tabs: {
     label: "Partes da comparação",
     candidates: "Candidatos",
@@ -394,7 +396,7 @@ const ptBR = {
       noMonth: "ainda sem mês completo",
     },
     savings: {
-      label: "Investido e guardado",
+      label: "Guardado e investido",
       accounts: "em {count} contas",
       oneAccount: "em 1 conta",
       noAccounts: "em nenhuma conta",

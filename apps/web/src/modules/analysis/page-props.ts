@@ -23,6 +23,7 @@ import { errorName } from "@/lib/error-name";
 import { formatShortDateTime } from "@/lib/format-date";
 import { interpolate } from "@/lib/interpolate";
 import { getDb } from "@/platform/db/client";
+import { bankChoiceDetailView, type BankChoiceDetailView } from "./bank-choice-view";
 import { hasValidEncryptionKey } from "@/platform/encryption-key";
 import { householdHasUsableKey } from "./ai-settings";
 import { getAiSettings } from "./ai-settings-repository";
@@ -76,6 +77,7 @@ export type AnalysisDetailView = ReadingBase & {
   summary: string | null;
   reading: string[];
   banks: string[];
+  bankChoice: BankChoiceDetailView | null;
 };
 
 export type AnalysisHistoryItem = {
@@ -93,12 +95,6 @@ export type AnalysesPageProps = {
   limit: number;
   remaining: number;
   inProgress: boolean;
-};
-
-export type AnalystBanksNoteProps = {
-  paragraphs: string[];
-  source: string;
-  href: string;
 };
 
 export type AnalystReadingProps = {
@@ -130,7 +126,7 @@ export type AiSettingsSectionProps =
       categorySuggestionFamily: AiFamily;
     };
 
-function modelName(model: string | null): string | null {
+export function modelName(model: string | null): string | null {
   if (model === null) {
     return null;
   }
@@ -154,26 +150,28 @@ function splitParagraphs(text: string | undefined): string[] {
     .filter((paragraph) => paragraph.length > 0);
 }
 
-function readingTitle(row: Pick<StoredAnalysis, "kind" | "period">): string {
+export function readingTitle(row: Pick<StoredAnalysis, "kind" | "period">): string {
   const month = isYearMonth(row.period) ? formatYearMonth(row.period) : row.period;
   return interpolate(t.panel.kinds[row.kind], "{month}", month);
 }
 
-function generatedAt(completedAt: Date | null, timeZone: string): string[] {
+export function generatedAt(completedAt: Date | null, timeZone: string): string[] {
   return completedAt === null
     ? []
     : [interpolate(t.panel.generatedAt, "{date}", formatShortDateTime(completedAt, timeZone))];
 }
 
-function parseStored(row: StoredAnalysis): { input: AnalysisInput; output: AnalysisOutput } | null {
+export function parseStored(
+  row: StoredAnalysis,
+): { input: AnalysisInput; output: AnalysisOutput } | null {
   const input = analysisInputSchema.safeParse(row.input);
   const output = analysisOutputSchema.safeParse(row.output);
   return input.success && output.success ? { input: input.data, output: output.data } : null;
 }
 
-function inputsUsed(input: AnalysisInput, output: AnalysisOutput): InputUsed[] {
+export function inputsUsed(input: AnalysisInput, citedKeys: readonly string[]): InputUsed[] {
   const factsByKey = new Map(input.facts.map((fact) => [fact.key, fact]));
-  return [...new Set(output.citedKeys)].flatMap((key) => {
+  return [...new Set(citedKeys)].flatMap((key) => {
     const fact = factsByKey.get(key);
     return fact ? [{ key, label: fact.label, value: fact.value }] : [];
   });
@@ -190,7 +188,7 @@ function baseView(
     title: readingTitle(row),
     tradeOffs: output.tradeOffs,
     counterArgument: output.counterArgument,
-    inputsUsed: inputsUsed(input, output),
+    inputsUsed: inputsUsed(input, [...output.citedKeys, ...(output.bankChoice?.citedKeys ?? [])]),
     meta: [
       ...generatedAt(row.completedAt, timeZone),
       ...(name === null ? [] : [name]),
@@ -213,7 +211,7 @@ export function readingView(row: StoredAnalysis, timeZone: string): AnalystReadi
     // analyst-v1 readings have no summary: their first paragraph stands in.
     summary: output.summary ?? splitParagraphs(output.reading)[0] ?? output.reading,
     counterArgument: output.counterArgument,
-    inputsUsed: inputsUsed(input, output),
+    inputsUsed: inputsUsed(input, output.citedKeys),
     meta: [...generatedAt(row.completedAt, timeZone), ...(name === null ? [] : [name])],
     href: `${ANALYSES_PATH}?${READING_PARAM}=${encodeURIComponent(row.id)}`,
   };
@@ -233,6 +231,9 @@ export function analysisDetailView(
     summary: parsed.output.summary ?? null,
     reading: splitParagraphs(parsed.output.reading),
     banks: splitParagraphs(parsed.output.banks),
+    bankChoice: parsed.output.bankChoice
+      ? bankChoiceDetailView(parsed.input, parsed.output.bankChoice)
+      : null,
   };
 }
 
@@ -257,7 +258,7 @@ type HouseholdContext = {
   timeZone: string;
 };
 
-async function householdContext(session: HouseholdSession): Promise<HouseholdContext> {
+export async function householdContext(session: HouseholdSession): Promise<HouseholdContext> {
   const db = getDb();
   const scope = householdScope(session);
   const settings = await getHouseholdSettings(scope, db);
@@ -268,9 +269,9 @@ async function householdContext(session: HouseholdSession): Promise<HouseholdCon
   };
 }
 
-type QuotaState = Pick<AnalystReadingProps, "limit" | "remaining" | "inProgress">;
+export type QuotaState = Pick<AnalystReadingProps, "limit" | "remaining" | "inProgress">;
 
-async function quotaState(
+export async function quotaState(
   { db, repository, timeZone }: HouseholdContext,
   now: Date,
 ): Promise<QuotaState> {
@@ -336,27 +337,6 @@ export async function getAnalysesPageProps(
     isLatest: requestedView === null || requestedView.id === latestId,
     history: history.map((row) => historyItem(row, timeZone, reading?.id ?? null)),
     ...quota,
-  };
-}
-
-// The newest reading's bank paragraph, shown on Bancos. Null when the
-// analysis is off or the newest reading has none (analyst-v1 readings).
-export async function getAnalystBanksNoteProps(
-  session: HouseholdSession,
-): Promise<AnalystBanksNoteProps | null> {
-  const { db, repository, timeZone } = await householdContext(session);
-  if (!(await isAnalysisEnabled(session))) {
-    return null;
-  }
-  const latest = await repository.latestSucceeded(db);
-  const view = latest === null ? null : analysisDetailView(latest, timeZone);
-  if (view === null || view.banks.length === 0) {
-    return null;
-  }
-  return {
-    paragraphs: view.banks,
-    source: [view.title, ...generatedAt(latest?.completedAt ?? null, timeZone)].join(" · "),
-    href: ANALYSES_PATH,
   };
 }
 

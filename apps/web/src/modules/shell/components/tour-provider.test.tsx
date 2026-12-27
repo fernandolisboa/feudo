@@ -23,7 +23,7 @@ function rect(width: number, height: number): DOMRect {
 beforeEach(() => {
   recordTourOutcomeActionMock.mockReset();
   recordTourOutcomeActionMock.mockResolvedValue({ status: "ok" });
-  pathnameMock.mockReturnValue("/");
+  pathnameMock.mockReturnValue("/visao-geral");
   // jsdom lays nothing out: every element measures 0×0, which the tour reads
   // as "not on screen". Give tour targets a size unless a test hides them.
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
@@ -236,7 +236,7 @@ describe("TourProvider", () => {
     });
     expect(recordTourOutcomeActionMock).not.toHaveBeenCalled();
 
-    pathnameMock.mockReturnValue("/");
+    pathnameMock.mockReturnValue("/visao-geral");
     view.rerender(
       <TourProvider initialState={fresh}>
         {overview.steps.map((step) => (

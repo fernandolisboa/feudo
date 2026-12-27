@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { Badge } from "@/ui/badge";
@@ -239,9 +238,7 @@ function WeightsSection({
   );
 }
 
-export function BanksView(
-  props: BanksPageProps & { analystNote?: ReactNode; initialTab?: string },
-) {
+export function BanksView(props: BanksPageProps & { initialTab?: string }) {
   const {
     headline,
     canManage,
@@ -257,7 +254,6 @@ export function BanksView(
     candidates,
     reviewed,
     cardCost,
-    analystNote,
     initialTab,
   } = props;
 
@@ -280,7 +276,6 @@ export function BanksView(
             </div>
           </section>
           <CardCostSection {...cardCost} />
-          {analystNote}
         </>
       ),
     },
@@ -313,7 +308,15 @@ export function BanksView(
 
   return (
     <>
-      <PageHeader overline={t.overline} title={headline} />
+      <PageHeader
+        overline={t.overline}
+        title={headline}
+        actions={
+          <Button variant="outline" size="sm" className="h-11 md:h-9" render={<Link href="/" />}>
+            {t.backToChoice}
+          </Button>
+        }
+      />
 
       <p className="text-muted-foreground mb-6 text-[13px]">{accountTypeFilterSummary}</p>
 

@@ -7,12 +7,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import { NAV_ICONS } from "./nav-icons";
-import type { NavItem } from "../nav-items";
+import { isNavItemActive, type NavItem } from "../nav-items";
 import { t } from "../strings";
 
 export function NavLink({ item, showLabel }: { item: NavItem; showLabel: boolean }) {
   const pathname = usePathname();
-  const isActive = pathname === item.href;
+  const isActive = isNavItemActive(item, pathname);
   const Icon = NAV_ICONS[item.icon];
 
   if (item.disabled) {

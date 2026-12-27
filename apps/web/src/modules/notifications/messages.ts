@@ -55,7 +55,7 @@ export function userEventPayload(event: UserEvent): PushPayload {
   return {
     title: t.messages.syncFailing.title,
     body: interpolateAll(t.messages.syncFailing.body, { bank: event.institutionName }),
-    url: "/",
+    url: "/visao-geral?aba=contas",
     tag: `sync-failing:${event.connectionId}`,
   };
 }

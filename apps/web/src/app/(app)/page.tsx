@@ -1,125 +1,74 @@
-import { cache, Suspense } from "react";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
 import {
-  AnalystReading,
-  AnalystReadingErrorBoundary,
-  getAnalystReadingProps,
-  isAnalysisEnabled,
+  BankChoiceErrorBoundary,
+  BankChoicePending,
+  BankChoicePendingErrorBoundary,
+  BankChoiceSkeleton,
+  BankChoiceView,
+  getBankChoicePageProps,
+  getBankChoicePendingProps,
 } from "@/modules/analysis";
 import { requireHouseholdSession, type HouseholdSession } from "@/modules/households";
-import {
-  getOverviewPageProps,
-  OverviewErrorBoundary,
-  OverviewHeader,
-  OverviewHeaderErrorBoundary,
-  OverviewHeaderSkeleton,
-  OverviewSkeleton,
-  OverviewSummary,
-  overviewTabOf,
-  OverviewTabs,
-  type OverviewSearchParams,
-} from "@/modules/ledger";
-import {
-  getReserveNoticeBannerProps,
-  ReserveNoticeBanner,
-  ReserveNoticeBannerErrorBoundary,
-} from "@/modules/reserve";
-import { AccountsSection, getAccountsSectionProps } from "@/modules/sync";
+import { Skeleton } from "@/ui/skeleton";
 
-// "Sincronizar agora" and "Gerar nova leitura" run inside this page's
-// function; sync's MANUAL_SYNC_BUDGET_MS and analysis' ON_DEMAND_BUDGET_MS
-// mirror it (page.test.ts pins them together).
+// "Pedir a análise da IA" runs inside this page's function; analysis'
+// ON_DEMAND_BUDGET_MS mirrors it (page.test.ts pins the two together).
 export const maxDuration = 120;
 
-// The header and the summary tab render from the same read; one call per
-// request also keeps the access audit to a single row.
-const readOverview = cache(getOverviewPageProps);
+// The overview lived here; old links keep working.
+const OVERVIEW_PARAMS = ["mes", "aba"] as const;
 
-async function OverviewHeaderContent({
+type SearchParams = Record<string, string | string[] | undefined>;
+
+async function PendingContent({
   session,
-  searchParams,
+  unrecognizedNotice,
 }: {
   session: HouseholdSession;
-  searchParams: OverviewSearchParams;
+  unrecognizedNotice: string | null;
 }) {
-  const props = await readOverview(session, searchParams);
-  return <OverviewHeader {...props} />;
+  const props = await getBankChoicePendingProps(session, unrecognizedNotice);
+  return <BankChoicePending {...props} />;
 }
 
-async function OverviewSummaryContent({
-  session,
-  searchParams,
-}: {
-  session: HouseholdSession;
-  searchParams: OverviewSearchParams;
-}) {
-  const props = await readOverview(session, searchParams);
-  return <OverviewSummary {...props} />;
+async function BankChoiceContent({ session }: { session: HouseholdSession }) {
+  const { unrecognizedNotice, ...props } = await getBankChoicePageProps(session);
+  return (
+    <BankChoiceView
+      {...props}
+      pending={
+        <BankChoicePendingErrorBoundary>
+          <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+            <PendingContent session={session} unrecognizedNotice={unrecognizedNotice} />
+          </Suspense>
+        </BankChoicePendingErrorBoundary>
+      }
+    />
+  );
 }
 
-async function AccountsSectionContent({ session }: { session: HouseholdSession }) {
-  const props = await getAccountsSectionProps(session);
-  return <AccountsSection {...props} />;
+function overviewRedirect(params: SearchParams): string | null {
+  if (OVERVIEW_PARAMS.every((name) => params[name] === undefined)) return null;
+  const query = new URLSearchParams(
+    Object.entries(params).flatMap(([name, value]) =>
+      [value].flat().flatMap((entry) => (entry === undefined ? [] : [[name, entry]])),
+    ),
+  );
+  return `/visao-geral?${query.toString()}`;
 }
 
-async function AnalystReadingContent({ session }: { session: HouseholdSession }) {
-  const props = await getAnalystReadingProps(session);
-  return props ? <AnalystReading {...props} /> : null;
-}
-
-async function ReserveNoticeBannerContent({ session }: { session: HouseholdSession }) {
-  const props = await getReserveNoticeBannerProps(session);
-  return props ? <ReserveNoticeBanner {...props} /> : null;
-}
-
-export default async function Home({
-  searchParams,
-}: {
-  searchParams: Promise<OverviewSearchParams>;
-}) {
+export default async function Home({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const session = await requireHouseholdSession();
-  const params = await searchParams;
-  const analysisEnabled = await isAnalysisEnabled(session);
+  const target = overviewRedirect(await searchParams);
+  if (target !== null) redirect(target);
 
   return (
-    <>
-      <ReserveNoticeBannerErrorBoundary>
-        <Suspense fallback={null}>
-          <ReserveNoticeBannerContent session={session} />
-        </Suspense>
-      </ReserveNoticeBannerErrorBoundary>
-      <OverviewHeaderErrorBoundary>
-        <Suspense fallback={<OverviewHeaderSkeleton />}>
-          <OverviewHeaderContent session={session} searchParams={params} />
-        </Suspense>
-      </OverviewHeaderErrorBoundary>
-      {/* The month switcher's links carry no tab: a new month remounts the
-          tabs on the one its address names, so the address and the open tab agree. */}
-      <OverviewTabs
-        key={params.mes ?? ""}
-        initialTab={overviewTabOf(params)}
-        summary={
-          <OverviewErrorBoundary>
-            <Suspense fallback={<OverviewSkeleton />}>
-              <OverviewSummaryContent session={session} searchParams={params} />
-            </Suspense>
-          </OverviewErrorBoundary>
-        }
-        reading={
-          analysisEnabled ? (
-            <AnalystReadingErrorBoundary>
-              <Suspense fallback={null}>
-                <AnalystReadingContent session={session} />
-              </Suspense>
-            </AnalystReadingErrorBoundary>
-          ) : null
-        }
-        accounts={
-          <Suspense fallback={null}>
-            <AccountsSectionContent session={session} />
-          </Suspense>
-        }
-      />
-    </>
+    <BankChoiceErrorBoundary>
+      <Suspense fallback={<BankChoiceSkeleton />}>
+        <BankChoiceContent session={session} />
+      </Suspense>
+    </BankChoiceErrorBoundary>
   );
 }

@@ -9,11 +9,11 @@ afterEach(() => {
 });
 
 describe("NotFoundView", () => {
-  it("explains the address does not exist and links back to Visão geral", () => {
+  it("explains the address does not exist and links back to Nosso banco", () => {
     render(<NotFoundView />);
 
     expect(screen.getByText(/Este endereço não existe no Feudo/)).not.toBeNull();
-    expect(screen.getByRole("link", { name: "Ir para a visão geral" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Ir para Nosso banco" }).getAttribute("href")).toBe(
       "/",
     );
   });

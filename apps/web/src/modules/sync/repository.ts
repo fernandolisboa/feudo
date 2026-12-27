@@ -13,7 +13,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import { organization, user } from "@/modules/auth/schema";
+import { member, organization, user } from "@/modules/auth/schema";
 import { lockMembershipScope } from "@/modules/households";
 
 import {
@@ -913,4 +913,38 @@ export async function pruneOrphanConsents(db: Database, olderThan: Date): Promis
     )
     .returning({ id: bankConnectionConsent.id });
   return deleted.length;
+}
+
+export type HouseholdMemberName = { userId: string; name: string };
+
+// Members with no account assigned to this household: an account of theirs
+// that is unassigned or sits in another household does not count. A member
+// who asked to leave Feudo can no longer connect one.
+export async function listMembersWithoutAccounts(
+  scope: HouseholdScope,
+  db: DatabaseOrTransaction,
+): Promise<HouseholdMemberName[]> {
+  return db
+    .select({ userId: member.userId, name: user.name })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(
+      and(
+        eq(member.organizationId, scope.householdId),
+        isNull(user.deletionRequestedAt),
+        notExists(
+          db
+            .select({ id: bankAccount.id })
+            .from(bankAccount)
+            .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+            .where(
+              and(
+                eq(bankAccount.householdId, scope.householdId),
+                eq(bankConnection.userId, member.userId),
+              ),
+            ),
+        ),
+      ),
+    )
+    .orderBy(asc(user.name), asc(member.userId));
 }

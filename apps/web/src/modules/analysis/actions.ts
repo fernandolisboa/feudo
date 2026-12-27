@@ -22,13 +22,13 @@ import { t } from "./strings";
 import { saveAiSettingsFormSchema } from "./validation";
 
 function revalidateReadingPages(): void {
-  for (const path of ["/", "/reserva", ANALYSES_PATH, "/bancos"]) {
+  for (const path of ["/", "/visao-geral", "/reserva", ANALYSES_PATH]) {
     revalidatePath(path);
   }
 }
 
 function revalidateAiSettingsPages(): void {
-  for (const path of ["/casa", ANALYSES_PATH, "/", "/reserva"]) {
+  for (const path of ["/casa", ANALYSES_PATH, "/", "/visao-geral", "/reserva"]) {
     revalidatePath(path);
   }
 }

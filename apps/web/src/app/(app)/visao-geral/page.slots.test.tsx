@@ -44,7 +44,7 @@ vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 import { OverviewErrorBoundary, OverviewTabs } from "@/modules/ledger";
 import { AccountsSection } from "@/modules/sync";
 
-import Home from "./page";
+import OverviewPage from "./page";
 
 type AnyElement = ReactElement<Record<string, unknown>>;
 
@@ -74,7 +74,7 @@ function asyncChild(slot: unknown): AnyElement {
 describe("Visão geral page", () => {
   it("keeps the Contas tab working when the overview read fails", async () => {
     ledger.getOverviewPageProps.mockRejectedValue(new Error("ledger down"));
-    const page = await Home({ searchParams: Promise.resolve({}) });
+    const page = await OverviewPage({ searchParams: Promise.resolve({}) });
 
     const [tabs] = findAll(page, (element) => element.type === OverviewTabs);
     expect(tabs).toBeDefined();
@@ -95,8 +95,8 @@ describe("Visão geral page", () => {
 
   it("reopens the tabs on the address's own tab when the month changes", async () => {
     ledger.getOverviewPageProps.mockReturnValue(new Promise(() => undefined));
-    const august = await Home({ searchParams: Promise.resolve({ mes: "2026-08" }) });
-    const september = await Home({ searchParams: Promise.resolve({ mes: "2026-09" }) });
+    const august = await OverviewPage({ searchParams: Promise.resolve({ mes: "2026-08" }) });
+    const september = await OverviewPage({ searchParams: Promise.resolve({ mes: "2026-09" }) });
 
     const keyOf = (page: unknown) =>
       findAll(page, (element) => element.type === OverviewTabs)[0]?.key;

@@ -304,16 +304,10 @@ describe("BanksView", () => {
     expect(bradesco.queryByRole("button", { name: /^Nota/ })).toBeNull();
   });
 
-  it("puts the analyst's note under the candidates, on the tab it opens on", () => {
-    render(<BanksView {...buildProps()} analystNote={<p>Nota do analista</p>} />);
+  it("leads back to Nosso banco", () => {
+    render(<BanksView {...buildProps()} />);
 
-    const note = screen.getByText("Nota do analista");
-    const candidates = screen.getByRole("heading", { name: t.candidates.title });
-    expect(
-      candidates.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(note.closest("[hidden]")).toBeNull();
-    expect(screen.queryByRole("heading", { name: t.reviewed.title })).toBeNull();
+    expect(screen.getByRole("link", { name: t.backToChoice }).getAttribute("href")).toBe("/");
   });
 
   it("splits the page into candidates, all banks, account types and weights tabs", () => {

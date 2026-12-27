@@ -160,13 +160,13 @@ export async function clientForHousehold(
   };
 }
 
-type HouseholdClock = {
+export type HouseholdClock = {
   localDay: string;
   analysedMonth: YearMonth;
   analysisStart: string | null;
 };
 
-async function householdClock(
+export async function householdClock(
   db: Database,
   scope: HouseholdScope,
   now: Date,
@@ -186,7 +186,7 @@ function endsBeforeStart({ analysedMonth, analysisStart }: HouseholdClock): bool
 
 // A bank is only chosen on at least one complete month: without one the model
 // gets no options and has to answer bankChoice null.
-function hasCompleteMonth({ analysedMonth, analysisStart }: HouseholdClock): boolean {
+export function hasCompleteMonth({ analysedMonth, analysisStart }: HouseholdClock): boolean {
   return analysisStart === null || analysedMonth >= firstCompleteMonth(analysisStart);
 }
 

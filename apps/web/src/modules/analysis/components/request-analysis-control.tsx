@@ -25,10 +25,12 @@ export function RequestAnalysisControl({
   remaining,
   limit,
   inProgress,
+  label = t.panel.request,
 }: {
   remaining: number;
   limit: number;
   inProgress: boolean;
+  label?: string;
 }) {
   const [state, formAction, isPending] = useActionState(requestAnalysisAction, initialActionState);
 
@@ -48,7 +50,7 @@ export function RequestAnalysisControl({
               aria-hidden
               className={isPending ? "size-4 animate-pulse motion-reduce:animate-none" : "size-4"}
             />
-            {isPending ? t.panel.pending : t.panel.request}
+            {isPending ? t.panel.pending : label}
           </Button>
         </form>
       </div>

@@ -46,7 +46,7 @@ export async function updateReserveMultipleAction(
   switch (outcome.status) {
     case "ok":
       revalidatePath("/reserva");
-      revalidatePath("/");
+      revalidatePath("/visao-geral");
       return { status: "success", message: t.multipleUpdated };
     case "failed":
       return { status: "error", message: t.errors.failed };
@@ -72,7 +72,7 @@ export async function dismissReserveNoticeAction(
   switch (outcome.status) {
     case "ok":
       revalidatePath("/reserva");
-      revalidatePath("/");
+      revalidatePath("/visao-geral");
       return { status: "success", message: t.noticeDismissed };
     case "not_found":
       return { status: "error", message: t.errors.noticeNotFound };

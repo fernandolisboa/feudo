@@ -15,7 +15,10 @@ import { getAiSuggestionCandidates } from "./ai-suggestion-candidates";
 import { getCategoriesPageProps } from "./categories-page-props";
 import { categorizeTransaction } from "./categorization-service";
 import { readHouseholdDashboardLines } from "./dashboard-lines";
-import { getCategorizationNudgeProps, getGuidedCategorizationProps } from "./guided-categorization";
+import {
+  countUncategorizedTransactions,
+  getGuidedCategorizationProps,
+} from "./guided-categorization";
 import { getLinkSuggestionsProps } from "./link-suggestions-page-props";
 import { getOverviewPageProps } from "./overview-page-props";
 import { getTransactionsPageProps } from "./page-props";
@@ -282,7 +285,7 @@ describe("categorization with an analysis start (integration)", () => {
       expect(outcome.status).toBe("ok");
 
       const guided = await getGuidedCategorizationProps(userA.session, NOW);
-      const nudge = await getCategorizationNudgeProps(userA.session, NOW);
+      const uncategorized = await countUncategorizedTransactions(userA.session, NOW);
       const candidates = await getAiSuggestionCandidates(householdScope(userA.session), {
         now: NOW,
         askedTransactionIds: new Set(),
@@ -294,7 +297,8 @@ describe("categorization with an analysis start (integration)", () => {
       expect(guided.sinceLabel).toBe("10/03/2026");
       expect(guided.aiPendingCount).toBe(0);
       expect(candidates.groups).toEqual([]);
-      expect(nudge).toMatchObject({ count: 1, sinceLabel: "10/03/2026" });
+      expect(uncategorized).toBe(1);
+      expect(guided.sinceLabel).toBe("10/03/2026");
     });
   });
 
