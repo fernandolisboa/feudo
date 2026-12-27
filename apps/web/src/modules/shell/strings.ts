@@ -1,9 +1,9 @@
 const en = {
   nav: {
+    choice: "Our bank",
     overview: "Overview",
     transactions: "Transactions",
     reserve: "Reserve",
-    banks: "Banks",
     analyses: "Analyses",
     household: "Household",
     comingSoon: "Coming soon",
@@ -24,10 +24,24 @@ const en = {
     neverShow: "Don't show tutorials",
     fullGuide: "Read the full guide",
     steps: {
+      choice: {
+        answer: {
+          title: "The bank for your joint account",
+          body: "Here is the bank the AI chose with your own figures, why, the best argument against and the second place. Without a choice yet, this is where you ask for one.",
+        },
+        profile: {
+          title: "The household's picture",
+          body: "Income, card spending, savings and checking balances: what the choice is based on.",
+        },
+        pending: {
+          title: "What could change the answer",
+          body: "Transactions without a category and accounts not yet connected can change the result.",
+        },
+      },
       overview: {
         nav: {
           title: "Where everything lives",
-          body: "Overview sums up the household's month. Transactions lists every entry, Reserve shows how much to keep for emergencies.",
+          body: "Our bank says which bank suits your joint account. Overview sums up the household's month, Transactions lists every entry and Reserve shows how much to keep for emergencies.",
         },
         household: {
           title: "Your household",
@@ -113,7 +127,7 @@ const en = {
   notFound: {
     title: "Page not found",
     body: "This address doesn't exist in Feudo. It may have been typed wrong or moved.",
-    action: "Go to the overview",
+    action: "Go to Our bank",
   },
   offline: {
     unavailable: "You're offline. Nothing can be changed until the connection is back.",
@@ -133,10 +147,10 @@ const en = {
 
 const ptBR = {
   nav: {
+    choice: "Nosso banco",
     overview: "Visão geral",
     transactions: "Transações",
     reserve: "Reserva",
-    banks: "Bancos",
     analyses: "Análises",
     household: "Casa",
     comingSoon: "Em breve",
@@ -157,10 +171,24 @@ const ptBR = {
     neverShow: "Não mostrar tutoriais",
     fullGuide: "Ver o guia completo",
     steps: {
+      choice: {
+        answer: {
+          title: "O banco da conta conjunta",
+          body: "Aqui fica o banco que a IA indicou com os números de vocês, o porquê, o melhor argumento contra e o segundo colocado. Enquanto não houver indicação, é daqui que se pede uma.",
+        },
+        profile: {
+          title: "O retrato da casa",
+          body: "Renda, gasto no cartão, dinheiro guardado e em conta corrente: é nisso que a indicação se apoia.",
+        },
+        pending: {
+          title: "O que pode mudar a resposta",
+          body: "Transações sem categoria e contas que faltam conectar podem mudar o resultado.",
+        },
+      },
       overview: {
         nav: {
           title: "Onde fica cada coisa",
-          body: "A Visão geral resume o mês da casa. Em Transações está cada lançamento, e a Reserva mostra quanto guardar para emergências.",
+          body: "Nosso banco diz qual banco combina com a conta conjunta de vocês. A Visão geral resume o mês da casa, em Transações está cada lançamento e a Reserva mostra quanto guardar para emergências.",
         },
         household: {
           title: "Sua casa",
@@ -248,7 +276,7 @@ const ptBR = {
   notFound: {
     title: "Página não encontrada",
     body: "Este endereço não existe no Feudo. Ele pode ter sido digitado errado ou mudado de lugar.",
-    action: "Ir para a visão geral",
+    action: "Ir para Nosso banco",
   },
   offline: {
     unavailable: "Você está sem conexão. Nada pode ser alterado até a internet voltar.",

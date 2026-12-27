@@ -4,6 +4,7 @@ const recordFinancialDataAccessMock = vi.hoisted(() => vi.fn());
 const listSucceededMock = vi.hoisted(() => vi.fn());
 const isAnalysisEnabledMock = vi.hoisted(() => vi.fn());
 
+vi.mock("@/modules/banking-intel", () => ({ bankHref: (id: string) => `/bancos/${id}` }));
 vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: recordFinancialDataAccessMock }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/modules/households", () => ({

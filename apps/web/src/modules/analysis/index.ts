@@ -2,7 +2,14 @@ export { AiSettingsErrorBoundary } from "./components/ai-settings-error-boundary
 export { AiSettingsSection } from "./components/ai-settings-section";
 export { AnalysesErrorBoundary } from "./components/analyses-error-boundary";
 export { AnalysesOff, AnalysesView } from "./components/analyses-view";
-export { AnalystBanksNote } from "./components/analyst-banks-note";
+export { BankChoiceView } from "./components/bank-choice-view";
+export { BankChoicePending } from "./components/bank-choice-pending";
+export { BankChoiceSkeleton } from "./components/bank-choice-skeleton";
+export {
+  BankChoiceErrorBoundary,
+  BankChoicePendingErrorBoundary,
+} from "./components/bank-choice-error-boundary";
+export { getBankChoicePageProps, getBankChoicePendingProps } from "./bank-choice-props";
 export { AnalystReading } from "./components/analyst-reading";
 export { AnalystReadingErrorBoundary } from "./components/analyst-reading-error-boundary";
 export { SuggestCategoriesButton } from "./components/suggest-categories-button";
@@ -16,7 +23,6 @@ export { getAiSettingsForExport } from "./export";
 export {
   getAiSettingsSectionProps,
   getAnalysesPageProps,
-  getAnalystBanksNoteProps,
   getAnalystReadingProps,
 } from "./page-props";
 export { READING_PARAM } from "./paths";

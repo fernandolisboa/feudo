@@ -199,10 +199,10 @@ describe("analysisOutputSchema", () => {
 });
 
 describe("currentAnalysisOutputSchema", () => {
-  it("requires the summary and the bank paragraph a fresh answer must carry", () => {
+  it("requires the summary and the bankChoice key a fresh answer must carry", () => {
     expect(() => currentAnalysisOutputSchema.parse(fixtureOutput())).toThrow();
     expect(() =>
-      currentAnalysisOutputSchema.parse(fixtureOutput({ summary: "Resumo.", banks: "Bancos." })),
+      currentAnalysisOutputSchema.parse(fixtureOutput({ summary: "Resumo.", bankChoice: null })),
     ).not.toThrow();
   });
 });

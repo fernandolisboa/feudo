@@ -6,7 +6,10 @@ import { seedSyncedConnection, seedTransaction } from "@/modules/sync/test/seed-
 import { withTwoUsers } from "@/modules/sync/test/with-two-users";
 
 import { categorizeTransaction, deferCategorization } from "./categorization-service";
-import { getCategorizationNudgeProps, getGuidedCategorizationProps } from "./guided-categorization";
+import {
+  countUncategorizedTransactions,
+  getGuidedCategorizationProps,
+} from "./guided-categorization";
 import { confirmLink, undoLink } from "./transaction-link-service";
 import { transactionIdFor } from "./test/transaction-id-for";
 import { t } from "./strings";
@@ -208,7 +211,7 @@ describe("guided categorization (integration)", () => {
         { description: "PIX ENVIADO FULANO", deferred: true },
         { description: "MERCADO BOM PRECO", deferred: false },
       ]);
-      expect(await getCategorizationNudgeProps(userA.session, NOW)).toMatchObject({ count: 2 });
+      expect(await countUncategorizedTransactions(userA.session, NOW)).toBe(2);
     });
   });
 
@@ -244,7 +247,7 @@ describe("guided categorization (integration)", () => {
 
       const after = await getGuidedCategorizationProps(userA.session, NOW);
       expect(after.items).toEqual([]);
-      await expect(getCategorizationNudgeProps(userA.session, NOW)).resolves.toBeNull();
+      await expect(countUncategorizedTransactions(userA.session, NOW)).resolves.toBe(0);
     });
   });
 
@@ -266,14 +269,13 @@ describe("guided categorization (integration)", () => {
       const propsB = await getGuidedCategorizationProps(userB.session, NOW);
       expect(propsB.items).toEqual([]);
       expect(propsB.hasAccounts).toBe(false);
-      await expect(getCategorizationNudgeProps(userB.session, NOW)).resolves.toBeNull();
+      await expect(countUncategorizedTransactions(userB.session, NOW)).resolves.toBe(0);
 
-      const nudgeA = await getCategorizationNudgeProps(userA.session, NOW);
-      expect(nudgeA?.count).toBe(1);
+      await expect(countUncategorizedTransactions(userA.session, NOW)).resolves.toBe(1);
     });
   });
 
-  it("drops a confirmed offset link's two legs from the queue and the nudge, and brings them back on undo", async () => {
+  it("drops a confirmed offset link's two legs from the queue and the count, and brings them back on undo", async () => {
     await withTwoUsers(async ({ db, userA }) => {
       await seedSyncedConnection(db, userA, {
         household: householdScope(userA.session),
@@ -301,7 +303,7 @@ describe("guided categorization (integration)", () => {
       expect(before.items.map((item) => item.description).sort()).toEqual(
         ["PIX ENVIADO FULANO", "PIX RECEBIDO CICLANO"].sort(),
       );
-      expect(await getCategorizationNudgeProps(userA.session, NOW)).toMatchObject({ count: 2 });
+      expect(await countUncategorizedTransactions(userA.session, NOW)).toBe(2);
 
       expect(
         await confirmLink(
@@ -314,7 +316,7 @@ describe("guided categorization (integration)", () => {
 
       const afterConfirm = await getGuidedCategorizationProps(userA.session, NOW);
       expect(afterConfirm.items).toEqual([]);
-      await expect(getCategorizationNudgeProps(userA.session, NOW)).resolves.toBeNull();
+      await expect(countUncategorizedTransactions(userA.session, NOW)).resolves.toBe(0);
 
       expect(await undoLink(debitTransactionId, userA.session, db)).toEqual({ status: "ok" });
 
@@ -322,7 +324,7 @@ describe("guided categorization (integration)", () => {
       expect(afterUndo.items.map((item) => item.description).sort()).toEqual(
         ["PIX ENVIADO FULANO", "PIX RECEBIDO CICLANO"].sort(),
       );
-      expect(await getCategorizationNudgeProps(userA.session, NOW)).toMatchObject({ count: 2 });
+      expect(await countUncategorizedTransactions(userA.session, NOW)).toBe(2);
     });
   });
 

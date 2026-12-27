@@ -1,9 +1,13 @@
 import {
   bankCostForHousehold,
+  firstCompleteMonth,
   formatMoney,
   formatYearMonth,
+  shiftYearMonth,
+  yearMonthOf,
   HOUSEHOLD_CURRENCY,
   type AverageCardSpend,
+  type AverageIncome,
   type BankComparison,
   type HouseholdBankCost,
   type WaiverStatus,
@@ -12,7 +16,7 @@ import {
 import type { BankPricing } from "@feudo/core/reference-data";
 
 import type { HouseholdScope } from "@/modules/households";
-import { getHouseholdCardSpend, type CardSpendClock } from "@/modules/ledger";
+import { getHouseholdAverages, type AveragesClock } from "@/modules/ledger";
 
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 import type { Database } from "@/platform/db/client";
@@ -20,10 +24,14 @@ import type { StatTileView } from "@/ui/stat-tile";
 
 import { bankHref, institutionName, isInUse } from "./bank-identity";
 import { referenceProfileOf } from "./bank-profiles";
-import { getHouseholdSavings, type HouseholdSavings } from "./service";
+import { getHouseholdBalances, type HouseholdBalances, type HouseholdSavings } from "./service";
 import { t } from "./strings";
 
-export type HouseholdCardFigures = { spend: AverageCardSpend | null; savings: HouseholdSavings };
+export type HouseholdFigures = HouseholdBalances & {
+  income: AverageIncome | null;
+  cardSpend: AverageCardSpend | null;
+  hasCompleteMonth: boolean;
+};
 
 export type WaiverView = { text: string; applies: boolean; note: string | null };
 
@@ -46,19 +54,22 @@ export type CardCostView = {
   rows: CardCostRow[];
 };
 
-export async function loadHouseholdCardFigures(
+export async function loadHouseholdFigures(
   db: Database,
   scope: HouseholdScope,
-  clock: CardSpendClock,
-): Promise<HouseholdCardFigures> {
-  const [spend, savings] = await Promise.all([
-    getHouseholdCardSpend(db, scope, clock),
-    getHouseholdSavings(scope, db),
+  clock: AveragesClock,
+): Promise<HouseholdFigures> {
+  const [averages, balances] = await Promise.all([
+    getHouseholdAverages(db, scope, clock),
+    getHouseholdBalances(scope, db),
   ]);
-  return { spend, savings };
+  const lastClosedMonth = shiftYearMonth(yearMonthOf(clock.now, clock.timeZone), -1);
+  const hasCompleteMonth =
+    clock.analysisStart === null || firstCompleteMonth(clock.analysisStart) <= lastClosedMonth;
+  return { ...averages, ...balances, hasCompleteMonth };
 }
 
-function money(amountCentavos: number): string {
+export function money(amountCentavos: number): string {
   return formatMoney({ amountCentavos, currency: HOUSEHOLD_CURRENCY });
 }
 
@@ -100,10 +111,10 @@ function waiverText(waiver: WaiverStatus): string {
   });
 }
 
-function waiverNote(waiver: WaiverStatus, figures: HouseholdCardFigures): string | null {
+function waiverNote(waiver: WaiverStatus, figures: HouseholdFigures): string | null {
   if (waiver.met) return null;
   const parts: string[] = [];
-  if (figures.spend !== null && waiver.spendShortfallCentavos > 0) {
+  if (figures.cardSpend !== null && waiver.spendShortfallCentavos > 0) {
     parts.push(
       interpolate(
         t.cardCost.waiver.spendShortfall,
@@ -129,11 +140,11 @@ function waiverNote(waiver: WaiverStatus, figures: HouseholdCardFigures): string
 function costFor(
   institutionId: string,
   pricing: BankPricing,
-  figures: HouseholdCardFigures,
+  figures: HouseholdFigures,
 ): HouseholdBankCost {
   return bankCostForHousehold({
     card: pricing.card,
-    averageCardSpendCentavos: figures.spend?.averageCentavos ?? 0,
+    averageCardSpendCentavos: figures.cardSpend?.averageCentavos ?? 0,
     investedAtBankCentavos: figures.savings.byInstitution.get(institutionId) ?? 0,
     investedTotalCentavos: figures.savings.totalCentavos,
   });
@@ -142,7 +153,7 @@ function costFor(
 export function waiverViews(
   institutionId: string,
   pricing: BankPricing,
-  figures: HouseholdCardFigures,
+  figures: HouseholdFigures,
 ): WaiverView[] {
   const cost = costFor(institutionId, pricing, figures);
   return cost.waivers.map((waiver) => ({
@@ -156,14 +167,14 @@ export function waiverViews(
 export function annualCostCentavos(
   institutionId: string,
   pricing: BankPricing,
-  figures: HouseholdCardFigures,
+  figures: HouseholdFigures,
 ): number | null {
-  return figures.spend === null
+  return figures.cardSpend === null
     ? null
     : costFor(institutionId, pricing, figures).annualCostCentavos;
 }
 
-export function cardCostLine(institutionId: string, figures: HouseholdCardFigures): string | null {
+export function cardCostLine(institutionId: string, figures: HouseholdFigures): string | null {
   const pricing = referenceProfileOf(institutionId)?.pricing;
   if (pricing === undefined) return null;
   const cost = annualCostCentavos(institutionId, pricing, figures);
@@ -184,7 +195,7 @@ export function packageLabel(pricing: BankPricing): string {
     : interpolate(t.cardCost.perMonth, "{amount}", money(pricing.basicPackage.monthlyFeeCentavos));
 }
 
-function monthSpanLabel(months: readonly YearMonth[]): string {
+export function monthSpanLabel(months: readonly YearMonth[]): string {
   const [first] = months;
   const last = months[months.length - 1];
   if (first === undefined || last === undefined) return t.cardCost.spend.noMonth;
@@ -198,15 +209,16 @@ function monthSpanLabel(months: readonly YearMonth[]): string {
   });
 }
 
-function spendTile(spend: AverageCardSpend | null): StatTileView {
+export function spendTile(spend: AverageCardSpend | null, hasCompleteMonth: boolean): StatTileView {
+  const none = hasCompleteMonth ? t.cardCost.spend.noSpend : t.cardCost.spend.noMonth;
   return {
     label: t.cardCost.spend.label,
     value: spend === null ? t.cardCost.unknown : money(spend.averageCentavos),
-    meta: spend === null ? t.cardCost.spend.noMonth : monthSpanLabel(spend.monthsUsed),
+    meta: spend === null ? none : monthSpanLabel(spend.monthsUsed),
   };
 }
 
-function savingsTile(savings: HouseholdSavings): StatTileView {
+export function savingsTile(savings: HouseholdSavings): StatTileView {
   const { accountCount } = savings;
   return {
     label: t.cardCost.savings.label,
@@ -222,7 +234,7 @@ function savingsTile(savings: HouseholdSavings): StatTileView {
 
 type Entry = { row: CardCostRow; priced: boolean; cost: number | null };
 
-function entryFor(institutionId: string, inUse: boolean, figures: HouseholdCardFigures): Entry {
+function entryFor(institutionId: string, inUse: boolean, figures: HouseholdFigures): Entry {
   const base = {
     institutionId,
     href: bankHref(institutionId),
@@ -266,7 +278,7 @@ function entryFor(institutionId: string, inUse: boolean, figures: HouseholdCardF
 
 export function buildCardCostView(
   comparison: BankComparison,
-  figures: HouseholdCardFigures,
+  figures: HouseholdFigures,
 ): CardCostView {
   const entries = comparison.reviewed
     .filter((score) => score.unmetRequirements.length === 0)
@@ -275,7 +287,7 @@ export function buildCardCostView(
     )
     .sort((a, b) => Number(b.priced) - Number(a.priced) || (a.cost ?? 0) - (b.cost ?? 0));
   return {
-    spendTile: spendTile(figures.spend),
+    spendTile: spendTile(figures.cardSpend, figures.hasCompleteMonth),
     savingsTile: savingsTile(figures.savings),
     rows: entries.map((entry) => entry.row),
   };

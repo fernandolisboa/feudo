@@ -1,22 +1,12 @@
 import { Suspense } from "react";
 
 import {
-  AnalystBanksNote,
-  AnalystReadingErrorBoundary,
-  getAnalystBanksNoteProps,
-} from "@/modules/analysis";
-import {
   BanksErrorBoundary,
   BanksSkeleton,
   BanksView,
   getBanksPageProps,
 } from "@/modules/banking-intel";
 import { requireHouseholdSession, type HouseholdSession } from "@/modules/households";
-
-async function AnalystBanksNoteContent({ session }: { session: HouseholdSession }) {
-  const props = await getAnalystBanksNoteProps(session);
-  return props ? <AnalystBanksNote {...props} /> : null;
-}
 
 async function BanksContent({
   session,
@@ -26,19 +16,7 @@ async function BanksContent({
   initialTab: string | undefined;
 }) {
   const props = await getBanksPageProps(session);
-  return (
-    <BanksView
-      {...props}
-      initialTab={initialTab}
-      analystNote={
-        <AnalystReadingErrorBoundary>
-          <Suspense fallback={null}>
-            <AnalystBanksNoteContent session={session} />
-          </Suspense>
-        </AnalystReadingErrorBoundary>
-      }
-    />
-  );
+  return <BanksView {...props} initialTab={initialTab} />;
 }
 
 export default async function BanksPage({

@@ -544,12 +544,6 @@ const en = {
     otherCurrency: "Accounts in a foreign currency",
     otherCurrencyValue: "left out of these numbers",
   },
-  nudge: {
-    one: "1 transaction since {month} has no category ({amount}). Until it has one, the overview's numbers are incomplete.",
-    many: "{count} transactions since {month} have no category ({amount}). Until they have one, the overview's numbers are incomplete.",
-    action: "Categorize now",
-    dismiss: "Hide this notice for 7 days",
-  },
   guided: {
     overline: "Categorize · since {month}",
     title: {
@@ -599,8 +593,8 @@ const en = {
     deferredAgainMany: "You left all {count} for later again.",
     review: "Review them now",
     reviewAgain: "Review them again",
-    doneBody: "The overview's numbers now include every transaction since {month}.",
-    doneAction: "See the overview",
+    doneBody: "The household's numbers now include every transaction since {month}.",
+    doneAction: "Go to Our bank",
     noAccountsTitle: "No bank connected yet",
     noAccountsBody: "Connect a bank to see your transactions here.",
     connectAction: "Connect a bank",
@@ -991,12 +985,6 @@ const ptBR = {
     otherCurrency: "Contas em moeda estrangeira",
     otherCurrencyValue: "ficam fora destes números",
   },
-  nudge: {
-    one: "1 transação desde {month} está sem categoria ({amount}). Enquanto ela não tiver uma, os números da Visão geral ficam incompletos.",
-    many: "{count} transações desde {month} estão sem categoria ({amount}). Enquanto elas não tiverem uma, os números da Visão geral ficam incompletos.",
-    action: "Categorizar agora",
-    dismiss: "Ocultar este aviso por 7 dias",
-  },
   guided: {
     overline: "Categorizar · desde {month}",
     title: {
@@ -1045,8 +1033,8 @@ const ptBR = {
     deferredAgainMany: "Você deixou as {count} para depois de novo.",
     review: "Rever agora",
     reviewAgain: "Rever de novo",
-    doneBody: "Os números da Visão geral já contam todas as transações desde {month}.",
-    doneAction: "Ver a Visão geral",
+    doneBody: "Os números da casa já contam todas as transações desde {month}.",
+    doneAction: "Ver Nosso banco",
     noAccountsTitle: "Nenhum banco conectado ainda",
     noAccountsBody: "Conecte um banco para ver suas transações aqui.",
     connectAction: "Conectar banco",

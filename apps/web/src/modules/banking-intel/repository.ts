@@ -329,15 +329,20 @@ export async function listHouseholdInstitutionLabels(
   return rows.map((row) => row.label);
 }
 
-export type SavedBalance = { institutionName: string; balanceCentavos: number };
+export type HouseholdBalance = {
+  institutionName: string;
+  accountType: "checking" | "savings" | "investment";
+  balanceCentavos: number;
+};
 
-export async function listHouseholdSavedBalances(
+export async function listHouseholdBalances(
   db: Database,
   scope: HouseholdScope,
-): Promise<SavedBalance[]> {
-  return db
+): Promise<HouseholdBalance[]> {
+  const rows = await db
     .select({
       institutionName: bankConnection.institutionName,
+      accountType: bankAccount.type,
       balanceCentavos: bankAccount.balanceCentavos,
     })
     .from(bankAccount)
@@ -345,9 +350,12 @@ export async function listHouseholdSavedBalances(
     .where(
       and(
         eq(bankAccount.householdId, scope.householdId),
-        inArray(bankAccount.type, ["savings", "investment"]),
+        inArray(bankAccount.type, ["checking", "savings", "investment"]),
         eq(bankAccount.currency, HOUSEHOLD_CURRENCY),
         isNull(bankAccount.closedAt),
       ),
     );
+  return rows.flatMap(({ accountType, ...row }) =>
+    accountType === "credit_card" ? [] : [{ ...row, accountType }],
+  );
 }

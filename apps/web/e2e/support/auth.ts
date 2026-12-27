@@ -199,6 +199,10 @@ export async function expectSignInRefused(
   throw new Error("sign-in stayed rate limited");
 }
 
+// What "/" says to a household with no account yet.
+export const NO_ACCOUNTS_HEADLINE =
+  "Conecte um banco para o Feudo escolher com os números de vocês.";
+
 export async function createHouseholdOnboarding(
   page: Page,
   name: string,

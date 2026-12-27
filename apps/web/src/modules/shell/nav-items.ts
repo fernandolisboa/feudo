@@ -11,10 +11,33 @@ export type NavItem = {
   disabled: boolean;
   desktopOnly?: boolean;
   tourTarget?: string;
+  activeUnder?: string;
 };
 
+export function isNavItemActive({ href, activeUnder }: NavItem, pathname: string): boolean {
+  return (
+    pathname === href ||
+    (activeUnder !== undefined &&
+      (pathname === activeUnder || pathname.startsWith(`${activeUnder}/`)))
+  );
+}
+
 export const NAV_ITEMS: NavItem[] = [
-  { id: "overview", label: t.nav.overview, href: "/", icon: "overview", disabled: false },
+  {
+    id: "choice",
+    label: t.nav.choice,
+    href: "/",
+    icon: "banks",
+    disabled: false,
+    activeUnder: "/bancos",
+  },
+  {
+    id: "overview",
+    label: t.nav.overview,
+    href: "/visao-geral",
+    icon: "overview",
+    disabled: false,
+  },
   {
     id: "transactions",
     label: t.nav.transactions,
@@ -23,7 +46,6 @@ export const NAV_ITEMS: NavItem[] = [
     disabled: false,
   },
   { id: "reserve", label: t.nav.reserve, href: "/reserva", icon: "reserve", disabled: false },
-  { id: "banks", label: t.nav.banks, href: "/bancos", icon: "banks", disabled: false },
   {
     id: "analyses",
     label: t.nav.analyses,

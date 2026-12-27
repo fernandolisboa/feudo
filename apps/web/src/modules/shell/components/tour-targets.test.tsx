@@ -2,7 +2,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/visao-geral" }));
 vi.mock("@/modules/auth", () => ({ SignOutMenuItem: () => null }));
 vi.mock("../actions", () => ({ recordTourOutcomeAction: vi.fn() }));
 vi.mock("./offline-notice", () => ({ OfflineNotice: () => null }));
@@ -90,5 +90,39 @@ describe("guided tour targets", () => {
     expect(tabs).toHaveLength(5);
     expect(container.querySelector('.app-shell-tabbar a[href="/analises"]')).toBeNull();
     expect(container.querySelector('.app-shell-nav a[href="/analises"]')).not.toBeNull();
+  });
+
+  it("lists Nosso banco first and leaves Bancos out of the menu", () => {
+    const { container } = render(
+      <AppShell
+        shell="sidebar"
+        sidebarCollapsed={false}
+        userName="Ada"
+        userEmail="ada@example.com"
+        householdSwitcher={null}
+        tourState={{ autoStart: false, seenVersions: {} }}
+        offline={OFFLINE}
+      >
+        {null}
+      </AppShell>,
+    );
+
+    const hrefs = (selector: string) =>
+      [...container.querySelectorAll(selector)].map((link) => link.getAttribute("href"));
+    expect(hrefs(".app-shell-tabbar a")).toEqual([
+      "/",
+      "/visao-geral",
+      "/transacoes",
+      "/reserva",
+      "/casa",
+    ]);
+    expect(hrefs(".app-shell-nav a")).toEqual([
+      "/",
+      "/visao-geral",
+      "/transacoes",
+      "/reserva",
+      "/analises",
+      "/casa",
+    ]);
   });
 });

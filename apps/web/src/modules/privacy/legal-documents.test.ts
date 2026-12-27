@@ -34,6 +34,12 @@ describe("privacy policy", () => {
     expect(policy).toContain("24 horas");
   });
 
+  it("lists the household figures the bank choice sends to Anthropic", () => {
+    expect(policy).toContain("médias de renda e de gasto no cartão");
+    expect(policy).toContain("saldo guardado, investido e em conta corrente");
+    expect(policy).toContain("quanto cada um custaria para a casa");
+  });
+
   it("says how many exports a user can download per day", () => {
     expect(policy).toContain("até 3 downloads a cada 24 horas");
   });
@@ -45,6 +51,11 @@ describe("privacy policy", () => {
 });
 
 describe("terms of use", () => {
+  it("says the bank choice is AI text the household decides on", () => {
+    expect(terms).toContain("a indicação do banco para a conta conjunta também");
+    expect(terms).toContain("quem decide é a casa");
+  });
+
   it("states the analyst reading is not investment advice", () => {
     expect(terms).toContain("Não é recomendação, consultoria nem análise de valores mobiliários");
   });
@@ -76,8 +87,8 @@ describe("versioning", () => {
     const digest = createHash("sha256").update(shipped).digest("hex");
 
     expect({ version: TERMS_VERSION, digest }).toEqual({
-      version: "2026-12-27",
-      digest: "1afcc9a3c8649c1dbb8bc58f3f5f26b4c3542baeecf7335f62ffe4be9e988017",
+      version: "2026-12-28",
+      digest: "0eb7d44ac155c4af04482ed5eae2a5c1011cd1076407a507389b00290545c887",
     });
   });
 });

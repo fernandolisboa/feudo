@@ -80,7 +80,7 @@ describe("updateReserveMultipleAction", () => {
       9,
       {},
     );
-    expect(revalidatePathMock).toHaveBeenCalledWith("/reserva");
+    expect(revalidatePathMock.mock.calls).toEqual([["/reserva"], ["/visao-geral"]]);
   });
 
   it("returns an error when the service reports failure", async () => {
@@ -165,6 +165,7 @@ describe("dismissReserveNoticeAction", () => {
     );
 
     expect(result).toEqual({ status: "success", message: t.noticeDismissed });
+    expect(revalidatePathMock.mock.calls).toEqual([["/reserva"], ["/visao-geral"]]);
   });
 
   it("returns not-found as an error when the notice belongs to another household", async () => {

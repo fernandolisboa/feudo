@@ -205,6 +205,9 @@ describe("requestOnDemandAnalysis (integration)", () => {
         failureReason: null,
       });
       expect(row?.input).toMatchObject({ kind: "on_demand" });
+      const input = analysisInputSchema.parse(row?.input);
+      expect(input.bankOptions?.length).toBeGreaterThan(1);
+      expect(row?.output).toMatchObject({ bankChoice: { bank: input.bankOptions?.[0]?.id } });
       expect(row?.output).toMatchObject({ citedKeys: expect.any(Array) as unknown });
       expect(row?.completedAt).toBeInstanceOf(Date);
       expect(
@@ -326,6 +329,19 @@ describe("analysis start (integration)", () => {
         skipped: 1,
       });
       expect(await rowsOf(db, householdA)).toEqual([]);
+    });
+  });
+
+  it("gives the model no bank to choose until a month is complete since the start", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await seedLedger(db, userA, householdA);
+      await startCalculationsOn(db, householdA, "2026-09-06");
+
+      await requestOnDemandAnalysis(userA.session, db, fakeDeps, options(NOW));
+
+      const [row] = await rowsOf(db, householdA);
+      expect(analysisInputSchema.parse(row?.input).bankOptions).toEqual([]);
+      expect(row?.output).toMatchObject({ bankChoice: null });
     });
   });
 

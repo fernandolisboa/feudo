@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import type { AnalysesPageProps, AnalysisDetailView, AnalysisHistoryItem } from "../page-props";
 import { ANALYSES_PATH } from "../paths";
 import { t } from "../strings";
+import { BankChoiceDetail } from "./bank-choice-detail";
 import { InputsUsed } from "./inputs-used";
 import { RequestAnalysisControl } from "./request-analysis-control";
 
@@ -30,15 +31,30 @@ function Paragraphs({ paragraphs }: { paragraphs: string[] }) {
 
 function Reading({ reading }: { reading: AnalysisDetailView }) {
   const hasBanks = reading.banks.length > 0;
+  const comparesBanks = hasBanks || reading.bankChoice !== null;
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,68ch)_minmax(0,1fr)]">
       <article className="flex min-w-0 flex-col gap-8">
         <section>
           <SectionHeader
-            title={hasBanks ? t.analyses.readingSection : t.analyses.readingOnlySection}
+            title={comparesBanks ? t.analyses.readingSection : t.analyses.readingOnlySection}
           />
           <Paragraphs paragraphs={reading.reading} />
         </section>
+
+        {reading.bankChoice ? (
+          <section>
+            <SectionHeader
+              title={interpolate(t.choice.detailTitle, "{bank}", reading.bankChoice.bank.name)}
+              actions={
+                <Button variant="link" size="sm" render={<Link href="/bancos" />}>
+                  {t.analyses.banksLink}
+                </Button>
+              }
+            />
+            <BankChoiceDetail choice={reading.bankChoice} />
+          </section>
+        ) : null}
 
         {hasBanks ? (
           <section>

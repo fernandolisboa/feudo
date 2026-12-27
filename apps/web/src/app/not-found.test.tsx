@@ -13,7 +13,7 @@ describe("NotFound", () => {
     render(<NotFound />);
 
     expect(screen.getByRole("heading", { name: "Página não encontrada" })).not.toBeNull();
-    expect(screen.getByRole("link", { name: "Ir para a visão geral" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Ir para Nosso banco" }).getAttribute("href")).toBe(
       "/",
     );
   });

@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import { signInWithPassword, signUpVerifyAndSignIn, uniqueEmail } from "./support/auth";
+import {
+  signInWithPassword,
+  signUpVerifyAndSignIn,
+  uniqueEmail,
+  NO_ACCOUNTS_HEADLINE,
+} from "./support/auth";
 
 test("account deletion signs out at once and can be cancelled by signing in again", async ({
   page,
@@ -39,5 +44,5 @@ test("account deletion signs out at once and can be cancelled by signing in agai
 
   await page.getByRole("button", { name: "Cancelar exclusão" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText(/^Visão geral · /)).toBeVisible();
+  await expect(page.getByRole("heading", { name: NO_ACCOUNTS_HEADLINE })).toBeVisible();
 });

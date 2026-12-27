@@ -7,7 +7,7 @@ import {
   waitForTourOutcome,
 } from "./support/auth";
 
-test("a new user sees the Visão geral tour once, skips it, and reopens it from the menu", async ({
+test("a new user sees each screen's tour once, skips it, and reopens it from the menu", async ({
   page,
   request,
   baseURL,
@@ -30,6 +30,18 @@ test("a new user sees the Visão geral tour once, skips it, and reopens it from 
   await createHouseholdOnboarding(page, `Casa de ${member.name}`, { keepTutorials: true });
 
   const firstStep = page.getByRole("dialog", { name: "Onde fica cada coisa" });
+
+  await test.step("Nosso banco, the first screen, has its own tour, one step until a bank is connected", async () => {
+    const choiceStep = page.getByRole("dialog", { name: "O banco da conta conjunta" });
+    await expect(choiceStep).toBeVisible();
+    await expect(choiceStep.getByText("1 de 1")).toBeVisible();
+
+    const recorded = waitForTourOutcome(page);
+    await choiceStep.getByRole("button", { name: "Pular tour" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await recorded;
+    await page.goto("/visao-geral");
+  });
 
   await test.step("the tour starts on the first visit and moves with the keyboard", async () => {
     await expect(firstStep).toBeVisible();

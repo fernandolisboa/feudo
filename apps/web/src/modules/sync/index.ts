@@ -10,6 +10,7 @@ export {
 export { runDailyPruneStep } from "./consent-prune";
 export { getSyncExportData } from "./export";
 export { getAccountsSectionProps } from "./page-props";
+export { listMembersWithoutAccounts } from "./repository";
 export { MANUAL_SYNC_BUDGET_MS, runConnectionsSyncStep } from "./service";
 export type { AccountsSectionProps } from "./page-props";
 export { t } from "./strings";

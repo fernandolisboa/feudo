@@ -29,6 +29,7 @@ export async function seedUser(
   db: Database,
   name: string,
   householdId: string,
+  role: "owner" | "admin" | "member" = "owner",
 ): Promise<SeededUser> {
   const id = crypto.randomUUID();
   await db.insert(user).values({
@@ -39,7 +40,7 @@ export async function seedUser(
     termsVersion: "test",
     termsAcceptedAt: new Date(),
   });
-  await joinHousehold(db, id, householdId, "owner");
+  await joinHousehold(db, id, householdId, role);
   return {
     id,
     scope: scopeForUser(id),

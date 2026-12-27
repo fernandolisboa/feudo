@@ -1,6 +1,6 @@
 import { t } from "./strings";
 
-export const TOUR_IDS = ["overview", "transactions", "categories", "household"] as const;
+export const TOUR_IDS = ["choice", "overview", "transactions", "categories", "household"] as const;
 
 export type TourId = (typeof TOUR_IDS)[number];
 
@@ -21,10 +21,21 @@ export type TourDefinition = {
 const steps = t.tour.steps;
 
 export const TOURS: Record<TourId, TourDefinition> = {
+  choice: {
+    id: "choice",
+    version: 1,
+    path: "/",
+    readyTarget: "choice.answer",
+    steps: [
+      { target: "choice.answer", ...steps.choice.answer },
+      { target: "choice.profile", ...steps.choice.profile },
+      { target: "choice.pending", ...steps.choice.pending },
+    ],
+  },
   overview: {
     id: "overview",
     version: 1,
-    path: "/",
+    path: "/visao-geral",
     readyTarget: "overview.accounts",
     steps: [
       { target: "overview.nav", ...steps.overview.nav },

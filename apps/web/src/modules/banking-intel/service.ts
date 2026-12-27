@@ -20,7 +20,7 @@ import {
   createCriteriaWeightsRepository,
   createCriterionOverridesRepository,
   listHouseholdInstitutionLabels,
-  listHouseholdSavedBalances,
+  listHouseholdBalances,
 } from "./repository";
 import type { WeightsSave } from "./repository";
 import type {
@@ -158,20 +158,29 @@ export type HouseholdSavings = {
   byInstitution: ReadonlyMap<string, number>;
 };
 
-// A connection whose label matches no institution counts in the total only.
-export async function getHouseholdSavings(
+export type HouseholdBalances = { savings: HouseholdSavings; checkingCentavos: number };
+
+// A connection whose label matches no institution counts in the totals only.
+export async function getHouseholdBalances(
   scope: HouseholdScope,
   db: Database,
-): Promise<HouseholdSavings> {
-  const balances = await listHouseholdSavedBalances(db, scope);
+): Promise<HouseholdBalances> {
+  const balances = await listHouseholdBalances(db, scope);
   const byInstitution = new Map<string, number>();
   let totalCentavos = 0;
-  for (const { institutionName, balanceCentavos } of balances) {
+  let accountCount = 0;
+  let checkingCentavos = 0;
+  for (const { institutionName, accountType, balanceCentavos } of balances) {
+    if (accountType === "checking") {
+      checkingCentavos += balanceCentavos;
+      continue;
+    }
     totalCentavos += balanceCentavos;
+    accountCount += 1;
     const id = matchInstitutionByLabel(institutionName);
     if (id !== null) byInstitution.set(id, (byInstitution.get(id) ?? 0) + balanceCentavos);
   }
-  return { totalCentavos, accountCount: balances.length, byInstitution };
+  return { savings: { totalCentavos, accountCount, byInstitution }, checkingCentavos };
 }
 
 export async function getHouseholdOverrides(

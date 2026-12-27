@@ -145,7 +145,13 @@ export type {
   MonthTotals,
   MonthlyPoint,
 } from "./ledger/dashboard";
-export { averageFixedCost, buildLedgerDashboard, dashboardMonthRange } from "./ledger/dashboard";
+export type { AverageIncome } from "./ledger/dashboard";
+export {
+  averageFixedCost,
+  averageIncome,
+  buildLedgerDashboard,
+  dashboardMonthRange,
+} from "./ledger/dashboard";
 
 export { formatBasisPointsPercent, formatCompactReais } from "./money/format";
 
@@ -266,6 +272,8 @@ export type {
   AnalysisInput,
   AnalysisKind,
   AnalysisOutput,
+  BankChoice,
+  BankOption,
 } from "./analysis/contract";
 export {
   ANALYSIS_KINDS,

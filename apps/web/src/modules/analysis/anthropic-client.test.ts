@@ -19,7 +19,7 @@ vi.mock("@anthropic-ai/sdk", async (importOriginal) => {
 const { BadRequestError, APIConnectionTimeoutError, InternalServerError } =
   await import("@anthropic-ai/sdk");
 const { createAnthropicAiClient } = await import("./anthropic-client");
-const { FIXTURE_INPUT, FIXTURE_OUTPUT } = await import("./test/fixtures");
+const { FIXTURE_CHOICE_INPUT, FIXTURE_INPUT, FIXTURE_OUTPUT } = await import("./test/fixtures");
 
 const REQUEST = {
   tier: "deep" as const,
@@ -88,20 +88,61 @@ describe("Anthropic AI client", () => {
     expect(options).toEqual({ timeout: 90_000 });
   });
 
-  it("requires every field the current prompt asks for", async () => {
+  async function sentSchema(input: typeof FIXTURE_INPUT) {
     create.mockResolvedValue(message());
+    await createAnthropicAiClient("sk-ant-test").complete({ ...REQUEST, input });
+    const params = create.mock.calls[0]?.[0] as {
+      output_config: { format: { schema: Record<string, unknown> } };
+    };
+    return params.output_config.format.schema;
+  }
 
-    await createAnthropicAiClient("sk-ant-test").complete(REQUEST);
+  it("requires every field the current prompt asks for, with no other key allowed", async () => {
+    expect(await sentSchema(FIXTURE_INPUT)).toMatchObject({
+      required: ["bankChoice", "summary", "reading", "tradeOffs", "counterArgument", "citedKeys"],
+      additionalProperties: false,
+      properties: { bankChoice: { type: "null" } },
+    });
+  });
 
-    expect(create.mock.calls[0]?.[0]).toMatchObject({
-      output_config: {
-        format: {
-          schema: {
-            required: ["summary", "reading", "banks", "tradeOffs", "counterArgument", "citedKeys"],
-            additionalProperties: false,
+  it("only allows the input's options as the chosen bank and the runner-up", async () => {
+    const bank = { type: "string", enum: ["itau", "caixa"] };
+
+    expect(await sentSchema(FIXTURE_CHOICE_INPUT)).toMatchObject({
+      properties: {
+        bankChoice: {
+          type: "object",
+          additionalProperties: false,
+          required: [
+            "bank",
+            "verdict",
+            "reasons",
+            "counterArgument",
+            "runnerUp",
+            "confirmAtBranch",
+            "citedKeys",
+          ],
+          properties: {
+            bank,
+            runnerUp: {
+              type: "object",
+              additionalProperties: false,
+              required: ["bank", "wouldWinIf"],
+              properties: { bank },
+            },
           },
         },
       },
+    });
+  });
+
+  it("asks for no runner-up when there is a single option", async () => {
+    const [only] = FIXTURE_CHOICE_INPUT.bankOptions ?? [];
+
+    expect(
+      await sentSchema({ ...FIXTURE_CHOICE_INPUT, bankOptions: only ? [only] : [] }),
+    ).toMatchObject({
+      properties: { bankChoice: { properties: { runnerUp: { type: "null" } } } },
     });
   });
 

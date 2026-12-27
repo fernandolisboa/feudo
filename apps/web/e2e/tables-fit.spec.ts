@@ -7,7 +7,7 @@ import { signUpVerifyAndSignIn, uniqueEmail } from "./support/auth";
 const FAKE_ITEM_BANCO_FIXTURE = "0f1e2d3c-4b5a-4a6b-8c7d-8e9f0a1b2c3d";
 
 const PAGES = [
-  "/?aba=contas",
+  "/visao-geral?aba=contas",
   "/transacoes?mes=2026-09",
   "/reserva?aba=contas",
   "/bancos",
@@ -94,7 +94,7 @@ test("tables fit the screen: no sideways scroll, rows become cards on a phone", 
   const searchBox = await page.getByRole("searchbox", { name: "Buscar transações" }).boundingBox();
   const periodForm = await page.getByRole("form", { name: "Período" }).boundingBox();
   expect(Math.abs((periodForm?.y ?? 0) - (searchBox?.y ?? -100))).toBeLessThan(24);
-  await page.goto("/?aba=contas");
+  await page.goto("/visao-geral?aba=contas");
   await expect(
     page.locator("[data-slot=table-container]:visible [data-slot=table-body] tr").first(),
   ).toHaveCSS("display", "table-row");
@@ -106,7 +106,7 @@ test("tables fit the screen: no sideways scroll, rows become cards on a phone", 
   expect(reserveCells.wrapped).toEqual([]);
 
   await page.setViewportSize({ width: 390, height: 900 });
-  await page.goto("/?aba=contas");
+  await page.goto("/visao-geral?aba=contas");
   const accountRow = page
     .locator("[data-slot=table-container][data-stack]:visible [data-slot=table-body] tr")
     .first();

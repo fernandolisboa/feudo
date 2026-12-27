@@ -1,4 +1,3 @@
-import { formatMoney } from "@feudo/core";
 import { describe, expect, it, vi } from "vitest";
 
 const recordFinancialDataAccessMock = vi.hoisted(() => vi.fn());
@@ -25,7 +24,10 @@ vi.mock("./categorization-repository", () => ({
   }),
 }));
 
-import { getCategorizationNudgeProps, getGuidedCategorizationProps } from "./guided-categorization";
+import {
+  countUncategorizedTransactions,
+  getGuidedCategorizationProps,
+} from "./guided-categorization";
 
 const SESSION = {
   userId: "user-1",
@@ -133,72 +135,23 @@ describe("guided categorization recording order (ADR-0008)", () => {
     );
   });
 
-  it("shows no notice and records nothing when nothing is uncategorized", async () => {
+  it("counts the uncategorized rows of the household's currency without recording an access", async () => {
     resetAll();
     readHouseholdDashboardLinesMock.mockResolvedValue({
       kinds: KINDS,
-      rows: [],
+      rows: [
+        uncategorizedRow("usd", 50000, "USD"),
+        uncategorizedRow("brl", 40000),
+        uncategorizedRow("brl-2", -2500),
+      ],
       lines: [],
       earlierRows: [],
     });
 
-    await expect(getCategorizationNudgeProps(SESSION, NOW)).resolves.toBeNull();
+    await expect(countUncategorizedTransactions(SESSION, NOW)).resolves.toBe(2);
     expect(recordFinancialDataAccessMock).not.toHaveBeenCalled();
-  });
-
-  it("records the notice's access after its read and returns count, amount and window start", async () => {
-    resetAll();
-    const order: string[] = [];
-    readHouseholdDashboardLinesMock.mockImplementation(() => {
-      order.push("read");
-      return {
-        kinds: KINDS,
-        rows: [uncategorizedRow("tx-1", 5000), uncategorizedRow("tx-2", -2500)],
-        lines: [],
-        earlierRows: [],
-      };
-    });
-    recordFinancialDataAccessMock.mockImplementation(() => {
-      order.push("record");
-    });
-
-    const props = await getCategorizationNudgeProps(SESSION, NOW);
-
-    expect(order).toEqual(["read", "record"]);
-    expect(props).toEqual({
-      count: 2,
-      amountLabel: formatMoney({ amountCentavos: 7500, currency: "BRL" }),
-      sinceLabel: "abril de 2026",
-    });
-  });
-
-  it("leaves foreign-currency rows out of the notice and the queue, like the overview's numbers", async () => {
-    resetAll();
-    readHouseholdDashboardLinesMock.mockResolvedValue({
-      kinds: KINDS,
-      rows: [uncategorizedRow("usd", 50000, "USD"), uncategorizedRow("brl", 40000)],
-      lines: [],
-      earlierRows: [],
-    });
-
-    const nudge = await getCategorizationNudgeProps(SESSION, NOW);
     const props = await getGuidedCategorizationProps(SESSION, NOW);
-
-    expect(nudge?.count).toBe(1);
-    expect(nudge?.amountLabel).toBe(formatMoney({ amountCentavos: 40000, currency: "BRL" }));
-    expect(props.items.map((item) => item.id)).toEqual(["brl"]);
-  });
-
-  it("shows nothing at all for a household whose only uncategorized rows are in another currency", async () => {
-    resetAll();
-    readHouseholdDashboardLinesMock.mockResolvedValue({
-      kinds: KINDS,
-      rows: [uncategorizedRow("usd", 12000, "USD")],
-      lines: [],
-      earlierRows: [],
-    });
-
-    await expect(getCategorizationNudgeProps(SESSION, NOW)).resolves.toBeNull();
+    expect(props.items.map((item) => item.id).sort()).toEqual(["brl", "brl-2"]);
   });
 
   it("pre-fills a stored AI suggestion, labelled as the AI's own", async () => {

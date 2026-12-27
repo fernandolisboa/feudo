@@ -58,8 +58,6 @@ export type GuidedCategorizationProps = {
   aiPendingCount: number;
 };
 
-export type CategorizationNudgeProps = { count: number; amountLabel: string; sinceLabel: string };
-
 function suggestionReason(suggestion: CategorySuggestion, target: string): string {
   switch (suggestion.reason) {
     case "history_amount":
@@ -193,28 +191,17 @@ export async function getGuidedCategorizationProps(
   return props;
 }
 
-// The app-wide notice, on every screen of the signed-in shell. Its count and
-// amount are financial data, so showing them is recorded (ADR-0008); when
-// nothing is uncategorized the notice shows nothing and records nothing, or
-// every screen would log a transactions access nobody saw.
-export async function getCategorizationNudgeProps(
+// What "/" lists as able to change the bank choice. The page's own read
+// already recorded the access (ADR-0008), so this records none.
+export async function countUncategorizedTransactions(
   session: HouseholdSession,
   now: Date = new Date(),
-): Promise<CategorizationNudgeProps | null> {
-  const { sinceLabel, rows } = await readCategorizationWindow(session, now);
-  const summary = summarizeUncategorized(
+): Promise<number> {
+  const { rows } = await readCategorizationWindow(session, now);
+  return summarizeUncategorized(
     rows.map((row) => ({
       categorization: row.categorization,
       amount: { amountCentavos: row.amountCentavos, currency: row.currency },
     })),
-  );
-  if (summary.count === 0) {
-    return null;
-  }
-  await recordFinancialDataAccess(session, "transactions");
-  return {
-    count: summary.count,
-    amountLabel: summary.totals.map(formatMoney).join(" + "),
-    sinceLabel,
-  };
+  ).count;
 }

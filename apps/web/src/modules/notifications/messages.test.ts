@@ -33,7 +33,7 @@ describe("push payloads", () => {
       {
         title: "A sincronização está falhando",
         body: "Nubank não sincronizou nas últimas três tentativas. Veja o que fazer em Suas conexões, na Visão geral.",
-        url: "/",
+        url: "/visao-geral?aba=contas",
         tag: "sync-failing:c1",
       },
       {

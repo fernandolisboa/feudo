@@ -38,6 +38,7 @@ export const FIXTURE_OUTPUT: AnalysisOutput = {
   reading:
     "Em setembro de 2026 a casa recebeu R$ 12.400,00 e gastou R$ 9.850,35, guardando 20,6% da renda.\n\nA reserva cobre 46,7% da meta de R$ 36.600,00, o equivalente a 2,8 meses de custo fixo.",
   banks: "O Feudo ainda não tem comparação de bancos para esta casa.",
+  bankChoice: null,
   tradeOffs: [
     "Colocar os próximos reais no CDB do 1º lugar rende 6,1% a.a. acima da inflação, mas depende de resgate em até 1 dia útil confirmado.",
   ],
@@ -52,4 +53,57 @@ export const FIXTURE_OUTPUT: AnalysisOutput = {
     "reserve.ranking.1",
     "reference.fgc_limit",
   ],
+};
+
+export const FIXTURE_CHOICE_INPUT: AnalysisInput = {
+  ...FIXTURE_INPUT,
+  facts: [
+    ...FIXTURE_INPUT.facts,
+    {
+      key: "banks.option.itau.score",
+      label: "Itaú: nota e posição",
+      value: "nota 70 de 100 · posição 1º entre 13 bancos avaliados",
+    },
+    { key: "banks.option.itau.criteria", label: "Itaú: critérios", value: "Tarifas 60" },
+    {
+      key: "banks.option.itau.card_cost",
+      label: "Itaú: custo do cartão por ano para a casa",
+      value: "R$ 480,00 por ano (anuidade cheia de R$ 960,00)",
+    },
+    {
+      key: "banks.option.caixa.score",
+      label: "Caixa: nota e posição",
+      value: "nota 55 de 100 · posição 2º entre 13 bancos avaliados",
+    },
+    {
+      key: "banks.current.nubank",
+      label: "Banco que a casa usa hoje: Nubank",
+      value: "nota 65 de 100",
+    },
+  ],
+  bankOptions: [
+    { id: "itau", name: "Itaú" },
+    { id: "caixa", name: "Caixa" },
+  ],
+  banksInUse: [{ id: "nubank", name: "Nubank" }],
+};
+
+export const FIXTURE_CHOICE_OUTPUT: AnalysisOutput = {
+  summary: "A casa guardou 20,6% da renda, mas a reserva cobre só 46,7% da meta.",
+  reading: "Em setembro de 2026 a casa recebeu R$ 12.400,00 e gastou R$ 9.850,35.",
+  bankChoice: {
+    bank: "itau",
+    verdict: "É o que melhor combina com o que pesa mais para vocês.",
+    reasons: [
+      "Tem nota 70 de 100 nos critérios da casa.",
+      "O cartão sai por R$ 480,00 por ano com o gasto de vocês.",
+    ],
+    counterArgument: "A anuidade cheia é de R$ 960,00 se o gasto de vocês cair.",
+    runnerUp: { bank: "caixa", wouldWinIf: "Se o atendimento em agência pesasse mais." },
+    confirmAtBranch: ["Confirmem como cada pessoa movimenta a conta conjunta."],
+    citedKeys: ["banks.option.itau.score", "banks.option.itau.card_cost"],
+  },
+  tradeOffs: ["Mais liquidez na reserva costuma render menos."],
+  counterArgument: "Um mês só diz pouco sobre o ano.",
+  citedKeys: ["ledger.income", "ledger.spending"],
 };

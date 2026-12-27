@@ -25,10 +25,12 @@ export { getLedgerAnalysisFacts } from "./analysis-facts";
 export { getLedgerExportAnnotations } from "./export";
 export { handleTransactionsSpreadsheetRequest } from "./spreadsheet-request";
 export { t } from "./strings";
-export { CategorizationNudge } from "./components/categorization-nudge";
 export { GuidedCategorizationView } from "./components/guided-categorization-view";
 export { GuidedCategorizationErrorBoundary } from "./components/guided-categorization-error-boundary";
-export { getGuidedCategorizationProps } from "./guided-categorization";
+export {
+  countUncategorizedTransactions,
+  getGuidedCategorizationProps,
+} from "./guided-categorization";
 export {
   getAiSuggestionCandidates,
   productSubcategoriesForPrompt,
@@ -40,5 +42,5 @@ export {
   getLinkSuggestionsPendingCount,
   getLinkSuggestionsProps,
 } from "./link-suggestions-page-props";
-export { getHouseholdCardSpend } from "./card-spend";
-export type { CardSpendClock } from "./card-spend";
+export { getHouseholdAverages } from "./averages";
+export type { AveragesClock, HouseholdAverages } from "./averages";

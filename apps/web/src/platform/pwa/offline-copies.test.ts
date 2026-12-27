@@ -121,6 +121,7 @@ describe("isClearOfflineCopiesMessage", () => {
 describe("isOfflineCopyScreen", () => {
   it.each([
     "/",
+    "/visao-geral",
     "/transacoes",
     "/reserva",
     "/bancos",

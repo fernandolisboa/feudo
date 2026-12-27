@@ -14,6 +14,7 @@ function reading(overrides: Partial<AnalysisDetailView> = {}): AnalysisDetailVie
     summary: "A casa guardou 20,6% da renda, mas a reserva cobre só 46,7% da meta.",
     reading: ["Sobre o mês.", "Sobre a reserva."],
     banks: ["Sobre os bancos."],
+    bankChoice: null,
     tradeOffs: ["Liquidez contra rendimento."],
     counterArgument: "Concentrar tem risco.",
     inputsUsed: [{ key: "ledger.income", label: "Renda em setembro", value: "R$ 12.400,00" }],
@@ -75,6 +76,31 @@ describe("AnalysesView", () => {
     expect(screen.getByText("R$ 12.400,00")).toBeDefined();
     expect(screen.getByText("Concentrar tem risco.")).toBeDefined();
     expect(screen.getByText(/prompt analyst-v2/)).toBeDefined();
+  });
+
+  it("shows a v3 reading's bank choice where v2 showed the bank paragraph", () => {
+    const bankChoice = {
+      bank: { name: "Itaú", href: "/bancos/itau", article: "o" },
+      verdict: "É o que melhor combina com vocês.",
+      reasons: ["Tem a nota mais alta."],
+      counterArgument: "A anuidade cheia é alta.",
+      runnerUp: {
+        name: "Caixa",
+        href: "/bancos/caixa",
+        article: "a",
+        wouldWinIf: "Se a agência pesasse mais.",
+      },
+      confirmAtBranch: ["Como cada pessoa movimenta a conta."],
+    };
+    render(<AnalysesView {...props({ reading: reading({ banks: [], bankChoice }) })} />);
+
+    expect(screen.getByRole("heading", { name: "O mês e a reserva" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "O banco indicado: Itaú" })).toBeDefined();
+    expect(screen.getByText(bankChoice.verdict)).toBeDefined();
+    expect(screen.getByText("Tem a nota mais alta.")).toBeDefined();
+    expect(screen.getByRole("link", { name: "Caixa" }).getAttribute("href")).toBe("/bancos/caixa");
+    expect(screen.queryByRole("heading", { name: "Bancos" })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 1, name: /conta conjunta/ })).toBeNull();
   });
 
   it("lists the figures used with no aside under them", () => {

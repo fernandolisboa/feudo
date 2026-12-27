@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_COMPARISON_SETTINGS, DEFAULT_WEIGHT_LEVELS } from "@feudo/core";
 
 const recordFinancialDataAccessMock = vi.hoisted(() => vi.fn());
-const getHouseholdCardSpendMock = vi.hoisted(() => vi.fn());
-const getHouseholdSavingsMock = vi.hoisted(() => vi.fn());
+const getHouseholdAveragesMock = vi.hoisted(() => vi.fn());
+const getHouseholdBalancesMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: recordFinancialDataAccessMock }));
-vi.mock("@/modules/ledger", () => ({ getHouseholdCardSpend: getHouseholdCardSpendMock }));
+vi.mock("@/modules/ledger", () => ({ getHouseholdAverages: getHouseholdAveragesMock }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/modules/households", () => ({
   canManageHouseholdSettings: () => false,
@@ -26,7 +26,7 @@ vi.mock("./service", () => ({
     .mockResolvedValue({ hasAccounts: false, institutionIds: [], unrecognizedLabels: [] }),
   getHouseholdOverrides: vi.fn().mockResolvedValue([]),
   getHouseholdAccountTypeOverrides: vi.fn().mockResolvedValue([]),
-  getHouseholdSavings: getHouseholdSavingsMock,
+  getHouseholdBalances: getHouseholdBalancesMock,
 }));
 
 import { getBankDetailPageProps } from "./bank-detail-props";
@@ -49,15 +49,16 @@ const READERS = [
 
 beforeEach(() => {
   recordFinancialDataAccessMock.mockReset().mockResolvedValue(undefined);
-  getHouseholdCardSpendMock.mockReset().mockResolvedValue(null);
-  getHouseholdSavingsMock
-    .mockReset()
-    .mockResolvedValue({ totalCentavos: 0, accountCount: 0, byInstitution: new Map() });
+  getHouseholdAveragesMock.mockReset().mockResolvedValue({ income: null, cardSpend: null });
+  getHouseholdBalancesMock.mockReset().mockResolvedValue({
+    savings: { totalCentavos: 0, accountCount: 0, byInstitution: new Map() },
+    checkingCentavos: 0,
+  });
 });
 
 describe.each(READERS)("%s recording order (ADR-0008)", (_name, read) => {
   it("never records access when reading the household's figures fails", async () => {
-    getHouseholdCardSpendMock.mockRejectedValue(new Error("read failed"));
+    getHouseholdAveragesMock.mockRejectedValue(new Error("read failed"));
 
     await expect(read()).rejects.toThrow("read failed");
 
@@ -66,10 +67,10 @@ describe.each(READERS)("%s recording order (ADR-0008)", (_name, read) => {
 
   it("records a banks access only after the figures were read", async () => {
     const order: string[] = [];
-    getHouseholdCardSpendMock.mockImplementation(async () => {
+    getHouseholdAveragesMock.mockImplementation(async () => {
       await Promise.resolve();
       order.push("read");
-      return null;
+      return { income: null, cardSpend: null };
     });
     recordFinancialDataAccessMock.mockImplementation(() => {
       order.push("record");

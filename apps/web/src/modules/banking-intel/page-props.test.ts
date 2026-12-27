@@ -14,7 +14,7 @@ const getHouseholdInstitutionsMock = vi.hoisted(() => vi.fn());
 const getHouseholdOverridesMock = vi.hoisted(() => vi.fn());
 const getHouseholdAccountTypeOverridesMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/modules/ledger", () => ({ getHouseholdCardSpend: vi.fn() }));
+vi.mock("@/modules/ledger", () => ({ getHouseholdAverages: vi.fn() }));
 vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: vi.fn() }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/modules/households", async (importOriginal) => ({
@@ -71,7 +71,11 @@ vi.mock("./bank-profiles", () => ({
 scorable.push(scorableProfile("bank-a", "offered"), scorableProfile("bank-b", "not-offered"));
 full.push(fullProfile("bank-a", "offered"), fullProfile("bank-b", "not-offered"));
 
-import { accountTypeFilterSummary, buildBanksPageProps } from "./page-props";
+import {
+  accountTypeFilterSummary,
+  banksComparisonView,
+  loadHouseholdBankComparison,
+} from "./page-props";
 import { t } from "./strings";
 
 function accountTypeOverride(institutionId: string, offered: boolean, baseReviewedAt: string) {
@@ -95,7 +99,17 @@ beforeEach(() => {
     .mockResolvedValue({ hasAccounts: false, institutionIds: [], unrecognizedLabels: [] });
 });
 
-describe("buildBanksPageProps", () => {
+async function buildView(
+  scope: { householdId: string },
+  options: { now: Date; canManage: boolean },
+) {
+  return banksComparisonView(
+    await loadHouseholdBankComparison(scope, options.now),
+    options.canManage,
+  );
+}
+
+describe("banksComparisonView", () => {
   it("says no bank has the account types the household marked as required, with no candidates, when neither bank offers it", async () => {
     getHouseholdCriteriaWeightsMock.mockResolvedValue({
       levels: DEFAULT_WEIGHT_LEVELS,
@@ -106,7 +120,7 @@ describe("buildBanksPageProps", () => {
       isCustom: true,
     });
 
-    const props = await buildBanksPageProps(
+    const props = await buildView(
       { householdId: "household-1" },
       { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true },
     );
@@ -125,7 +139,7 @@ describe("buildBanksPageProps", () => {
       isCustom: true,
     });
 
-    const props = await buildBanksPageProps(
+    const props = await buildView(
       { householdId: "household-1" },
       { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true },
     );
@@ -156,7 +170,7 @@ describe("buildBanksPageProps", () => {
       })),
     );
 
-    const props = await buildBanksPageProps(
+    const props = await buildView(
       { householdId: "household-1" },
       { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true },
     ).finally(() => scorable.splice(0, scorable.length, ...scored));
@@ -175,7 +189,7 @@ describe("buildBanksPageProps", () => {
       isCustom: true,
     });
 
-    const props = await buildBanksPageProps(
+    const props = await buildView(
       { householdId: "household-1" },
       { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true },
     );
@@ -216,7 +230,7 @@ describe("buildBanksPageProps", () => {
       unrecognizedLabels: [],
     });
 
-    const props = await buildBanksPageProps(
+    const props = await buildView(
       { householdId: "household-1" },
       { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true },
     );
@@ -247,7 +261,7 @@ describe("buildBanksPageProps", () => {
       accountTypeOverride("bank-b", true, "2026-10-01"),
     ]);
 
-    const props = await buildBanksPageProps(
+    const props = await buildView(
       { householdId: "household-1" },
       { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true },
     );
@@ -272,7 +286,7 @@ describe("buildBanksPageProps", () => {
       accountTypeOverride("bank-a", true, "2026-09-09"),
     ]);
 
-    const props = await buildBanksPageProps(
+    const props = await buildView(
       { householdId: "household-1" },
       { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true },
     );
@@ -287,7 +301,7 @@ describe("buildBanksPageProps", () => {
       isCustom: false,
     });
 
-    const props = await buildBanksPageProps(
+    const props = await buildView(
       { householdId: "household-1" },
       { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true },
     );

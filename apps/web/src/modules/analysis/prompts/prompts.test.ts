@@ -1,14 +1,24 @@
 import { createHash } from "node:crypto";
 
-import { analysisOutputSchema, findAnalysisViolations } from "@feudo/core";
+import {
+  analysisOutputSchema,
+  currentAnalysisOutputSchema,
+  findAnalysisViolations,
+} from "@feudo/core";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { productSubcategoriesForPrompt } from "@/modules/ledger";
 
-import { FIXTURE_INPUT, FIXTURE_OUTPUT } from "../test/fixtures";
+import {
+  FIXTURE_CHOICE_INPUT,
+  FIXTURE_CHOICE_OUTPUT,
+  FIXTURE_INPUT,
+  FIXTURE_OUTPUT,
+} from "../test/fixtures";
 import { ANALYST_V1_SYSTEM, ANALYST_V1_VERSION, renderAnalystV1User } from "./analyst-v1";
 import { ANALYST_V2_SYSTEM, ANALYST_V2_VERSION } from "./analyst-v2";
+import { ANALYST_V3_SYSTEM, ANALYST_V3_VERSION, renderAnalystV3User } from "./analyst-v3";
 import {
   CATEGORY_SUGGESTER_V1_SYSTEM,
   CATEGORY_SUGGESTER_V1_VERSION,
@@ -31,6 +41,8 @@ function sha256(text: string): string {
 // new file and a new version, and this pin fails until that is done.
 const ANALYST_V1_SYSTEM_SHA256 = "569899323d7b604f660c12636eed643ac9d9446ebbf8e154931da422a4572cee";
 const ANALYST_V2_SYSTEM_SHA256 = "c74962030e39d011f54b8c2d3842e7a45d4d8ceff3a9620dfb5ecf48afdbbea0";
+
+const ANALYST_V3_SYSTEM_SHA256 = "06932e04341b8c8f55b6153b14b12bf0a23b917075a18b345bed51784da96818";
 
 describe("analyst prompt v1", () => {
   it("is frozen", () => {
@@ -81,12 +93,6 @@ describe("analyst prompt v2", () => {
     expect(sha256(ANALYST_V2_SYSTEM)).toBe(ANALYST_V2_SYSTEM_SHA256);
   });
 
-  it("is the prompt in use, with analyst-v1's user message", () => {
-    expect(CURRENT_ANALYST_PROMPT.version).toBe(ANALYST_V2_VERSION);
-    expect(CURRENT_ANALYST_PROMPT.system).toBe(ANALYST_V2_SYSTEM);
-    expect(CURRENT_ANALYST_PROMPT.renderUser).toBe(renderAnalystV1User);
-  });
-
   it("keeps v1's rules and asks for the summary and the bank paragraph", () => {
     const rules = (system: string) => system.slice(0, system.indexOf("Fields:"));
 
@@ -94,6 +100,65 @@ describe("analyst prompt v2", () => {
     expect(ANALYST_V2_SYSTEM).toContain("- summary:");
     expect(ANALYST_V2_SYSTEM).toContain("- banks:");
     expect(ANALYST_V2_SYSTEM).toContain("this household's situation");
+  });
+});
+
+describe("analyst prompt v3", () => {
+  it("is frozen", () => {
+    expect(ANALYST_V3_VERSION).toBe("analyst-v3");
+    expect(sha256(ANALYST_V3_SYSTEM)).toBe(ANALYST_V3_SYSTEM_SHA256);
+  });
+
+  it("is the prompt in use, with its own user message", () => {
+    expect(CURRENT_ANALYST_PROMPT.version).toBe(ANALYST_V3_VERSION);
+    expect(CURRENT_ANALYST_PROMPT.system).toBe(ANALYST_V3_SYSTEM);
+    expect(CURRENT_ANALYST_PROMPT.renderUser).toBe(renderAnalystV3User);
+  });
+
+  it("states the bank choice contract the validator enforces", () => {
+    for (const rule of [
+      "- bankChoice: null when the input lists no bank you may choose",
+      "runnerUp",
+      "confirmAtBranch",
+      "name only banks you may choose and banks the household already uses",
+    ]) {
+      expect(ANALYST_V3_SYSTEM).toContain(rule);
+    }
+  });
+
+  it("lists the banks the model may choose by id and name, then every fact", () => {
+    const user = renderAnalystV3User(FIXTURE_CHOICE_INPUT, null);
+
+    expect(user).toContain("Banks you may choose (id | name):\n- itau | Itaú\n- caixa | Caixa\n");
+    for (const fact of FIXTURE_CHOICE_INPUT.facts) {
+      expect(user).toContain(`- ${fact.key} | ${fact.label} | ${fact.value}`);
+    }
+    expect(user).not.toContain("rejected");
+  });
+
+  it("says there is no bank to choose when the input has no options", () => {
+    for (const input of [FIXTURE_INPUT, { ...FIXTURE_INPUT, bankOptions: [] }]) {
+      expect(renderAnalystV3User(input, null)).toContain(
+        "Banks you may choose: none. bankChoice must be null.",
+      );
+    }
+  });
+
+  it("names what was wrong when it asks again", () => {
+    expect(
+      renderAnalystV3User(FIXTURE_CHOICE_INPUT, "runnerUp must be a different bank from bank."),
+    ).toContain(
+      "Your previous answer was rejected. runnerUp must be a different bank from bank. Write the whole answer again",
+    );
+  });
+
+  it("has fixture answers that meet the contract, with and without options", () => {
+    for (const [input, output] of [
+      [FIXTURE_CHOICE_INPUT, FIXTURE_CHOICE_OUTPUT],
+      [FIXTURE_INPUT, FIXTURE_OUTPUT],
+    ] as const) {
+      expect(findAnalysisViolations(input, currentAnalysisOutputSchema.parse(output))).toEqual([]);
+    }
   });
 });
 

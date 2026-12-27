@@ -40,10 +40,12 @@ with reasoning, refreshed periodically.
 
 1. Onboarding and household setup: registration, verification, create or join a household,
    consent, connect banks.
-2. Ledger dashboard: balances, spending by category, monthly evolution, savings rate.
-3. Reserve view: target, current coverage, ranked placement options with trade-offs.
-
-4. Bancos: which bank fits the household's joint account, and what its card would cost them.
+2. Nosso banco, the first screen: which bank the AI chose for the joint account and why, the
+   household's picture and what could change the answer.
+3. Ledger dashboard (Visão geral): balances, spending by category, monthly evolution, savings rate.
+4. Reserve view: target, current coverage, ranked placement options with trade-offs.
+5. Bancos, reached from Nosso banco: every reviewed bank, account types, weights and what each
+   card would cost the household.
 
 ## Principles that shape the product
 

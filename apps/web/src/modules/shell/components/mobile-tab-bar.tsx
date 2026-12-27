@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 import { NAV_ICONS } from "./nav-icons";
-import type { NavItem } from "../nav-items";
+import { isNavItemActive, type NavItem } from "../nav-items";
 
 export function MobileTabBar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
@@ -16,7 +16,7 @@ export function MobileTabBar({ items }: { items: NavItem[] }) {
       {items
         .filter((item) => item.desktopOnly !== true)
         .map((item) => {
-          const isActive = pathname === item.href;
+          const isActive = isNavItemActive(item, pathname);
           const Icon = NAV_ICONS[item.icon];
 
           if (item.disabled) {

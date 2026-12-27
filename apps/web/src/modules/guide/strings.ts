@@ -6,6 +6,24 @@ const en = {
   tocLabel: "On this page",
   goTo: "Go to {screen}",
   sections: {
+    choice: {
+      title: "Our bank",
+      screen: "Our bank",
+      topics: [
+        {
+          title: "The bank for your joint account",
+          body: "Our bank is the first screen. The AI chooses, among the banks with everything your household requires, including ones you already use, the one that suits you, and says why, the best argument against, the second place and what to confirm at the branch. It uses only figures Feudo calculated: it does no maths and invents no value. The choice is a starting point, and you decide.",
+        },
+        {
+          title: "Asking for the analysis",
+          body: "Nothing is sent to the AI just by opening the screen. Ask with Ask the AI to analyse, or wait for the monthly reading; each request counts in the household's three readings a day. The household needs an Anthropic key, registered in Household. When a month closes or what the choice rests on changes, the screen says so.",
+        },
+        {
+          title: "What can change the answer",
+          body: "At the foot of the screen are transactions without a category, members who have no bank account in the household yet (only the person can connect their own) and banks Feudo did not recognize.",
+        },
+      ],
+    },
     firstSteps: {
       title: "First steps",
       screen: "Household",
@@ -168,7 +186,7 @@ const en = {
         },
         {
           title: "Analyst's reading",
-          body: "An AI analyst writes a reading of the last closed month, the reserve and the bank comparison, using only the figures Feudo already shows. The Analyst's reading tab shows its summary, counter-argument and the figures it used; See the full reading opens it in Analyses, with the trade-offs and the earlier readings. The same summary appears on Reserve, and the bank paragraph on Banks. A new reading arrives at the start of each month; Generate new reading asks for one now, up to three a day for the whole household. It does not change any number and is not investment advice.",
+          body: "An AI analyst writes a reading of the last closed month, the reserve and the bank comparison, using only the figures Feudo already shows. The Analyst's reading tab shows its summary, counter-argument and the figures it used; See the full reading opens it in Analyses, with the trade-offs and the earlier readings. The same summary appears on Reserve, and the bank it chose on Our bank. A new reading arrives at the start of each month; Generate new reading asks for one now, up to three a day for the whole household. It does not change any number and is not investment advice.",
         },
       ],
     },
@@ -196,7 +214,7 @@ const en = {
       topics: [
         {
           title: "Candidates and scores",
-          body: "Banks helps you choose the bank for your joint account. It shows the reviewed banks with a joint account that best fit your household's weights, including ones you already use, which are marked (three by default; the household can show from one to five). Account types the household marked as required narrow the list further. Each criterion gets a score from 0 to 100 from sources Feudo cites and reviews, and the bank's score is the average weighted by the household's weights. On the page, that score shows as five stars, each worth 20 points; hover over or tap them to see the exact score, such as 65/100. A criterion with insufficient evidence stays out of the average and is shown as such. The review date sits under each bank. A bank without a joint account, or without a required account type, never shows up as a candidate, even with a good score; All reviewed banks shows it with what it is missing. If no bank has everything required, the page says so instead of naming a candidate.",
+          body: "Banks, opened from Our bank with Compare the banks, lays out the comparison behind the choice. It shows the reviewed banks with a joint account that best fit your household's weights, including ones you already use, which are marked (three by default; the household can show from one to five). Account types the household marked as required narrow the list further. Each criterion gets a score from 0 to 100 from sources Feudo cites and reviews, and the bank's score is the average weighted by the household's weights. On the page, that score shows as five stars, each worth 20 points; hover over or tap them to see the exact score, such as 65/100. A criterion with insufficient evidence stays out of the average and is shown as such. The review date sits under each bank. A bank without a joint account, or without a required account type, never shows up as a candidate, even with a good score; All reviewed banks shows it with what it is missing. If no bank has everything required, the page says so instead of naming a candidate.",
         },
         {
           title: "Account types",
@@ -233,7 +251,7 @@ const en = {
         },
         {
           title: "What the analyst receives",
-          body: "To write a reading, Feudo sends Anthropic, the company behind the AI model, only the figures it already computed for your household, with their labels: totals, rates, the reserve, the bank comparison. Never transactions, descriptions, account names, documents or your credentials. To suggest categories, and only when you press Suggest categories with AI, what goes is the description of the transactions without a suggestion, as the bank wrote it, their amount and direction. The description may carry a name, a date or part of a document number; Feudo removes sequences that look like a CPF or CNPJ from it before sending. The transactions' date, account and bank are never sent.",
+          body: "To write a reading, Feudo sends Anthropic, the company behind the AI model, only the figures it already computed for your household, with their labels: totals, average income and card spending, saved, invested and checking balances, rates, the reserve, the bank comparison and what each bank would cost you. Never transactions, descriptions, account names, documents or your credentials. To suggest categories, and only when you press Suggest categories with AI, what goes is the description of the transactions without a suggestion, as the bank wrote it, their amount and direction. The description may carry a name, a date or part of a document number; Feudo removes sequences that look like a CPF or CNPJ from it before sending. The transactions' date, account and bank are never sent.",
         },
         {
           title: "Deleting your account",
@@ -277,6 +295,24 @@ const ptBR = {
   tocLabel: "Nesta página",
   goTo: "Ir para {screen}",
   sections: {
+    choice: {
+      title: "Nosso banco",
+      screen: "Nosso banco",
+      topics: [
+        {
+          title: "O banco da conta conjunta",
+          body: "Nosso banco é a primeira tela. Entre os bancos que têm tudo o que vocês exigem, inclusive os que já usam, a IA indica o que combina com a casa e diz por quê, o melhor argumento contra, o segundo colocado e o que confirmar na agência. Ela usa só números que o Feudo calculou: não faz contas nem inventa valor. A indicação é um ponto de partida, e quem decide são vocês.",
+        },
+        {
+          title: "Como pedir a análise",
+          body: "Abrir a tela não manda nada para a IA. Use o botão Pedir a análise da IA ou espere a leitura mensal; cada pedido conta nas três leituras por dia da casa. É preciso ter uma chave da Anthropic registrada em Casa. Quando um mês fecha ou muda algo em que a indicação se apoia, a tela avisa.",
+        },
+        {
+          title: "O que pode mudar a resposta",
+          body: "No fim da tela ficam as transações sem categoria, quem ainda não tem conta de banco na casa (só a própria pessoa conecta a dela) e os bancos que o Feudo não reconheceu.",
+        },
+      ],
+    },
     firstSteps: {
       title: "Primeiros passos",
       screen: "Casa",
@@ -439,7 +475,7 @@ const ptBR = {
         },
         {
           title: "Leitura do analista",
-          body: "Um analista de IA escreve uma leitura do último mês fechado, da reserva e da comparação de bancos, usando só os números que o Feudo já mostra. A aba Leitura do analista traz o resumo, o contra-argumento e os números usados; Ver a leitura completa abre a leitura inteira em Análises, com os prós e contras e as leituras anteriores. O mesmo resumo aparece na Reserva, e o trecho sobre bancos aparece em Bancos. Uma leitura nova chega no começo de cada mês; Gerar nova leitura pede uma na hora, até três por dia para a casa toda. Ela não muda nenhum número e não é recomendação de investimento.",
+          body: "Um analista de IA escreve uma leitura do último mês fechado, da reserva e da comparação de bancos, usando só os números que o Feudo já mostra. A aba Leitura do analista traz o resumo, o contra-argumento e os números usados; Ver a leitura completa abre a leitura inteira em Análises, com os prós e contras e as leituras anteriores. O mesmo resumo aparece na Reserva, e o banco indicado aparece em Nosso banco. Uma leitura nova chega no começo de cada mês; Gerar nova leitura pede uma na hora, até três por dia para a casa toda. Ela não muda nenhum número e não é recomendação de investimento.",
         },
       ],
     },
@@ -467,7 +503,7 @@ const ptBR = {
       topics: [
         {
           title: "Candidatos e notas",
-          body: "Bancos ajuda a escolher o banco da conta conjunta. A página mostra os bancos avaliados com conta conjunta que mais combinam com os pesos da casa, inclusive os que vocês já usam, que aparecem marcados (três por padrão; a casa pode mostrar de um a cinco). Os tipos de conta que a casa marcou como obrigatórios restringem ainda mais a lista. Cada critério recebe uma nota de 0 a 100 com base em fontes citadas e revisadas pelo Feudo, e a nota do banco é a média ponderada pelos pesos da casa. Na página, essa nota aparece em cinco estrelas, cada uma valendo 20 pontos; passe o mouse ou toque nelas para ver a nota exata, como 65/100. Critério com evidência insuficiente fica fora da média e aparece indicado. A data da revisão aparece embaixo de cada banco. Um banco sem conta conjunta, ou sem um tipo de conta obrigatório, nunca entra na lista de candidatos, mesmo com boa nota; Todos os bancos avaliados mostra esse banco e o que falta. Se nenhum banco tem tudo o que é obrigatório, a página avisa em vez de indicar um candidato.",
+          body: "A tela Bancos, que vocês abrem em Comparar os bancos, traz a comparação por trás da indicação. Ela mostra os bancos avaliados com conta conjunta que mais combinam com os pesos da casa, inclusive os que vocês já usam, que aparecem marcados (três por padrão; a casa pode mostrar de um a cinco). Os tipos de conta que a casa marcou como obrigatórios restringem ainda mais a lista. Cada critério recebe uma nota de 0 a 100 com base em fontes citadas e revisadas pelo Feudo, e a nota do banco é a média ponderada pelos pesos da casa. Na página, essa nota aparece em cinco estrelas, cada uma valendo 20 pontos; passe o mouse ou toque nelas para ver a nota exata, como 65/100. Critério com evidência insuficiente fica fora da média e aparece indicado. A data da revisão aparece embaixo de cada banco. Um banco sem conta conjunta, ou sem um tipo de conta obrigatório, nunca entra na lista de candidatos, mesmo com boa nota; Todos os bancos avaliados mostra esse banco e o que falta. Se nenhum banco tem tudo o que é obrigatório, a página avisa em vez de indicar um candidato.",
         },
         {
           title: "Tipos de conta",
@@ -504,7 +540,7 @@ const ptBR = {
         },
         {
           title: "O que o analista recebe",
-          body: "Para escrever uma leitura, o Feudo envia à Anthropic, a empresa por trás do modelo de IA, só os números que ele já calculou para a sua casa, com os nomes deles: totais, taxas, a reserva, a comparação de bancos. Nunca transações, descrições, nomes de contas, documentos ou suas credenciais. Para sugerir categorias, e só quando você toca em Sugerir categorias com IA, vai a descrição das transações sem sugestão como o banco a escreveu, o valor delas e se é entrada ou saída. A descrição pode trazer um nome, uma data ou parte de um documento; o Feudo remove dela sequências que parecem CPF ou CNPJ antes de enviar. Não vão a data, a conta nem o banco das transações.",
+          body: "Para escrever uma leitura, o Feudo envia à Anthropic, a empresa por trás do modelo de IA, só os números que ele já calculou para a sua casa, com os nomes deles: totais, médias de renda e de gasto no cartão, saldo guardado, investido e em conta corrente, taxas, a reserva, a comparação de bancos e quanto cada um custaria para vocês. Nunca transações, descrições, nomes de contas, documentos ou suas credenciais. Para sugerir categorias, e só quando você toca em Sugerir categorias com IA, vai a descrição das transações sem sugestão como o banco a escreveu, o valor delas e se é entrada ou saída. A descrição pode trazer um nome, uma data ou parte de um documento; o Feudo remove dela sequências que parecem CPF ou CNPJ antes de enviar. Não vão a data, a conta nem o banco das transações.",
         },
         {
           title: "Excluir seu cadastro",

@@ -35,6 +35,11 @@ import {
   renameConnectionFormSchema,
 } from "./validation";
 
+function revalidateAccountPages(): void {
+  revalidatePath("/");
+  revalidatePath("/visao-geral");
+}
+
 // formData.get returns null for a field the form never sent; the schema
 // itself treats a blank institution name as absent, so null collapses to the
 // same empty string rather than needing its own branch.
@@ -102,7 +107,7 @@ export async function connectProviderAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/");
+      revalidateAccountPages();
       redirect("/");
     case "consent_required":
       return { status: "error", message: t.errors.consentRequired };
@@ -142,7 +147,7 @@ export async function addConnectionAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/");
+      revalidateAccountPages();
       return { status: "success", message: t.connections.addDialog.added };
     case "no_credentials":
       return { status: "error", message: t.errors.noCredentials };
@@ -169,7 +174,7 @@ export async function removeCredentialsAction(): Promise<ActionState> {
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/");
+      revalidateAccountPages();
       return { status: "success", message: t.connections.removeCredentialsDialog.removed };
     case "not_found":
       return { status: "error", message: t.errors.noCredentials };
@@ -192,7 +197,7 @@ export async function deleteConnectionAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/");
+      revalidateAccountPages();
       return { status: "success", message: t.connections.deleteDialog.deleted };
     case "not_found":
       return { status: "error", message: t.errors.connectionNotFound };
@@ -218,7 +223,7 @@ export async function renameConnectionAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/");
+      revalidateAccountPages();
       return { status: "success", message: t.connections.renameDialog.renamed };
     case "not_found":
       return { status: "error", message: t.errors.connectionNotFound };
@@ -246,7 +251,7 @@ export async function relabelAccountAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/");
+      revalidateAccountPages();
       return { status: "success", message: t.accounts.relabelled };
     case "not_found":
       return { status: "error", message: t.errors.accountNotFound };
@@ -301,18 +306,18 @@ export async function syncNowAction(): Promise<ActionState> {
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/");
+      revalidateAccountPages();
       return { status: "success", message: t.manualSync.done };
     case "partial":
-      revalidatePath("/");
+      revalidateAccountPages();
       return { status: "error", message: t.manualSync.partial };
     case "failed":
-      revalidatePath("/");
+      revalidateAccountPages();
       return { status: "error", message: t.manualSync.failed };
     case "nothing_to_sync":
       return { status: "error", message: t.manualSync.nothingToSync };
     case "quota_exhausted":
-      revalidatePath("/");
+      revalidateAccountPages();
       return {
         status: "error",
         message: interpolate(t.manualSync.exhausted, "{limit}", String(MANUAL_SYNCS_PER_DAY)),
