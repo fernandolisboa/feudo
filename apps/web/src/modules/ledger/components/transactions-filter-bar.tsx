@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 
+import { ROUTES } from "@/lib/routes";
 import { transactionsHref, transactionsRouteParams, type TransactionsRouteBase } from "../href";
 import type { LedgerAccount } from "../repository";
 import { t } from "../strings";
@@ -39,7 +40,7 @@ export function TransactionsFilterBar({
   return (
     <div className="mb-4 flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
       <form
-        action="/transacoes"
+        action={ROUTES.transactions}
         method="get"
         data-offline-read
         className="w-full md:w-auto md:min-w-44 md:flex-[1_1_11rem]"

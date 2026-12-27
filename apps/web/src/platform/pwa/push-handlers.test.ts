@@ -6,7 +6,7 @@ const ORIGIN = "https://feudo.test";
 const payload = {
   title: "A meta da reserva mudou",
   body: "Casa: mudou.",
-  url: "/reserva",
+  url: "/financas/reserva",
   tag: "t1",
 };
 
@@ -73,7 +73,7 @@ describe("showPushNotification", () => {
       renotify: true,
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
-      data: { url: "/reserva" },
+      data: { url: "/financas/reserva" },
     });
   });
 });
@@ -83,17 +83,17 @@ describe("openNotificationTarget", () => {
     const open = fakeWindow(`${ORIGIN}/transacoes`);
     const { clients, openWindow } = fakeClients([fakeWindow("https://elsewhere.test/"), open]);
 
-    await openNotificationTarget(clients, ORIGIN, notificationWith({ url: "/reserva" }));
+    await openNotificationTarget(clients, ORIGIN, notificationWith({ url: "/financas/reserva" }));
 
     expect(open.focus).toHaveBeenCalledOnce();
-    expect(open.navigate).toHaveBeenCalledWith(`${ORIGIN}/reserva`);
+    expect(open.navigate).toHaveBeenCalledWith(`${ORIGIN}/financas/reserva`);
     expect(openWindow).not.toHaveBeenCalled();
   });
 
   it("opens a window when none is open", async () => {
     const { clients, openWindow } = fakeClients([]);
-    await openNotificationTarget(clients, ORIGIN, notificationWith({ url: "/reserva" }));
-    expect(openWindow).toHaveBeenCalledWith(`${ORIGIN}/reserva`);
+    await openNotificationTarget(clients, ORIGIN, notificationWith({ url: "/financas/reserva" }));
+    expect(openWindow).toHaveBeenCalledWith(`${ORIGIN}/financas/reserva`);
   });
 
   it("opens a window when the open one refuses to be navigated", async () => {
@@ -102,8 +102,8 @@ describe("openNotificationTarget", () => {
       vi.fn(() => Promise.reject(new TypeError("not controlled"))),
     );
     const { clients, openWindow } = fakeClients([open]);
-    await openNotificationTarget(clients, ORIGIN, notificationWith({ url: "/reserva" }));
-    expect(openWindow).toHaveBeenCalledWith(`${ORIGIN}/reserva`);
+    await openNotificationTarget(clients, ORIGIN, notificationWith({ url: "/financas/reserva" }));
+    expect(openWindow).toHaveBeenCalledWith(`${ORIGIN}/financas/reserva`);
   });
 
   it.each([

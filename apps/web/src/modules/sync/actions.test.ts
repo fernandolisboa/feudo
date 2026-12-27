@@ -21,7 +21,7 @@ vi.mock("./service", () => ({
 import { initialActionState } from "@/lib/action-state";
 import { connectProviderAction, syncNowAction } from "./actions";
 
-const ACCOUNT_PAGES = ["/", "/visao-geral"];
+const ACCOUNT_PAGES = ["/", "/financas", "/financas/contas"];
 
 beforeEach(() => {
   runHouseholdSyncNowMock.mockReset();

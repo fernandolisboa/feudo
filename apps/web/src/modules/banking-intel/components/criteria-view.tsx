@@ -1,0 +1,88 @@
+import { PageHeader } from "@/ui/page-header";
+import { SectionHeader } from "@/ui/section-header";
+import { interpolate } from "@/lib/interpolate";
+
+import type { CriteriaPageProps } from "../page-props";
+import { t } from "../strings";
+import { AccountTypeFilterPanel, AccountTypeFilterReadOnly } from "./account-type-filter-panel";
+import { CriteriaWeightsEditor } from "./criteria-weights-editor";
+
+function WeightsSection({
+  canManage,
+  weightsAreCustom,
+  weights,
+  options,
+}: Pick<CriteriaPageProps, "canManage" | "weightsAreCustom" | "weights" | "options">) {
+  return (
+    <section className="mb-8">
+      <SectionHeader
+        title={t.weights.title}
+        actions={
+          <span className="text-muted-foreground text-[12px]">
+            {weightsAreCustom ? t.weights.custom : t.weights.defaults}
+          </span>
+        }
+      />
+      {canManage ? (
+        <CriteriaWeightsEditor
+          weights={weights}
+          options={options}
+          weightsAreCustom={weightsAreCustom}
+        />
+      ) : (
+        <>
+          <ul className="divide-border flex flex-col divide-y border-y">
+            {weights.map((entry) => (
+              <li key={entry.criterion} className="flex flex-col gap-1 py-2">
+                <div className="grid min-h-[var(--density-row)] grid-cols-[1fr_auto_auto] items-center gap-3">
+                  <div className="flex min-w-0 flex-col">
+                    <span className="text-[14px]">{entry.label}</span>
+                    <span className="text-muted-foreground text-[12px]">{entry.help}</span>
+                  </div>
+                  <span className="text-muted-foreground text-[12px] tabular-nums">
+                    {interpolate(t.weights.share, "{share}", String(entry.share))}
+                  </span>
+                  <span className="text-[14px]">{entry.levelLabel}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="text-muted-foreground mt-3 text-[13px]">{t.weights.readOnly}</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function CriteriaView({
+  headline,
+  accountTypeFilterSummary,
+  accountTypeFilter,
+  canManage,
+  weightsAreCustom,
+  weights,
+  options,
+}: CriteriaPageProps) {
+  return (
+    <>
+      <PageHeader overline={t.criteriaOverline} title={headline} />
+
+      <p className="text-muted-foreground mb-6 text-[13px]">{accountTypeFilterSummary}</p>
+
+      <div className="mb-8">
+        {canManage ? (
+          <AccountTypeFilterPanel filter={accountTypeFilter} />
+        ) : (
+          <AccountTypeFilterReadOnly filter={accountTypeFilter} />
+        )}
+      </div>
+      <WeightsSection
+        canManage={canManage}
+        weightsAreCustom={weightsAreCustom}
+        weights={weights}
+        options={options}
+      />
+      <p className="text-muted-foreground max-w-[68ch] text-[12px]">{t.method}</p>
+    </>
+  );
+}

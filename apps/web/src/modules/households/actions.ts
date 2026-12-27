@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
+import { ROUTES } from "@/lib/routes";
 import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
 import { getCurrentSession, redirectIfTermsOutdated } from "@/modules/auth";
@@ -37,6 +38,13 @@ import {
   updateMemberRoleFormSchema,
 } from "./validation";
 
+// Members, invites and the owner-only deletion section are what a membership
+// change can alter.
+function revalidateHouseholdSettings(): void {
+  revalidatePath(ROUTES.settings);
+  revalidatePath(ROUTES.privacy);
+}
+
 export async function createHouseholdAction(
   _prevState: ActionState,
   formData: FormData,
@@ -60,7 +68,7 @@ export async function createHouseholdAction(
 
   switch (outcome.status) {
     case "ok":
-      redirect("/");
+      redirect(ROUTES.home);
     case "unauthenticated":
       return { status: "error", message: t.errors.unauthenticated };
     case "already_has_household":
@@ -81,7 +89,7 @@ export async function switchHouseholdAction(householdId: string): Promise<Action
 
   switch (outcome.status) {
     case "ok":
-      redirect("/");
+      redirect(ROUTES.home);
     case "not_a_member":
       return { status: "error", message: t.errors.notAMember };
     case "failed":
@@ -107,7 +115,7 @@ export async function inviteMemberAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/casa");
+      revalidateHouseholdSettings();
       return { status: "success", message: t.casa.inviteSent };
     case "unauthenticated":
       return { status: "error", message: t.errors.unauthenticated };
@@ -141,7 +149,7 @@ export async function cancelInvitationAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/casa");
+      revalidateHouseholdSettings();
       return { status: "success", message: t.casa.invitationCancelled };
     case "unauthenticated":
       return { status: "error", message: t.errors.unauthenticated };
@@ -176,7 +184,7 @@ export async function resendInvitationAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/casa");
+      revalidateHouseholdSettings();
       return { status: "success", message: t.casa.inviteSent };
     case "unauthenticated":
       return { status: "error", message: t.errors.unauthenticated };
@@ -206,7 +214,7 @@ export async function acceptInvitationAction(invitationId: string): Promise<Acti
 
   switch (outcome.status) {
     case "ok":
-      redirect("/");
+      redirect(ROUTES.home);
     case "unauthenticated":
       return { status: "error", message: t.errors.unauthenticated };
     case "not_found":
@@ -235,7 +243,7 @@ export async function removeMemberAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/casa");
+      revalidateHouseholdSettings();
       return { status: "success", message: t.casa.memberRemoved };
     case "unauthenticated":
       return { status: "error", message: t.errors.unauthenticated };
@@ -268,7 +276,7 @@ export async function updateMemberRoleAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/casa");
+      revalidateHouseholdSettings();
       return { status: "success", message: t.casa.roleUpdated };
     case "unauthenticated":
       return { status: "error", message: t.errors.unauthenticated };
@@ -288,7 +296,7 @@ export async function leaveHouseholdAction(): Promise<ActionState> {
 
   switch (outcome.status) {
     case "ok":
-      redirect("/");
+      redirect(ROUTES.home);
     case "unauthenticated":
       return { status: "error", message: t.errors.unauthenticated };
     case "owner_must_transfer_first":
@@ -312,7 +320,7 @@ export async function transferOwnershipAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/casa");
+      revalidateHouseholdSettings();
       return { status: "success", message: t.casa.ownershipTransferred };
     case "unauthenticated":
       return { status: "error", message: t.errors.unauthenticated };
@@ -333,7 +341,7 @@ export async function requestHouseholdDeletionAction(): Promise<ActionState> {
 
   switch (outcome.status) {
     case "ok":
-      redirect("/");
+      redirect(ROUTES.home);
     case "not_allowed":
       return { status: "error", message: t.errors.notAllowed };
     case "failed":
@@ -356,7 +364,7 @@ export async function restoreHouseholdAction(householdId: string): Promise<Actio
 
   switch (outcome.status) {
     case "ok":
-      redirect("/");
+      redirect(ROUTES.home);
     case "not_found":
       return { status: "error", message: t.errors.householdNotFound };
     case "failed":
@@ -391,7 +399,7 @@ export async function updateAnalysisStartAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/", "layout");
+      revalidatePath(ROUTES.home, "layout");
       return { status: "success", message: t.casa.analysisStart.saved };
     case "future_date":
       return { status: "error", message: t.errors.invalidDate };

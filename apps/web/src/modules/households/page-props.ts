@@ -12,6 +12,7 @@ import type { PendingHouseholdDeletionItem } from "./components/pending-househol
 import { listOwnedHouseholdsPendingDeletion } from "./household-deletion";
 import {
   canManageHouseholdSettings,
+  getViewerRole,
   listMembers,
   listMyPendingInvitations,
   listPendingInvitations,
@@ -27,7 +28,7 @@ import type { HouseholdSession } from "./require-household-session";
 import { householdScope } from "./scope";
 import { DEFAULT_TIME_ZONE } from "./validation";
 
-export type CasaPageProps = {
+export type PeoplePageProps = {
   members: HouseholdMember[];
   viewerRole: HouseholdRole;
   canManage: boolean;
@@ -35,13 +36,14 @@ export type CasaPageProps = {
   timeZone: string;
   analysisStart: string | null;
   todayIso: string;
-  deletion: { householdName: string; restorableUntil: string } | null;
 };
 
-// Assembles everything /casa's page renders in one call, so the page itself
+export type HouseholdDeletionProps = { householdName: string; restorableUntil: string };
+
+// Assembles everything the Pessoas page renders in one call, so the page itself
 // stays a thin composition of households' own components and never reaches
 // past the barrel into membership.ts, repository.ts or scope.ts directly.
-export async function getCasaPageProps(session: HouseholdSession): Promise<CasaPageProps> {
+export async function getPeoplePageProps(session: HouseholdSession): Promise<PeoplePageProps> {
   const requestHeaders = await headers();
   const db = getDb();
 
@@ -62,13 +64,22 @@ export async function getCasaPageProps(session: HouseholdSession): Promise<CasaP
     timeZone,
     analysisStart: settings?.analysisStart ?? null,
     todayIso: localDateOf(new Date(), timeZone),
-    deletion:
-      viewerRole === "owner"
-        ? {
-            householdName: await householdName(db, session.householdId),
-            restorableUntil: formatShortDate(deletionPurgeAt(new Date()), timeZone),
-          }
-        : null,
+  };
+}
+
+// Only the owner may delete the household; everyone else gets nothing.
+export async function getHouseholdDeletionProps(
+  session: HouseholdSession,
+): Promise<HouseholdDeletionProps | null> {
+  const db = getDb();
+  if ((await getViewerRole(session, db)) !== "owner") return null;
+  const settings = await getHouseholdSettings(householdScope(session), db);
+  return {
+    householdName: await householdName(db, session.householdId),
+    restorableUntil: formatShortDate(
+      deletionPurgeAt(new Date()),
+      settings?.timeZone ?? DEFAULT_TIME_ZONE,
+    ),
   };
 }
 
@@ -81,7 +92,7 @@ async function householdName(db: Database, householdId: string): Promise<string>
   return row?.name ?? "";
 }
 
-// Used by /preferencias and /comecar: the owner's only way back to a
+// Used by the privacy page and /comecar: the owner's only way back to a
 // household they asked to delete.
 export async function getPendingHouseholdDeletions(
   session: CurrentSession,

@@ -200,7 +200,7 @@ describe("OfflineNotice", () => {
     );
     expect(copies.requestOfflineCopy).toHaveBeenCalledOnce();
 
-    navigation.pathname = "/preferencias";
+    navigation.pathname = "/configuracoes/preferencias";
     navigation.search = "";
     rerender(
       <OfflineNotice

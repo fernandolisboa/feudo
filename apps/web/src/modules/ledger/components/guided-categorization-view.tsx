@@ -23,6 +23,7 @@ import {
 import { initialActionState } from "@/lib/action-state";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 
+import { ROUTES } from "@/lib/routes";
 import {
   categorizeTransactionAction,
   deferCategorizationAction,
@@ -268,7 +269,7 @@ export function GuidedCategorizationView({
       {!hasAccounts ? (
         <div className="flex flex-col items-start gap-3">
           <p className="font-heading text-[18px]">{t.guided.noAccountsBody}</p>
-          <Button render={<Link href="/conectar-banco" />}>
+          <Button render={<Link href={ROUTES.connectBank} />}>
             <Landmark className="size-4" />
             {t.guided.connectAction}
           </Button>
@@ -278,7 +279,7 @@ export function GuidedCategorizationView({
           <p className="font-heading text-[18px]">
             {interpolate(t.guided.doneBody, "{month}", sinceLabel)}
           </p>
-          <Button render={<Link href="/" />}>{t.guided.doneAction}</Button>
+          <Button render={<Link href={ROUTES.home} />}>{t.guided.doneAction}</Button>
         </div>
       ) : (
         <div className="flex max-w-2xl flex-col gap-4">

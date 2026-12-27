@@ -39,8 +39,8 @@ export function decryptHouseholdApiKey(
 
 // The one predicate for "can this household's analyst run": a ciphertext
 // this deploy's own ENCRYPTION_KEY cannot open (a rotated key, a tampered
-// row) counts as no key everywhere it is checked — the gate on Visão
-// geral/Reserva/Análises, Casa's hasKey/last4 line, the actions and the
+// row) counts as no key everywhere it is checked — the gate on Nosso
+// banco/Análises, Configurações' hasKey/last4 line, the actions and the
 // cron — never just "•••• abcd" shown as if the key still worked.
 export function householdHasUsableKey(
   settings: AiSettings,

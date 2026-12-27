@@ -126,7 +126,7 @@ describe("handleExportRequest", () => {
 
     expect(response.status).toBe(303);
     expect(response.headers.get("Location")).toBe(
-      "https://feudo.example/preferencias?exportacao=limite",
+      "https://feudo.example/configuracoes/privacidade?exportacao=limite",
     );
     expect(buildExportDocument).not.toHaveBeenCalled();
   });
@@ -143,7 +143,7 @@ describe("handleExportRequest", () => {
     );
   });
 
-  it("falls back to /preferencias when the submitted return route is not on the allowlist", async () => {
+  it("falls back to /configuracoes/privacidade when the submitted return route is not on the allowlist", async () => {
     const recordAccessWithinQuota = vi.fn().mockResolvedValue({ status: "limited" });
     const response = await handleExportRequest(
       formRequest("https://evil.example"),
@@ -151,7 +151,7 @@ describe("handleExportRequest", () => {
     );
 
     expect(response.headers.get("Location")).toBe(
-      "https://feudo.example/preferencias?exportacao=limite",
+      "https://feudo.example/configuracoes/privacidade?exportacao=limite",
     );
   });
 

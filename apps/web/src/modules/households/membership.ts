@@ -27,7 +27,7 @@ export type HouseholdRole = "owner" | InvitableRole;
 // Only owner and admin administer settings (CONTEXT.md, "Role"); a member
 // does not. The one allow-list every caller checking "can this role manage
 // settings" uses — reserve's updateReserveMultipleAction and
-// getReservePageProps, households' own getCasaPageProps and
+// getReservePageProps, households' own getPeoplePageProps and
 // MemberRowActions — so a role model change needs updating here once, not
 // at every call site.
 export function canManageHouseholdSettings(role: HouseholdRole): boolean {

@@ -21,7 +21,7 @@ describe("push payloads", () => {
       {
         title: "A meta da reserva mudou",
         body: "Casa Lisboa: a meta da reserva mudou mais de 10% no fechamento do mês. Veja na Reserva.",
-        url: "/reserva",
+        url: "/financas/reserva",
         tag: "reserve-target:h1:2026-09",
       },
       {
@@ -32,14 +32,14 @@ describe("push payloads", () => {
       },
       {
         title: "A sincronização está falhando",
-        body: "Nubank não sincronizou nas últimas três tentativas. Veja o que fazer em Suas conexões, na Visão geral.",
-        url: "/visao-geral?aba=contas",
+        body: "Nubank não sincronizou nas últimas três tentativas. Veja o que fazer em Suas conexões, em Finanças > Contas.",
+        url: "/financas/contas",
         tag: "sync-failing:c1",
       },
       {
         title: "Notificação de teste",
         body: "Se você está vendo isto, as notificações do Feudo chegam neste aparelho.",
-        url: "/preferencias",
+        url: "/configuracoes/preferencias",
         tag: "push-test",
       },
     ]);

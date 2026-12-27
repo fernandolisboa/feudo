@@ -26,14 +26,11 @@ test("consent, wizard, synced accounts, relabel and credential removal", async (
   await page.setViewportSize({ width: 1280, height: 900 });
   await signUpVerifyAndSignIn(page, request, baseURL, member);
 
-  await page.getByRole("link", { name: "Visão geral", exact: true }).first().click();
-  await expect(page).toHaveURL(/\/visao-geral$/);
-  await page.getByRole("tab", { name: "Contas" }).click();
+  await page.getByRole("link", { name: "Finanças" }).click();
+  await expect(page).toHaveURL(/\/financas$/);
+  await page.getByRole("link", { name: "Contas", exact: true }).click();
   await expect(page.getByText("Nenhuma conta ainda.")).toBeVisible();
-  await page
-    .getByRole("tabpanel", { name: "Contas" })
-    .getByRole("link", { name: "Conectar banco" })
-    .click();
+  await page.getByRole("main").getByRole("link", { name: "Conectar banco" }).click();
   await expect(page).toHaveURL(/\/conectar-banco$/);
 
   await expect(page.getByRole("heading", { name: "Antes de conectar um banco" })).toBeVisible();
@@ -59,11 +56,13 @@ test("consent, wizard, synced accounts, relabel and credential removal", async (
   await page.getByRole("button", { name: "Conectar e sincronizar" }).click();
 
   await expect(page).toHaveURL(/\/$/);
-  await page.getByRole("link", { name: "Visão geral", exact: true }).first().click();
-  await expect(page).toHaveURL(/\/visao-geral$/);
-  await page.getByRole("tab", { name: "Contas" }).click();
-  await expect(page).toHaveURL(/\/visao-geral\?aba=contas$/);
-  await expect(page.getByRole("heading", { name: "Contas", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Finanças" }).click();
+  await expect(page).toHaveURL(/\/financas$/);
+  await page.getByRole("link", { name: "Contas", exact: true }).click();
+  await expect(page).toHaveURL(/\/financas\/contas$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: /^A casa tem \d+ contas\.$/ }),
+  ).toBeVisible();
   await expect(page.getByText("Banco E2E").first()).toBeVisible();
   const contaCorrente = page
     .getByRole("row")

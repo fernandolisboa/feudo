@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
+import { ROUTES } from "@/lib/routes";
 import { sanitizeNextPathFromFormData } from "./next-redirect";
 import { getCurrentSession } from "./session";
 import { t } from "./strings";
@@ -90,7 +91,7 @@ export async function signInAction(
 
   switch (outcome.status) {
     case "ok":
-      redirect(nextPath ?? "/");
+      redirect(nextPath ?? ROUTES.home);
     case "invalid_credentials":
       return { status: "error", message: errors.invalidCredentials };
     case "email_not_verified":
@@ -239,5 +240,5 @@ export async function acceptTermsAction(
   } catch {
     return { status: "error", message: t.acceptTerms.failed };
   }
-  redirect("/");
+  redirect(ROUTES.home);
 }

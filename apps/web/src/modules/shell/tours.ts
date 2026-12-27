@@ -1,3 +1,5 @@
+import { ROUTES } from "@/lib/routes";
+
 import { t } from "./strings";
 
 export const TOUR_IDS = ["choice", "overview", "transactions", "categories", "household"] as const;
@@ -24,7 +26,7 @@ export const TOURS: Record<TourId, TourDefinition> = {
   choice: {
     id: "choice",
     version: 1,
-    path: "/",
+    path: ROUTES.home,
     readyTarget: "choice.answer",
     steps: [
       { target: "choice.answer", ...steps.choice.answer },
@@ -34,8 +36,8 @@ export const TOURS: Record<TourId, TourDefinition> = {
   },
   overview: {
     id: "overview",
-    version: 1,
-    path: "/visao-geral",
+    version: 2,
+    path: ROUTES.finances,
     readyTarget: "overview.accounts",
     steps: [
       { target: "overview.nav", ...steps.overview.nav },
@@ -47,7 +49,7 @@ export const TOURS: Record<TourId, TourDefinition> = {
   transactions: {
     id: "transactions",
     version: 1,
-    path: "/transacoes",
+    path: ROUTES.transactions,
     readyTarget: "transactions.category",
     steps: [
       { target: "transactions.month", ...steps.transactions.month },
@@ -59,7 +61,7 @@ export const TOURS: Record<TourId, TourDefinition> = {
   categories: {
     id: "categories",
     version: 1,
-    path: "/categorias",
+    path: ROUTES.categories,
     readyTarget: "categories.add",
     steps: [
       { target: "categories.rules", ...steps.categories.rules },
@@ -70,7 +72,7 @@ export const TOURS: Record<TourId, TourDefinition> = {
   household: {
     id: "household",
     version: 1,
-    path: "/casa",
+    path: ROUTES.settings,
     readyTarget: "household.members",
     steps: [
       { target: "household.members", ...steps.household.members },

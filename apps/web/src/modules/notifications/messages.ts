@@ -2,6 +2,7 @@ import { formatYearMonth, type YearMonth } from "@feudo/core";
 
 import { interpolateAll } from "@/lib/interpolate";
 import type { PushPayload } from "@/lib/push-payload";
+import { ROUTES } from "@/lib/routes";
 
 import { t } from "./strings";
 
@@ -24,7 +25,7 @@ export function householdEventPayload(
       return {
         title: t.messages.reserveTargetMoved.title,
         body: interpolateAll(t.messages.reserveTargetMoved.body, { household: householdName }),
-        url: "/reserva",
+        url: ROUTES.reserve,
         tag: `reserve-target:${householdId}:${event.closedMonth}`,
       };
     case "monthly_analysis_ready":
@@ -34,7 +35,7 @@ export function householdEventPayload(
           household: householdName,
           month: formatYearMonth(event.month),
         }),
-        url: "/analises",
+        url: ROUTES.analyses,
         tag: `monthly-analysis:${householdId}:${event.month}`,
       };
   }
@@ -46,7 +47,7 @@ export function testPayload(): PushPayload {
   return {
     title: t.messages.test.title,
     body: t.messages.test.body,
-    url: "/preferencias",
+    url: ROUTES.preferences,
     tag: "push-test",
   };
 }
@@ -55,7 +56,7 @@ export function userEventPayload(event: UserEvent): PushPayload {
   return {
     title: t.messages.syncFailing.title,
     body: interpolateAll(t.messages.syncFailing.body, { bank: event.institutionName }),
-    url: "/visao-geral?aba=contas",
+    url: ROUTES.accounts,
     tag: `sync-failing:${event.connectionId}`,
   };
 }

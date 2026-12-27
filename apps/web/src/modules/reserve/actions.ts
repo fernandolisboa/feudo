@@ -10,6 +10,7 @@ import {
 } from "@/modules/households";
 
 import type { ActionState } from "@/lib/action-state";
+import { ROUTES } from "@/lib/routes";
 import { getDb } from "@/platform/db/client";
 import { dismissReserveNotice, setHouseholdReserveMultiple, setReserveMark } from "./service";
 import { t } from "./strings";
@@ -45,8 +46,8 @@ export async function updateReserveMultipleAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/reserva");
-      revalidatePath("/visao-geral");
+      revalidatePath(ROUTES.reserve);
+      revalidatePath(ROUTES.finances);
       return { status: "success", message: t.multipleUpdated };
     case "failed":
       return { status: "error", message: t.errors.failed };
@@ -71,8 +72,8 @@ export async function dismissReserveNoticeAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/reserva");
-      revalidatePath("/visao-geral");
+      revalidatePath(ROUTES.reserve);
+      revalidatePath(ROUTES.finances);
       return { status: "success", message: t.noticeDismissed };
     case "not_found":
       return { status: "error", message: t.errors.noticeNotFound };
@@ -103,7 +104,7 @@ export async function updateReserveMarkAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/reserva");
+      revalidatePath(ROUTES.reserve);
       return { status: "success", message: t.markSaved };
     case "not_found":
       return { status: "error", message: t.errors.accountNotFound };

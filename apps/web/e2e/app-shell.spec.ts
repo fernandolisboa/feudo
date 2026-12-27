@@ -74,7 +74,7 @@ test("the app shell: sidebar (open, collapsed), topnav, dock and mobile bottom t
   });
 
   await test.step("the theme changes colours only, never the navigation", async () => {
-    await page.goto("/preferencias");
+    await page.goto("/configuracoes/preferencias");
     await page.getByRole("combobox", { name: "Tema" }).click();
     await page.getByRole("option", { name: /Lamparina/ }).click();
 
@@ -84,7 +84,7 @@ test("the app shell: sidebar (open, collapsed), topnav, dock and mobile bottom t
   });
 
   await test.step("the top-menu layout renders a topnav instead of a sidebar", async () => {
-    await page.goto("/preferencias");
+    await page.goto("/configuracoes/preferencias");
     await page.getByRole("combobox", { name: "Layout" }).click();
     await page.getByRole("option", { name: /Menu no topo/ }).click();
 
@@ -96,7 +96,7 @@ test("the app shell: sidebar (open, collapsed), topnav, dock and mobile bottom t
   });
 
   await test.step("the floating-menu layout docks the navigation at the bottom", async () => {
-    await page.goto("/preferencias");
+    await page.goto("/configuracoes/preferencias");
     await page.getByRole("combobox", { name: "Layout" }).click();
     await page.getByRole("option", { name: /Menu flutuante/ }).click();
 
@@ -125,7 +125,7 @@ test("the app shell: sidebar (open, collapsed), topnav, dock and mobile bottom t
 
   await test.step("under 768px, a bottom tab bar replaces the sidebar or topnav", async () => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/preferencias");
+    await page.goto("/configuracoes/preferencias");
     await page.getByRole("combobox", { name: "Layout" }).click();
     await page.getByRole("option", { name: /Menu no topo/ }).click();
     await expect(page.locator('nav.app-shell-nav[data-shell="topnav"]')).toBeVisible();

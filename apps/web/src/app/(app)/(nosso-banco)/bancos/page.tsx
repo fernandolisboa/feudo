@@ -8,29 +8,18 @@ import {
 } from "@/modules/banking-intel";
 import { requireHouseholdSession, type HouseholdSession } from "@/modules/households";
 
-async function BanksContent({
-  session,
-  initialTab,
-}: {
-  session: HouseholdSession;
-  initialTab: string | undefined;
-}) {
+async function BanksContent({ session }: { session: HouseholdSession }) {
   const props = await getBanksPageProps(session);
-  return <BanksView {...props} initialTab={initialTab} />;
+  return <BanksView {...props} />;
 }
 
-export default async function BanksPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ aba?: string }>;
-}) {
+export default async function BanksPage() {
   const session = await requireHouseholdSession();
-  const { aba } = await searchParams;
 
   return (
     <BanksErrorBoundary>
       <Suspense fallback={<BanksSkeleton />}>
-        <BanksContent session={session} initialTab={aba} />
+        <BanksContent session={session} />
       </Suspense>
     </BanksErrorBoundary>
   );

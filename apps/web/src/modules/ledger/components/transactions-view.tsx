@@ -9,7 +9,8 @@ import { PageNumbers } from "@/ui/page-numbers";
 import { SMALLEST_PAGE_SIZE } from "@/lib/page-size";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 
-import { GUIDED_CATEGORIZATION_PATH, transactionsHref, type TransactionsRouteBase } from "../href";
+import { ROUTES } from "@/lib/routes";
+import { transactionsHref, type TransactionsRouteBase } from "../href";
 import type { TransactionsPageProps } from "../page-props";
 import { MonthSwitcher } from "./month-switcher";
 import { PeriodSwitcher } from "./period-switcher";
@@ -183,7 +184,7 @@ export function TransactionsView({
               variant="ghost"
               size="sm"
               title={t.categoriesLink}
-              render={<Link href="/categorias" />}
+              render={<Link href={ROUTES.categories} />}
             >
               <Tags className="size-4" />
               <span className="md:max-xl:sr-only">{t.categoriesLink}</span>
@@ -212,7 +213,7 @@ export function TransactionsView({
       {uncategorized.count > 0 && !uncategorizedOnly ? (
         <Notice
           action={
-            <Button size="sm" render={<Link href={GUIDED_CATEGORIZATION_PATH} />}>
+            <Button size="sm" render={<Link href={ROUTES.categorize} />}>
               {t.uncategorized.show}
             </Button>
           }
@@ -223,7 +224,7 @@ export function TransactionsView({
       {accounts.length === 0 ? (
         <div className="flex flex-col items-start gap-3">
           <p className="font-heading text-[18px]">{t.empty.noAccounts}</p>
-          <Button render={<Link href="/conectar-banco" />}>
+          <Button render={<Link href={ROUTES.connectBank} />}>
             <Landmark className="size-4" />
             {t.empty.connectAction}
           </Button>

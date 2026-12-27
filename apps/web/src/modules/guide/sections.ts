@@ -1,8 +1,7 @@
 import { interpolate } from "@/lib/interpolate";
 
+import { ROUTES } from "@/lib/routes";
 import { t } from "./strings";
-
-export const GUIDE_PATH = "/como-usar";
 
 type Topic = { title: string; body: string };
 type SectionCopy = { title: string; topics: readonly Topic[] };
@@ -30,19 +29,19 @@ function unlinked(id: string, copy: SectionCopy): GuideSection {
 
 export const MEU_PLUGGY_SECTION_ID = "meu-pluggy";
 
-export const MEU_PLUGGY_GUIDE_HREF = `${GUIDE_PATH}#${MEU_PLUGGY_SECTION_ID}`;
+export const MEU_PLUGGY_GUIDE_HREF = `${ROUTES.guide}#${MEU_PLUGGY_SECTION_ID}`;
 
 export const GUIDE_SECTIONS: readonly GuideSection[] = [
-  linked("primeiros-passos", t.sections.firstSteps, "/casa"),
-  linked(MEU_PLUGGY_SECTION_ID, t.sections.meuPluggy, "/conectar-banco"),
-  linked("nosso-banco", t.sections.choice, "/"),
-  linked("contas-e-casas", t.sections.accounts, "/visao-geral"),
-  linked("sincronizacao", t.sections.sync, "/visao-geral"),
-  linked("transacoes", t.sections.transactions, "/transacoes"),
-  linked("categorias", t.sections.categories, "/categorias"),
-  linked("visao-geral", t.sections.overview, "/visao-geral"),
-  linked("reserva", t.sections.reserve, "/reserva"),
-  linked("bancos", t.sections.banks, "/bancos"),
+  linked("primeiros-passos", t.sections.firstSteps, ROUTES.settings),
+  linked(MEU_PLUGGY_SECTION_ID, t.sections.meuPluggy, ROUTES.connectBank),
+  linked("nosso-banco", t.sections.choice, ROUTES.home),
+  linked("contas-e-casas", t.sections.accounts, ROUTES.accounts),
+  linked("sincronizacao", t.sections.sync, ROUTES.accounts),
+  linked("transacoes", t.sections.transactions, ROUTES.transactions),
+  linked("categorias", t.sections.categories, ROUTES.categories),
+  linked("visao-geral", t.sections.overview, ROUTES.finances),
+  linked("reserva", t.sections.reserve, ROUTES.reserve),
+  linked("bancos", t.sections.banks, ROUTES.banks),
   unlinked("privacidade", t.sections.privacy),
   unlinked("perguntas-frequentes", t.sections.faq),
 ];

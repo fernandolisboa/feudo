@@ -614,7 +614,7 @@ export function buildAuthOptions(
           // (createInvitation's route creates it, then calls this) and
           // Better Auth's runInBackgroundOrAwait only logs a rejection here
           // without failing the request — a provider failure must be
-          // recorded on the row itself, or /casa's pending-invitations table
+          // recorded on the row itself, or /configuracoes' pending-invitations table
           // would show a normal-looking invite the recipient never got.
           try {
             await emailSender.send({ to: email, ...invitationEmail });

@@ -16,15 +16,34 @@ describe("proxy", () => {
   it("redirects a production page on another host to BETTER_AUTH_URL's host", () => {
     vi.stubEnv("VERCEL_ENV", "production");
     vi.stubEnv("BETTER_AUTH_URL", "https://feudo.filx.app");
-    const response = proxy(new NextRequest("https://feudo.vercel.app/reserva?aba=contas"));
+    const response = proxy(new NextRequest("https://feudo.vercel.app/transacoes?de=2026-07-06"));
     expect(response.status).toBe(308);
-    expect(response.headers.get("location")).toBe("https://feudo.filx.app/reserva?aba=contas");
+    expect(response.headers.get("location")).toBe(
+      "https://feudo.filx.app/transacoes?de=2026-07-06",
+    );
+  });
+
+  it.each([
+    ["https://feudo.filx.app/reserva?aba=contas", "https://feudo.filx.app/financas/reserva"],
+    ["https://feudo.vercel.app/reserva", "https://feudo.filx.app/financas/reserva"],
+  ])("moves the old address %s in one hop", (from, to) => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("BETTER_AUTH_URL", "https://feudo.filx.app");
+    const response = proxy(new NextRequest(from));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(to);
+  });
+
+  it("moves an old address outside production too", () => {
+    const response = proxy(new NextRequest("https://feudo.test/casa?aba=analista"));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe("https://feudo.test/configuracoes/ia");
   });
 
   it("serves the page with its policy on the canonical host", () => {
     vi.stubEnv("VERCEL_ENV", "production");
     vi.stubEnv("BETTER_AUTH_URL", "https://feudo.filx.app");
-    const response = proxy(new NextRequest("https://feudo.filx.app/reserva"));
+    const response = proxy(new NextRequest("https://feudo.filx.app/financas/reserva"));
     expect(response.headers.get("location")).toBeNull();
     expect(nonceOf(response.headers.get("content-security-policy"))).toBeDefined();
   });

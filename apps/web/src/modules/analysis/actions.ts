@@ -11,24 +11,24 @@ import {
 
 import type { ActionState } from "@/lib/action-state";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
+import { ROUTES } from "@/lib/routes";
 import { getDb } from "@/platform/db/client";
 import { removeAiKey, saveAiSettings } from "./ai-settings";
 import { CATEGORY_SUGGESTION_RUNS_PER_DAY, runCategorySuggestions } from "./category-suggestions";
 import { readAiProviderName, readEncryptionKey } from "./env";
-import { ANALYSES_PATH } from "./paths";
 import { createAiProvider } from "./provider";
 import { ON_DEMAND_ANALYSES_PER_DAY, runOnDemandAnalysis } from "./service";
 import { t } from "./strings";
 import { saveAiSettingsFormSchema } from "./validation";
 
 function revalidateReadingPages(): void {
-  for (const path of ["/", "/visao-geral", "/reserva", ANALYSES_PATH]) {
+  for (const path of [ROUTES.home, ROUTES.analyses]) {
     revalidatePath(path);
   }
 }
 
 function revalidateAiSettingsPages(): void {
-  for (const path of ["/casa", ANALYSES_PATH, "/", "/visao-geral", "/reserva"]) {
+  for (const path of [ROUTES.aiSettings, ROUTES.analyses, ROUTES.home]) {
     revalidatePath(path);
   }
 }
@@ -78,10 +78,10 @@ export async function requestCategorySuggestionsAction(): Promise<ActionState> {
   const outcome = await runCategorySuggestions(session, getDb());
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/categorizar");
+      revalidatePath(ROUTES.categorize);
       return { status: "success", message: categorySuggestionOkMessage(outcome.suggestedCount) };
     case "failed":
-      revalidatePath("/categorizar");
+      revalidatePath(ROUTES.categorize);
       return { status: "error", message: t.categorySuggestions.outcomes.failed };
     case "nothing_to_suggest":
       return { status: "info", message: t.categorySuggestions.outcomes.nothingToSuggest };

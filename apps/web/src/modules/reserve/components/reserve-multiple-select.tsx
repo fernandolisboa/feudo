@@ -4,6 +4,7 @@ import { MAX_RESERVE_MULTIPLE, MIN_RESERVE_MULTIPLE } from "@feudo/core";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { initialActionState } from "@/lib/action-state";
+import { interpolate } from "@/lib/interpolate";
 import { useActionInTransition } from "@/lib/use-action-in-transition";
 
 import { updateReserveMultipleAction } from "../actions";
@@ -13,7 +14,7 @@ const ITEMS = Array.from(
   { length: MAX_RESERVE_MULTIPLE - MIN_RESERVE_MULTIPLE + 1 },
   (_, index) => {
     const months = String(MIN_RESERVE_MULTIPLE + index);
-    return { value: months, label: months };
+    return { value: months, label: interpolate(t.multipleSelect.option, "{multiple}", months) };
   },
 );
 
@@ -37,7 +38,7 @@ export function ReserveMultipleSelect({ multiple }: { multiple: number }) {
         onValueChange={handleValueChange}
         disabled={isPending}
       >
-        <SelectTrigger aria-label={t.multipleSelect.label} className="w-24">
+        <SelectTrigger aria-label={t.multipleSelect.label} className="w-32">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

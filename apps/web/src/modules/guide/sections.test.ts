@@ -1,14 +1,24 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { GUIDE_PATH, GUIDE_SECTIONS, MEU_PLUGGY_GUIDE_HREF } from "./sections";
+import { ROUTES } from "@/lib/routes";
+
+import { GUIDE_SECTIONS, MEU_PLUGGY_GUIDE_HREF } from "./sections";
 
 const APP_ROUTES_DIR = path.resolve(import.meta.dirname, "../../app/(app)");
 
-function pageFileFor(href: string): string {
-  return path.join(APP_ROUTES_DIR, href, "page.tsx");
+// Route groups such as "(nosso-banco)" hold pages without adding to the address.
+const ROUTE_ROOTS = [
+  APP_ROUTES_DIR,
+  ...readdirSync(APP_ROUTES_DIR)
+    .filter((name) => name.startsWith("("))
+    .map((name) => path.join(APP_ROUTES_DIR, name)),
+];
+
+function hasPage(href: string): boolean {
+  return ROUTE_ROOTS.some((root) => existsSync(path.join(root, href, "page.tsx")));
 }
 
 describe("GUIDE_SECTIONS", () => {
@@ -44,7 +54,7 @@ describe("GUIDE_SECTIONS", () => {
     "links $id to an existing authenticated route",
     ({ link }) => {
       expect(link?.href).toMatch(/^\/[a-z0-9-/]*$/);
-      expect(existsSync(pageFileFor(link?.href ?? ""))).toBe(true);
+      expect(hasPage(link?.href ?? "")).toBe(true);
     },
   );
 
@@ -60,7 +70,7 @@ describe("GUIDE_SECTIONS", () => {
 
 describe("guide routes", () => {
   it("serves the guide page itself", () => {
-    expect(existsSync(pageFileFor(GUIDE_PATH))).toBe(true);
+    expect(hasPage(ROUTES.guide)).toBe(true);
   });
 
   it("deep-links the Meu Pluggy section", () => {

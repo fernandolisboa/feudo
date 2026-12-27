@@ -2,7 +2,10 @@ import Link from "next/link";
 import { Landmark } from "lucide-react";
 
 import { Button } from "@/ui/button";
+import { PageHeader } from "@/ui/page-header";
 import { SectionHeader } from "@/ui/section-header";
+import { interpolate } from "@/lib/interpolate";
+import { ROUTES } from "@/lib/routes";
 
 import type { AccountsSectionProps } from "../page-props";
 import { AccountsTable } from "./accounts-table";
@@ -10,6 +13,12 @@ import { ConnectionsPanel } from "./connections-panel";
 import { ManualSyncControl } from "./manual-sync-control";
 import { SyncNotices } from "./sync-notices";
 import { t } from "../strings";
+
+function accountsHeadline(count: number): string {
+  const { none, one, many } = t.accounts.headline;
+  if (count === 0) return none;
+  return count === 1 ? one : interpolate(many, "{count}", String(count));
+}
 
 export function AccountsSection({
   domesticAccounts,
@@ -28,18 +37,20 @@ export function AccountsSection({
   const householdAccounts = [...domesticAccounts, ...foreignAccounts];
   return (
     <>
+      <PageHeader
+        overline={t.accounts.overline}
+        title={accountsHeadline(householdAccounts.length)}
+        actions={
+          hasCredentials ? undefined : (
+            <Button render={<Link href={ROUTES.connectBank} />}>
+              <Landmark className="size-4" />
+              {t.accounts.connectAction}
+            </Button>
+          )
+        }
+      />
+
       <section>
-        <SectionHeader
-          title={t.accounts.sectionTitle}
-          actions={
-            hasCredentials ? undefined : (
-              <Button render={<Link href="/conectar-banco" />}>
-                <Landmark className="size-4" />
-                {t.accounts.connectAction}
-              </Button>
-            )
-          }
-        />
         {householdAccounts.length > 0 ? (
           <>
             <SyncNotices accounts={householdAccounts} now={now} />
@@ -49,10 +60,10 @@ export function AccountsSection({
               hasFailures={householdAccounts.some((account) => account.lastSyncError !== null)}
             />
           </>
-        ) : null}
-        {domesticAccounts.length === 0 ? (
-          <p className="font-heading text-sm">{t.accounts.empty}</p>
         ) : (
+          <p className="font-heading text-sm">{t.accounts.empty}</p>
+        )}
+        {domesticAccounts.length > 0 ? (
           <AccountsTable
             accounts={domesticAccounts}
             viewerUserId={viewerUserId}
@@ -60,7 +71,7 @@ export function AccountsSection({
             now={now}
             analysisStart={analysisStart}
           />
-        )}
+        ) : null}
       </section>
 
       {foreignAccounts.length > 0 ? (

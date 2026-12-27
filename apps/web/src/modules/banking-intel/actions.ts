@@ -38,6 +38,8 @@ import type { AccountType, BankProfileCriterion } from "@feudo/core";
 import { isoDateSchema } from "@feudo/core/reference-data";
 import type { HouseholdScope } from "@/modules/households";
 import type { Database } from "@/platform/db/client";
+import { ROUTES } from "@/lib/routes";
+import { bankHref } from "./bank-identity";
 
 // Every write on the Bancos screens is the owner's or an admin's, checked on
 // the server against the session's household (CLAUDE.md, security).
@@ -47,6 +49,14 @@ async function managerContext(): Promise<{ scope: HouseholdScope; db: Database }
   return canManageHouseholdSettings(await getViewerRole(session, db))
     ? { scope: householdScope(session), db }
     : null;
+}
+
+// Weights, the account-type filter and corrections change the comparison that
+// Nosso banco, Bancos and Critérios all read.
+function revalidateComparison(): void {
+  for (const path of [ROUTES.home, ROUTES.banks, ROUTES.criteria]) {
+    revalidatePath(path);
+  }
 }
 
 const NOT_ALLOWED: ActionState = { status: "error", message: t.errors.notAllowed };
@@ -79,7 +89,7 @@ export async function updateComparisonSettingsAction(
   );
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/bancos");
+      revalidateComparison();
       return { status: "success", message: t.saved };
     case "failed":
       return { status: "error", message: t.errors.failed };
@@ -101,7 +111,7 @@ export async function updateAccountTypeFilterAction(
   const outcome = await setHouseholdAccountTypeFilter(context.scope, parsed.value, context.db);
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/bancos");
+      revalidateComparison();
       return { status: "success", message: t.saved };
     case "failed":
       return { status: "error", message: t.errors.failed };
@@ -115,7 +125,7 @@ export async function resetCriteriaWeightsAction(): Promise<ActionState> {
   const outcome = await resetHouseholdCriteriaWeights(context.scope, context.db);
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/bancos");
+      revalidateComparison();
       return { status: "success", message: t.resetDone };
     case "failed":
       return { status: "error", message: t.errors.failed };
@@ -123,8 +133,8 @@ export async function resetCriteriaWeightsAction(): Promise<ActionState> {
 }
 
 function revalidateBank(institutionId: string): void {
-  revalidatePath("/bancos");
-  revalidatePath(`/bancos/${institutionId}`);
+  revalidateComparison();
+  revalidatePath(bankHref(institutionId));
 }
 
 export async function saveCriterionOverrideAction(

@@ -53,14 +53,17 @@ function cacheNameFor(options: RouteMatchCallbackOptions): string | null {
 
 const SCREENS = [
   "/",
-  "/transacoes",
-  "/reserva",
   "/bancos",
   "/bancos/banco-do-brasil",
+  "/criterios",
   "/analises",
-  "/casa",
+  "/financas",
+  "/financas/contas",
+  "/financas/reserva",
+  "/transacoes",
   "/categorias",
   "/como-usar",
+  "/configuracoes",
 ];
 
 describe("service worker runtime caching", () => {
@@ -91,7 +94,7 @@ describe("service worker runtime caching", () => {
   });
 
   it.each([
-    "/preferencias",
+    "/configuracoes/preferencias",
     "/conectar-banco",
     "/entrar",
     "/aceitar-termos",

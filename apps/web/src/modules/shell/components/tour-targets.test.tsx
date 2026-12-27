@@ -2,7 +2,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/visao-geral" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/financas" }));
 vi.mock("@/modules/auth", () => ({ SignOutMenuItem: () => null }));
 vi.mock("../actions", () => ({ recordTourOutcomeAction: vi.fn() }));
 vi.mock("./offline-notice", () => ({ OfflineNotice: () => null }));
@@ -23,8 +23,8 @@ afterEach(() => {
   cleanup();
 });
 
-// overview.accounts is the Contas tab of the overview page, which a slice the
-// shell does not own renders; ledger's overview-tabs test checks it.
+// overview.accounts is the Contas link of the section row the Finanças layout
+// renders; section-tabs' own test checks it.
 const PAGE_TARGETS = new Set(["overview.accounts"]);
 
 describe("guided tour targets", () => {
@@ -71,28 +71,7 @@ describe("guided tour targets", () => {
     expect(tabBar?.querySelector('[data-tour="overview.household"]')).not.toBeNull();
   });
 
-  it("keeps the bottom tabs to five destinations, leaving Análises to the wider navs", () => {
-    const { container } = render(
-      <AppShell
-        shell="sidebar"
-        sidebarCollapsed={false}
-        userName="Ada"
-        userEmail="ada@example.com"
-        householdSwitcher={null}
-        tourState={{ autoStart: false, seenVersions: {} }}
-        offline={OFFLINE}
-      >
-        {null}
-      </AppShell>,
-    );
-
-    const tabs = container.querySelectorAll(".app-shell-tabbar a");
-    expect(tabs).toHaveLength(5);
-    expect(container.querySelector('.app-shell-tabbar a[href="/analises"]')).toBeNull();
-    expect(container.querySelector('.app-shell-nav a[href="/analises"]')).not.toBeNull();
-  });
-
-  it("lists Nosso banco first and leaves Bancos out of the menu", () => {
+  it("offers the same four items on the phone and in the wider navs", () => {
     const { container } = render(
       <AppShell
         shell="sidebar"
@@ -109,20 +88,8 @@ describe("guided tour targets", () => {
 
     const hrefs = (selector: string) =>
       [...container.querySelectorAll(selector)].map((link) => link.getAttribute("href"));
-    expect(hrefs(".app-shell-tabbar a")).toEqual([
-      "/",
-      "/visao-geral",
-      "/transacoes",
-      "/reserva",
-      "/casa",
-    ]);
-    expect(hrefs(".app-shell-nav a")).toEqual([
-      "/",
-      "/visao-geral",
-      "/transacoes",
-      "/reserva",
-      "/analises",
-      "/casa",
-    ]);
+    const items = ["/", "/financas", "/transacoes", "/configuracoes"];
+    expect(hrefs(".app-shell-tabbar a")).toEqual(items);
+    expect(hrefs(".app-shell-nav a")).toEqual(items);
   });
 });

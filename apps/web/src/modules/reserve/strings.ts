@@ -1,12 +1,5 @@
 const en = {
   overline: "Reserve",
-  tabs: {
-    label: "Reserve sections",
-    summary: "Summary",
-    placement: "Where to keep it",
-    accounts: "Accounts",
-    reading: "Analyst's reading",
-  },
   countingSince: "Counting from {date}.",
   headline: {
     target: "Your target is {amount}.",
@@ -17,7 +10,7 @@ const en = {
   },
   multipleSelect: {
     label: "Reserve multiple",
-    readOnly: "{multiple} months",
+    option: "{multiple} months",
   },
   tiles: {
     target: "Reserve target",
@@ -197,13 +190,6 @@ const en = {
 
 const ptBR = {
   overline: "Reserva",
-  tabs: {
-    label: "Partes da reserva",
-    summary: "Resumo",
-    placement: "Onde guardar",
-    accounts: "Contas",
-    reading: "Leitura do analista",
-  },
   countingSince: "Contando a partir de {date}.",
   headline: {
     target: "Sua meta é {amount}.",
@@ -214,7 +200,7 @@ const ptBR = {
   },
   multipleSelect: {
     label: "Meses de reserva",
-    readOnly: "{multiple} meses",
+    option: "{multiple} meses",
   },
   tiles: {
     target: "Meta da reserva",

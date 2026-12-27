@@ -133,6 +133,17 @@ export type BanksPageProps = Omit<BanksComparisonView, "candidates"> & {
   cardCost: CardCostView;
 };
 
+export type CriteriaPageProps = Pick<
+  BanksComparisonView,
+  | "headline"
+  | "canManage"
+  | "weightsAreCustom"
+  | "weights"
+  | "options"
+  | "accountTypeFilter"
+  | "accountTypeFilterSummary"
+>;
+
 export function criterionLabel(criterion: BankProfileCriterion): string {
   return t.criteria[criterion].label;
 }
@@ -407,6 +418,35 @@ export async function getBanksPageProps(
       cardCostLine: cardCostLine(candidate.institutionId, figures),
     })),
     cardCost: buildCardCostView(loaded.comparison, figures),
+  };
+}
+
+// What the Critérios page renders: the same comparison, so a changed weight
+// shows its effect on the headline, without the card figures it has no use for.
+export async function getCriteriaPageProps(
+  session: HouseholdSession,
+  now: Date = new Date(),
+): Promise<CriteriaPageProps> {
+  const viewerRole = await getViewerRole(session, getDb());
+  const loaded = await loadHouseholdBankComparison(householdScope(session), now);
+  const {
+    headline,
+    canManage,
+    weightsAreCustom,
+    weights,
+    options,
+    accountTypeFilter,
+    accountTypeFilterSummary,
+  } = banksComparisonView(loaded, canManageHouseholdSettings(viewerRole));
+  await recordFinancialDataAccess(session, "banks");
+  return {
+    headline,
+    canManage,
+    weightsAreCustom,
+    weights,
+    options,
+    accountTypeFilter,
+    accountTypeFilterSummary,
   };
 }
 

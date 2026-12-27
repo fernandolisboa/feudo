@@ -1,13 +1,6 @@
 const en = {
   overline: "Banks",
-  backToChoice: "Our bank",
-  tabs: {
-    label: "Bank sections",
-    candidates: "Candidates",
-    reviewed: "All banks",
-    accountTypes: "Account types",
-    weights: "Weights",
-  },
+  criteriaOverline: "Criteria",
   headline: {
     candidate: "{bank} is the bank with a joint account that best fits the household's weights.",
     noCandidate: "No bank with a joint account has a score with these weights.",
@@ -320,14 +313,7 @@ const en = {
 
 const ptBR = {
   overline: "Bancos",
-  backToChoice: "Nosso banco",
-  tabs: {
-    label: "Partes da comparação",
-    candidates: "Candidatos",
-    reviewed: "Todos os bancos",
-    accountTypes: "Tipos de conta",
-    weights: "Pesos",
-  },
+  criteriaOverline: "Critérios",
   headline: {
     candidate: "{bank} é o banco com conta conjunta que mais combina com os pesos da casa.",
     noCandidate: "Nenhum banco com conta conjunta tem nota com esses pesos.",

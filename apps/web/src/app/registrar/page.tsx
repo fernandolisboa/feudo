@@ -8,6 +8,7 @@ import {
   sanitizeNextPath,
   t,
 } from "@/modules/auth";
+import { ROUTES } from "@/lib/routes";
 
 export default async function SignUpPage({
   searchParams,
@@ -20,7 +21,7 @@ export default async function SignUpPage({
   const session = await getCurrentSession();
   await redirectIfAccountDeletionPending(session);
   if (session) {
-    redirect(nextPath ?? "/");
+    redirect(nextPath ?? ROUTES.home);
   }
 
   return (

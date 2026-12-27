@@ -4,6 +4,7 @@ import { formatIsoDate } from "@/lib/format-date";
 import { interpolateAll } from "@/lib/interpolate";
 import { PRIVACY_POLICY_ROUTE, TERMS_ROUTE, TERMS_VERSION } from "@/modules/auth";
 
+import { ROUTES } from "@/lib/routes";
 import { LEGAL_CONTACT_EMAIL, LEGAL_CONTROLLER, legal, type LegalBlock } from "../legal-documents";
 
 export type LegalDocumentKind = "terms" | "privacy";
@@ -34,7 +35,7 @@ export function LegalDocumentView({ kind }: { kind: LegalDocumentKind }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 py-12">
       <header className="flex flex-col gap-2">
-        <Link href="/" className="font-heading text-foreground text-lg">
+        <Link href={ROUTES.home} className="font-heading text-foreground text-lg">
           Feudo
         </Link>
         <h1 className="font-heading text-foreground text-[34px] leading-tight">{document.title}</h1>
@@ -64,7 +65,7 @@ export function LegalDocumentView({ kind }: { kind: LegalDocumentKind }) {
         <Link href={otherRoute} className={linkClassName}>
           {legal.otherDocument[kind]}
         </Link>
-        <Link href="/" className={linkClassName}>
+        <Link href={ROUTES.home} className={linkClassName}>
           {legal.back}
         </Link>
       </footer>

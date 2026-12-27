@@ -155,13 +155,7 @@ describe("saveAiSettingsAction", () => {
       "unit-test-encryption-key-with-at-least-32-chars",
       expect.objectContaining({ apiKey: "sk-ant-new-key" }),
     );
-    expect(revalidatePathMock.mock.calls.flat()).toEqual([
-      "/casa",
-      "/analises",
-      "/",
-      "/visao-geral",
-      "/reserva",
-    ]);
+    expect(revalidatePathMock.mock.calls.flat()).toEqual(["/configuracoes/ia", "/analises", "/"]);
   });
 
   it("reports an invalid key from the service without revalidating", async () => {
@@ -215,7 +209,7 @@ describe("removeAiKeyAction", () => {
 
     expect(result).toEqual({ status: "success", message: t.aiSettings.outcomes.removed });
     expect(removeAiKeyMock).toHaveBeenCalledWith({ householdId: "household-1" }, {}, "user-1");
-    expect(revalidatePathMock).toHaveBeenCalledWith("/casa");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/configuracoes/ia");
   });
 
   it("reports failed instead of throwing", async () => {
@@ -243,11 +237,6 @@ describe("requestAnalysisAction after a reading ran", () => {
 
     await requestAnalysisAction();
 
-    expect(revalidatePathMock.mock.calls.flat()).toEqual([
-      "/",
-      "/visao-geral",
-      "/reserva",
-      "/analises",
-    ]);
+    expect(revalidatePathMock.mock.calls.flat()).toEqual(["/", "/analises"]);
   });
 });

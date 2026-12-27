@@ -87,8 +87,8 @@ describe("versioning", () => {
     const digest = createHash("sha256").update(shipped).digest("hex");
 
     expect({ version: TERMS_VERSION, digest }).toEqual({
-      version: "2026-12-28",
-      digest: "0eb7d44ac155c4af04482ed5eae2a5c1011cd1076407a507389b00290545c887",
+      version: "2026-12-29",
+      digest: "bb155f3681451eca6bd81b0cbe87c692fef6fcbbe1aa16be708a077ec8b63954",
     });
   });
 });

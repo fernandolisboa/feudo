@@ -5,13 +5,39 @@ import { isNavItemActive, NAV_ITEMS } from "./nav-items";
 const activeAt = (pathname: string) =>
   NAV_ITEMS.filter((item) => isNavItemActive(item, pathname)).map((item) => item.id);
 
-describe("active navigation item", () => {
-  it.each(["/", "/bancos", "/bancos/itau"])("marks Nosso banco on %s", (pathname) => {
-    expect(activeAt(pathname)).toEqual(["choice"]);
+describe("menu", () => {
+  it("has the four items, on every layout and the phone", () => {
+    expect(NAV_ITEMS.map((item) => [item.label, item.href])).toEqual([
+      ["Nosso banco", "/"],
+      ["Finanças", "/financas"],
+      ["Transações", "/transacoes"],
+      ["Configurações", "/configuracoes"],
+    ]);
   });
 
-  it("marks Visão geral on its own address only", () => {
-    expect(activeAt("/visao-geral")).toEqual(["overview"]);
-    expect(activeAt("/bancosa")).toEqual([]);
+  it.each([
+    ["/", "choice"],
+    ["/bancos", "choice"],
+    ["/bancos/itau", "choice"],
+    ["/criterios", "choice"],
+    ["/analises", "choice"],
+    ["/financas", "finances"],
+    ["/financas/contas", "finances"],
+    ["/financas/reserva", "finances"],
+    ["/conectar-banco", "finances"],
+    ["/transacoes", "transactions"],
+    ["/categorizar", "transactions"],
+    ["/categorias", "transactions"],
+    ["/configuracoes", "settings"],
+    ["/configuracoes/ia", "settings"],
+  ])("marks one item on %s", (pathname, id) => {
+    expect(activeAt(pathname)).toEqual([id]);
   });
+
+  it.each(["/bancosa", "/financasx", "/como-usar", "/configuracoesx"])(
+    "marks nothing on %s",
+    (pathname) => {
+      expect(activeAt(pathname)).toEqual([]);
+    },
+  );
 });

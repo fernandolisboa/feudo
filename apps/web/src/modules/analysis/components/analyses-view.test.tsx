@@ -159,15 +159,17 @@ describe("AnalysesView", () => {
     expect(screen.getByRole("button", { name: /Gerar nova leitura/ })).toBeDefined();
   });
 
-  it("says the analyst is off and links to Casa to register a key", () => {
+  it("says the analyst is off and links to the AI settings to register a key", () => {
     render(<AnalysesOff />);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "O analista está desativado",
     );
-    expect(screen.getByText(/registra uma chave da Anthropic em Casa/)).toBeDefined();
-    expect(screen.getByRole("link", { name: "Ir para Casa" }).getAttribute("href")).toBe(
-      "/casa?aba=analista",
+    expect(
+      screen.getByText(/registra uma chave da Anthropic em Configurações, na parte IA,/),
+    ).toBeDefined();
+    expect(screen.getByRole("link", { name: "Ir para Configurações" }).getAttribute("href")).toBe(
+      "/configuracoes/ia",
     );
   });
 });

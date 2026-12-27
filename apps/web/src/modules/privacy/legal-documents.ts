@@ -78,14 +78,14 @@ const en = {
       {
         title: "Your data",
         blocks: [
-          "How we handle your personal data is in the privacy policy, which is part of these terms. In Preferences you can download your data and delete your sign-up whenever you want.",
+          "How we handle your personal data is in the privacy policy, which is part of these terms. In Settings, under Privacy, you can download your data and delete your sign-up whenever you want.",
         ],
       },
       {
         title: "Deleting your sign-up or a household",
         blocks: [
-          "Delete my sign-up, in Preferences, signs you out of every device and destroys your Meu Pluggy credentials at once. For 7 days you can cancel by signing in again; after that your sign-up, your connections and their transactions are erased from every household.",
-          "A household's owner can delete it in Household. It disappears for everyone at once and the owner can restore it for 7 days; after that it is erased, and the accounts that were in it are left without a household, with whoever connected them.",
+          "Delete my sign-up, in Settings, under Privacy, signs you out of every device and destroys your Meu Pluggy credentials at once. For 7 days you can cancel by signing in again; after that your sign-up, your connections and their transactions are erased from every household.",
+          "A household's owner can delete it in Settings, under Privacy. It disappears for everyone at once and the owner can restore it for 7 days; after that it is erased, and the accounts that were in it are left without a household, with whoever connected them.",
         ],
       },
       {
@@ -132,7 +132,7 @@ const en = {
             "Annotations: categorizations, rules, internal-transfer marks, reserve adjustments and bank-comparison weights, with who made them and when.",
             "Analyst readings: the figures sent to the model, the text of the answer (including the bank it chose), the version of the instructions, the model used and who asked.",
             "Category suggestions: for each transaction sent, the suggested subcategory (or that there was no suggestion), the version of the instructions and the model used; and, for each request, who asked, when, the model, how many transactions were sent and how many tokens were used. The description is not copied: it stays only on the transaction.",
-            "Access log: who opened Overview, Transactions, Categories, Reserve, Our bank, Banks or Analyses, asked for category suggestions or downloaded their data, in which household and when, without any amounts. You see your own entries in Household, under Your recent access.",
+            "Access log: who opened Overview, Transactions, Categories, Reserve, Our bank, Banks, Criteria or Analyses, asked for category suggestions or downloaded their data, in which household and when, without any amounts. You see your own entries in Settings, under Privacy, in Your recent access.",
             "Usage controls: attempts to authenticate with Meu Pluggy, manual syncs and the IP address of sign-in and sign-up requests, to enforce the limits.",
             "Hosting technical logs, without credentials, documents, amounts or descriptions.",
           ],
@@ -197,11 +197,11 @@ const en = {
         title: "Your rights",
         blocks: [
           [
-            "Confirmation and access: in Preferences, Download my data produces a file with your data: sign-up (with your sign-in sessions and the acceptance of these documents), preferences and tutorials, the households you belong to and your role in each, your Meu Pluggy credentials (dates only, never the secret), consents, connections, accounts, investments, transactions, the annotations you made, your access log and the devices where you turned notifications on (only the service and the date). It does not include data that belongs to the whole household (settings, invites, analyst readings, category suggestions) or short-lived usage controls; ask for them at {contact}. You can download it up to 3 times every 24 hours, and each download shows in the access log. The download needs an active household; if you are in none, write to {contact} and we will send you the file.",
+            "Confirmation and access: in Settings, under Privacy, Download my data produces a file with your data: sign-up (with your sign-in sessions and the acceptance of these documents), preferences and tutorials, the households you belong to and your role in each, your Meu Pluggy credentials (dates only, never the secret), consents, connections, accounts, investments, transactions, the annotations you made, your access log and the devices where you turned notifications on (only the service and the date). It does not include data that belongs to the whole household (settings, invites, analyst readings, category suggestions) or short-lived usage controls; ask for them at {contact}. You can download it up to 3 times every 24 hours, and each download shows in the access log. The download needs an active household; if you are in none, write to {contact} and we will send you the file.",
             "Portability: the same file, in an open format (JSON) that another service can read.",
             "Correction: what comes from the bank is corrected at the bank and arrives with the next sync; to correct your name or email, write to {contact}.",
             "Withdrawing consent: in Your connections, removing your credentials stops the sync and destroys them at once, and deleting a connection erases its accounts with their transactions. Revoking Feudo's access in Meu Pluggy only stops future syncs: what was already read stays here until you delete your connections.",
-            "Erasure: Delete my sign-up, in Preferences, as described in How long we keep it.",
+            "Erasure: Delete my sign-up, in Settings, under Privacy, as described in How long we keep it.",
             "Information about sharing: Who we share it with lists everyone who receives your data.",
             "Complaint: you can complain to the National Data Protection Authority (ANPD).",
           ],
@@ -300,14 +300,14 @@ const ptBR = {
       {
         title: "Seus dados",
         blocks: [
-          "Como tratamos seus dados pessoais está na política de privacidade, que faz parte destes termos. Em Preferências, você pode baixar seus dados e excluir seu cadastro quando quiser.",
+          "Como tratamos seus dados pessoais está na política de privacidade, que faz parte destes termos. Em Configurações, na parte Privacidade, você pode baixar seus dados e excluir seu cadastro quando quiser.",
         ],
       },
       {
         title: "Excluir seu cadastro ou uma casa",
         blocks: [
-          "Excluir meu cadastro, em Preferências, encerra sua sessão em todos os aparelhos e destrói suas credenciais do Meu Pluggy na hora. Por 7 dias, você pode cancelar entrando de novo; depois disso, seu cadastro, suas conexões e as transações delas são apagados de todas as casas.",
-          "O responsável por uma casa pode excluí-la em Casa. Ela some para todos na hora e pode ser restaurada pelo responsável por 7 dias; depois disso, é apagada, e as contas que estavam nela ficam sem casa, com quem as conectou.",
+          "Excluir meu cadastro, em Configurações, na parte Privacidade, encerra sua sessão em todos os aparelhos e destrói suas credenciais do Meu Pluggy na hora. Por 7 dias, você pode cancelar entrando de novo; depois disso, seu cadastro, suas conexões e as transações delas são apagados de todas as casas.",
+          "O responsável por uma casa pode excluí-la em Configurações, na parte Privacidade. Ela some para todos na hora e pode ser restaurada pelo responsável por 7 dias; depois disso, é apagada, e as contas que estavam nela ficam sem casa, com quem as conectou.",
         ],
       },
       {
@@ -354,7 +354,7 @@ const ptBR = {
             "Anotações: categorizações, regras, marcações de transferência interna, ajustes da reserva e pesos da comparação de bancos, com quem fez e quando.",
             "Leituras do analista: os números enviados ao modelo, o texto da resposta (incluindo o banco que ele indicou), a versão das instruções, o modelo usado e quem pediu.",
             "Sugestões de categoria: para cada transação enviada, a subcategoria sugerida (ou que não houve sugestão), a versão das instruções e o modelo usado; e, para cada pedido, quem pediu, quando, o modelo, quantas transações foram enviadas e quantos tokens foram usados. A descrição não é copiada: fica só na transação.",
-            "Registro de acesso: quem abriu Visão geral, Transações, Categorias, Reserva, Nosso banco, Bancos ou Análises, pediu sugestões de categoria ou baixou seus dados, em qual casa e quando, sem nenhum valor. Você vê os seus em Casa, em Seus acessos recentes.",
+            "Registro de acesso: quem abriu Visão geral, Transações, Categorias, Reserva, Nosso banco, Bancos, Critérios ou Análises, pediu sugestões de categoria ou baixou seus dados, em qual casa e quando, sem nenhum valor. Você vê os seus em Configurações, na parte Privacidade, em Seus acessos recentes.",
             "Controles de uso: tentativas de autenticação no Meu Pluggy, sincronizações manuais e o endereço IP dos pedidos de entrada e de cadastro, para aplicar os limites.",
             "Registros técnicos da hospedagem, sem credenciais, documentos, valores ou descrições.",
           ],
@@ -419,11 +419,11 @@ const ptBR = {
         title: "Seus direitos",
         blocks: [
           [
-            "Confirmação e acesso: em Preferências, Baixar meus dados gera um arquivo com os seus dados: cadastro (com suas sessões de acesso e o aceite destes documentos), preferências e tutoriais, as casas de que você participa e seu papel em cada uma, suas credenciais do Meu Pluggy (só as datas, nunca o segredo), consentimentos, conexões, contas, investimentos, transações, as anotações que você fez, seu registro de acesso e os aparelhos em que você ativou as notificações (só o serviço e a data). Não entram os dados que são da casa toda (configurações, convites, leituras do analista, sugestões de categoria) nem os controles de uso de curta duração; se quiser, escreva para {contact}. São até 3 downloads a cada 24 horas, e cada um aparece no registro de acesso. Para baixar, você precisa estar numa casa; se não estiver em nenhuma, escreva para {contact} e enviamos o arquivo.",
+            "Confirmação e acesso: em Configurações, na parte Privacidade, Baixar meus dados gera um arquivo com os seus dados: cadastro (com suas sessões de acesso e o aceite destes documentos), preferências e tutoriais, as casas de que você participa e seu papel em cada uma, suas credenciais do Meu Pluggy (só as datas, nunca o segredo), consentimentos, conexões, contas, investimentos, transações, as anotações que você fez, seu registro de acesso e os aparelhos em que você ativou as notificações (só o serviço e a data). Não entram os dados que são da casa toda (configurações, convites, leituras do analista, sugestões de categoria) nem os controles de uso de curta duração; se quiser, escreva para {contact}. São até 3 downloads a cada 24 horas, e cada um aparece no registro de acesso. Para baixar, você precisa estar numa casa; se não estiver em nenhuma, escreva para {contact} e enviamos o arquivo.",
             "Portabilidade: o mesmo arquivo, num formato aberto (JSON) que outro serviço consegue ler.",
             "Correção: o que vem do banco é corrigido no banco e chega na próxima sincronização; para corrigir seu nome ou e-mail, escreva para {contact}.",
             "Revogação do consentimento: em Suas conexões, remover suas credenciais interrompe a sincronização e as destrói na hora, e excluir uma conexão apaga as contas dela, com as transações. Revogar o acesso do Feudo no Meu Pluggy só interrompe as próximas sincronizações: o que já foi lido continua aqui até você excluir suas conexões.",
-            "Eliminação: Excluir meu cadastro, em Preferências, como descrito em Por quanto tempo guardamos.",
+            "Eliminação: Excluir meu cadastro, em Configurações, na parte Privacidade, como descrito em Por quanto tempo guardamos.",
             "Informação sobre compartilhamento: Com quem compartilhamos lista todos que recebem seus dados.",
             "Reclamação: você pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).",
           ],

@@ -80,7 +80,7 @@ describe("updateReserveMultipleAction", () => {
       9,
       {},
     );
-    expect(revalidatePathMock.mock.calls).toEqual([["/reserva"], ["/visao-geral"]]);
+    expect(revalidatePathMock.mock.calls).toEqual([["/financas/reserva"], ["/financas"]]);
   });
 
   it("returns an error when the service reports failure", async () => {
@@ -165,7 +165,7 @@ describe("dismissReserveNoticeAction", () => {
     );
 
     expect(result).toEqual({ status: "success", message: t.noticeDismissed });
-    expect(revalidatePathMock.mock.calls).toEqual([["/reserva"], ["/visao-geral"]]);
+    expect(revalidatePathMock.mock.calls).toEqual([["/financas/reserva"], ["/financas"]]);
   });
 
   it("returns not-found as an error when the notice belongs to another household", async () => {
@@ -201,7 +201,7 @@ describe("updateReserveMarkAction", () => {
       { accountId: "account-1", isReserve: true, liquidity: "daily", institutionId: "inter" },
       {},
     );
-    expect(revalidatePathMock).toHaveBeenCalledWith("/reserva");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/financas/reserva");
   });
 
   it("maps 'automatic' and 'don't know' to no override", async () => {

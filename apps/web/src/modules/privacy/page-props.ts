@@ -5,6 +5,7 @@ import { formatShortDate } from "@/lib/format-date";
 import { getCurrentSession, getPendingAccountDeletion, type CurrentSession } from "@/modules/auth";
 import { timeZoneForDepartingUser } from "@/modules/households";
 
+import { ROUTES } from "@/lib/routes";
 import { previewAccountDeletion } from "./service";
 import {
   summarizeHouseholdForDeletion,
@@ -51,7 +52,7 @@ export async function getAccountDeletionPendingPage(): Promise<AccountDeletionPe
     };
   }
   if (await getCurrentSession()) {
-    return { status: "redirect", to: "/" };
+    return { status: "redirect", to: ROUTES.home };
   }
   return { status: "signed_out" };
 }

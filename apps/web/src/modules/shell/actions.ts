@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import type { ActionState } from "@/lib/action-state";
 
+import { ROUTES } from "@/lib/routes";
 import {
   recordTourOutcome,
   resetTours,
@@ -34,7 +35,7 @@ export async function updateTourAutoStartAction(
   const autoStart = formData.get("autoStart");
   const outcome = await updateTourAutoStart({ autoStart });
   if (outcome.status === "ok") {
-    revalidatePath("/", "layout");
+    revalidatePath(ROUTES.home, "layout");
   }
   return toActionState(
     outcome,
@@ -45,7 +46,7 @@ export async function updateTourAutoStartAction(
 export async function resetToursAction(): Promise<ActionState> {
   const outcome = await resetTours();
   if (outcome.status === "ok") {
-    revalidatePath("/", "layout");
+    revalidatePath(ROUTES.home, "layout");
   }
   return toActionState(outcome, t.preferences.resetDone);
 }

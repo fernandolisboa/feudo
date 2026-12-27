@@ -12,7 +12,8 @@ export { getHouseholdSwitcherProps } from "./get-household-switcher-props";
 export { runDailyPruneStep } from "./invitation-prune";
 export { lockMembershipScope } from "./membership-scope";
 export {
-  getCasaPageProps,
+  getHouseholdDeletionProps,
+  getPeoplePageProps,
   getInvitationPreview,
   getOnboardingInvites,
   getPendingHouseholdDeletions,

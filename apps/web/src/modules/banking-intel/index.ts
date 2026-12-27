@@ -1,8 +1,9 @@
 export { BANK_PROFILES, hasBankProfile } from "./bank-profiles";
+export { CriteriaView } from "./components/criteria-view";
 export { BanksView } from "./components/banks-view";
 export { BanksSkeleton } from "./components/banks-skeleton";
 export { BanksErrorBoundary } from "./components/banks-error-boundary";
-export { getBanksPageProps } from "./page-props";
+export { getBanksPageProps, getCriteriaPageProps } from "./page-props";
 export type { BanksPageProps } from "./page-props";
 export { getBankChoiceContext } from "./bank-choice-context";
 export type { BankChoiceContext } from "./bank-choice-context";

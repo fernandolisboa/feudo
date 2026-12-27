@@ -71,7 +71,6 @@ describe("BankChoiceView", () => {
     expect(screen.getByRole("heading", { name: t.choice.confirm })).toBeDefined();
     expect(screen.getByRole("heading", { name: t.panel.inputsUsed })).toBeDefined();
     expect(screen.getByRole("button", { name: t.choice.again }).className).not.toContain(PRIMARY);
-    expect(hrefOf(t.choice.compare)).toBe("/bancos");
   });
 
   it("says why the choice is stale, with the button beside it and only once", () => {
@@ -91,8 +90,8 @@ describe("BankChoiceView", () => {
   });
 
   it.each<[BankChoiceState, string, string]>([
-    [{ status: "no_option" }, t.choice.seeFilter, "/bancos?aba=tipos-de-conta"],
-    [{ status: "analyst_off" }, t.off.link, "/casa?aba=analista"],
+    [{ status: "no_option" }, t.choice.seeFilter, "/criterios"],
+    [{ status: "analyst_off" }, t.off.link, "/configuracoes/ia"],
   ])("leads on from %o, without an analysis button", (state, label, href) => {
     view(state);
 
@@ -106,8 +105,7 @@ describe("BankChoiceView", () => {
     const connect = screen.getByRole("link", { name: t.choice.connect });
     expect(connect.getAttribute("href")).toBe("/conectar-banco");
     expect(connect.className).toContain(PRIMARY);
-    expect(hrefOf(t.choice.compare)).toBe("/bancos");
-    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.queryByText("pendências")).toBeNull();
     for (const label of TILE_LABELS) expect(screen.queryByText(label)).toBeNull();
     expect(container.querySelector('[data-tour="choice.answer"]')).not.toBeNull();

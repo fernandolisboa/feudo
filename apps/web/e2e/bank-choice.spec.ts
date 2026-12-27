@@ -45,6 +45,6 @@ test("Nosso banco: connect, ask for the analysis, read the choice and compare", 
   await expect(page.getByRole("heading", { name: "O que pode mudar a resposta" })).toBeVisible();
   await expect(page.getByText("Banco E2E").first()).toBeVisible();
 
-  await page.getByRole("link", { name: "Comparar os bancos" }).click();
+  await page.getByRole("link", { name: "Bancos", exact: true }).click();
   await expect(page).toHaveURL(/\/bancos$/);
 });

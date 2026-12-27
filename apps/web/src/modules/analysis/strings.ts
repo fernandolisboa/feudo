@@ -1,6 +1,5 @@
 const en = {
   panel: {
-    title: "Analyst's reading",
     empty:
       "No analyst reading yet. The first one arrives at the start of next month, or generate it now.",
     tradeOffs: "Trade-offs",
@@ -40,7 +39,6 @@ const en = {
   choice: {
     overline: "Our bank",
     headline: "For your joint account: {bank}.",
-    compare: "Compare the banks",
     again: "Analyse again",
     ask: "Ask the AI to analyse",
     noAccounts: "Connect a bank so Feudo can choose with your own figures.",
@@ -115,10 +113,11 @@ const en = {
   off: {
     title: "The analyst is off",
     explanation:
-      "A household owner or admin registers an Anthropic key on the Casa page to turn the analyst on.",
-    link: "Go to Casa",
+      "A household owner or admin registers an Anthropic key in Settings, under AI, to turn the analyst on.",
+    link: "Open Settings",
   },
   aiSettings: {
+    pageTitle: "The household's AI analyst",
     sectionTitle: "Analyst's key and models",
     description:
       "Readings are written through your own Anthropic account: the key below, which only an owner or admin can register, change or remove.",
@@ -172,7 +171,7 @@ const en = {
       inProgress: "Suggestions are being prepared. Reload the page in a minute.",
       failed: "The AI could not answer now. Nothing was saved, and this request counts for today.",
       disabled:
-        "AI suggestions are off for this household. An owner or admin registers a key on Casa.",
+        "AI suggestions are off for this household. An owner or admin registers a key in Settings, under AI.",
       noTime: "There was not enough time to ask the AI. Try again.",
     },
   },
@@ -180,7 +179,6 @@ const en = {
 
 const ptBR = {
   panel: {
-    title: "Leitura do analista",
     empty:
       "Ainda não há leitura do analista. A primeira chega no início do próximo mês, ou gere agora.",
     tradeOffs: "Prós e contras",
@@ -220,7 +218,6 @@ const ptBR = {
   choice: {
     overline: "Nosso banco",
     headline: "Para a conta conjunta de vocês, {article} {bank}.",
-    compare: "Comparar os bancos",
     again: "Analisar de novo",
     ask: "Pedir a análise da IA",
     noAccounts: "Conecte um banco para o Feudo escolher com os números de vocês.",
@@ -296,10 +293,11 @@ const ptBR = {
   off: {
     title: "O analista está desativado",
     explanation:
-      "Um responsável ou administrador registra uma chave da Anthropic em Casa para ativar o analista.",
-    link: "Ir para Casa",
+      "Um responsável ou administrador registra uma chave da Anthropic em Configurações, na parte IA, para ativar o analista.",
+    link: "Ir para Configurações",
   },
   aiSettings: {
+    pageTitle: "O analista de vocês",
     sectionTitle: "Chave e modelos do analista",
     description:
       "As leituras são escritas com a sua própria conta da Anthropic: a chave abaixo, que só um responsável ou administrador pode registrar, alterar ou remover.",
@@ -353,7 +351,7 @@ const ptBR = {
       inProgress: "As sugestões estão sendo preparadas. Recarregue a página em um minuto.",
       failed: "A IA não conseguiu responder agora. Nada foi salvo, e o pedido conta para hoje.",
       disabled:
-        "As sugestões por IA estão desligadas nesta casa. Um responsável ou administrador registra a chave em Casa.",
+        "As sugestões por IA estão desligadas nesta casa. Um responsável ou administrador registra a chave em Configurações, na parte IA.",
       noTime: "Não deu tempo de pedir à IA. Tente de novo.",
     },
   },

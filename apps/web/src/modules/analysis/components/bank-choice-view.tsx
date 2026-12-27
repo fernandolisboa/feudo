@@ -7,6 +7,7 @@ import { PageHeader } from "@/ui/page-header";
 import { SectionHeader } from "@/ui/section-header";
 import { StatTile } from "@/ui/stat-tile";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
+import { ROUTES } from "@/lib/routes";
 
 import type { BankChoicePageProps, BankChoiceState, ReadyBankChoice } from "../bank-choice-props";
 import { t } from "../strings";
@@ -72,18 +73,16 @@ function Answer({ state }: { state: BankChoiceState }): ReactNode {
     case "ready":
       return <Ready state={state} />;
     case "no_accounts":
-      return <LinkAction href="/conectar-banco" label={t.choice.connect} primary />;
+      return <LinkAction href={ROUTES.connectBank} label={t.choice.connect} primary />;
     case "no_option":
       return (
-        <Notice
-          action={<LinkAction href="/bancos?aba=tipos-de-conta" label={t.choice.seeFilter} />}
-        >
+        <Notice action={<LinkAction href={ROUTES.criteria} label={t.choice.seeFilter} />}>
           {t.choice.noOption}
         </Notice>
       );
     case "analyst_off":
       return (
-        <Notice action={<LinkAction href="/casa?aba=analista" label={t.off.link} />}>
+        <Notice action={<LinkAction href={ROUTES.aiSettings} label={t.off.link} />}>
           {t.off.explanation}
         </Notice>
       );
@@ -121,11 +120,7 @@ export function BankChoiceView({
   return (
     <>
       <div data-tour="choice.answer">
-        <PageHeader
-          overline={t.choice.overline}
-          title={headline}
-          actions={<LinkAction href="/bancos" label={t.choice.compare} />}
-        />
+        <PageHeader overline={t.choice.overline} title={headline} />
         <Answer state={state} />
       </div>
       {state.status === "no_accounts" ? null : (

@@ -10,14 +10,12 @@ export { CategoriesErrorBoundary } from "./components/categories-error-boundary"
 export { getCategoriesPageProps } from "./categories-page-props";
 export type { CategoriesPageProps } from "./categories-page-props";
 export { OverviewHeader, OverviewSummary } from "./components/overview-view";
-export { OverviewTabs } from "./components/overview-tabs";
 export { OverviewHeaderSkeleton, OverviewSkeleton } from "./components/overview-skeleton";
 export { OverviewHeaderErrorBoundary } from "./components/overview-header-error-boundary";
 export { OverviewErrorBoundary } from "./components/overview-error-boundary";
 export { getOverviewPageProps } from "./overview-page-props";
 export type { OverviewPageProps } from "./overview-page-props";
-export { overviewTabOf } from "./validation";
-export type { OverviewSearchParams, OverviewTab } from "./validation";
+export type { OverviewSearchParams } from "./validation";
 export { categorizeTabOf } from "./validation";
 export type { CategorizeSearchParams } from "./validation";
 export { householdHasAccounts, readHouseholdDashboardLines } from "./dashboard-lines";

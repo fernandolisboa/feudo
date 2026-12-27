@@ -12,21 +12,25 @@ const en = {
       topics: [
         {
           title: "The bank for your joint account",
-          body: "Our bank is the first screen. The AI chooses, among the banks with everything your household requires, including ones you already use, the one that suits you, and says why, the best argument against, the second place and what to confirm at the branch. It uses only figures Feudo calculated: it does no maths and invents no value. The choice is a starting point, and you decide.",
+          body: "Our bank is the first screen, with four parts: Recommendation, Banks, Criteria and Analyses. In Recommendation, the AI chooses, among the banks with everything your household requires, including ones you already use, the one that suits you, and says why, the best argument against, the second place and what to confirm at the branch. It uses only figures Feudo calculated: it does no maths and invents no value. The choice is a starting point, and you decide.",
         },
         {
           title: "Asking for the analysis",
-          body: "Nothing is sent to the AI just by opening the screen. Ask with Ask the AI to analyse, or wait for the monthly reading; each request counts in the household's three readings a day. The household needs an Anthropic key, registered in Household. When a month closes or what the choice rests on changes, the screen says so.",
+          body: "Nothing is sent to the AI just by opening the screen. Ask with Ask the AI to analyse, or wait for the monthly reading; each request counts in the household's three readings a day. The household needs an Anthropic key, registered in Settings, under AI. When a month closes or what the choice rests on changes, the screen says so.",
         },
         {
           title: "What can change the answer",
           body: "At the foot of the screen are transactions without a category, members who have no bank account in the household yet (only the person can connect their own) and banks Feudo did not recognize.",
         },
+        {
+          title: "Analyst's reading",
+          body: "An AI analyst writes a reading of the last closed month, the reserve and the bank comparison, using only the figures Feudo already shows. Analyses, a part of Our bank, shows the whole reading with its trade-offs, the figures it used and the earlier readings; the bank it chose appears under Recommendation. A new reading arrives at the start of each month; Generate new reading asks for one now, up to three a day for the whole household. It does not change any number and is not investment advice.",
+        },
       ],
     },
     firstSteps: {
       title: "First steps",
-      screen: "Household",
+      screen: "Settings",
       topics: [
         {
           title: "Create a household or accept an invite",
@@ -34,7 +38,7 @@ const en = {
         },
         {
           title: "Invite your partner",
-          body: "On the Household screen, the owner and the admins invite people by email. The invite expires in 24 hours; if it expires, send a new one.",
+          body: "In Settings, under People, the owner and the admins invite people by email. The invite expires in 24 hours; if it expires, send a new one.",
         },
         {
           title: "More than one household",
@@ -70,15 +74,15 @@ const en = {
     },
     accounts: {
       title: "Accounts and households",
-      screen: "Overview",
+      screen: "Accounts",
       topics: [
         {
           title: "Individual account and joint account",
-          body: "The accounts you connect join your active household as individual accounts. In the Overview's Accounts tab, whoever connected an account can open its menu, choose Mark as joint and say since when. Change date and Mark as individual account are in the same menu. Everyone in the household sees the accounts, balances and transactions, whatever the label.",
+          body: "The accounts you connect join your active household as individual accounts. In Finances, under Accounts, whoever connected an account can open its menu, choose Mark as joint and say since when. Change date and Mark as individual account are in the same menu. Everyone in the household sees the accounts, balances and transactions, whatever the label.",
         },
         {
           title: "Start of calculations",
-          body: "In Household, the People tab, an owner or admin can set the day calculations count from, for example the day you started sharing money. Earlier transactions stay listed and can still be categorized, but they count in no total, average, reserve target or analyst reading. The average fixed cost uses only full months since that day. Count everything removes the date.",
+          body: "In Settings, under People, an owner or admin can set the day calculations count from, for example the day you started sharing money. Earlier transactions stay listed and can still be categorized, but they count in no total, average, reserve target or analyst reading. The average fixed cost uses only full months since that day. Count everything removes the date.",
         },
         {
           title: "No household",
@@ -94,7 +98,7 @@ const en = {
         },
         {
           title: "Deleting the household",
-          body: "The owner can delete the household in Household. It disappears for everyone at once, and for 7 days the owner can restore it in Preferences. Meanwhile each person can still move their own accounts to another household in Your connections; once the 7 days are over the household is erased, and the accounts still in it are left with no household, with their transactions, until their owner moves them.",
+          body: "The owner can delete the household in Settings, under Privacy. It disappears for everyone at once, and for 7 days the owner can restore it there. Meanwhile each person can still move their own accounts to another household in Your connections; once the 7 days are over the household is erased, and the accounts still in it are left with no household, with their transactions, until their owner moves them.",
         },
         {
           title: "Bank name",
@@ -104,11 +108,11 @@ const en = {
     },
     sync: {
       title: "Sync",
-      screen: "Overview",
+      screen: "Accounts",
       topics: [
         {
           title: "Once a day",
-          body: "Feudo reads every connection once a day, before dawn. The first sync brings up to 12 months of history; after that it reads the most recent days. Connecting a bank or adding a connection syncs it right away. Sync now, above Accounts, reads the household's connections again on the spot, up to 3 times a day per household; it only brings what Meu Pluggy has already updated.",
+          body: "Feudo reads every connection once a day, before dawn. The first sync brings up to 12 months of history; after that it reads the most recent days. Connecting a bank or adding a connection syncs it right away. Sync now, at the top of Finances > Accounts, reads the household's connections again on the spot, up to 3 times a day per household; it only brings what Meu Pluggy has already updated.",
         },
         {
           title: "Where to see it",
@@ -181,12 +185,8 @@ const en = {
           body: "Income and Spending add up the month's transactions, with spending split into fixed and variable. The savings rate is the share of income that was not spent. Average fixed cost is the average of the last complete months; with less than three months of history, it is an estimate.",
         },
         {
-          title: "Tabs and charts",
-          body: "The Overview has three tabs: Summary, Analyst's reading and Accounts; the headline and the month stay on top. In Summary, Spending by category shows where the money went in the month, and Month by month compares the income and spending of up to six months. Transfers, transactions without a category and accounts in other currencies stay out of every number. Accounts and Your connections live in the Accounts tab.",
-        },
-        {
-          title: "Analyst's reading",
-          body: "An AI analyst writes a reading of the last closed month, the reserve and the bank comparison, using only the figures Feudo already shows. The Analyst's reading tab shows its summary, counter-argument and the figures it used; See the full reading opens it in Analyses, with the trade-offs and the earlier readings. The same summary appears on Reserve, and the bank it chose on Our bank. A new reading arrives at the start of each month; Generate new reading asks for one now, up to three a day for the whole household. It does not change any number and is not investment advice.",
+          title: "Parts and charts",
+          body: "Finances has three parts: Overview, Accounts and Reserve. In the Overview, Spending by category shows where the money went in the month, and Month by month compares the income and spending of up to six months. Transfers, transactions without a category and accounts in other currencies stay out of every number. Accounts and Your connections live under Accounts.",
         },
       ],
     },
@@ -214,15 +214,15 @@ const en = {
       topics: [
         {
           title: "Candidates and scores",
-          body: "Banks, opened from Our bank with Compare the banks, lays out the comparison behind the choice. It shows the reviewed banks with a joint account that best fit your household's weights, including ones you already use, which are marked (three by default; the household can show from one to five). Account types the household marked as required narrow the list further. Each criterion gets a score from 0 to 100 from sources Feudo cites and reviews, and the bank's score is the average weighted by the household's weights. On the page, that score shows as five stars, each worth 20 points; hover over or tap them to see the exact score, such as 65/100. A criterion with insufficient evidence stays out of the average and is shown as such. The review date sits under each bank. A bank without a joint account, or without a required account type, never shows up as a candidate, even with a good score; All reviewed banks shows it with what it is missing. If no bank has everything required, the page says so instead of naming a candidate.",
+          body: "Banks, a part of Our bank, lays out the comparison behind the choice. It shows the reviewed banks with a joint account that best fit your household's weights, including ones you already use, which are marked (three by default; the household can show from one to five). Account types the household marked as required narrow the list further. Each criterion gets a score from 0 to 100 from sources Feudo cites and reviews, and the bank's score is the average weighted by the household's weights. On the page, that score shows as five stars, each worth 20 points; hover over or tap them to see the exact score, such as 65/100. A criterion with insufficient evidence stays out of the average and is shown as such. The review date sits under each bank. A bank without a joint account, or without a required account type, never shows up as a candidate, even with a good score; All reviewed banks shows it with what it is missing. If no bank has everything required, the page says so instead of naming a candidate.",
         },
         {
           title: "Account types",
-          body: "A joint account is always required. On the Account types tab, the household also sets Investing together and MEI account each to Optional or Required. Required is a filter, not part of the score: a bank without it is simply left out of the candidates, however good its score. The sentence under the headline says how many of the reviewed banks have what is required.",
+          body: "A joint account is always required. In Criteria, the household also sets Investing together and MEI account each to Optional or Required. Required is a filter, not part of the score: a bank without it is simply left out of the candidates, however good its score. The sentence under the headline, on Banks and on Criteria, says how many of the reviewed banks have what is required.",
         },
         {
           title: "What the card would cost you",
-          body: "Under the candidates, Feudo compares one card with points and lounge access per bank, with what waives its annual fee and what you would pay a year, using the average card spend of the last complete months and what you already have invested at each bank. It also shows each bank's simplest package. The Banks screens show your own figures, so opening them appears in Your recent access.",
+          body: "Under the candidates, Feudo compares one card with points and lounge access per bank, with what waives its annual fee and what you would pay a year, using the average card spend of the last complete months and what you already have invested at each bank. It also shows each bank's simplest package. Banks and Criteria show your own figures, so opening them appears in Your recent access.",
         },
         {
           title: "For and against",
@@ -230,7 +230,7 @@ const en = {
         },
         {
           title: "Criteria weights",
-          body: "The owner and the admins choose how much each criterion counts, from Doesn't count to Very high, shown live as a percentage of the score, and can go back to Feudo's defaults at any time. At least one criterion has to count.",
+          body: "In Criteria, the owner and the admins choose how much each criterion counts, from Doesn't count to Very high, shown live as a percentage of the score, and can go back to Feudo's defaults at any time. At least one criterion has to count.",
         },
         {
           title: "A bank's page and corrections",
@@ -255,11 +255,11 @@ const en = {
         },
         {
           title: "Deleting your account",
-          body: "In Preferences, Delete my account signs you out of every device and destroys your Meu Pluggy credentials at once. For 7 days you can cancel by signing in again; after that your account, your connections and their transactions are erased from every household. Before you confirm, Feudo shows which months each household loses and who becomes the owner of the households you own, and the other members get an email saying the same.",
+          body: "In Settings, under Privacy, Delete my account signs you out of every device and destroys your Meu Pluggy credentials at once. For 7 days you can cancel by signing in again; after that your account, your connections and their transactions are erased from every household. Before you confirm, Feudo shows which months each household loses and who becomes the owner of the households you own, and the other members get an email saying the same.",
         },
         {
           title: "Exporting your data",
-          body: "In Preferences, Your data → Download my data gives you a JSON file: your sign-up details, your sign-in sessions, the households you belong to, your connections, accounts, transactions, your own categorizations and marks, your access log and your tutorial preferences. It never includes another member's data, your Meu Pluggy credentials or CPF codes. Up to 3 downloads every 24 hours; each one shows up in Your recent access, on the Household screen.",
+          body: "In Settings, under Privacy, Your data → Download my data gives you a JSON file: your sign-up details, your sign-in sessions, the households you belong to, your connections, accounts, transactions, your own categorizations and marks, your access log and your tutorial preferences. It never includes another member's data, your Meu Pluggy credentials or CPF codes. Up to 3 downloads every 24 hours; each one shows up in Your recent access, on the same screen.",
         },
       ],
     },
@@ -276,7 +276,7 @@ const en = {
         },
         {
           title: "The invite expired",
-          body: "Invites last 24 hours. Ask the household's owner or an admin to send you a new one on the Household screen.",
+          body: "Invites last 24 hours. Ask the household's owner or an admin to send you a new one in Settings, under People.",
         },
         {
           title: "I can't see the other members' accounts",
@@ -301,21 +301,25 @@ const ptBR = {
       topics: [
         {
           title: "O banco da conta conjunta",
-          body: "Nosso banco é a primeira tela. Entre os bancos que têm tudo o que vocês exigem, inclusive os que já usam, a IA indica o que combina com a casa e diz por quê, o melhor argumento contra, o segundo colocado e o que confirmar na agência. Ela usa só números que o Feudo calculou: não faz contas nem inventa valor. A indicação é um ponto de partida, e quem decide são vocês.",
+          body: "Nosso banco é a primeira tela e tem quatro partes: Indicação, Bancos, Critérios e Análises. Na Indicação, entre os bancos que têm tudo o que vocês exigem, inclusive os que já usam, a IA indica o que combina com a casa e diz por quê, o melhor argumento contra, o segundo colocado e o que confirmar na agência. Ela usa só números que o Feudo calculou: não faz contas nem inventa valor. A indicação é um ponto de partida, e quem decide são vocês.",
         },
         {
           title: "Como pedir a análise",
-          body: "Abrir a tela não manda nada para a IA. Use o botão Pedir a análise da IA ou espere a leitura mensal; cada pedido conta nas três leituras por dia da casa. É preciso ter uma chave da Anthropic registrada em Casa. Quando um mês fecha ou muda algo em que a indicação se apoia, a tela avisa.",
+          body: "Abrir a tela não manda nada para a IA. Use o botão Pedir a análise da IA ou espere a leitura mensal; cada pedido conta nas três leituras por dia da casa. É preciso ter uma chave da Anthropic registrada em Configurações, na parte IA. Quando um mês fecha ou muda algo em que a indicação se apoia, a tela avisa.",
         },
         {
           title: "O que pode mudar a resposta",
           body: "No fim da tela ficam as transações sem categoria, quem ainda não tem conta de banco na casa (só a própria pessoa conecta a dela) e os bancos que o Feudo não reconheceu.",
         },
+        {
+          title: "Leitura do analista",
+          body: "Um analista de IA escreve uma leitura do último mês fechado, da reserva e da comparação de bancos, usando só os números que o Feudo já mostra. Em Análises, uma parte de Nosso banco, ficam a leitura inteira, com os prós e contras e os números usados, e as leituras anteriores; o banco indicado aparece em Indicação. Uma leitura nova chega no começo de cada mês; Gerar nova leitura pede uma na hora, até três por dia para a casa toda. Ela não muda nenhum número e não é recomendação de investimento.",
+        },
       ],
     },
     firstSteps: {
       title: "Primeiros passos",
-      screen: "Casa",
+      screen: "Configurações",
       topics: [
         {
           title: "Crie uma casa ou aceite um convite",
@@ -323,7 +327,7 @@ const ptBR = {
         },
         {
           title: "Convide quem divide as contas com você",
-          body: "Na tela Casa, o responsável e os administradores convidam pessoas por e-mail. O convite vale por 24 horas; se expirar, é só mandar um novo.",
+          body: "Em Configurações, na parte Pessoas, o responsável e os administradores convidam pessoas por e-mail. O convite vale por 24 horas; se expirar, é só mandar um novo.",
         },
         {
           title: "Mais de uma casa",
@@ -359,15 +363,15 @@ const ptBR = {
     },
     accounts: {
       title: "Contas e casas",
-      screen: "Visão geral",
+      screen: "Contas",
       topics: [
         {
           title: "Conta individual e conta conjunta",
-          body: "As contas que você conecta entram na sua casa ativa como conta individual. Na aba Contas da Visão geral, quem conectou a conta pode abrir o menu dela, escolher Marcar como conjunta e dizer desde quando. Alterar data e Marcar como conta individual ficam no mesmo menu. Todos na casa veem as contas, os saldos e as transações, independentemente do rótulo.",
+          body: "As contas que você conecta entram na sua casa ativa como conta individual. Em Finanças, na parte Contas, quem conectou a conta pode abrir o menu dela, escolher Marcar como conjunta e dizer desde quando. Alterar data e Marcar como conta individual ficam no mesmo menu. Todos na casa veem as contas, os saldos e as transações, independentemente do rótulo.",
         },
         {
           title: "Início dos cálculos",
-          body: "Em Casa, na aba Pessoas, o responsável ou um administrador pode definir a partir de que dia os cálculos contam, por exemplo o dia em que vocês passaram a dividir o dinheiro. O que veio antes continua listado e pode ser categorizado, mas não entra em totais, médias, meta da reserva nem leitura do analista. O custo fixo médio usa só meses completos a partir desse dia. Contar tudo remove a data.",
+          body: "Em Configurações, na parte Pessoas, o responsável ou um administrador pode definir a partir de que dia os cálculos contam, por exemplo o dia em que vocês passaram a dividir o dinheiro. O que veio antes continua listado e pode ser categorizado, mas não entra em totais, médias, meta da reserva nem leitura do analista. O custo fixo médio usa só meses completos a partir desse dia. Contar tudo remove a data.",
         },
         {
           title: "Sem casa",
@@ -383,7 +387,7 @@ const ptBR = {
         },
         {
           title: "Excluir a casa",
-          body: "O responsável pode excluir a casa em Casa. Ela some para todos na hora e, por 7 dias, o responsável pode restaurá-la em Preferências. Enquanto isso, cada pessoa ainda pode mover as próprias contas para outra casa em Suas conexões; passados os 7 dias, a casa é apagada, e as contas que ficaram nela ficam sem casa, com as transações, até quem as conectou movê-las.",
+          body: "O responsável pode excluir a casa em Configurações, na parte Privacidade. Ela some para todos na hora e, por 7 dias, o responsável pode restaurá-la ali mesmo. Enquanto isso, cada pessoa ainda pode mover as próprias contas para outra casa em Suas conexões; passados os 7 dias, a casa é apagada, e as contas que ficaram nela ficam sem casa, com as transações, até quem as conectou movê-las.",
         },
         {
           title: "Nome do banco",
@@ -393,11 +397,11 @@ const ptBR = {
     },
     sync: {
       title: "Sincronização",
-      screen: "Visão geral",
+      screen: "Contas",
       topics: [
         {
           title: "Uma vez por dia",
-          body: "O Feudo lê cada conexão uma vez por dia, de madrugada. A primeira sincronização traz até 12 meses de histórico; depois, ele lê só os dias mais recentes. Ao conectar um banco ou adicionar uma conexão, ela é sincronizada na hora. O botão Sincronizar agora, acima de Contas, lê de novo as conexões da casa na hora, até 3 vezes por dia por casa; ele só traz o que o Meu Pluggy já atualizou.",
+          body: "O Feudo lê cada conexão uma vez por dia, de madrugada. A primeira sincronização traz até 12 meses de histórico; depois, ele lê só os dias mais recentes. Ao conectar um banco ou adicionar uma conexão, ela é sincronizada na hora. O botão Sincronizar agora, no alto de Finanças > Contas, lê de novo as conexões da casa na hora, até 3 vezes por dia por casa; ele só traz o que o Meu Pluggy já atualizou.",
         },
         {
           title: "Onde acompanhar",
@@ -470,12 +474,8 @@ const ptBR = {
           body: "Renda e Gastos somam as transações do mês, com os gastos divididos entre fixos e variáveis. A taxa de poupança é a parte da renda que não foi gasta. O custo fixo médio é a média dos últimos meses completos; com menos de três meses de histórico, é uma estimativa.",
         },
         {
-          title: "Abas e gráficos",
-          body: "A Visão geral tem três abas: Resumo, Leitura do analista e Contas; a frase do topo e o mês ficam sempre em cima. No Resumo, Gastos por categoria mostra para onde foi o dinheiro no mês, e Mês a mês compara renda e gastos de até seis meses. Transferências, transações sem categoria e contas em outras moedas ficam fora de todos os números. Contas e Suas conexões ficam na aba Contas.",
-        },
-        {
-          title: "Leitura do analista",
-          body: "Um analista de IA escreve uma leitura do último mês fechado, da reserva e da comparação de bancos, usando só os números que o Feudo já mostra. A aba Leitura do analista traz o resumo, o contra-argumento e os números usados; Ver a leitura completa abre a leitura inteira em Análises, com os prós e contras e as leituras anteriores. O mesmo resumo aparece na Reserva, e o banco indicado aparece em Nosso banco. Uma leitura nova chega no começo de cada mês; Gerar nova leitura pede uma na hora, até três por dia para a casa toda. Ela não muda nenhum número e não é recomendação de investimento.",
+          title: "Partes e gráficos",
+          body: "Finanças tem três partes: Visão geral, Contas e Reserva. Na Visão geral, Gastos por categoria mostra para onde foi o dinheiro no mês, e Mês a mês compara renda e gastos de até seis meses. Transferências, transações sem categoria e contas em outras moedas ficam fora de todos os números. Contas e Suas conexões ficam na parte Contas.",
         },
       ],
     },
@@ -503,15 +503,15 @@ const ptBR = {
       topics: [
         {
           title: "Candidatos e notas",
-          body: "A tela Bancos, que vocês abrem em Comparar os bancos, traz a comparação por trás da indicação. Ela mostra os bancos avaliados com conta conjunta que mais combinam com os pesos da casa, inclusive os que vocês já usam, que aparecem marcados (três por padrão; a casa pode mostrar de um a cinco). Os tipos de conta que a casa marcou como obrigatórios restringem ainda mais a lista. Cada critério recebe uma nota de 0 a 100 com base em fontes citadas e revisadas pelo Feudo, e a nota do banco é a média ponderada pelos pesos da casa. Na página, essa nota aparece em cinco estrelas, cada uma valendo 20 pontos; passe o mouse ou toque nelas para ver a nota exata, como 65/100. Critério com evidência insuficiente fica fora da média e aparece indicado. A data da revisão aparece embaixo de cada banco. Um banco sem conta conjunta, ou sem um tipo de conta obrigatório, nunca entra na lista de candidatos, mesmo com boa nota; Todos os bancos avaliados mostra esse banco e o que falta. Se nenhum banco tem tudo o que é obrigatório, a página avisa em vez de indicar um candidato.",
+          body: "Bancos, uma parte de Nosso banco, traz a comparação por trás da indicação. Ela mostra os bancos avaliados com conta conjunta que mais combinam com os pesos da casa, inclusive os que vocês já usam, que aparecem marcados (três por padrão; a casa pode mostrar de um a cinco). Os tipos de conta que a casa marcou como obrigatórios restringem ainda mais a lista. Cada critério recebe uma nota de 0 a 100 com base em fontes citadas e revisadas pelo Feudo, e a nota do banco é a média ponderada pelos pesos da casa. Na página, essa nota aparece em cinco estrelas, cada uma valendo 20 pontos; passe o mouse ou toque nelas para ver a nota exata, como 65/100. Critério com evidência insuficiente fica fora da média e aparece indicado. A data da revisão aparece embaixo de cada banco. Um banco sem conta conjunta, ou sem um tipo de conta obrigatório, nunca entra na lista de candidatos, mesmo com boa nota; Todos os bancos avaliados mostra esse banco e o que falta. Se nenhum banco tem tudo o que é obrigatório, a página avisa em vez de indicar um candidato.",
         },
         {
           title: "Tipos de conta",
-          body: "A conta conjunta é sempre obrigatória. Na aba Tipos de conta, a casa também marca Investimentos em conjunto e Conta MEI como Opcional ou Obrigatório. Obrigatório é um filtro, não entra na nota: um banco sem aquele tipo de conta simplesmente sai da lista de candidatos, por melhor que seja a nota dele. A frase embaixo do título diz quantos dos bancos avaliados têm o que é obrigatório.",
+          body: "A conta conjunta é sempre obrigatória. Em Critérios, a casa também marca Investimentos em conjunto e Conta MEI como Opcional ou Obrigatório. Obrigatório é um filtro, não entra na nota: um banco sem aquele tipo de conta simplesmente sai da lista de candidatos, por melhor que seja a nota dele. A frase embaixo do título, em Bancos e em Critérios, diz quantos dos bancos avaliados têm o que é obrigatório.",
         },
         {
           title: "Quanto o cartão custaria",
-          body: "Abaixo dos candidatos, o Feudo compara um cartão com pontos e acesso a salas VIP de cada banco, mostra o que isenta a anuidade e quanto vocês pagariam por ano, usando o gasto médio no cartão nos últimos meses completos e o que vocês já têm investido em cada banco. Mostra também o pacote mais simples de cada um. Como as telas de Bancos usam os números da casa, abrir uma delas aparece em Seus acessos recentes.",
+          body: "Abaixo dos candidatos, o Feudo compara um cartão com pontos e acesso a salas VIP de cada banco, mostra o que isenta a anuidade e quanto vocês pagariam por ano, usando o gasto médio no cartão nos últimos meses completos e o que vocês já têm investido em cada banco. Mostra também o pacote mais simples de cada um. Como Bancos e Critérios usam os números da casa, abrir uma dessas telas aparece em Seus acessos recentes.",
         },
         {
           title: "A favor e contra",
@@ -519,7 +519,7 @@ const ptBR = {
         },
         {
           title: "Pesos dos critérios",
-          body: "O responsável e os administradores escolhem quanto cada critério conta, de Não conta a Muito alto, com o percentual da nota atualizado na hora, e podem voltar ao padrão do Feudo quando quiserem. Pelo menos um critério precisa contar.",
+          body: "Em Critérios, o responsável e os administradores escolhem quanto cada critério conta, de Não conta a Muito alto, com o percentual da nota atualizado na hora, e podem voltar ao padrão do Feudo quando quiserem. Pelo menos um critério precisa contar.",
         },
         {
           title: "Página do banco e correções",
@@ -544,11 +544,11 @@ const ptBR = {
         },
         {
           title: "Excluir seu cadastro",
-          body: "Em Preferências, Excluir meu cadastro tira você de todos os aparelhos e destrói suas credenciais do Meu Pluggy na hora. Por 7 dias, você pode cancelar entrando de novo; depois disso, seu cadastro, suas conexões e as transações delas são apagadas de todas as casas. Antes de você confirmar, o Feudo mostra quais meses cada casa perde e quem passa a ser o responsável pelas casas de que você é responsável, e os outros membros recebem um e-mail dizendo o mesmo.",
+          body: "Em Configurações, na parte Privacidade, Excluir meu cadastro tira você de todos os aparelhos e destrói suas credenciais do Meu Pluggy na hora. Por 7 dias, você pode cancelar entrando de novo; depois disso, seu cadastro, suas conexões e as transações delas são apagadas de todas as casas. Antes de você confirmar, o Feudo mostra quais meses cada casa perde e quem passa a ser o responsável pelas casas de que você é responsável, e os outros membros recebem um e-mail dizendo o mesmo.",
         },
         {
           title: "Exportar seus dados",
-          body: "Em Preferências, Seus dados → Baixar meus dados gera um arquivo JSON: seu cadastro, suas sessões de acesso, as casas de que você participa, suas conexões, contas, transações, suas próprias categorizações e marcações, seu histórico de acessos e suas preferências de tutorial. Ele nunca inclui dados de outro membro, suas credenciais do Meu Pluggy ou números de CPF. Até 3 downloads a cada 24 horas; cada um aparece em Seus acessos recentes, na tela Casa.",
+          body: "Em Configurações, na parte Privacidade, Seus dados → Baixar meus dados gera um arquivo JSON: seu cadastro, suas sessões de acesso, as casas de que você participa, suas conexões, contas, transações, suas próprias categorizações e marcações, seu histórico de acessos e suas preferências de tutorial. Ele nunca inclui dados de outro membro, suas credenciais do Meu Pluggy ou números de CPF. Até 3 downloads a cada 24 horas; cada um aparece em Seus acessos recentes, na mesma tela.",
         },
       ],
     },
@@ -565,7 +565,7 @@ const ptBR = {
         },
         {
           title: "O convite expirou",
-          body: "O convite vale por 24 horas. Peça ao responsável pela casa ou a um administrador que mande um novo, na tela Casa.",
+          body: "O convite vale por 24 horas. Peça ao responsável pela casa ou a um administrador que mande um novo, em Configurações, na parte Pessoas.",
         },
         {
           title: "Não vejo as contas de quem divide a casa comigo",

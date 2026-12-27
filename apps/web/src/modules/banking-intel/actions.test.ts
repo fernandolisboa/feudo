@@ -105,7 +105,7 @@ describe("updateComparisonSettingsAction", () => {
       { levels: DEFAULT_WEIGHT_LEVELS, candidateCount: 3, proConMinDifference: 10 },
       {},
     );
-    expect(revalidatePathMock).toHaveBeenCalledWith("/bancos");
+    expect(revalidatePathMock.mock.calls).toEqual([["/"], ["/bancos"], ["/criterios"]]);
   });
 
   it("reports a failed save", async () => {
@@ -158,7 +158,7 @@ describe("updateAccountTypeFilterAction", () => {
       { jointInvestment: "optional", mei: "optional" },
       {},
     );
-    expect(revalidatePathMock).toHaveBeenCalledWith("/bancos");
+    expect(revalidatePathMock.mock.calls).toEqual([["/"], ["/bancos"], ["/criterios"]]);
   });
 
   it("refuses a member", async () => {

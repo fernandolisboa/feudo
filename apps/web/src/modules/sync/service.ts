@@ -975,7 +975,7 @@ export type ConnectionsSyncStep = ConnectionsSyncResult | { error: string };
 const RUN_HEADROOM_MS = 15_000;
 
 // The Server Action's own budget. The page that renders the button
-// (app/(app)/visao-geral/page.tsx) must export a maxDuration at least this long.
+// (app/(app)/financas/contas/page.tsx) must export a maxDuration at least this long.
 export const MANUAL_SYNC_BUDGET_MS = 60_000;
 
 export async function runHouseholdSyncNow(

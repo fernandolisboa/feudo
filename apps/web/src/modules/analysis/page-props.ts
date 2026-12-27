@@ -22,6 +22,7 @@ import {
 import { errorName } from "@/lib/error-name";
 import { formatShortDateTime } from "@/lib/format-date";
 import { interpolate } from "@/lib/interpolate";
+import { ROUTES } from "@/lib/routes";
 import { getDb } from "@/platform/db/client";
 import { bankChoiceDetailView, type BankChoiceDetailView } from "./bank-choice-view";
 import { hasValidEncryptionKey } from "@/platform/encryption-key";
@@ -29,7 +30,7 @@ import { householdHasUsableKey } from "./ai-settings";
 import { getAiSettings } from "./ai-settings-repository";
 import { AI_FAMILIES, type AiFamily } from "./ai-client";
 import { readAiProviderName, readEncryptionKey, type AnalysisEnv } from "./env";
-import { ANALYSES_PATH, READING_PARAM } from "./paths";
+import { READING_PARAM } from "./paths";
 import {
   createAnalysisRepository,
   type AnalysisHistoryRow,
@@ -63,15 +64,6 @@ type ReadingBase = {
   meta: string[];
 };
 
-export type AnalystReadingView = {
-  title: string;
-  summary: string;
-  counterArgument: string;
-  inputsUsed: InputUsed[];
-  meta: string[];
-  href: string;
-};
-
 export type AnalysisDetailView = ReadingBase & {
   id: string;
   summary: string | null;
@@ -92,13 +84,6 @@ export type AnalysesPageProps = {
   reading: AnalysisDetailView | null;
   isLatest: boolean;
   history: AnalysisHistoryItem[];
-  limit: number;
-  remaining: number;
-  inProgress: boolean;
-};
-
-export type AnalystReadingProps = {
-  reading: AnalystReadingView | null;
   limit: number;
   remaining: number;
   inProgress: boolean;
@@ -199,24 +184,6 @@ function baseView(
 
 // A stored row is re-validated on the way out: a reading that no longer
 // parses (a hand-edited row, a schema drift) is simply not shown.
-export function readingView(row: StoredAnalysis, timeZone: string): AnalystReadingView | null {
-  const parsed = parseStored(row);
-  if (parsed === null) {
-    return null;
-  }
-  const { input, output } = parsed;
-  const name = modelName(row.model);
-  return {
-    title: readingTitle(row),
-    // analyst-v1 readings have no summary: their first paragraph stands in.
-    summary: output.summary ?? splitParagraphs(output.reading)[0] ?? output.reading,
-    counterArgument: output.counterArgument,
-    inputsUsed: inputsUsed(input, output.citedKeys),
-    meta: [...generatedAt(row.completedAt, timeZone), ...(name === null ? [] : [name])],
-    href: `${ANALYSES_PATH}?${READING_PARAM}=${encodeURIComponent(row.id)}`,
-  };
-}
-
 export function analysisDetailView(
   row: StoredAnalysis,
   timeZone: string,
@@ -247,7 +214,7 @@ export function historyItem(
     id: row.id,
     title: readingTitle(row),
     meta: [...generatedAt(row.completedAt, timeZone), ...(name === null ? [] : [name])].join(" · "),
-    href: `${ANALYSES_PATH}?${READING_PARAM}=${encodeURIComponent(row.id)}`,
+    href: `${ROUTES.analyses}?${READING_PARAM}=${encodeURIComponent(row.id)}`,
     current: row.id === currentId,
   };
 }
@@ -269,7 +236,7 @@ export async function householdContext(session: HouseholdSession): Promise<House
   };
 }
 
-export type QuotaState = Pick<AnalystReadingProps, "limit" | "remaining" | "inProgress">;
+export type QuotaState = { limit: number; remaining: number; inProgress: boolean };
 
 export async function quotaState(
   { db, repository, timeZone }: HouseholdContext,
@@ -283,27 +250,6 @@ export async function quotaState(
     limit: ON_DEMAND_ANALYSES_PER_DAY,
     remaining: Math.max(0, ON_DEMAND_ANALYSES_PER_DAY - used),
     inProgress,
-  };
-}
-
-// The analyst's summary on Visão geral and Reserva; the whole reading lives on
-// Análises. Null when the analysis is turned off, so both pages render exactly
-// as they do without it (ADR-0004: no number on screen comes from the AI layer).
-export async function getAnalystReadingProps(
-  session: HouseholdSession,
-  now: Date = new Date(),
-): Promise<AnalystReadingProps | null> {
-  const context = await householdContext(session);
-  if (!(await isAnalysisEnabled(session))) {
-    return null;
-  }
-  const [latest, quota] = await Promise.all([
-    context.repository.latestSucceeded(context.db),
-    quotaState(context, now),
-  ]);
-  return {
-    reading: latest === null ? null : readingView(latest, context.timeZone),
-    ...quota,
   };
 }
 
@@ -340,7 +286,7 @@ export async function getAnalysesPageProps(
   };
 }
 
-// Casa's "Analyst's key and models" section: every member sees the current
+// The IA page's "Analyst's key and models" section: every member sees the current
 // state (CLAUDE.md's household-settings pattern), only owner/admin can
 // change it (canManage) — the component itself hides the editing controls
 // when canManage is false, this never returns the key itself (only its
