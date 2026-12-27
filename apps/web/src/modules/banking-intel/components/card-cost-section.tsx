@@ -27,7 +27,13 @@ function CostRow({ row }: { row: CardCostRow }) {
       </TableCell>
       <TableCell label={t.cardCost.table.card}>{row.cardName}</TableCell>
       <TableCell label={t.cardCost.table.waivers} className="whitespace-normal">
-        {row.waivers.length > 0 ? <WaiverList waivers={row.waivers} /> : t.cardCost.unknown}
+        {row.waivers.length > 0 ? (
+          <div className="clear-both text-left">
+            <WaiverList waivers={row.waivers} />
+          </div>
+        ) : (
+          t.cardCost.unknown
+        )}
       </TableCell>
       <TableCell label={t.cardCost.table.package} className="tabular-nums">
         {row.packageLabel}

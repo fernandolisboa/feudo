@@ -24,7 +24,7 @@ export function BanksSkeleton() {
         <Skeleton className="h-4 w-64 max-w-full" />
         <div className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border">
           {TILE_KEYS.map((key) => (
-            <div key={key} className="bg-card flex flex-col gap-2 p-3 sm:p-4">
+            <div key={key} className="bg-card flex flex-col gap-2 p-2.5 sm:p-4">
               <Skeleton className="h-3 w-24" />
               <Skeleton className="h-7 w-28 max-w-full" />
               <Skeleton className="h-3 w-20" />
