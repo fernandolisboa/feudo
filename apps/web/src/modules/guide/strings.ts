@@ -203,6 +203,10 @@ const en = {
           body: "A joint account is always required. On the Account types tab, the household also sets Investing together and MEI account each to Optional or Required. Required is a filter, not part of the score: a bank without it is simply left out of the candidates, however good its score. The sentence under the headline says how many of the reviewed banks have what is required.",
         },
         {
+          title: "What the card would cost you",
+          body: "Under the candidates, Feudo compares one card with points and lounge access per bank, with what waives its annual fee and what you would pay a year, using the average card spend of the last complete months and what you already have invested at each bank. It also shows each bank's simplest package. The Banks screens show your own figures, so opening them appears in Your recent access.",
+        },
+        {
           title: "For and against",
           body: "For and against compare the candidate, criterion by criterion, with the best score your other banks reach; if you use no other, with the median bank. By default a gap of 10 points or more counts as a pro or a con; the household can widen or narrow that gap. Feudo recognizes those banks by the name of each connection; if a connection still says MeuPluggy, whoever made it can rename it to the bank's name.",
         },
@@ -468,6 +472,10 @@ const ptBR = {
         {
           title: "Tipos de conta",
           body: "A conta conjunta é sempre obrigatória. Na aba Tipos de conta, a casa também marca Investimentos em conjunto e Conta MEI como Opcional ou Obrigatório. Obrigatório é um filtro, não entra na nota: um banco sem aquele tipo de conta simplesmente sai da lista de candidatos, por melhor que seja a nota dele. A frase embaixo do título diz quantos dos bancos avaliados têm o que é obrigatório.",
+        },
+        {
+          title: "Quanto o cartão custaria",
+          body: "Abaixo dos candidatos, o Feudo compara um cartão com pontos e acesso a salas VIP de cada banco, mostra o que isenta a anuidade e quanto vocês pagariam por ano, usando o gasto médio no cartão nos últimos meses completos e o que vocês já têm investido em cada banco. Mostra também o pacote mais simples de cada um. Como as telas de Bancos usam os números da casa, abrir uma delas aparece em Seus acessos recentes.",
         },
         {
           title: "A favor e contra",

@@ -14,6 +14,8 @@ const getHouseholdInstitutionsMock = vi.hoisted(() => vi.fn());
 const getHouseholdOverridesMock = vi.hoisted(() => vi.fn());
 const getHouseholdAccountTypeOverridesMock = vi.hoisted(() => vi.fn());
 
+vi.mock("@/modules/ledger", () => ({ getHouseholdCardSpend: vi.fn() }));
+vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: vi.fn() }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/modules/households", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/households")>()),

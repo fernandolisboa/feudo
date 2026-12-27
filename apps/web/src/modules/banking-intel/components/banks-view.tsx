@@ -13,6 +13,7 @@ import { interpolate } from "@/lib/interpolate";
 import type { BanksPageProps, CandidateView, ReviewedBankRow, ReviewView } from "../page-props";
 import { t } from "../strings";
 import { AccountTypeFilterPanel, AccountTypeFilterReadOnly } from "./account-type-filter-panel";
+import { CardCostSection } from "./card-cost-section";
 import { CriteriaWeightsEditor } from "./criteria-weights-editor";
 import { ScoreStars } from "./score-stars";
 
@@ -91,6 +92,9 @@ function CandidateCard({ candidate }: { candidate: CandidateView }) {
         </div>
         <Review review={candidate.review} />
       </div>
+      {candidate.cardCostLine ? (
+        <p className="text-[13px] tabular-nums">{candidate.cardCostLine}</p>
+      ) : null}
       <ComparisonList
         title={t.candidates.pros}
         items={candidate.pros}
@@ -252,6 +256,7 @@ export function BanksView(
     overridesNotice,
     candidates,
     reviewed,
+    cardCost,
     analystNote,
     initialTab,
   } = props;
@@ -274,6 +279,7 @@ export function BanksView(
               ))}
             </div>
           </section>
+          <CardCostSection {...cardCost} />
           {analystNote}
         </>
       ),

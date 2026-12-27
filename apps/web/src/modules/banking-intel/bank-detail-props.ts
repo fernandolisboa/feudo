@@ -8,12 +8,14 @@ import {
 } from "@feudo/core";
 import {
   institutionById,
+  type BankPricing,
   type BankProfileAccountTypeEntry,
   type BankProfileCriterionEntry,
   type Citation,
   type Institution,
 } from "@feudo/core/reference-data";
 
+import { recordFinancialDataAccess } from "@/modules/audit";
 import {
   canManageHouseholdSettings,
   getViewerRole,
@@ -26,6 +28,16 @@ import { formatIsoDate, formatShortDate } from "@/lib/format-date";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { getDb } from "@/platform/db/client";
 import { referenceProfileOf } from "./bank-profiles";
+import {
+  annualCostCentavos,
+  annualFeeLabel,
+  costPerYearLabel,
+  loadHouseholdCardFigures,
+  packageLabel,
+  waiverViews,
+  type HouseholdCardFigures,
+  type WaiverView,
+} from "./card-cost-view";
 import {
   accountTypeLabel,
   bankTags,
@@ -97,6 +109,18 @@ export type AccountTypeDetailView = {
   formDefaults: AccountTypeOverrideFormDefaults;
 };
 
+export type CardPricingView = {
+  cardName: string;
+  annualFeeLabel: string;
+  costLabel: string | null;
+  waivers: WaiverView[];
+  packageLabel: string;
+  notes: string[];
+  summary: string;
+  sources: SourceView[];
+  review: ReviewView;
+};
+
 export type BankDetailPageProps = {
   institutionId: string;
   name: string;
@@ -107,6 +131,7 @@ export type BankDetailPageProps = {
   canManage: boolean;
   criteria: CriterionDetailView[];
   accountTypes: AccountTypeDetailView[];
+  pricing: CardPricingView | null;
 };
 
 function guaranteeStat(institution: Institution): StatView {
@@ -171,6 +196,28 @@ function overrideView(
   };
 }
 
+function pricingView(
+  institutionId: string,
+  pricing: BankPricing,
+  figures: HouseholdCardFigures,
+  today: string,
+): CardPricingView {
+  const cost = annualCostCentavos(institutionId, pricing, figures);
+  return {
+    cardName: pricing.card.name,
+    annualFeeLabel: annualFeeLabel(pricing),
+    costLabel: cost === null ? null : costPerYearLabel(cost),
+    waivers: waiverViews(institutionId, pricing, figures),
+    packageLabel: packageLabel(pricing),
+    notes: [pricing.card.notePtBr, pricing.basicPackageNotePtBr].filter(
+      (note) => note !== undefined,
+    ),
+    summary: pricing.summaryPtBr,
+    sources: pricing.citations.map(sourceView),
+    review: reviewView(pricing.reviewedAt, today),
+  };
+}
+
 function accountTypeStatusLabel(status: AccountTypeStatus): string {
   switch (status) {
     case "offered":
@@ -232,10 +279,12 @@ export async function getBankDetailPageProps(
 ): Promise<BankDetailPageProps | null> {
   if (institutionById(institutionId) === undefined) return null;
   const viewerRole = await getViewerRole(session, getDb());
-  return buildBankDetailPageProps(householdScope(session), institutionId, {
+  const props = await buildBankDetailPageProps(householdScope(session), institutionId, {
     now,
     canManage: canManageHouseholdSettings(viewerRole),
   });
+  if (props !== null) await recordFinancialDataAccess(session, "banks");
+  return props;
 }
 
 async function buildBankDetailPageProps(
@@ -249,6 +298,7 @@ async function buildBankDetailPageProps(
 
   const { today, timeZone, stored, overrides, accountTypeOverrides, profiles, comparison } =
     await loadHouseholdBankComparison(scope, options.now);
+  const figures = await loadHouseholdCardFigures(getDb(), scope, { now: options.now, timeZone });
   const score = comparison.reviewed.find((entry) => entry.institutionId === institutionId);
   const weights = new Map(weightViews(stored.levels).map((view) => [view.criterion, view]));
   const ownOverrides = new Map(
@@ -284,6 +334,9 @@ async function buildBankDetailPageProps(
     paymentInstitutionNotice:
       institution.accountHolder.kind === "payment-institution" ? t.detail.paymentInstitution : null,
     canManage: options.canManage,
+    pricing: reference.pricing
+      ? pricingView(institutionId, reference.pricing, figures, today)
+      : null,
     criteria: BANK_PROFILE_CRITERIA.map((criterion) => {
       const entry = reference.criteria[criterion];
       const weight = weights.get(criterion);

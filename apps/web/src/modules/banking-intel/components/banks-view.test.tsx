@@ -116,6 +116,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         emptyPros: interpolate(t.candidates.noPros, "{threshold}", "10"),
         emptyCons: interpolate(t.candidates.noCons, "{threshold}", "10"),
         missingEvidence: null,
+        cardCostLine: null,
       },
       {
         institutionId: "btg",
@@ -131,6 +132,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         emptyPros: interpolate(t.candidates.noPros, "{threshold}", "10"),
         emptyCons: interpolate(t.candidates.noCons, "{threshold}", "10"),
         missingEvidence: "Evidência insuficiente em: Qualidade do app, Segurança.",
+        cardCostLine: null,
       },
     ],
     reviewed: [
@@ -187,6 +189,23 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         review: { label: "Revisado em 09/09/2026", stale: false },
       },
     ],
+    cardCost: {
+      spendTile: { label: "Gasto médio no cartão", value: "R$ 6.379,00", meta: null },
+      savingsTile: { label: "Investido e guardado", value: "R$ 38.700,00", meta: "em 2 contas" },
+      rows: [
+        {
+          institutionId: "caixa",
+          href: "/bancos/caixa",
+          name: "Caixa",
+          inUse: true,
+          cardName: "Visa Infinite",
+          waivers: [{ text: "Metade com R$ 4.000 por mês no cartão", applies: true, note: null }],
+          packageLabel: "R$ 16,00 por mês",
+          costLabel: "R$ 414,00",
+          fullFeeLabel: "anuidade cheia R$ 828,00",
+        },
+      ],
+    },
     ...overrides,
   };
 }
@@ -310,7 +329,7 @@ describe("BanksView", () => {
       "true",
     );
     expect(screen.getByText("6 dos 13 bancos avaliados têm conta conjunta.")).not.toBeNull();
-    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("heading", { name: t.reviewed.title })).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: t.tabs.weights }));
     expect(screen.getByRole("heading", { name: t.weights.title })).not.toBeNull();
@@ -400,5 +419,48 @@ describe("BanksView", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: t.headline.noneMeetsRequirements }),
     ).not.toBeNull();
+  });
+});
+
+describe("BanksView card cost", () => {
+  it("shows the household's figures and the table under the candidates, with the note", () => {
+    render(<BanksView {...buildProps()} />);
+
+    const section = screen.getByRole("region", { name: t.cardCost.title });
+    for (const text of [
+      "Gasto médio no cartão",
+      "em 2 contas",
+      "Visa Infinite",
+      "anuidade cheia R$ 828,00",
+      t.candidates.inUse,
+      t.cardCost.note,
+    ]) {
+      expect(within(section).getByText(text)).not.toBeNull();
+    }
+    expect(within(section).getByRole("link", { name: "Caixa" }).getAttribute("href")).toBe(
+      "/bancos/caixa",
+    );
+  });
+
+  it("badges a candidate already in use and states its card cost", () => {
+    const [candidate] = buildProps().candidates;
+    if (!candidate) throw new Error("fixture has no candidate");
+    render(
+      <BanksView
+        {...buildProps({
+          candidates: [
+            {
+              ...candidate,
+              inUse: true,
+              cardCostLine: "Cartão: R$ 414,00 por ano para vocês",
+            },
+          ],
+        })}
+      />,
+    );
+
+    const card = screen.getByRole("article", { name: candidate.name });
+    expect(within(card).getByText(t.candidates.inUse)).not.toBeNull();
+    expect(within(card).getByText("Cartão: R$ 414,00 por ano para vocês")).not.toBeNull();
   });
 });

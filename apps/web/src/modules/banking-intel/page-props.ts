@@ -22,6 +22,7 @@ import {
 } from "@feudo/core";
 import { institutionById, isStale } from "@feudo/core/reference-data";
 
+import { recordFinancialDataAccess } from "@/modules/audit";
 import {
   canManageHouseholdSettings,
   DEFAULT_TIME_ZONE,
@@ -36,6 +37,12 @@ import { formatIsoDate } from "@/lib/format-date";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { getDb } from "@/platform/db/client";
 import { BANK_PROFILES, referenceProfileOf, scorableProfiles } from "./bank-profiles";
+import {
+  buildCardCostView,
+  cardCostLine,
+  loadHouseholdCardFigures,
+  type CardCostView,
+} from "./card-cost-view";
 import { levelLabel } from "./level-label";
 import {
   getHouseholdAccountTypeOverrides,
@@ -99,9 +106,12 @@ export type CandidateView = {
   emptyPros: string;
   emptyCons: string;
   missingEvidence: string | null;
+  cardCostLine: string | null;
 };
 
-export type BanksPageProps = {
+// What the analyst's facts are built from: the household's card spend and
+// balances are not in it.
+export type BanksComparisonView = {
   headline: string;
   canManage: boolean;
   weightsAreCustom: boolean;
@@ -117,6 +127,8 @@ export type BanksPageProps = {
   candidates: CandidateView[];
   reviewed: ReviewedBankRow[];
 };
+
+export type BanksPageProps = BanksComparisonView & { cardCost: CardCostView };
 
 export function bankHref(institutionId: string): string {
   return `/bancos/${institutionId}`;
@@ -371,22 +383,33 @@ function candidateView(
             "{criteria}",
             candidate.missingEvidence.map(criterionLabel).join(", "),
           ),
+    cardCostLine: null,
   };
 }
 
-// Everything the Bancos page renders. The ranking, the scores and every pro
-// and con come from packages/core's compareBanks over the shipped profiles
-// and the household's own weights and account-type filter (ADR-0006); this
-// only turns them into text.
+// Everything the Bancos page renders. The ranking, the scores, every pro and
+// con and the card costs come from packages/core over the shipped profiles and
+// the household's own settings and figures (ADR-0006); this only turns them
+// into text. The access is recorded only after the reads succeeded (ADR-0008).
 export async function getBanksPageProps(
   session: HouseholdSession,
   now: Date = new Date(),
 ): Promise<BanksPageProps> {
-  const viewerRole = await getViewerRole(session, getDb());
-  return buildBanksPageProps(householdScope(session), {
-    now,
-    canManage: canManageHouseholdSettings(viewerRole),
-  });
+  const db = getDb();
+  const viewerRole = await getViewerRole(session, db);
+  const scope = householdScope(session);
+  const loaded = await loadHouseholdBankComparison(scope, now);
+  const view = banksComparisonView(loaded, canManageHouseholdSettings(viewerRole));
+  const figures = await loadHouseholdCardFigures(db, scope, { now, timeZone: loaded.timeZone });
+  await recordFinancialDataAccess(session, "banks");
+  return {
+    ...view,
+    candidates: view.candidates.map((candidate) => ({
+      ...candidate,
+      cardCostLine: cardCostLine(candidate.institutionId, figures),
+    })),
+    cardCost: buildCardCostView(loaded.comparison, figures),
+  };
 }
 
 function outdatedOverrides(overrides: readonly StoredOverride[]): StoredOverride[] {
@@ -487,10 +510,19 @@ export async function loadHouseholdBankComparison(
 export async function buildBanksPageProps(
   scope: HouseholdScope,
   options: { now: Date; canManage: boolean },
-): Promise<BanksPageProps> {
-  const { canManage } = options;
+): Promise<BanksComparisonView> {
+  return banksComparisonView(
+    await loadHouseholdBankComparison(scope, options.now),
+    options.canManage,
+  );
+}
+
+function banksComparisonView(
+  loaded: HouseholdBankComparison,
+  canManage: boolean,
+): BanksComparisonView {
   const { today, stored, institutions, overrides, accountTypeOverrides, profiles, comparison } =
-    await loadHouseholdBankComparison(scope, options.now);
+    loaded;
   const [top] = comparison.candidates;
   const meeting = comparison.reviewed.filter(
     (score) => score.unmetRequirements.length === 0,

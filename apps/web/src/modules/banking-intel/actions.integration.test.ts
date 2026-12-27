@@ -15,9 +15,10 @@ vi.mock("@/modules/auth", async (importOriginal) => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
+import { financialDataAccess } from "@/modules/audit/schema";
 import { householdScope, type HouseholdSession } from "@/modules/households";
 import { bankConnection } from "@/modules/sync/schema";
-import { seedSyncedConnection } from "@/modules/sync/test/seed-synced-connection";
+import { seedAccount, seedSyncedConnection } from "@/modules/sync/test/seed-synced-connection";
 import { joinHousehold, withTwoUsers } from "@/modules/sync/test/with-two-users";
 
 import { initialActionState } from "@/lib/action-state";
@@ -539,6 +540,29 @@ describe("Bancos server boundary (integration)", () => {
       expect(
         detail?.criteria.find((item) => item.criterion === "fees")?.override?.outdatedHint,
       ).not.toBeNull();
+    });
+  });
+
+  it("shows each household only its own figures and records the read as a banks access", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        institutionName: "Itaú",
+        accounts: [seedAccount({ type: "investment", balanceCentavos: 1_234_00 })],
+      });
+
+      const propsA = await getBanksPageProps(userA.session, NOW);
+      const propsB = await getBanksPageProps(userB.session, NOW);
+
+      expect(propsA.cardCost.savingsTile.meta).toBe(t.cardCost.savings.oneAccount);
+      expect(propsB.cardCost.savingsTile.meta).toBe(t.cardCost.savings.noAccounts);
+      const accesses = await db.select().from(financialDataAccess);
+      expect(accesses.map((access) => [access.householdId, access.kind]).sort()).toEqual(
+        [
+          [userA.session.householdId, "banks"],
+          [userB.session.householdId, "banks"],
+        ].sort(),
+      );
     });
   });
 });

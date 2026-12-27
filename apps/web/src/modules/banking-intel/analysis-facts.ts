@@ -3,7 +3,7 @@ import type { AnalysisFact } from "@feudo/core";
 import type { HouseholdScope } from "@/modules/households";
 
 import { interpolate, interpolateAll } from "@/lib/interpolate";
-import { buildBanksPageProps, type BanksPageProps } from "./page-props";
+import { buildBanksPageProps, type BanksComparisonView } from "./page-props";
 import { t } from "./strings";
 
 function scoreValue(scoreLabel: string): string {
@@ -15,7 +15,7 @@ function scoreValue(scoreLabel: string): string {
 // Built from the same view the Bancos page renders, so every score, every
 // account-type status and every pro or con the analyst can quote is one the
 // household sees there.
-export function banksAnalysisFacts(props: BanksPageProps): AnalysisFact[] {
+export function banksAnalysisFacts(props: BanksComparisonView): AnalysisFact[] {
   const strings = t.analysisFacts;
   const facts: AnalysisFact[] = [
     {

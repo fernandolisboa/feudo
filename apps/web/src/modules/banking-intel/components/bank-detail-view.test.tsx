@@ -73,6 +73,7 @@ function buildProps(overrides: Partial<BankDetailPageProps> = {}): BankDetailPag
     institutionId: "nubank",
     name: "Nubank",
     tags: ["vocês usam"],
+    pricing: null,
     unmetLabel: null,
     stats: [
       { label: "Nota", value: "71", meta: "de 100" },
@@ -186,5 +187,55 @@ describe("BankDetailView", () => {
     expect(screen.getByText(JOINT.override?.outdatedHint ?? "")).not.toBeNull();
     expect(screen.getByText(t.detail.readOnly)).not.toBeNull();
     expect(screen.getByText(t.accountTypes.readOnly)).not.toBeNull();
+  });
+});
+
+describe("BankDetailView card and fees", () => {
+  const pricing = {
+    cardName: "Cartão Exemplo",
+    annualFeeLabel: "R$ 828,00 por ano",
+    costLabel: "R$ 414,00 por ano",
+    waivers: [
+      { text: "Metade com R$ 4.000 por mês no cartão", applies: true, note: null },
+      {
+        text: "De graça com R$ 8.000 por mês no cartão",
+        applies: false,
+        note: "faltam R$ 1.621 por mês",
+      },
+    ],
+    packageLabel: "R$ 16,00 por mês",
+    notes: ["Nota do cartão."],
+    summary: "Resumo das tarifas.",
+    sources: [{ url: "https://example.com/tarifas", host: "example.com", label: "fonte" }],
+    review: { label: "Revisado em 27/12/2026", stale: false },
+  };
+
+  it("shows the card, its fee and waivers for the household, the package, sources and review", () => {
+    render(<BankDetailView {...buildProps({ pricing })} />);
+
+    const section = screen
+      .getByRole("heading", { name: t.cardCost.detailTitle })
+      .closest("section") as HTMLElement;
+    for (const text of [
+      "Cartão Exemplo",
+      "R$ 828,00 por ano",
+      "R$ 414,00 por ano",
+      "faltam R$ 1.621 por mês",
+      "R$ 16,00 por mês",
+      "Nota do cartão.",
+      "Resumo das tarifas.",
+      "Revisado em 27/12/2026",
+    ]) {
+      expect(within(section).getByText(text)).not.toBeNull();
+    }
+    expect(within(section).getByText(`${t.cardCost.waiver.applies}:`)).not.toBeNull();
+    expect(within(section).getByRole("link", { name: "example.com" })).not.toBeNull();
+    expect(within(section).queryByRole("button")).toBeNull();
+  });
+
+  it("leaves the section out for a bank without pricing", () => {
+    render(<BankDetailView {...buildProps()} />);
+
+    expect(screen.queryByRole("heading", { name: t.cardCost.detailTitle })).toBeNull();
   });
 });

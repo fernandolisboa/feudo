@@ -1,6 +1,7 @@
 import { Skeleton } from "@/ui/skeleton";
 
 const CANDIDATE_KEYS = ["first", "second", "third"] as const;
+const TILE_KEYS = ["spend", "savings"] as const;
 
 export function BanksSkeleton() {
   return (
@@ -20,7 +21,16 @@ export function BanksSkeleton() {
         ))}
       </div>
       <div className="flex flex-col gap-3">
-        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-4 w-64 max-w-full" />
+        <div className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border">
+          {TILE_KEYS.map((key) => (
+            <div key={key} className="bg-card flex flex-col gap-2 p-3 sm:p-4">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-7 w-28 max-w-full" />
+              <Skeleton className="h-3 w-20" />
+            </div>
+          ))}
+        </div>
         <Skeleton className="h-40 w-full" />
       </div>
     </div>
