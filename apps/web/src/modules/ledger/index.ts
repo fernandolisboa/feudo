@@ -41,3 +41,4 @@ export {
   getLinkSuggestionsProps,
 } from "./link-suggestions-page-props";
 export { getHouseholdCardSpend } from "./card-spend";
+export type { CardSpendClock } from "./card-spend";

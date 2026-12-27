@@ -15,10 +15,12 @@ import {
   type DashboardReadSettings,
 } from "./dashboard-lines";
 
+export type CardSpendClock = DashboardReadSettings & { now: Date };
+
 export async function getHouseholdCardSpend(
   db: Database,
   scope: HouseholdScope,
-  { now, timeZone, analysisStart }: DashboardReadSettings & { now: Date },
+  { now, timeZone, analysisStart }: CardSpendClock,
 ): Promise<AverageCardSpend | null> {
   const month = shiftYearMonth(yearMonthOf(now, timeZone), -1);
   const { kinds, rows } = await readHouseholdDashboardLines(db, scope, month, {
