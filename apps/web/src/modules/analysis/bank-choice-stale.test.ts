@@ -7,6 +7,7 @@ const FACTS = [
   { key: "banks.weights", label: "Pesos", value: "Tarifas alto" },
   { key: "banks.account_type_filter", label: "Filtro", value: "conta conjunta" },
   { key: "banks.option.itau.score", label: "Itaú", value: "nota 70 de 100" },
+  { key: "banks.option.itau.in_use", label: "Itaú", value: "a casa ainda não usa" },
   { key: "banks.option.itau.card_cost", label: "Itaú", value: "R$ 480,00 por ano" },
   { key: "banks.option.itau.waivers", label: "Itaú", value: "faltam R$ 1.000 de gasto" },
   { key: "profile.saved", label: "Guardado", value: "R$ 10.000,00" },
@@ -55,7 +56,8 @@ describe("bankChoiceStaleReasons", () => {
   it.each([
     ["banks.weights", "Tarifas baixo", t.choice.stale.weights],
     ["banks.account_type_filter", "conta conjunta e MEI", t.choice.stale.filter],
-    ["banks.option.itau.score", "nota 70 de 100 · a casa já usa", t.choice.stale.score],
+    ["banks.option.itau.score", "nota 71 de 100", t.choice.stale.score],
+    ["banks.option.itau.in_use", "a casa já usa", t.choice.stale.inUse],
     ["banks.option.itau.card_cost", "R$ 0,00 por ano", t.choice.stale.cardCost],
   ])("says so when %s changed", (key, value, sentence) => {
     expect(bankChoiceStaleReasons(READING, today({ [key]: value }))).toEqual([sentence]);

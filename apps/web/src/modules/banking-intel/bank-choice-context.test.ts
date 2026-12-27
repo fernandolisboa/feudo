@@ -6,6 +6,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const settingsMock = vi.hoisted(() => vi.fn());
+const weightsMock = vi.hoisted(() => vi.fn());
 const institutionsMock = vi.hoisted(() => vi.fn());
 const overridesMock = vi.hoisted(() => vi.fn());
 const accountTypeOverridesMock = vi.hoisted(() => vi.fn());
@@ -20,17 +21,14 @@ vi.mock("@/modules/households", async (importOriginal) => ({
   getHouseholdSettings: settingsMock,
 }));
 vi.mock("./service", () => ({
-  getHouseholdCriteriaWeights: () =>
-    Promise.resolve({
-      levels: DEFAULT_WEIGHT_LEVELS,
-      options: DEFAULT_COMPARISON_SETTINGS,
-      isCustom: false,
-    }),
+  getHouseholdCriteriaWeights: weightsMock,
   getHouseholdInstitutions: institutionsMock,
   getHouseholdOverrides: overridesMock,
   getHouseholdAccountTypeOverrides: accountTypeOverridesMock,
   getHouseholdBalances: balancesMock,
 }));
+
+import { analysisStrings, bankChoiceStaleReasons } from "@/modules/analysis/test/stale";
 
 import { getBankChoiceContext } from "./bank-choice-context";
 import { BANK_PROFILES } from "./bank-profiles";
@@ -75,6 +73,11 @@ async function context() {
 beforeEach(() => {
   settingsMock.mockReset().mockResolvedValue(null);
   overridesMock.mockReset().mockResolvedValue([]);
+  weightsMock.mockReset().mockResolvedValue({
+    levels: DEFAULT_WEIGHT_LEVELS,
+    options: DEFAULT_COMPARISON_SETTINGS,
+    isCustom: false,
+  });
   accountTypeOverridesMock.mockReset().mockResolvedValue([]);
   institutionsMock.mockReset().mockResolvedValue({
     hasAccounts: true,
@@ -96,21 +99,32 @@ describe("getBankChoiceContext", () => {
     expect(result.banksInUse.map((bank) => bank.id).sort()).toEqual(["itau", "nubank"]);
   });
 
-  it("states seven facts per option and compares only the banks in use that cannot be chosen", async () => {
+  it("states eight facts per option and compares only the banks in use that cannot be chosen", async () => {
     const { result, keys, value } = await context();
 
     for (const option of result.options) {
       const prefix = `banks.option.${option.id.replaceAll("-", "_")}.`;
       expect(
         keys.filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length)),
-      ).toEqual(["score", "criteria", "joint", "card", "card_cost", "waivers", "package"]);
+      ).toEqual([
+        "score",
+        "in_use",
+        "criteria",
+        "joint",
+        "card",
+        "card_cost",
+        "waivers",
+        "package",
+      ]);
     }
     expect(keys.filter((key) => key.startsWith("banks.current."))).toEqual([
       "banks.current.nubank",
     ]);
     expect(value("banks.option.itau.score")).toMatch(
-      /^nota \d+ de 100 · posição \d+º entre 13 bancos avaliados · a casa já usa$/,
+      /^nota \d+ de 100 · posição \d+º entre 13 bancos avaliados$/,
     );
+    expect(value("banks.option.itau.in_use")).toBe("a casa já usa");
+    expect(value("banks.option.caixa.in_use")).toBe("a casa ainda não usa");
     expect(value("banks.current.nubank")).toContain("Tarifas");
     expect(keys.filter((key) => key.startsWith("banks.candidate"))).toEqual([]);
     expect(keys).toContain("banks.weights");
@@ -130,7 +144,17 @@ describe("getBankChoiceContext", () => {
     expect(value("profile.checking")).toBe("R$ 5.000,00");
   });
 
+  it("keeps the requirement apart from the counts of banks that meet it", async () => {
+    const { value } = await context();
+
+    expect(value("banks.account_type_filter")).toBe("conta conjunta");
+    expect(value("banks.account_type_matches")).toMatch(
+      /^\d+ dos 13 bancos avaliados têm conta conjunta\.$/,
+    );
+  });
+
   it("says there is no complete month instead of an average, and that the card cost is unknown", async () => {
+    settingsMock.mockResolvedValue({ timeZone: "America/Sao_Paulo", analysisStart: "2026-12-01" });
     averagesMock.mockResolvedValue({ income: null, cardSpend: null });
 
     const { value, result } = await context();
@@ -143,6 +167,19 @@ describe("getBankChoiceContext", () => {
       true,
       false,
       false,
+    ]);
+  });
+
+  it("says the complete months had no card spend and no income", async () => {
+    averagesMock.mockResolvedValue({ income: null, cardSpend: null });
+
+    const { value, result } = await context();
+
+    expect(value("profile.average_income")).toBe("nenhuma renda nos meses completos");
+    expect(value("profile.average_card_spend")).toBe("nenhum gasto no cartão nos meses completos");
+    expect(result.profileTiles.map((tile) => tile.meta).slice(0, 2)).toEqual([
+      "nenhuma renda nos meses completos",
+      "nenhum gasto no cartão nos meses completos",
     ]);
   });
 
@@ -204,4 +241,77 @@ describe("getBankChoiceContext", () => {
       expect(new Set(everyBank.keys).size).toBe(everyBank.keys.length);
     },
   );
+});
+
+describe("bankChoiceStaleReasons over the facts of the household", () => {
+  const stale = analysisStrings.choice.stale;
+
+  async function basis() {
+    const { options, facts } = await getBankChoiceContext(SCOPE, NOW);
+    return { month: "2026-11", optionIds: options.map((option) => option.id), facts };
+  }
+
+  async function reasonsAfter(change: () => void) {
+    const reading = await basis();
+    change();
+    return bankChoiceStaleReasons(reading, await basis());
+  }
+
+  it("says only that the banks in use changed when a bank comes into use", async () => {
+    const reasons = await reasonsAfter(() => {
+      institutionsMock.mockResolvedValue({
+        hasAccounts: true,
+        institutionIds: ["itau", "nubank", "caixa"],
+        unrecognizedLabels: [],
+      });
+    });
+
+    expect(reasons).toEqual([stale.inUse]);
+  });
+
+  it("does not blame the filter when only the number of banks meeting it changes", async () => {
+    const reasons = await reasonsAfter(() => {
+      accountTypeOverridesMock.mockResolvedValue([{ ...jointOverride("caixa"), offered: false }]);
+    });
+
+    expect(reasons).not.toContain(stale.filter);
+    expect(reasons).toContain(stale.options);
+  });
+
+  it("reports a real change of what the household requires", async () => {
+    const reasons = await reasonsAfter(() => {
+      settingsMock.mockResolvedValue(null);
+      weightsMock.mockResolvedValue({
+        levels: DEFAULT_WEIGHT_LEVELS,
+        options: {
+          ...DEFAULT_COMPARISON_SETTINGS,
+          accountTypeFilter: { ...DEFAULT_COMPARISON_SETTINGS.accountTypeFilter, mei: "required" },
+        },
+        isCustom: true,
+      });
+    });
+
+    expect(reasons).toContain(stale.filter);
+  });
+
+  it("reports changed weights and scores", async () => {
+    const reasons = await reasonsAfter(() => {
+      weightsMock.mockResolvedValue({
+        levels: { ...DEFAULT_WEIGHT_LEVELS, fees: 0, yield: 5 },
+        options: DEFAULT_COMPARISON_SETTINGS,
+        isCustom: true,
+      });
+    });
+
+    expect(reasons).toContain(stale.weights);
+    expect(reasons).toContain(stale.score);
+  });
+
+  it("reports a changed card cost", async () => {
+    const reasons = await reasonsAfter(() => {
+      figures(0);
+    });
+
+    expect(reasons).toEqual([stale.cardCost]);
+  });
 });

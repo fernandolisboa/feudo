@@ -1,7 +1,10 @@
 import {
   bankCostForHousehold,
+  firstCompleteMonth,
   formatMoney,
   formatYearMonth,
+  shiftYearMonth,
+  yearMonthOf,
   HOUSEHOLD_CURRENCY,
   type AverageCardSpend,
   type AverageIncome,
@@ -27,6 +30,7 @@ import { t } from "./strings";
 export type HouseholdFigures = HouseholdBalances & {
   income: AverageIncome | null;
   cardSpend: AverageCardSpend | null;
+  hasCompleteMonth: boolean;
 };
 
 export type WaiverView = { text: string; applies: boolean; note: string | null };
@@ -59,7 +63,10 @@ export async function loadHouseholdFigures(
     getHouseholdAverages(db, scope, clock),
     getHouseholdBalances(scope, db),
   ]);
-  return { ...averages, ...balances };
+  const lastClosedMonth = shiftYearMonth(yearMonthOf(clock.now, clock.timeZone), -1);
+  const hasCompleteMonth =
+    clock.analysisStart === null || firstCompleteMonth(clock.analysisStart) <= lastClosedMonth;
+  return { ...averages, ...balances, hasCompleteMonth };
 }
 
 export function money(amountCentavos: number): string {
@@ -202,11 +209,12 @@ export function monthSpanLabel(months: readonly YearMonth[]): string {
   });
 }
 
-export function spendTile(spend: AverageCardSpend | null): StatTileView {
+export function spendTile(spend: AverageCardSpend | null, hasCompleteMonth: boolean): StatTileView {
+  const none = hasCompleteMonth ? t.cardCost.spend.noSpend : t.cardCost.spend.noMonth;
   return {
     label: t.cardCost.spend.label,
     value: spend === null ? t.cardCost.unknown : money(spend.averageCentavos),
-    meta: spend === null ? t.cardCost.spend.noMonth : monthSpanLabel(spend.monthsUsed),
+    meta: spend === null ? none : monthSpanLabel(spend.monthsUsed),
   };
 }
 
@@ -279,7 +287,7 @@ export function buildCardCostView(
     )
     .sort((a, b) => Number(b.priced) - Number(a.priced) || (a.cost ?? 0) - (b.cost ?? 0));
   return {
-    spendTile: spendTile(figures.cardSpend),
+    spendTile: spendTile(figures.cardSpend, figures.hasCompleteMonth),
     savingsTile: savingsTile(figures.savings),
     rows: entries.map((entry) => entry.row),
   };

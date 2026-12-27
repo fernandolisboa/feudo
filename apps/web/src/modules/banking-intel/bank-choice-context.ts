@@ -32,6 +32,7 @@ import {
   loadHouseholdBankComparison,
   positionLabel,
   type BanksComparisonView,
+  accountTypeRequirementsLabel,
 } from "./page-props";
 import { t } from "./strings";
 import type { StoredAccountTypeOverride } from "./validation";
@@ -48,7 +49,7 @@ export type BankChoiceContext = {
 
 export type BankChoiceFactsSource = Pick<
   BanksComparisonView,
-  "weights" | "accountTypeFilterSummary" | "reviewed"
+  "weights" | "accountTypeFilter" | "accountTypeFilterSummary" | "reviewed"
 > & {
   comparison: BankComparison;
   profiles: readonly ScorableBankProfile[];
@@ -70,6 +71,7 @@ function bankOption({ institutionId }: BankScore): BankOption {
 
 function householdFacts({
   weights,
+  accountTypeFilter,
   accountTypeFilterSummary,
   reviewed,
 }: BankChoiceFactsSource): AnalysisFact[] {
@@ -91,6 +93,11 @@ function householdFacts({
     {
       key: "banks.account_type_filter",
       label: strings.accountTypeFilter,
+      value: accountTypeRequirementsLabel(accountTypeFilter),
+    },
+    {
+      key: "banks.account_type_matches",
+      label: strings.accountTypeMatches,
       value: accountTypeFilterSummary,
     },
   ];
@@ -117,21 +124,28 @@ function householdFacts({
   return facts;
 }
 
-function profileFacts({ income, cardSpend, savings, checkingCentavos }: HouseholdFigures) {
+function profileFacts(figures: HouseholdFigures) {
+  const { income, cardSpend, savings, checkingCentavos } = figures;
   const strings = t.analysisFacts;
-  const average = (value: HouseholdFigures["income"]) =>
+  const average = (value: HouseholdFigures["income"], none: string) =>
     value === null
-      ? strings.noCompleteMonth
+      ? figures.hasCompleteMonth
+        ? none
+        : strings.noCompleteMonth
       : interpolateAll(strings.average, {
           amount: money(value.averageCentavos),
           months: monthSpanLabel(value.monthsUsed),
         });
   return [
-    { key: "profile.average_income", label: strings.averageIncome, value: average(income) },
+    {
+      key: "profile.average_income",
+      label: strings.averageIncome,
+      value: average(income, strings.noIncomeInMonths),
+    },
     {
       key: "profile.average_card_spend",
       label: strings.averageCardSpend,
-      value: average(cardSpend),
+      value: average(cardSpend, strings.noCardSpendInMonths),
     },
     {
       key: "profile.saved",
@@ -157,7 +171,6 @@ function scoreValue(source: BankChoiceFactsSource, score: BankScore): string {
             count: String(source.comparison.reviewed.length),
           }),
         ]),
-    ...(isInUse(source.comparison, score.institutionId) ? [strings.inUse] : []),
   ].join(" · ");
 }
 
@@ -247,6 +260,11 @@ function optionFacts(source: BankChoiceFactsSource, score: BankScore): AnalysisF
   });
   return [
     fact("score", strings.scoreLabel, scoreValue(source, score)),
+    fact(
+      "in_use",
+      strings.inUseLabel,
+      isInUse(source.comparison, institutionId) ? strings.inUse : strings.notInUse,
+    ),
     fact("criteria", strings.criteriaLabel, criteriaValue(source, institutionId)),
     fact("joint", strings.jointLabel, jointValue(source, institutionId)),
     fact("card", strings.cardLabel, card.card),
@@ -274,20 +292,25 @@ export function bankChoiceFacts(source: BankChoiceFactsSource): AnalysisFact[] {
           "{bank}",
           institutionName(score.institutionId),
         ),
-        value: `${scoreValue(source, score)} · ${criteriaValue(source, score.institutionId)}`,
+        value: [
+          scoreValue(source, score),
+          t.analysisFacts.inUse,
+          criteriaValue(source, score.institutionId),
+        ].join(" · "),
       })),
   ];
 }
 
 function profileTiles(figures: HouseholdFigures): BankChoiceContext["profileTiles"] {
-  const { income, cardSpend, savings, checkingCentavos } = figures;
+  const { income, cardSpend, savings, checkingCentavos, hasCompleteMonth } = figures;
+  const noIncome = hasCompleteMonth ? t.analysisFacts.noIncomeInMonths : t.cardCost.spend.noMonth;
   return [
     {
       label: t.choice.incomeTile,
       value: income === null ? t.cardCost.unknown : money(income.averageCentavos),
-      meta: income === null ? t.cardCost.spend.noMonth : monthSpanLabel(income.monthsUsed),
+      meta: income === null ? noIncome : monthSpanLabel(income.monthsUsed),
     },
-    { ...spendTile(cardSpend), label: t.choice.cardSpendTile },
+    { ...spendTile(cardSpend, hasCompleteMonth), label: t.choice.cardSpendTile },
     { ...savingsTile(savings), label: t.choice.savedTile },
     {
       label: t.choice.checkingTile,
@@ -316,6 +339,7 @@ export async function getBankChoiceContext(
     banksInUse: comparison.current.map(bankOption),
     facts: bankChoiceFacts({
       weights: view.weights,
+      accountTypeFilter: view.accountTypeFilter,
       accountTypeFilterSummary: view.accountTypeFilterSummary,
       reviewed: view.reviewed,
       comparison,

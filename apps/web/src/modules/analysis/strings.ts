@@ -64,7 +64,8 @@ const en = {
       options: "The list of banks that can be chosen has changed.",
       weights: "The criteria weights have changed.",
       filter: "What you require of the account has changed.",
-      score: "The score of some bank has changed.",
+      score: "The score or position of some bank has changed.",
+      inUse: "The banks you already use have changed.",
       cardCost: "What the card would cost you has changed at some bank.",
     },
     pending: {
@@ -240,7 +241,8 @@ const ptBR = {
       options: "Mudou a lista de bancos que podem ser escolhidos.",
       weights: "Os pesos dos critérios mudaram.",
       filter: "O que vocês exigem da conta mudou.",
-      score: "A nota de algum banco mudou.",
+      score: "A nota ou a posição de algum banco mudou.",
+      inUse: "Os bancos que vocês já usam mudaram.",
       cardCost: "Mudou quanto o cartão custaria para vocês em algum banco.",
     },
     pending: {

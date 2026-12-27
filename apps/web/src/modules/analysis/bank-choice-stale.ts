@@ -9,6 +9,7 @@ export type BankChoiceBasis = {
 };
 
 const OPTION_SCORE = /^banks\.option\.[a-z0-9_]+\.score$/;
+const OPTION_IN_USE = /^banks\.option\.[a-z0-9_]+\.in_use$/;
 const OPTION_CARD_COST = /^banks\.option\.[a-z0-9_]+\.card_cost$/;
 
 function values(facts: readonly AnalysisFact[]): Map<string, string> {
@@ -32,6 +33,7 @@ export function bankChoiceStaleReasons(
   const reasons: [boolean, string][] = [
     [reading.month < current.month, t.choice.stale.month],
     [!sameSet(reading.optionIds, current.optionIds), t.choice.stale.options],
+    [changed((key) => OPTION_IN_USE.test(key)), t.choice.stale.inUse],
     [changed((key) => key === "banks.weights"), t.choice.stale.weights],
     [changed((key) => key === "banks.account_type_filter"), t.choice.stale.filter],
     [changed((key) => OPTION_SCORE.test(key)), t.choice.stale.score],

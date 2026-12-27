@@ -224,8 +224,12 @@ export function accountTypeFilterSummary(
   return interpolateAll(template, {
     meeting: String(meeting),
     total: String(total),
-    types: joinWithAnd(accountTypeRequirementsOf(filter).map(requirementLabel)),
+    types: accountTypeRequirementsLabel(filter),
   });
+}
+
+export function accountTypeRequirementsLabel(filter: AccountTypeFilter): string {
+  return joinWithAnd(accountTypeRequirementsOf(filter).map(requirementLabel));
 }
 
 type AccountTypeStatusEntry = { status: AccountTypeStatus; conditionPtBr?: string };

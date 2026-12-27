@@ -82,6 +82,7 @@ function figures(
   return {
     income: null,
     cardSpend: spend,
+    hasCompleteMonth: true,
     checkingCentavos: 0,
     savings: {
       totalCentavos: 38_700_00,
@@ -159,7 +160,7 @@ describe("buildCardCostView", () => {
     expect(view.spendTile).toEqual({
       label: "Gasto médio no cartão",
       value: "—",
-      meta: "ainda sem mês completo",
+      meta: "nenhum gasto no cartão nos meses completos",
     });
   });
 
