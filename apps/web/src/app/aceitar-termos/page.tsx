@@ -16,6 +16,7 @@ import {
   getDeleteAccountSectionProps,
   t as privacyT,
 } from "@/modules/privacy";
+import { ROUTES } from "@/lib/routes";
 
 export default async function AcceptTermsPage({
   searchParams,
@@ -29,7 +30,7 @@ export default async function AcceptTermsPage({
     redirect("/entrar");
   }
   if (hasAcceptedCurrentTerms(session)) {
-    redirect("/");
+    redirect(ROUTES.home);
   }
 
   const deleteAccount = await getDeleteAccountSectionProps(session);

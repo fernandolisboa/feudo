@@ -1,14 +1,13 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { Button } from "@/ui/button";
 import { PageHeader } from "@/ui/page-header";
-import { PageTabs, type PageTab } from "@/ui/page-tabs";
 import { SectionHeader } from "@/ui/section-header";
 import { StatTile } from "@/ui/stat-tile";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui/table";
 
 import { interpolate } from "@/lib/interpolate";
+import { ROUTES } from "@/lib/routes";
 import type { ReservePageProps } from "../page-props";
 import { t } from "../strings";
 import { PlacementRanking } from "./placement-ranking";
@@ -23,7 +22,7 @@ function ReserveMultipleActions({ multiple, canManage }: { multiple: number; can
   if (!canManage) {
     return (
       <span className="text-[14px] tabular-nums" aria-label={t.multipleSelect.label}>
-        {interpolate(t.multipleSelect.readOnly, "{multiple}", String(multiple))}
+        {interpolate(t.multipleSelect.option, "{multiple}", String(multiple))}
       </span>
     );
   }
@@ -58,70 +57,22 @@ function MonthlyFixedCostTable({ rows }: { rows: ReservePageProps["monthlyFixedC
   );
 }
 
-export function ReserveView(
-  props: ReservePageProps & { initialTab?: string; analystReading?: ReactNode },
-) {
-  const {
-    monthLabel,
-    multiple,
-    canManage,
-    hasAccounts,
-    hasHistory,
-    headline,
-    awaitingSinceLabel,
-    tiles,
-    coverage,
-    monthlyFixedCosts,
-    notice,
-    positions,
-    ranking,
-    institutionOptions,
-    initialTab,
-    analystReading,
-  } = props;
-
-  const summary = (
-    <>
-      {awaitingSinceLabel !== null ? (
-        <p className="text-muted-foreground text-[13px]">
-          {interpolate(t.countingSince, "{date}", awaitingSinceLabel)}
-        </p>
-      ) : !hasHistory || !tiles ? (
-        <Button className="mb-8" variant="outline" render={<Link href="/transacoes" />}>
-          {t.empty.categorizeAction}
-        </Button>
-      ) : (
-        <div className="bg-border mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border md:grid-cols-4">
-          <StatTile {...tiles.target} />
-          <StatTile {...tiles.averageFixedCost} />
-          <StatTile {...tiles.currentReserve} />
-          <StatTile {...tiles.coverage} />
-        </div>
-      )}
-      {coverage ? <ReserveCoverage coverage={coverage} /> : null}
-      {hasHistory && tiles ? <MonthlyFixedCostTable rows={monthlyFixedCosts} /> : null}
-    </>
-  );
-
-  const tabs: PageTab[] = [
-    { value: "resumo", label: t.tabs.summary, content: summary },
-    {
-      value: "onde-guardar",
-      label: t.tabs.placement,
-      content: ranking ? <PlacementRanking ranking={ranking} /> : null,
-    },
-    {
-      value: "contas",
-      label: t.tabs.accounts,
-      content: (
-        <ReservePositionsTable positions={positions} institutionOptions={institutionOptions} />
-      ),
-    },
-    ...(analystReading
-      ? [{ value: "leitura", label: t.tabs.reading, content: analystReading }]
-      : []),
-  ];
-
+export function ReserveView({
+  monthLabel,
+  multiple,
+  canManage,
+  hasAccounts,
+  hasHistory,
+  headline,
+  awaitingSinceLabel,
+  tiles,
+  coverage,
+  monthlyFixedCosts,
+  notice,
+  positions,
+  ranking,
+  institutionOptions,
+}: ReservePageProps) {
   return (
     <>
       <PageHeader
@@ -133,11 +84,32 @@ export function ReserveView(
       {notice ? <ReserveNoticePanel id={notice.id} message={notice.message} /> : null}
 
       {!hasAccounts ? (
-        <Button className="mt-4" render={<Link href="/conectar-banco" />}>
+        <Button className="mt-4" render={<Link href={ROUTES.connectBank} />}>
           {t.empty.connectAction}
         </Button>
       ) : (
-        <PageTabs label={t.tabs.label} tabs={tabs} initialTab={initialTab} />
+        <>
+          {awaitingSinceLabel !== null ? (
+            <p className="text-muted-foreground mb-8 text-[13px]">
+              {interpolate(t.countingSince, "{date}", awaitingSinceLabel)}
+            </p>
+          ) : !hasHistory || !tiles ? (
+            <Button className="mb-8" variant="outline" render={<Link href={ROUTES.transactions} />}>
+              {t.empty.categorizeAction}
+            </Button>
+          ) : (
+            <div className="bg-border mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border md:grid-cols-4">
+              <StatTile {...tiles.target} />
+              <StatTile {...tiles.averageFixedCost} />
+              <StatTile {...tiles.currentReserve} />
+              <StatTile {...tiles.coverage} />
+            </div>
+          )}
+          {coverage ? <ReserveCoverage coverage={coverage} /> : null}
+          {ranking ? <PlacementRanking ranking={ranking} /> : null}
+          <ReservePositionsTable positions={positions} institutionOptions={institutionOptions} />
+          {hasHistory && tiles ? <MonthlyFixedCostTable rows={monthlyFixedCosts} /> : null}
+        </>
       )}
     </>
   );

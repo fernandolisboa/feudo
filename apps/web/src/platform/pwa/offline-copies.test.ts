@@ -121,21 +121,25 @@ describe("isClearOfflineCopiesMessage", () => {
 describe("isOfflineCopyScreen", () => {
   it.each([
     "/",
-    "/visao-geral",
-    "/transacoes",
-    "/reserva",
     "/bancos",
     "/bancos/banco-do-brasil",
+    "/criterios",
     "/analises",
-    "/casa",
+    "/financas",
+    "/financas/contas",
+    "/financas/reserva",
+    "/transacoes",
     "/categorias",
     "/como-usar",
+    "/configuracoes",
   ])("keeps a copy of %s", (path) => {
     expect(isOfflineCopyScreen(path)).toBe(true);
   });
 
   it.each([
-    "/preferencias",
+    "/configuracoes/preferencias",
+    "/configuracoes/ia",
+    "/configuracoes/privacidade",
     "/conectar-banco",
     "/entrar",
     "/api/export",

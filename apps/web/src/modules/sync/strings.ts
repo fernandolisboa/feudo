@@ -56,7 +56,16 @@ const en = {
     },
   },
   accounts: {
-    sectionTitle: "Accounts",
+    overline: "Finances",
+    loadError: {
+      message: "Couldn't load the accounts right now. Check your connection and try again.",
+      retry: "Try again",
+    },
+    headline: {
+      none: "The household has no accounts yet.",
+      one: "The household has 1 account.",
+      many: "The household has {count} accounts.",
+    },
     connectAction: "Connect bank",
     empty: "No account yet. Connect a bank to see balances here.",
     foreignSectionTitle: "Accounts in other currencies",
@@ -280,7 +289,16 @@ const ptBR = {
     },
   },
   accounts: {
-    sectionTitle: "Contas",
+    overline: "Finanças",
+    loadError: {
+      message: "Não deu para carregar as contas agora. Confira sua conexão e tente de novo.",
+      retry: "Tentar de novo",
+    },
+    headline: {
+      none: "A casa ainda não tem contas.",
+      one: "A casa tem 1 conta.",
+      many: "A casa tem {count} contas.",
+    },
     connectAction: "Conectar banco",
     empty: "Nenhuma conta ainda. Conecte um banco para ver os saldos aqui.",
     foreignSectionTitle: "Contas em outras moedas",

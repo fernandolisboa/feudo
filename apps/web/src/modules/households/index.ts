@@ -1,3 +1,4 @@
+export { PeopleErrorBoundary } from "./components/people-error-boundary";
 export { AnalysisStartForm } from "./components/analysis-start-form";
 export { AcceptInvitationButton } from "./components/accept-invitation-button";
 export { DeleteHouseholdSection } from "./components/delete-household-section";
@@ -12,7 +13,8 @@ export { getHouseholdSwitcherProps } from "./get-household-switcher-props";
 export { runDailyPruneStep } from "./invitation-prune";
 export { lockMembershipScope } from "./membership-scope";
 export {
-  getCasaPageProps,
+  getHouseholdDeletionProps,
+  getPeoplePageProps,
   getInvitationPreview,
   getOnboardingInvites,
   getPendingHouseholdDeletions,

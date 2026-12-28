@@ -59,7 +59,7 @@ describe("AnalysesView", () => {
     render(<AnalysesView {...props()} />);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(reading().summary);
-    expect(screen.getByText("Análises · Leitura mensal de setembro de 2026")).toBeDefined();
+    expect(screen.getByText("Nosso banco · Leitura mensal de setembro de 2026")).toBeDefined();
   });
 
   it("splits the month and reserve from the banks, next to the figures used", () => {
@@ -69,9 +69,6 @@ describe("AnalysesView", () => {
     expect(screen.getByText("Sobre a reserva.")).toBeDefined();
     expect(screen.getByRole("heading", { name: "Bancos" })).toBeDefined();
     expect(screen.getByText("Sobre os bancos.")).toBeDefined();
-    expect(
-      screen.getByRole("link", { name: "Abrir a comparação de bancos" }).getAttribute("href"),
-    ).toBe("/bancos");
     expect(screen.getByRole("heading", { name: "Números usados" })).toBeDefined();
     expect(screen.getByText("R$ 12.400,00")).toBeDefined();
     expect(screen.getByText("Concentrar tem risco.")).toBeDefined();
@@ -159,15 +156,17 @@ describe("AnalysesView", () => {
     expect(screen.getByRole("button", { name: /Gerar nova leitura/ })).toBeDefined();
   });
 
-  it("says the analyst is off and links to Casa to register a key", () => {
+  it("says the analyst is off and links to the AI settings to register a key", () => {
     render(<AnalysesOff />);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "O analista está desativado",
     );
-    expect(screen.getByText(/registra uma chave da Anthropic em Casa/)).toBeDefined();
-    expect(screen.getByRole("link", { name: "Ir para Casa" }).getAttribute("href")).toBe(
-      "/casa?aba=analista",
+    expect(
+      screen.getByText(/registra uma chave da Anthropic em Configurações, na parte IA,/),
+    ).toBeDefined();
+    expect(screen.getByRole("link", { name: "Ir para Configurações" }).getAttribute("href")).toBe(
+      "/configuracoes/ia",
     );
   });
 });

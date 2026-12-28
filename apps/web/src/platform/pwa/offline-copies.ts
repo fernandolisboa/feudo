@@ -1,3 +1,5 @@
+import { ROUTES } from "@/lib/routes";
+
 // The one Cache Storage cache that holds financial data (ADR-0007): the last
 // copy of each signed-in screen, kept so the installed app can show it
 // without network. Every other cache the service worker keeps holds only
@@ -19,19 +21,21 @@ export const OFFLINE_COPY_MAX_AGE_SECONDS = 24 * 60 * 60;
 export const OFFLINE_COPY_MAX_ENTRIES = 32;
 
 const OFFLINE_COPY_SCREENS: ReadonlySet<string> = new Set([
-  "/",
-  "/visao-geral",
-  "/transacoes",
-  "/reserva",
-  "/bancos",
-  "/analises",
-  "/casa",
-  "/categorias",
-  "/como-usar",
+  ROUTES.home,
+  ROUTES.banks,
+  ROUTES.criteria,
+  ROUTES.analyses,
+  ROUTES.finances,
+  ROUTES.accounts,
+  ROUTES.reserve,
+  ROUTES.transactions,
+  ROUTES.categories,
+  ROUTES.guide,
+  ROUTES.settings,
 ]);
 
 // A bank's own page (ADR-0007, 2026-10-14); 13 banks fit the entry cap.
-const BANK_PAGE = /^\/bancos\/[a-z0-9]+(-[a-z0-9]+)*$/;
+const BANK_PAGE = new RegExp(`^${ROUTES.banks}/[a-z0-9]+(-[a-z0-9]+)*$`);
 
 export function isOfflineCopyScreen(pathname: string): boolean {
   return OFFLINE_COPY_SCREENS.has(pathname) || BANK_PAGE.test(pathname);

@@ -8,6 +8,7 @@ import {
   redirectIfAccountDeletionPending,
   t,
 } from "@/modules/auth";
+import { ROUTES } from "@/lib/routes";
 
 export default async function MagicLinkPage({
   searchParams,
@@ -17,7 +18,7 @@ export default async function MagicLinkPage({
   const session = await getCurrentSession();
   await redirectIfAccountDeletionPending(session);
   if (session) {
-    redirect("/");
+    redirect(ROUTES.home);
   }
 
   const { error } = await searchParams;

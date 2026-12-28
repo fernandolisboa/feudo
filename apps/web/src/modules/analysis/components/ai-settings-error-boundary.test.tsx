@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { t } from "../strings";
 import { AiSettingsErrorBoundary } from "./ai-settings-error-boundary";
 
 function Explodes(): never {
@@ -10,6 +11,7 @@ function Explodes(): never {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 describe("AiSettingsErrorBoundary", () => {
@@ -23,19 +25,16 @@ describe("AiSettingsErrorBoundary", () => {
     expect(screen.getByText("Chave e modelos do analista")).not.toBeNull();
   });
 
-  it("falls back to nothing, not an error message, when the section fails to render", () => {
-    const originalConsoleError = console.error;
-    console.error = () => {};
-    try {
-      const { container } = render(
-        <AiSettingsErrorBoundary>
-          <Explodes />
-        </AiSettingsErrorBoundary>,
-      );
+  it("says the settings did not load and offers to try again", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
 
-      expect(container.textContent).toBe("");
-    } finally {
-      console.error = originalConsoleError;
-    }
+    render(
+      <AiSettingsErrorBoundary>
+        <Explodes />
+      </AiSettingsErrorBoundary>,
+    );
+
+    expect(screen.getByText(t.aiSettings.loadError.message)).not.toBeNull();
+    expect(screen.getByRole("button", { name: t.aiSettings.loadError.retry })).not.toBeNull();
   });
 });

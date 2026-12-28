@@ -6,6 +6,7 @@ import { householdScope, type HouseholdSession } from "@/modules/households";
 import { countUncategorizedTransactions } from "@/modules/ledger";
 import { listMembersWithoutAccounts } from "@/modules/sync";
 
+import { ROUTES } from "@/lib/routes";
 import { getDb } from "@/platform/db/client";
 import { bankChoiceStaleReasons } from "./bank-choice-stale";
 import {
@@ -25,7 +26,7 @@ import {
   type InputUsed,
   type QuotaState,
 } from "./page-props";
-import { ANALYSES_PATH, READING_PARAM } from "./paths";
+import { READING_PARAM } from "./paths";
 import type { StoredAnalysis } from "./repository";
 import {
   hasCompleteMonth,
@@ -120,7 +121,7 @@ async function choiceState(
       ...generatedAt(row.completedAt, household.timeZone),
       ...(name === null ? [] : [name]),
     ],
-    readingHref: `${ANALYSES_PATH}?${READING_PARAM}=${encodeURIComponent(row.id)}`,
+    readingHref: `${ROUTES.analyses}?${READING_PARAM}=${encodeURIComponent(row.id)}`,
     stale: bankChoiceStaleReasons(
       {
         month: row.period,

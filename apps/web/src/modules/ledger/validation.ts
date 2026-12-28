@@ -87,21 +87,12 @@ export type TransactionsSearchParams = z.input<typeof transactionsSearchParamsSc
 // Same fallback contract as transactionsSearchParamsSchema: an unreadable
 // month in the URL falls back to the default (the current month) rather
 // than an error page.
-export const OVERVIEW_TABS = ["resumo", "leitura", "contas"] as const;
-export type OverviewTab = (typeof OVERVIEW_TABS)[number];
-export const DEFAULT_OVERVIEW_TAB: OverviewTab = "resumo";
-
 export const overviewSearchParamsSchema = z.object({
   mes: yearMonthSchema,
-  aba: z.enum(OVERVIEW_TABS).optional().catch(undefined),
 });
 export type OverviewSearchParams = z.input<typeof overviewSearchParamsSchema>;
 
-export function overviewTabOf(searchParams: OverviewSearchParams): OverviewTab {
-  return overviewSearchParamsSchema.parse(searchParams).aba ?? DEFAULT_OVERVIEW_TAB;
-}
-
-// Same tab-in-the-address pattern as the overview's own tabs (PR #160).
+// The open tab is kept in the address (PR #160).
 export const CATEGORIZE_TABS = ["categorias", "vinculos"] as const;
 export type CategorizeTab = (typeof CATEGORIZE_TABS)[number];
 export const DEFAULT_CATEGORIZE_TAB: CategorizeTab = "categorias";

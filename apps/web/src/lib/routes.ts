@@ -1,0 +1,18 @@
+export const ROUTES = {
+  home: "/",
+  banks: "/bancos",
+  criteria: "/criterios",
+  analyses: "/analises",
+  finances: "/financas",
+  accounts: "/financas/contas",
+  reserve: "/financas/reserva",
+  transactions: "/transacoes",
+  categorize: "/categorizar",
+  categories: "/categorias",
+  connectBank: "/conectar-banco",
+  guide: "/como-usar",
+  settings: "/configuracoes",
+  preferences: "/configuracoes/preferencias",
+  aiSettings: "/configuracoes/ia",
+  privacy: "/configuracoes/privacidade",
+} as const;

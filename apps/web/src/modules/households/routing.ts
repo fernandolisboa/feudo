@@ -1,10 +1,11 @@
+import { ROUTES } from "@/lib/routes";
+
 export type SessionForRouting = { householdId: string | null } | null;
 
 export type RedirectTarget = string | null;
 
 const SIGN_IN_ROUTE = "/entrar";
 const ONBOARDING_ROUTE = "/comecar";
-const HOME_ROUTE = "/";
 
 export function resolveAppRoute(session: SessionForRouting): RedirectTarget {
   if (!session) {
@@ -21,7 +22,7 @@ export function resolveOnboardingRoute(session: SessionForRouting): RedirectTarg
     return SIGN_IN_ROUTE;
   }
   if (session.householdId) {
-    return HOME_ROUTE;
+    return ROUTES.home;
   }
   return null;
 }

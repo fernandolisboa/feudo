@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { SectionHeader } from "@/ui/section-header";
 import { interpolate } from "@/lib/interpolate";
+import { ROUTES } from "@/lib/routes";
 
 import type { BankChoicePendingProps } from "../bank-choice-props";
 import { t } from "../strings";
@@ -25,7 +26,7 @@ function pendingItems({
               "{count}",
               String(uncategorized),
             ),
-            link: { href: "/categorizar", label: strings.categorize },
+            link: { href: ROUTES.categorize, label: strings.categorize },
           },
         ]),
     ...membersWithoutAccount.map((member) => ({
@@ -33,7 +34,7 @@ function pendingItems({
       text: member.isViewer
         ? strings.viewerNoAccount
         : interpolate(strings.memberNoAccount, "{name}", member.name),
-      link: member.isViewer ? { href: "/conectar-banco", label: strings.connect } : null,
+      link: member.isViewer ? { href: ROUTES.connectBank, label: strings.connect } : null,
     })),
     ...(unrecognizedNotice === null
       ? []

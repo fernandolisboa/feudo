@@ -8,9 +8,9 @@ zone and reserve multiple live here, ADR-0001). Its public surface is
 
 - Components: `HouseholdSwitcherSelect`, `OnboardingForm`, `OnboardingInvitesPanel`,
   `InviteMemberDialog`, `MembersTable`, `PendingInvitationsTable`, `AcceptInvitationButton`.
-- Page-level data assembly (`page-props.ts`): `getCasaPageProps` (members, viewer role, whether
+- Page-level data assembly (`page-props.ts`): `getPeoplePageProps` (members, viewer role, whether
   the viewer can manage the household, pending invitations and the household's time zone, all in
-  one call for `/casa`), `getOnboardingInvites` (`/comecar`'s "Tenho um convite" tab) and
+  one call for `/configuracoes`), `getOnboardingInvites` (`/comecar`'s "Tenho um convite" tab) and
   `getInvitationPreview` (`/convite/[id]`, wrapping `membership.ts`'s own function of the same name
   with the request headers and database connection a Server Component page never threads through
   itself).
@@ -19,7 +19,7 @@ zone and reserve multiple live here, ADR-0001). Its public surface is
 - `t`, the scope types (`HouseholdScope`, `householdScope`, `NoActiveHouseholdError`), a read-only
   settings accessor (`getHouseholdSettings`) and the daily housekeeping entry point
   (`pruneExpiredInvitations`). The role and invitation types (`HouseholdRole`, `PendingInvitation`,
-  `InvitationForUser`, `CasaPageProps`) stay off the barrel: every consumer is inside this module
+  `InvitationForUser`, `PeoplePageProps`) stay off the barrel: every consumer is inside this module
   and imports them by relative path straight from `membership.ts`/`page-props.ts`.
 
 Every `(app)`/`comecar`/`convite` route imports only from this barrel, never by relative path into
@@ -195,7 +195,7 @@ and "the last member leaving deletes the household"):
   added by `0008_invitation_delivery_failed_at.sql`) to the current time on every send attempt from
   that row, initial or resend alike, success or failure; `invitation.delivery_failed_at` (same
   migration) is set on failure and cleared on the next attempt that succeeds.
-- **Resend** (`resendInvitation`): `PendingInvitationsTable` (`/casa`) shows "e-mail não enviado" on
+- **Resend** (`resendInvitation`): `PendingInvitationsTable` (`/configuracoes`) shows "e-mail não enviado" on
   a row with `delivery_failed_at` set, with a **Resend** action (`resendInvitationAction` →
   `households.resendInvitation`) that looks up the invitation's own email and role from the
   household-scoped row (never from client input — the resend can only ever resend an invitation
@@ -288,7 +288,7 @@ the shared housekeeping cron,
 `options`-heavy schema; `OnboardingForm` renders the same list as a shadcn `Select`, defaulting to
 `America/Sao_Paulo`.
 
-`getCasaPageProps` reads the household's own `timeZone` from `household_settings` and hands it to
+`getPeoplePageProps` reads the household's own `timeZone` from `household_settings` and hands it to
 both `MembersTable` and `PendingInvitationsTable`, which format the "since"/"expires" columns with
 `lib/format-date.ts`'s `formatShortDate(date, timeZone)` (`Intl.DateTimeFormat("pt-BR", {
 dateStyle: "short", timeZone })`) instead of the server's own UTC — Vercel's server clock and a

@@ -10,7 +10,6 @@ export type PageTab = {
   value: string;
   label: string;
   content: ReactNode;
-  tourTarget?: string;
 };
 
 // replaceState keeps the open tab in the address (a reload lands on it)
@@ -57,12 +56,7 @@ export function PageTabs({
         className="border-border w-full justify-start gap-0 rounded-none border-b p-0 sm:gap-1"
       >
         {tabs.map((tab) => (
-          <TabsTrigger
-            key={tab.value}
-            value={tab.value}
-            className={TRIGGER_CLASS}
-            data-tour={tab.tourTarget}
-          >
+          <TabsTrigger key={tab.value} value={tab.value} className={TRIGGER_CLASS}>
             {tab.label}
           </TabsTrigger>
         ))}

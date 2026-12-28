@@ -6,10 +6,10 @@ import { PageHeader } from "@/ui/page-header";
 import { SectionHeader } from "@/ui/section-header";
 
 import { interpolate } from "@/lib/interpolate";
+import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import type { AnalysesPageProps, AnalysisDetailView, AnalysisHistoryItem } from "../page-props";
-import { ANALYSES_PATH } from "../paths";
 import { t } from "../strings";
 import { BankChoiceDetail } from "./bank-choice-detail";
 import { InputsUsed } from "./inputs-used";
@@ -46,11 +46,6 @@ function Reading({ reading }: { reading: AnalysisDetailView }) {
           <section>
             <SectionHeader
               title={interpolate(t.choice.detailTitle, "{bank}", reading.bankChoice.bank.name)}
-              actions={
-                <Button variant="link" size="sm" render={<Link href="/bancos" />}>
-                  {t.analyses.banksLink}
-                </Button>
-              }
             />
             <BankChoiceDetail choice={reading.bankChoice} />
           </section>
@@ -58,14 +53,7 @@ function Reading({ reading }: { reading: AnalysisDetailView }) {
 
         {hasBanks ? (
           <section>
-            <SectionHeader
-              title={t.analyses.banksSection}
-              actions={
-                <Button variant="link" size="sm" render={<Link href="/bancos" />}>
-                  {t.analyses.banksLink}
-                </Button>
-              }
-            />
+            <SectionHeader title={t.analyses.banksSection} />
             <Paragraphs paragraphs={reading.banks} />
           </section>
         ) : null}
@@ -159,7 +147,7 @@ export function AnalysesView({
       {isLatest ? null : (
         <Notice
           action={
-            <Button size="sm" variant="outline" render={<Link href={ANALYSES_PATH} />}>
+            <Button size="sm" variant="outline" render={<Link href={ROUTES.analyses} />}>
               {t.analyses.latest}
             </Button>
           }
@@ -191,7 +179,7 @@ export function AnalysesOff() {
       <PageHeader overline={t.analyses.overline} title={t.off.title} />
       <Notice
         action={
-          <Button variant="outline" size="sm" render={<Link href="/casa?aba=analista" />}>
+          <Button variant="outline" size="sm" render={<Link href={ROUTES.aiSettings} />}>
             {t.off.link}
           </Button>
         }

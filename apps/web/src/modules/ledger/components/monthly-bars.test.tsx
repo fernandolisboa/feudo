@@ -72,7 +72,9 @@ describe("MonthlyBars", () => {
     render(<MonthlyBars points={[point({ month: "2026-09", monthLabel: "setembro de 2026" })]} />);
 
     const table = screen.getByRole("table", { hidden: true });
-    expect(table.className).toContain("sr-only");
+    // A table ignores the 1px width of sr-only and widens the page, so the wrapper carries it.
+    expect(table.parentElement?.className).toContain("sr-only");
+    expect(table.className).not.toContain("sr-only");
     expect(table.textContent).toContain("R$ 8.500,00");
     expect(table.textContent).toContain("R$ 1.192,80");
   });

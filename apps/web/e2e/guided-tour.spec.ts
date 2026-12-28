@@ -40,7 +40,7 @@ test("a new user sees each screen's tour once, skips it, and reopens it from the
     await choiceStep.getByRole("button", { name: "Pular tour" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await recorded;
-    await page.goto("/visao-geral");
+    await page.getByRole("link", { name: "Finanças" }).click();
   });
 
   await test.step("the tour starts on the first visit and moves with the keyboard", async () => {
@@ -59,8 +59,8 @@ test("a new user sees each screen's tour once, skips it, and reopens it from the
     await recorded;
 
     await page.reload();
-    await expect(page.getByRole("tab", { name: "Contas" })).toBeVisible();
-    // The tour would start as soon as the Contas tab renders; give it a moment
+    await expect(page.getByRole("link", { name: "Contas", exact: true })).toBeVisible();
+    // The tour would start as soon as the Contas link renders; give it a moment
     // to prove that it doesn't.
     await page.waitForTimeout(1_500);
     await expect(page.getByRole("dialog")).toHaveCount(0);

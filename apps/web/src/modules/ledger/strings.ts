@@ -471,7 +471,7 @@ const en = {
     onlyThisAmount: "Only when the amount is {amount}",
   },
   overview: {
-    overline: "Overview",
+    overline: "Finances",
     headline: {
       kept: "The household kept {percent} of its income in {month}.",
       overspent: "The household spent more than it received in {month}.",
@@ -511,12 +511,6 @@ const en = {
     empty: {
       noAccounts: "Connect a bank to see the household's spending here.",
       connectAction: "Connect bank",
-    },
-    tabs: {
-      label: "Overview sections",
-      summary: "Summary",
-      reading: "Analyst's reading",
-      accounts: "Accounts",
     },
     error: {
       message: "Couldn't load the overview right now. Check your connection and try again.",
@@ -912,7 +906,7 @@ const ptBR = {
     onlyThisAmount: "Só quando o valor for {amount}",
   },
   overview: {
-    overline: "Visão geral",
+    overline: "Finanças",
     headline: {
       kept: "A casa guardou {percent} da renda em {month}.",
       overspent: "A casa gastou mais do que recebeu em {month}.",
@@ -951,12 +945,6 @@ const ptBR = {
     empty: {
       noAccounts: "Conecte um banco para ver os gastos da casa aqui.",
       connectAction: "Conectar banco",
-    },
-    tabs: {
-      label: "Seções da visão geral",
-      summary: "Resumo",
-      reading: "Leitura do analista",
-      accounts: "Contas",
     },
     error: {
       message: "Não deu para carregar a visão geral agora. Confira sua conexão e tente de novo.",

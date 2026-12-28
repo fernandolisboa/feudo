@@ -1,13 +1,13 @@
 const en = {
   kinds: {
-    overview: "Overview",
+    overview: "Overview and Accounts",
     transactions: "Transactions",
     categories: "Categories",
     reserve: "Reserve",
     export: "Data export",
     analyses: "Analyses",
     category_suggestions: "Category suggestions (AI)",
-    banks: "Our bank and Banks",
+    banks: "Our bank, Banks and Criteria",
   },
   recentAccess: {
     sectionTitle: "Your recent access",
@@ -29,14 +29,14 @@ const en = {
 
 const ptBR = {
   kinds: {
-    overview: "Visão geral",
+    overview: "Visão geral e Contas",
     transactions: "Transações",
     categories: "Categorias",
     reserve: "Reserva",
     export: "Exportação de dados",
     analyses: "Análises",
     category_suggestions: "Sugestões de categoria (IA)",
-    banks: "Nosso banco e Bancos",
+    banks: "Nosso banco, Bancos e Critérios",
   },
   recentAccess: {
     sectionTitle: "Seus acessos recentes",

@@ -150,7 +150,7 @@ describe("withMonth", () => {
   });
 
   it("swaps the month of the overview link", () => {
-    expect(withMonth(overviewHref("2026-10"), "2026-02")).toBe("/visao-geral?mes=2026-02");
+    expect(withMonth(overviewHref("2026-10"), "2026-02")).toBe("/financas?mes=2026-02");
   });
 
   it("adds the month to a link that has no query yet", () => {

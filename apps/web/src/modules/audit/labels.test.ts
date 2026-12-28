@@ -10,14 +10,14 @@ describe("financialDataKindLabel", () => {
 
   it("maps every kind to its own pt-BR label", () => {
     expect(FINANCIAL_DATA_KINDS.map(financialDataKindLabel)).toEqual([
-      "Visão geral",
+      "Visão geral e Contas",
       "Transações",
       "Categorias",
       "Reserva",
       "Exportação de dados",
       "Análises",
       "Sugestões de categoria (IA)",
-      "Nosso banco e Bancos",
+      "Nosso banco, Bancos e Critérios",
     ]);
   });
 });

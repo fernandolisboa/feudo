@@ -7,6 +7,7 @@ import type { ActionState } from "@/lib/action-state";
 import { interpolateAll } from "@/lib/interpolate";
 import { requireHouseholdSession } from "@/modules/households";
 
+import { ROUTES } from "@/lib/routes";
 import {
   addSubcategory,
   categorizeTransaction,
@@ -44,7 +45,7 @@ import {
 // Every signed-in screen carries the uncategorized notice from the layout,
 // so a categorization refreshes the whole shell, not only the ledger pages.
 function revalidateLedger(): void {
-  revalidatePath("/", "layout");
+  revalidatePath(ROUTES.home, "layout");
 }
 
 function stateFor(outcome: CategorizeOutcome, success: string): ActionState {

@@ -1,6 +1,7 @@
 import type { IsoDateRange, Kind, ProductCategoryId, YearMonth } from "@feudo/core";
 import type { PageSize } from "@/lib/page-size";
 
+import { ROUTES } from "@/lib/routes";
 import type { SpreadsheetFormat } from "./spreadsheet";
 
 export type TransactionsRoute = {
@@ -25,8 +26,6 @@ export const MONTH_PARAM = "mes";
 
 export const MIN_YEAR_MONTH_YEAR = 1970;
 export const MAX_YEAR_MONTH_YEAR = 9999;
-
-export const TRANSACTIONS_PATH = "/transacoes";
 
 export function transactionsRouteParams(view: TransactionsRoute): [string, string][] {
   const entries: [string, string][] = view.range
@@ -60,10 +59,8 @@ export function transactionsRouteParams(view: TransactionsRoute): [string, strin
 
 export function transactionsHref(view: TransactionsRoute): string {
   const params = new URLSearchParams(transactionsRouteParams(view));
-  return `${TRANSACTIONS_PATH}?${params.toString()}`;
+  return `${ROUTES.transactions}?${params.toString()}`;
 }
-
-export const GUIDED_CATEGORIZATION_PATH = "/categorizar";
 
 export const TRANSACTIONS_SPREADSHEET_ROUTE = "/api/transactions/spreadsheet";
 

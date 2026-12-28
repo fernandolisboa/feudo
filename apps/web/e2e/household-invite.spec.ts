@@ -39,8 +39,8 @@ test("invite, accept by a second user, switch household and transfer ownership",
   const ownerHouseholdName = `Casa de ${owner.name}`;
 
   const ownerSidebar = page.locator('nav.app-shell-nav[data-shell="sidebar"]');
-  await ownerSidebar.getByRole("link", { name: "Casa" }).click();
-  await expect(page).toHaveURL(/\/casa$/);
+  await ownerSidebar.getByRole("link", { name: "Configurações" }).click();
+  await expect(page).toHaveURL(/\/configuracoes$/);
 
   await page.getByRole("button", { name: "Convidar" }).click();
   await page.getByLabel("E-mail").fill(invitee.email);
@@ -79,8 +79,8 @@ test("invite, accept by a second user, switch household and transfer ownership",
   await inviteePage.getByRole("option", { name: ownerHouseholdName }).click();
   await expect(inviteePage).toHaveURL(/\/$/);
 
-  await inviteeSidebar.getByRole("link", { name: "Casa" }).click();
-  await expect(inviteePage).toHaveURL(/\/casa$/);
+  await inviteeSidebar.getByRole("link", { name: "Configurações" }).click();
+  await expect(inviteePage).toHaveURL(/\/configuracoes$/);
   await expect(inviteePage.getByText(invitee.name)).toBeVisible();
 
   await page.reload();

@@ -4,16 +4,14 @@ import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Notice } from "@/ui/notice";
 import { PageHeader } from "@/ui/page-header";
-import { PageTabs, type PageTab } from "@/ui/page-tabs";
 import { SectionHeader } from "@/ui/section-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui/table";
 import { interpolate } from "@/lib/interpolate";
+import { ROUTES } from "@/lib/routes";
 
 import type { BanksPageProps, PageCandidateView, ReviewedBankRow, ReviewView } from "../page-props";
 import { t } from "../strings";
-import { AccountTypeFilterPanel, AccountTypeFilterReadOnly } from "./account-type-filter-panel";
 import { CardCostSection } from "./card-cost-section";
-import { CriteriaWeightsEditor } from "./criteria-weights-editor";
 import { ScoreStars } from "./score-stars";
 
 const HEAD_CLASS = "text-muted-foreground text-[11px] tracking-wide uppercase";
@@ -191,132 +189,20 @@ function ReviewedTable({ reviewed }: { reviewed: ReviewedBankRow[] }) {
   );
 }
 
-function WeightsSection({
-  canManage,
-  weightsAreCustom,
-  weights,
-  options,
-}: Pick<BanksPageProps, "canManage" | "weightsAreCustom" | "weights" | "options">) {
-  return (
-    <section className="mb-8">
-      <SectionHeader
-        title={t.weights.title}
-        actions={
-          <span className="text-muted-foreground text-[12px]">
-            {weightsAreCustom ? t.weights.custom : t.weights.defaults}
-          </span>
-        }
-      />
-      {canManage ? (
-        <CriteriaWeightsEditor
-          weights={weights}
-          options={options}
-          weightsAreCustom={weightsAreCustom}
-        />
-      ) : (
-        <>
-          <ul className="divide-border flex flex-col divide-y border-y">
-            {weights.map((entry) => (
-              <li key={entry.criterion} className="flex flex-col gap-1 py-2">
-                <div className="grid min-h-[var(--density-row)] grid-cols-[1fr_auto_auto] items-center gap-3">
-                  <div className="flex min-w-0 flex-col">
-                    <span className="text-[14px]">{entry.label}</span>
-                    <span className="text-muted-foreground text-[12px]">{entry.help}</span>
-                  </div>
-                  <span className="text-muted-foreground text-[12px] tabular-nums">
-                    {interpolate(t.weights.share, "{share}", String(entry.share))}
-                  </span>
-                  <span className="text-[14px]">{entry.levelLabel}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="text-muted-foreground mt-3 text-[13px]">{t.weights.readOnly}</p>
-        </>
-      )}
-    </section>
-  );
-}
-
-export function BanksView(props: BanksPageProps & { initialTab?: string }) {
-  const {
-    headline,
-    canManage,
-    weightsAreCustom,
-    weights,
-    options,
-    accountTypeFilter,
-    accountTypeFilterSummary,
-    hasAccounts,
-    baselineNotice,
-    unrecognizedNotice,
-    overridesNotice,
-    candidates,
-    reviewed,
-    cardCost,
-    initialTab,
-  } = props;
-
-  const tabs: PageTab[] = [
-    {
-      value: "candidatos",
-      label: t.tabs.candidates,
-      content: (
-        <>
-          <section className="mb-8">
-            <SectionHeader title={t.candidates.title} />
-            <div
-              className={`bg-border grid gap-px overflow-hidden rounded-lg border ${
-                CANDIDATE_GRID_COLS[candidates.length] ?? "md:grid-cols-3"
-              }`}
-            >
-              {candidates.map((candidate) => (
-                <CandidateCard key={candidate.institutionId} candidate={candidate} />
-              ))}
-            </div>
-          </section>
-          <CardCostSection {...cardCost} />
-        </>
-      ),
-    },
-    { value: "todos", label: t.tabs.reviewed, content: <ReviewedTable reviewed={reviewed} /> },
-    {
-      value: "tipos-de-conta",
-      label: t.tabs.accountTypes,
-      content: canManage ? (
-        <AccountTypeFilterPanel filter={accountTypeFilter} />
-      ) : (
-        <AccountTypeFilterReadOnly filter={accountTypeFilter} />
-      ),
-    },
-    {
-      value: "pesos",
-      label: t.tabs.weights,
-      content: (
-        <>
-          <WeightsSection
-            canManage={canManage}
-            weightsAreCustom={weightsAreCustom}
-            weights={weights}
-            options={options}
-          />
-          <p className="text-muted-foreground max-w-[68ch] text-[12px]">{t.method}</p>
-        </>
-      ),
-    },
-  ];
-
+export function BanksView({
+  headline,
+  accountTypeFilterSummary,
+  hasAccounts,
+  baselineNotice,
+  unrecognizedNotice,
+  overridesNotice,
+  candidates,
+  reviewed,
+  cardCost,
+}: BanksPageProps) {
   return (
     <>
-      <PageHeader
-        overline={t.overline}
-        title={headline}
-        actions={
-          <Button variant="outline" size="sm" className="h-11 md:h-9" render={<Link href="/" />}>
-            {t.backToChoice}
-          </Button>
-        }
-      />
+      <PageHeader overline={t.overline} title={headline} />
 
       <p className="text-muted-foreground mb-6 text-[13px]">{accountTypeFilterSummary}</p>
 
@@ -324,7 +210,7 @@ export function BanksView(props: BanksPageProps & { initialTab?: string }) {
         <Notice
           action={
             hasAccounts ? undefined : (
-              <Button size="sm" render={<Link href="/conectar-banco" />}>
+              <Button size="sm" render={<Link href={ROUTES.connectBank} />}>
                 {t.current.connectAction}
               </Button>
             )
@@ -336,7 +222,20 @@ export function BanksView(props: BanksPageProps & { initialTab?: string }) {
       {unrecognizedNotice ? <Notice>{unrecognizedNotice}</Notice> : null}
       {overridesNotice ? <Notice>{overridesNotice}</Notice> : null}
 
-      <PageTabs label={t.tabs.label} tabs={tabs} initialTab={initialTab} />
+      <section className="mb-8">
+        <SectionHeader title={t.candidates.title} />
+        <div
+          className={`bg-border grid gap-px overflow-hidden rounded-lg border ${
+            CANDIDATE_GRID_COLS[candidates.length] ?? "md:grid-cols-3"
+          }`}
+        >
+          {candidates.map((candidate) => (
+            <CandidateCard key={candidate.institutionId} candidate={candidate} />
+          ))}
+        </div>
+      </section>
+      <CardCostSection {...cardCost} />
+      <ReviewedTable reviewed={reviewed} />
     </>
   );
 }

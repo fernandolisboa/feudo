@@ -25,16 +25,16 @@ describe("tours", () => {
 
   it("finds the tour for a screen and none for screens without one", () => {
     expect(tourForPath("/")?.id).toBe("choice");
-    expect(tourForPath("/visao-geral")?.id).toBe("overview");
+    expect(tourForPath("/financas")?.id).toBe("overview");
     expect(tourForPath("/transacoes")?.id).toBe("transactions");
     expect(tourForPath("/categorias")?.id).toBe("categories");
-    expect(tourForPath("/casa")?.id).toBe("household");
+    expect(tourForPath("/configuracoes")?.id).toBe("household");
     expect(tourForPath("/conectar-banco")).toBeNull();
-    expect(tourForPath("/preferencias")).toBeNull();
+    expect(tourForPath("/configuracoes/preferencias")).toBeNull();
   });
 
-  it("keeps the overview tour's id and version at its new address", () => {
-    expect(TOURS.overview).toMatchObject({ id: "overview", version: 1, path: "/visao-geral" });
+  it("shows the overview tour again, since its map of the app changed", () => {
+    expect(TOURS.overview).toMatchObject({ id: "overview", version: 2, path: "/financas" });
     expect(TOURS.choice).toMatchObject({ version: 1, path: "/" });
     expect(TOURS.choice.readyTarget).toBe("choice.answer");
     expect(TOURS.choice.steps.map((step) => step.target)).toEqual([

@@ -1,16 +1,6 @@
 const en = {
   preferences: {
-    title: "Preferences",
-    overline: "Settings",
-    tabs: {
-      label: "Preference sections",
-      general: "General",
-      data: "Data and account",
-    },
-    sectionError: {
-      message: "Couldn't load this part right now. Check your connection and try again.",
-      retry: "Try again",
-    },
+    title: "Feudo your way",
     themeLabel: "Theme",
     themeDescription: "Choose how Feudo looks for you. Only you see this change.",
     themeNames: {
@@ -54,17 +44,7 @@ const en = {
 
 const ptBR = {
   preferences: {
-    title: "Preferências",
-    overline: "Configurações",
-    tabs: {
-      label: "Partes das preferências",
-      general: "Geral",
-      data: "Dados e cadastro",
-    },
-    sectionError: {
-      message: "Não deu para carregar esta parte agora. Confira sua conexão e tente de novo.",
-      retry: "Tentar de novo",
-    },
+    title: "O Feudo do seu jeito",
     themeLabel: "Tema",
     themeDescription: "Escolha a aparência do Feudo para você. Só você vê essa mudança.",
     themeNames: {

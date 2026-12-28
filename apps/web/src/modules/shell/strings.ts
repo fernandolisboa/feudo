@@ -1,17 +1,36 @@
 const en = {
   nav: {
     choice: "Our bank",
-    overview: "Overview",
+    finances: "Finances",
     transactions: "Transactions",
-    reserve: "Reserve",
-    analyses: "Analyses",
-    household: "Household",
+    settings: "Settings",
     comingSoon: "Coming soon",
     collapseSidebar: "Collapse sidebar",
     expandSidebar: "Expand sidebar",
   },
+  sections: {
+    choice: {
+      label: "Parts of Our bank",
+      indication: "Recommendation",
+      banks: "Banks",
+      criteria: "Criteria",
+      analyses: "Analyses",
+    },
+    finances: {
+      label: "Parts of Finances",
+      overview: "Overview",
+      accounts: "Accounts",
+      reserve: "Reserve",
+    },
+    settings: {
+      label: "Parts of Settings",
+      people: "People",
+      preferences: "Preferences",
+      ai: "AI",
+      privacy: "Privacy",
+    },
+  },
   userMenu: {
-    preferences: "Preferences",
     guide: "How to use",
     tour: "Tour this screen",
   },
@@ -41,15 +60,15 @@ const en = {
       overview: {
         nav: {
           title: "Where everything lives",
-          body: "Our bank says which bank suits your joint account. Overview sums up the household's month, Transactions lists every entry and Reserve shows how much to keep for emergencies.",
+          body: "Our bank says which bank suits your joint account. Finances sums up the household's month, with its accounts and reserve, Transactions lists every entry and Settings holds people, preferences, AI and privacy.",
         },
         household: {
           title: "Your household",
-          body: "Household holds the members and the invites. If you belong to more than one household, change the active one in the household switcher.",
+          body: "Settings, under People, holds the members and the invites. If you belong to more than one household, change the active one in the household switcher.",
         },
         accounts: {
           title: "Your accounts",
-          body: "The Accounts tab lists the accounts your connections brought in and the household each one belongs to. Move takes an account to another household of yours. No connection yet? Start with Connect bank.",
+          body: "Accounts, here in Finances, lists the accounts your connections brought in and the household each one belongs to. Move takes an account to another household of yours. No connection yet? Start with Connect bank.",
         },
         help: {
           title: "Help whenever you need it",
@@ -148,17 +167,36 @@ const en = {
 const ptBR = {
   nav: {
     choice: "Nosso banco",
-    overview: "Visão geral",
+    finances: "Finanças",
     transactions: "Transações",
-    reserve: "Reserva",
-    analyses: "Análises",
-    household: "Casa",
+    settings: "Configurações",
     comingSoon: "Em breve",
     collapseSidebar: "Recolher menu",
     expandSidebar: "Expandir menu",
   },
+  sections: {
+    choice: {
+      label: "Partes de Nosso banco",
+      indication: "Indicação",
+      banks: "Bancos",
+      criteria: "Critérios",
+      analyses: "Análises",
+    },
+    finances: {
+      label: "Partes de Finanças",
+      overview: "Visão geral",
+      accounts: "Contas",
+      reserve: "Reserva",
+    },
+    settings: {
+      label: "Partes de Configurações",
+      people: "Pessoas",
+      preferences: "Preferências",
+      ai: "IA",
+      privacy: "Privacidade",
+    },
+  },
   userMenu: {
-    preferences: "Preferências",
     guide: "Como usar",
     tour: "Ver tour desta tela",
   },
@@ -188,15 +226,15 @@ const ptBR = {
       overview: {
         nav: {
           title: "Onde fica cada coisa",
-          body: "Nosso banco diz qual banco combina com a conta conjunta de vocês. A Visão geral resume o mês da casa, em Transações está cada lançamento e a Reserva mostra quanto guardar para emergências.",
+          body: "Nosso banco diz qual banco combina com a conta conjunta de vocês. Finanças resume o mês da casa, com as contas e a reserva, em Transações está cada lançamento e em Configurações ficam pessoas, preferências, IA e privacidade.",
         },
         household: {
           title: "Sua casa",
-          body: "Em Casa ficam os membros e os convites. Se você participa de mais de uma casa, troque a casa ativa no seletor de casas.",
+          body: "Em Configurações, na parte Pessoas, ficam os membros e os convites. Se você participa de mais de uma casa, troque a casa ativa no seletor de casas.",
         },
         accounts: {
           title: "Suas contas",
-          body: "Na aba Contas ficam as contas que suas conexões trouxeram e a casa de cada uma. Mover leva uma conta para outra casa sua. Ainda sem conexão? Comece por Conectar banco.",
+          body: "Na parte Contas, aqui em Finanças, ficam as contas que suas conexões trouxeram e a casa de cada uma. Mover leva uma conta para outra casa sua. Ainda sem conexão? Comece por Conectar banco.",
         },
         help: {
           title: "Ajuda quando precisar",

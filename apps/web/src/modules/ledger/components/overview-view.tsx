@@ -8,6 +8,7 @@ import { SectionHeader } from "@/ui/section-header";
 import { StatTile } from "@/ui/stat-tile";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 
+import { ROUTES } from "@/lib/routes";
 import { overviewHref } from "../overview-href";
 import type { OverviewPageProps } from "../overview-page-props";
 import { t } from "../strings";
@@ -81,7 +82,7 @@ export function OverviewSummary({
     return (
       <div className="flex flex-col items-start gap-3">
         <p className="font-heading text-[18px]">{t.overview.empty.noAccounts}</p>
-        <Button render={<Link href="/conectar-banco" />}>
+        <Button render={<Link href={ROUTES.connectBank} />}>
           <Landmark className="size-4" />
           {t.overview.empty.connectAction}
         </Button>

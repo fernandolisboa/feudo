@@ -7,6 +7,7 @@ import { PageHeader } from "@/ui/page-header";
 import { SectionHeader } from "@/ui/section-header";
 import { StatTile } from "@/ui/stat-tile";
 import { interpolate } from "@/lib/interpolate";
+import { ROUTES } from "@/lib/routes";
 
 import type {
   AccountTypeDetailView,
@@ -279,7 +280,7 @@ export function BankDetailView(props: BankDetailPageProps) {
   return (
     <>
       <Link
-        href="/bancos"
+        href={ROUTES.banks}
         className="text-muted-foreground hover:text-foreground mb-2 inline-flex min-h-11 items-center gap-1 text-[13px] md:min-h-9"
       >
         <ArrowLeft aria-hidden className="size-4" />

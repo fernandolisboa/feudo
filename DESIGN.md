@@ -17,12 +17,16 @@ shadows, one accent used sparingly, dense enough for a desktop that is open ever
   open with labels, 64px collapsed with icons only, state remembered per browser via a cookie),
   `topnav` (a horizontal bar under the header) or `dock` (a slim header, a floating bar of
   icon-over-label links 20px above the bottom edge, content in a centered 1120px column). Under
-  768px every layout uses a bottom tab bar; in `dock` it floats 12px off the edges. Five destinations: Nosso banco (first,
-  active also on `/bancos` and a bank's page), Visão geral, Transações, Reserva, Casa. Análises sits
-  in the sidebar and top bar only; on a phone it is reached from the readings on Nosso banco, Visão
-  geral and Reserva and from the monthly reading's notification. Household switcher at the nav foot (sidebar), in the bar (topnav) or in
-  the mobile header.
-- **Page**: overline (section · period) + serif headline that states the month's fact in one
+  768px every layout uses a bottom tab bar; in `dock` it floats 12px off the edges. Four
+  destinations, the same in every layout and in the tab bar: Nosso banco (first), Finanças,
+  Transações, Configurações. Household switcher at the nav foot (sidebar), in the bar (topnav) or in
+  the mobile header, where a long household name truncates.
+- **Section row**: a destination with parts shows them as a row of links above the page header, the
+  open one underlined; each part is its own route. Nosso banco: Indicação, Bancos,
+  Critérios, Análises. Finanças: Visão geral, Contas, Reserva. Configurações: Pessoas, Preferências,
+  IA, Privacidade. 13px on a phone and 14px up, targets at least 44px on a phone and 36px on
+  desktop, and the whole row fits at 360px in every theme without scrolling.
+- **Page**: overline (menu destination · period; the section row already names the part) + serif headline that states the month's fact in one
   sentence, actions on the right; then sections separated by hairlines with a serif section title
   and, when needed, a right-aligned action or state (such as which weights apply). No caption that
   restates or explains the section, and no explainer paragraph under a headline: the tour and the
@@ -143,14 +147,17 @@ grow once on first paint (300ms). Respect `prefers-reduced-motion` (no growth an
 ## Nosso banco
 
 Page header: overline "Nosso banco", the headline naming the bank ("Para a conta conjunta de
-vocês, o Itaú."; the deterministic one while there is no choice), action "Comparar os bancos".
-Then, when chosen: the verdict in the 18px display face, the stale notice with "Analisar de novo"
+vocês, o Itaú."; the deterministic one while there is no choice), with no header action: Bancos,
+Critérios and Análises are in the section row. Then, when chosen: the verdict in the 18px display face, the stale notice with "Analisar de novo"
 beside it, the reasons, the best argument against, the runner-up, what to confirm at the branch,
 "Números usados" aside on wide screens, meta line and disclaimer. "O retrato da casa": four stat
 tiles, two columns under 768px. "O que pode mudar a resposta": hairline rows, each with at most
 one link. With no account connected the screen is the header and "Conectar banco" alone. That
 button, "Pedir a análise da IA" and "Analisar de novo" on a stale choice are primary, with the
-quota beside the analysis button. The same choice component appears on Análises without the page chrome.
+quota beside the analysis button. The same choice component appears on Análises without the page
+chrome, and Análises is the only screen that shows the analyst's reading. Bancos lists the
+candidates, what each card would cost and every reviewed bank; Critérios holds the account types,
+the weights and how the score is computed.
 
 ## Component inventory
 
@@ -165,8 +172,8 @@ year/month picker; months after the current one are disabled),
 StepRail (onboarding; deferred until onboarding is more than the one-step household-creation form
 in #10 — today's `/comecar` is a single Card, not a rail), ReserveCoverage (target, current,
 progress), PlacementRanking (ranked rows
-with reasons, plus "também avaliados"), AnalystReading (analysis text, counter-argument, inputs
-used, model and prompt version).
+with reasons, plus "também avaliados"), SectionTabs (the parts of a destination),
+BankChoice (verdict, reasons, best argument against, inputs used, model and prompt version).
 
 ## States
 

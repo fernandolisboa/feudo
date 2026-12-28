@@ -6,7 +6,7 @@ import { PageTabs } from "./page-tabs";
 
 const TABS = [
   { value: "resumo", label: "Resumo", content: <p>summary</p> },
-  { value: "contas", label: "Contas", content: <p>accounts</p>, tourTarget: "page.accounts" },
+  { value: "contas", label: "Contas", content: <p>accounts</p> },
 ];
 
 function isShown(text: string): boolean {
@@ -51,13 +51,5 @@ describe("PageTabs", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Resumo" }));
     expect(window.location.search).toBe("?outro=1");
-  });
-
-  it("anchors a tour step on a tab when asked", () => {
-    const { container } = render(<PageTabs label="Partes" tabs={TABS} initialTab={undefined} />);
-
-    expect(container.querySelector('[data-tour="page.accounts"]')).toBe(
-      screen.getByRole("tab", { name: "Contas" }),
-    );
   });
 });

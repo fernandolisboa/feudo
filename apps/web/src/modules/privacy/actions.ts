@@ -13,6 +13,7 @@ import {
   signOutAction,
 } from "@/modules/auth";
 
+import { ROUTES } from "@/lib/routes";
 import { cancelAccountDeletion, requestAccountDeletion } from "./service";
 import { t } from "./strings";
 
@@ -45,7 +46,7 @@ export async function cancelAccountDeletionAction(): Promise<ActionState> {
 
   switch (outcome.status) {
     case "ok":
-      redirect("/");
+      redirect(ROUTES.home);
     case "not_pending":
       return { status: "error", message: t.errors.notPending };
     case "failed":

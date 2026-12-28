@@ -6,7 +6,7 @@ const en = {
     },
     syncFailing: {
       title: "Bank sync is failing",
-      body: "{bank} failed to sync three times in a row. See what to do in Your connections, on the Overview.",
+      body: "{bank} failed to sync three times in a row. See what to do in Your connections, under Finances > Accounts.",
     },
     monthlyAnalysisReady: {
       title: "Monthly reading is ready",
@@ -53,7 +53,7 @@ const ptBR = {
     },
     syncFailing: {
       title: "A sincronização está falhando",
-      body: "{bank} não sincronizou nas últimas três tentativas. Veja o que fazer em Suas conexões, na Visão geral.",
+      body: "{bank} não sincronizou nas últimas três tentativas. Veja o que fazer em Suas conexões, em Finanças > Contas.",
     },
     monthlyAnalysisReady: {
       title: "A leitura do mês está pronta",

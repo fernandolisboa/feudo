@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
+import { ROUTES } from "@/lib/routes";
 import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
 import { errorName } from "@/lib/error-name";
@@ -36,8 +37,9 @@ import {
 } from "./validation";
 
 function revalidateAccountPages(): void {
-  revalidatePath("/");
-  revalidatePath("/visao-geral");
+  revalidatePath(ROUTES.home);
+  revalidatePath(ROUTES.finances);
+  revalidatePath(ROUTES.accounts);
 }
 
 // formData.get returns null for a field the form never sent; the schema
@@ -108,7 +110,7 @@ export async function connectProviderAction(
   switch (outcome.status) {
     case "ok":
       revalidateAccountPages();
-      redirect("/");
+      redirect(ROUTES.home);
     case "consent_required":
       return { status: "error", message: t.errors.consentRequired };
     case "rate_limited":
@@ -279,7 +281,7 @@ export async function moveAccountAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/", "layout");
+      revalidatePath(ROUTES.home, "layout");
       return { status: "success", message: t.connections.moveDialog.moved };
     case "not_found":
       return { status: "error", message: t.errors.accountNotMovable };

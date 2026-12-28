@@ -4,8 +4,8 @@ The `sync` module (`apps/web/src/modules/sync`) owns bank-connection consent, th
 wizard, provider credentials, bank connections and the accounts they expose (#12, ADR-0005,
 ADR-0008). Its public surface is `apps/web/src/modules/sync/index.ts`:
 
-- Components: `ConnectBankWizard` (`/conectar-banco`) and `AccountsSection` (the "Contas" block of
-  Visão geral (`/visao-geral?aba=contas`), with the foreign-currency section and the viewer's own connections panel).
+- Components: `ConnectBankWizard` (`/conectar-banco`) and `AccountsSection`, the whole of
+  Finanças > Contas at `/financas/contas`: page header, accounts, foreign-currency section and the viewer's own connections panel.
 - Page-level data assembly: `getAccountsSectionProps(session)`.
 - `t` and the daily housekeeping entry point `runDailyPruneStep`.
 
@@ -200,4 +200,4 @@ the preview deployment.
 Meu Pluggy has no sandbox, so the real provider is checked by hand on a preview or production
 deployment with `DATA_PROVIDER` unset: sign in, `/conectar-banco`, accept the consent, paste the
 client id, client secret and one MeuPluggy Item ID from `dashboard.pluggy.ai`, and confirm the accounts
-land at `/visao-geral?aba=contas` with the right balances. Record the result in the PR that changes the provider.
+land at `/financas/contas` with the right balances. Record the result in the PR that changes the provider.

@@ -14,7 +14,7 @@ import {
   PopoverTitle,
 } from "@/ui/popover";
 import { interpolateAll } from "@/lib/interpolate";
-import { GUIDE_PATH } from "@/modules/guide";
+import { ROUTES } from "@/lib/routes";
 
 import { spotlightBox, type Box } from "../spotlight";
 import { t } from "../strings";
@@ -194,7 +194,7 @@ export function TourOverlay({
               className="self-start px-0"
               render={
                 <Link
-                  href={GUIDE_PATH}
+                  href={ROUTES.guide}
                   onClick={() => {
                     onEnd({ outcome: "completed", turnOffAutoStart: false });
                   }}

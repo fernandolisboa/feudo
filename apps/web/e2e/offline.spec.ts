@@ -70,9 +70,9 @@ test("offline: last copy of each screen, writes refused, nothing left after sign
 
   await test.step("each screen opened online is kept on the device", async () => {
     await expect.poll(() => offlineCopyPaths(page)).toContain("/");
-    await sidebar.getByRole("link", { name: "Casa" }).click();
-    await expect(page).toHaveURL(/\/casa$/);
-    await expect.poll(() => offlineCopyPaths(page)).toContain("/casa");
+    await sidebar.getByRole("link", { name: "Configurações" }).click();
+    await expect(page).toHaveURL(/\/configuracoes$/);
+    await expect.poll(() => offlineCopyPaths(page)).toContain("/configuracoes");
 
     await page.getByRole("button", { name: "Convidar" }).click();
     await page.getByLabel("E-mail").fill(second.email);
@@ -83,7 +83,7 @@ test("offline: last copy of each screen, writes refused, nothing left after sign
 
   await test.step("offline, the installed app reopens the screen with its last data and when it was read", async () => {
     await context.setOffline(true);
-    await page.goto("/casa");
+    await page.goto("/configuracoes");
 
     await expect(page.getByText(firstHousehold).first()).toBeVisible();
     await expect(
@@ -109,7 +109,7 @@ test("offline: last copy of each screen, writes refused, nothing left after sign
   });
 
   await test.step("offline, a screen never opened on this device shows the no-connection page", async () => {
-    await page.goto("/reserva");
+    await page.goto("/financas/reserva");
     await expect(page.getByRole("heading", { name: "Sem conexão" })).toBeVisible();
     await expect(page.getByText(firstHousehold)).toHaveCount(0);
   });
@@ -130,7 +130,7 @@ test("offline: last copy of each screen, writes refused, nothing left after sign
     await expect.poll(() => offlineCopyPaths(page)).toContain("/");
 
     await context.setOffline(true);
-    await page.goto("/casa");
+    await page.goto("/configuracoes");
     await expect(page.getByRole("heading", { name: "Sem conexão" })).toBeVisible();
     await expect(page.getByText(firstHousehold)).toHaveCount(0);
     await context.setOffline(false);
@@ -141,18 +141,18 @@ test("offline: last copy of each screen, writes refused, nothing left after sign
     await page.getByRole("button", { name: "Aceitar e entrar" }).click();
     await expect(page).toHaveURL(/\/$/);
 
-    await sidebar.getByRole("link", { name: "Casa" }).click();
-    await expect(page).toHaveURL(/\/casa$/);
+    await sidebar.getByRole("link", { name: "Configurações" }).click();
+    await expect(page).toHaveURL(/\/configuracoes$/);
     await expect(page.getByText(firstHousehold).first()).toBeVisible();
-    await expect.poll(() => offlineCopyPaths(page)).toContain("/casa");
+    await expect.poll(() => offlineCopyPaths(page)).toContain("/configuracoes");
 
     await sidebar.getByLabel("Casa").click();
     await page.getByRole("option", { name: `Casa de ${second.name}` }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect.poll(() => offlineCopyPaths(page)).not.toContain("/casa");
+    await expect.poll(() => offlineCopyPaths(page)).not.toContain("/configuracoes");
 
     await context.setOffline(true);
-    await page.goto("/casa");
+    await page.goto("/configuracoes");
     await expect(page.getByRole("heading", { name: "Sem conexão" })).toBeVisible();
     await expect(page.getByText(firstHousehold)).toHaveCount(0);
     await context.setOffline(false);

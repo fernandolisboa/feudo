@@ -31,14 +31,10 @@ const en = {
     label: "Household",
   },
   casa: {
-    overline: "Household",
-    title: "Members and invites",
-    tabs: {
-      label: "Household sections",
-      people: "People",
-      analyst: "Analyst",
-      access: "Recent access",
-      delete: "Delete",
+    title: "Who shares the household",
+    loadError: {
+      message: "Couldn't load the household right now. Check your connection and try again.",
+      retry: "Try again",
     },
     membersSectionTitle: "Members",
     analysisStart: {
@@ -119,7 +115,7 @@ const en = {
       dialog: {
         title: "Delete {name}?",
         description:
-          "Every member loses access now and pending invites are cancelled. Until {date} you can restore it in Preferences; after that it is erased for good.",
+          "Every member loses access now and pending invites are cancelled. Until {date} you can restore it in Settings, under Privacy; after that it is erased for good.",
         confirm: "Delete household",
         cancel: "Cancel",
       },
@@ -200,14 +196,10 @@ const ptBR = {
     label: "Casa",
   },
   casa: {
-    overline: "Casa",
-    title: "Membros e convites",
-    tabs: {
-      label: "Partes da casa",
-      people: "Pessoas",
-      analyst: "Analista",
-      access: "Acessos",
-      delete: "Excluir",
+    title: "Quem divide a casa",
+    loadError: {
+      message: "Não deu para carregar a casa agora. Confira sua conexão e tente de novo.",
+      retry: "Tentar de novo",
     },
     membersSectionTitle: "Membros",
     analysisStart: {
@@ -288,7 +280,7 @@ const ptBR = {
       dialog: {
         title: "Excluir a casa {name}?",
         description:
-          "Todos os membros perdem o acesso agora, e os convites pendentes são cancelados. Até {date}, você pode restaurá-la em Preferências; depois disso, ela é apagada de vez.",
+          "Todos os membros perdem o acesso agora, e os convites pendentes são cancelados. Até {date}, você pode restaurá-la em Configurações, na parte Privacidade; depois disso, ela é apagada de vez.",
         confirm: "Excluir casa",
         cancel: "Cancelar",
       },

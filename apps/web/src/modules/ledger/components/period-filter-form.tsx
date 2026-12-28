@@ -2,7 +2,8 @@ import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 
-import { TRANSACTIONS_PATH, transactionsRouteParams, type TransactionsRouteBase } from "../href";
+import { ROUTES } from "@/lib/routes";
+import { transactionsRouteParams, type TransactionsRouteBase } from "../href";
 import { t } from "../strings";
 
 // "mes" rides along as a hidden input even though "de" is required and
@@ -24,7 +25,7 @@ export function PeriodFilterForm({
 
   return (
     <form
-      action={TRANSACTIONS_PATH}
+      action={ROUTES.transactions}
       method="get"
       data-offline-read
       aria-label={t.period.label}

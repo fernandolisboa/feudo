@@ -41,7 +41,7 @@ export function ConnectionsPanel({
             : t.connections.noCredentials}
         </p>
         {hasCredentials ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <AddConnectionDialog />
             <RemoveCredentialsDialog />
           </div>

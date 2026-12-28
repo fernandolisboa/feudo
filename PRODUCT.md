@@ -41,11 +41,14 @@ with reasoning, refreshed periodically.
 1. Onboarding and household setup: registration, verification, create or join a household,
    consent, connect banks.
 2. Nosso banco, the first screen: which bank the AI chose for the joint account and why, the
-   household's picture and what could change the answer.
-3. Ledger dashboard (Visão geral): balances, spending by category, monthly evolution, savings rate.
-4. Reserve view: target, current coverage, ranked placement options with trade-offs.
-5. Bancos, reached from Nosso banco: every reviewed bank, account types, weights and what each
-   card would cost the household.
+   household's picture and what could change the answer. Its parts are Bancos (every reviewed bank
+   and what each card would cost the household), Critérios (account types and weights) and Análises
+   (the analyst's readings).
+3. Finanças: Visão geral (spending by category, monthly evolution, savings rate), Contas (balances
+   and bank connections) and Reserva (target, current coverage, ranked placement options with
+   trade-offs).
+4. Transações: the ledger, with categorization.
+5. Configurações: Pessoas, Preferências, IA and Privacidade.
 
 ## Principles that shape the product
 

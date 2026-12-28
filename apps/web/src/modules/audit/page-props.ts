@@ -12,7 +12,7 @@ import { listRecentFinancialDataAccess } from "./service";
 
 export type RecentAccessRowView = { id: string; kindLabel: string; whenLabel: string };
 
-// Everything the Casa page's "Seus acessos recentes" section renders, so the
+// Everything Privacidade's "Seus acessos recentes" section renders, so the
 // page stays a composition of this slice's own view, never reaching into
 // repository.ts or service.ts directly (ADR-0011).
 export async function getRecentAccessPageProps(

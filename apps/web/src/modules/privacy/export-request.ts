@@ -7,6 +7,7 @@ import {
   type HouseholdSession,
 } from "@/modules/households";
 
+import { ROUTES } from "@/lib/routes";
 import { getDb } from "@/platform/db/client";
 import { buildExportDocument, type ExportDocument } from "./export";
 import { streamExportDocument } from "./stream-export-document";
@@ -14,9 +15,9 @@ import { streamExportDocument } from "./stream-export-document";
 export const EXPORT_RATE_LIMIT = 3;
 export const EXPORT_RATE_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-export const EXPORT_RETURN_ROUTES = ["/preferencias", "/aceitar-termos"] as const;
+export const EXPORT_RETURN_ROUTES = [ROUTES.privacy, "/aceitar-termos"] as const;
 export type ExportReturnRoute = (typeof EXPORT_RETURN_ROUTES)[number];
-const DEFAULT_RETURN_ROUTE: ExportReturnRoute = "/preferencias";
+const DEFAULT_RETURN_ROUTE: ExportReturnRoute = ROUTES.privacy;
 
 function isExportReturnRoute(value: unknown): value is ExportReturnRoute {
   return typeof value === "string" && (EXPORT_RETURN_ROUTES as readonly string[]).includes(value);

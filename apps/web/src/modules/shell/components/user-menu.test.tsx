@@ -18,13 +18,14 @@ afterEach(() => {
 });
 
 describe("UserMenu", () => {
-  it("offers the guide next to the preferences", async () => {
+  it("offers the guide and leaves preferences to the Configurações menu item", async () => {
     render(<UserMenu name="Ada" email="ada@example.com" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Ada" }));
 
     const item = await screen.findByRole("menuitem", { name: t.userMenu.guide });
     expect(item.getAttribute("href")).toBe("/como-usar");
+    expect(screen.queryByRole("menuitem", { name: "Preferências" })).toBeNull();
   });
 
   it.each([

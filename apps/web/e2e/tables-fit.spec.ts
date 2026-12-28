@@ -7,13 +7,12 @@ import { signUpVerifyAndSignIn, uniqueEmail } from "./support/auth";
 const FAKE_ITEM_BANCO_FIXTURE = "0f1e2d3c-4b5a-4a6b-8c7d-8e9f0a1b2c3d";
 
 const PAGES = [
-  "/visao-geral?aba=contas",
+  "/financas/contas",
   "/transacoes?mes=2026-09",
-  "/reserva?aba=contas",
+  "/financas/reserva",
   "/bancos",
-  "/bancos?aba=todos",
-  "/casa?aba=pessoas",
-  "/casa?aba=acessos",
+  "/configuracoes",
+  "/configuracoes/privacidade",
 ];
 
 // A short value (liquidity, a one-word tax rate) must stay on one line while
@@ -89,24 +88,37 @@ test("tables fit the screen: no sideways scroll, rows become cards on a phone", 
     }
   }
 
+  // The widest theme on the narrowest phone, with synced data on screen.
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const path of ["/financas", "/financas/contas"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(async () => {
+      document.documentElement.setAttribute("data-theme", "nitido");
+      await document.fonts.ready;
+      return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    });
+    expect(overflow, `${path} at 360px in nitido`).toBeLessThanOrEqual(0);
+  }
+
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/transacoes?mes=2026-09");
   const searchBox = await page.getByRole("searchbox", { name: "Buscar transações" }).boundingBox();
   const periodForm = await page.getByRole("form", { name: "Período" }).boundingBox();
   expect(Math.abs((periodForm?.y ?? 0) - (searchBox?.y ?? -100))).toBeLessThan(24);
-  await page.goto("/visao-geral?aba=contas");
+  await page.goto("/financas/contas");
   await expect(
     page.locator("[data-slot=table-container]:visible [data-slot=table-body] tr").first(),
   ).toHaveCSS("display", "table-row");
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/reserva?aba=contas");
+  await page.goto("/financas/reserva");
   await expect(page.locator("[data-slot=table-container]:visible").first()).toBeVisible();
   const reserveCells = await shortCells(page);
   expect(reserveCells.checked).toBeGreaterThan(0);
   expect(reserveCells.wrapped).toEqual([]);
 
   await page.setViewportSize({ width: 390, height: 900 });
-  await page.goto("/visao-geral?aba=contas");
+  await page.goto("/financas/contas");
   const accountRow = page
     .locator("[data-slot=table-container][data-stack]:visible [data-slot=table-body] tr")
     .first();

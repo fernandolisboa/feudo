@@ -1,9 +1,9 @@
 import type { YearMonth } from "@feudo/core";
 
+import { ROUTES } from "@/lib/routes";
+
 import { MONTH_PARAM } from "./href";
 
-const OVERVIEW_PATH = "/visao-geral";
-
 export function overviewHref(month: YearMonth): string {
-  return `${OVERVIEW_PATH}?${MONTH_PARAM}=${month}`;
+  return `${ROUTES.finances}?${MONTH_PARAM}=${month}`;
 }

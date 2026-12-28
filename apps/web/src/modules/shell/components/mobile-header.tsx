@@ -10,7 +10,7 @@ export function MobileHeader({
   return (
     <header className="app-shell-mobile-header">
       <span className="app-shell-wordmark">Feudo</span>
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         {householdSwitcher}
         {userMenu}
       </div>

@@ -66,7 +66,7 @@ describe("notifyHousehold (integration)", () => {
       expect(sender.sent.map((send) => send.endpoint).sort()).toEqual(
         [deviceA.endpoint, deviceCarla.endpoint].sort(),
       );
-      expect(sender.sent[0]?.payload.url).toBe("/reserva");
+      expect(sender.sent[0]?.payload.url).toBe("/financas/reserva");
       expect(sender.sent[0]?.payload.body).toContain("Household A:");
     });
   });
@@ -311,7 +311,10 @@ describe("the test notification (integration)", () => {
       expect(await sendTestPush(thisDevice.endpoint, sender)).toEqual({ status: "too_soon" });
 
       expect(sender.sent.map((send) => send.endpoint)).toEqual([thisDevice.endpoint]);
-      expect(sender.sent[0]?.payload).toMatchObject({ tag: "push-test", url: "/preferencias" });
+      expect(sender.sent[0]?.payload).toMatchObject({
+        tag: "push-test",
+        url: "/configuracoes/preferencias",
+      });
 
       await db
         .update(pushSubscription)

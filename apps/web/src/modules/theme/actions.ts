@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import type { ActionState } from "@/lib/action-state";
 
+import { ROUTES } from "@/lib/routes";
 import { updateLayout, updateTheme } from "./service";
 import { t } from "./strings";
 
@@ -15,7 +16,7 @@ export async function updateThemeAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/", "layout");
+      revalidatePath(ROUTES.home, "layout");
       return { status: "success", message: t.preferences.saved };
     case "unauthenticated":
       return { status: "error", message: t.preferences.unauthenticated };
@@ -32,7 +33,7 @@ export async function updateLayoutAction(
 
   switch (outcome.status) {
     case "ok":
-      revalidatePath("/", "layout");
+      revalidatePath(ROUTES.home, "layout");
       return { status: "success", message: t.preferences.layoutSaved };
     case "unauthenticated":
       return { status: "error", message: t.preferences.unauthenticated };

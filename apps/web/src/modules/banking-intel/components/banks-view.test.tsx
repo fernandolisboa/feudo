@@ -1,103 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const updateComparisonSettingsActionMock = vi.hoisted(() => vi.fn());
-const resetCriteriaWeightsActionMock = vi.hoisted(() => vi.fn());
-const updateAccountTypeFilterActionMock = vi.hoisted(() => vi.fn());
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
-vi.mock("../actions", () => ({
-  updateComparisonSettingsAction: updateComparisonSettingsActionMock,
-  resetCriteriaWeightsAction: resetCriteriaWeightsActionMock,
-  updateAccountTypeFilterAction: updateAccountTypeFilterActionMock,
-}));
-
-import type { BanksPageProps, CriterionWeightView } from "../page-props";
+import type { BanksPageProps } from "../page-props";
 import { interpolate } from "@/lib/interpolate";
 import { t } from "../strings";
 import { BanksView } from "./banks-view";
 
-const WEIGHTS: CriterionWeightView[] = [
-  {
-    criterion: "cardBenefits",
-    label: "Benefícios do cartão",
-    help: "pontos",
-    level: 2,
-    levelLabel: "Baixo",
-    share: 7,
-  },
-  {
-    criterion: "investmentAccess",
-    label: "Acesso a investimentos",
-    help: "Tesouro",
-    level: 3,
-    levelLabel: "Médio",
-    share: 10,
-  },
-  {
-    criterion: "appQuality",
-    label: "Qualidade do app",
-    help: "lojas",
-    level: 3,
-    levelLabel: "Médio",
-    share: 10,
-  },
-  {
-    criterion: "security",
-    label: "Segurança",
-    help: "proteção",
-    level: 4,
-    levelLabel: "Alto",
-    share: 13,
-  },
-  {
-    criterion: "fees",
-    label: "Tarifas",
-    help: "custo",
-    level: 5,
-    levelLabel: "Muito alto",
-    share: 17,
-  },
-  {
-    criterion: "lockIn",
-    label: "Aprisionamento",
-    help: "sair",
-    level: 4,
-    levelLabel: "Alto",
-    share: 13,
-  },
-  {
-    criterion: "publicReviews",
-    label: "Avaliações de clientes",
-    help: "Reclame Aqui",
-    level: 4,
-    levelLabel: "Alto",
-    share: 13,
-  },
-];
-
 function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
   return {
     headline: "Nubank é o banco com conta conjunta que mais combina com os pesos da casa.",
-    canManage: true,
-    weightsAreCustom: false,
-    weights: WEIGHTS,
-    options: { candidateCount: 3, proConMinDifference: 10 },
-    accountTypeFilter: {
-      jointInvestment: "optional",
-      mei: "optional",
-    },
     accountTypeFilterSummary: "6 dos 13 bancos avaliados têm conta conjunta.",
     hasAccounts: true,
-    currentRows: [
-      {
-        institutionId: "itau",
-        name: "Itaú",
-        scoreLabel: "60",
-        review: { label: "Revisado em 09/09/2026", stale: false },
-      },
-    ],
     baselineNotice: null,
     unrecognizedNotice: null,
     overridesNotice: null,
@@ -211,21 +126,15 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
   };
 }
 
-beforeEach(() => {
-  updateComparisonSettingsActionMock
-    .mockReset()
-    .mockResolvedValue({ status: "success", message: t.saved });
-  resetCriteriaWeightsActionMock
-    .mockReset()
-    .mockResolvedValue({ status: "success", message: t.resetDone });
-  updateAccountTypeFilterActionMock
-    .mockReset()
-    .mockResolvedValue({ status: "success", message: t.saved });
-});
-
 afterEach(() => {
   cleanup();
 });
+
+function reviewedTable(): HTMLElement {
+  const section = screen.getByRole("heading", { name: t.reviewed.title }).closest("section");
+  if (!section) throw new Error("no reviewed section");
+  return within(section).getByRole("table");
+}
 
 describe("BanksView", () => {
   it("states the top candidate in the headline", () => {
@@ -267,9 +176,9 @@ describe("BanksView", () => {
   });
 
   it("lists every reviewed bank, with those that don't meet the filter under their own sub-heading", () => {
-    render(<BanksView {...buildProps()} initialTab="todos" />);
+    render(<BanksView {...buildProps()} />);
 
-    const table = within(screen.getByRole("table"));
+    const table = within(reviewedTable());
     const rows = table.getAllByRole("row").slice(1);
     const names = rows.map((row) => within(row).queryAllByRole("cell")[1]?.textContent ?? "");
     expect(names.slice(0, 3)).toEqual([
@@ -297,38 +206,24 @@ describe("BanksView", () => {
         ? { ...row, score: null, scoreLabel: t.candidates.noScore }
         : row,
     );
-    render(<BanksView {...props} reviewed={reviewed} initialTab="todos" />);
+    render(<BanksView {...props} reviewed={reviewed} />);
 
-    const bradesco = within(screen.getByRole("row", { name: /Bradesco/ }));
+    const bradesco = within(within(reviewedTable()).getByRole("row", { name: /Bradesco/ }));
     expect(bradesco.getByText(t.candidates.noScore)).not.toBeNull();
     expect(bradesco.queryByRole("button", { name: /^Nota/ })).toBeNull();
   });
 
-  it("leads back to Nosso banco", () => {
+  it("shows candidates, card cost and every reviewed bank on one screen, without tabs or a way back", () => {
     render(<BanksView {...buildProps()} />);
 
-    expect(screen.getByRole("link", { name: t.backToChoice }).getAttribute("href")).toBe("/");
-  });
-
-  it("splits the page into candidates, all banks, account types and weights tabs", () => {
-    window.history.replaceState(null, "", "/bancos");
-    render(<BanksView {...buildProps()} />);
-
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-      t.tabs.candidates,
-      t.tabs.reviewed,
-      t.tabs.accountTypes,
-      t.tabs.weights,
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      t.candidates.title,
+      t.cardCost.title,
+      t.reviewed.title,
     ]);
-    expect(screen.getByRole("tab", { name: t.tabs.candidates }).getAttribute("aria-selected")).toBe(
-      "true",
-    );
-    expect(screen.getByText("6 dos 13 bancos avaliados têm conta conjunta.")).not.toBeNull();
-    expect(screen.queryByRole("heading", { name: t.reviewed.title })).toBeNull();
-
-    fireEvent.click(screen.getByRole("tab", { name: t.tabs.weights }));
-    expect(screen.getByRole("heading", { name: t.weights.title })).not.toBeNull();
-    expect(window.location.search).toBe("?aba=pesos");
+    expect(screen.queryByRole("link", { name: "Nosso banco" })).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
   });
 
   it("offers to connect a bank when the household has no accounts", () => {
@@ -336,7 +231,6 @@ describe("BanksView", () => {
       <BanksView
         {...buildProps({
           hasAccounts: false,
-          currentRows: [],
           baselineNotice: t.current.noAccounts,
         })}
       />,
@@ -365,47 +259,6 @@ describe("BanksView", () => {
     expect(links.length).toBeGreaterThan(0);
     expect(links.every((link) => link.getAttribute("href") === "/bancos/nubank")).toBe(true);
     expect(screen.getByText("O Feudo tem uma revisão mais nova (Nubank).")).not.toBeNull();
-  });
-
-  it("shows the weights and the filter read-only to a member who cannot manage the household", () => {
-    render(<BanksView {...buildProps({ canManage: false })} initialTab="pesos" />);
-
-    expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.getByText("Muito alto")).not.toBeNull();
-    expect(screen.getByText("17% da nota")).not.toBeNull();
-    expect(screen.getByText(t.weights.readOnly)).not.toBeNull();
-    expect(screen.getByText(t.accountTypes.readOnly)).not.toBeNull();
-  });
-
-  it("gives an owner or admin one level control per criterion, plus the comparison settings sliders", () => {
-    render(<BanksView {...buildProps()} initialTab="pesos" />);
-
-    expect(screen.getAllByRole("combobox")).toHaveLength(WEIGHTS.length);
-    expect(screen.getByRole("combobox", { name: "Tarifas" })).not.toBeNull();
-    expect(screen.getByText(t.weights.defaults)).not.toBeNull();
-    expect(screen.queryByRole("button", { name: t.weights.reset })).toBeNull();
-    expect(screen.getByText(t.options.title)).not.toBeNull();
-    expect(screen.getAllByRole("slider", { hidden: true }).length).toBeGreaterThanOrEqual(2);
-  });
-
-  it("resets custom weights to the product defaults", async () => {
-    render(<BanksView {...buildProps({ weightsAreCustom: true })} initialTab="pesos" />);
-
-    expect(screen.getByText(t.weights.custom)).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: t.weights.reset }));
-
-    await waitFor(() => {
-      expect(resetCriteriaWeightsActionMock).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it("shows the server's refusal next to the weights", async () => {
-    resetCriteriaWeightsActionMock.mockResolvedValue({ status: "error", message: t.errors.failed });
-    render(<BanksView {...buildProps({ weightsAreCustom: true })} initialTab="pesos" />);
-
-    fireEvent.click(screen.getByRole("button", { name: t.weights.reset }));
-
-    expect((await screen.findByRole("alert")).textContent).toBe(t.errors.failed);
   });
 
   it("headlines that no bank has the marked account types", () => {

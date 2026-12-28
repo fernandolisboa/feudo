@@ -30,7 +30,8 @@ vi.mock("./service", () => ({
 }));
 
 import { getBankDetailPageProps } from "./bank-detail-props";
-import { getBanksPageProps } from "./page-props";
+import { getBanksPageProps, getCriteriaPageProps } from "./page-props";
+import { getHouseholdCriteriaWeights } from "./service";
 
 const SESSION = {
   userId: "user-1",
@@ -80,6 +81,24 @@ describe.each(READERS)("%s recording order (ADR-0008)", (_name, read) => {
 
     expect(order).toEqual(["read", "record"]);
     expect(recordFinancialDataAccessMock).toHaveBeenCalledWith(SESSION, "banks");
+  });
+});
+
+describe("getCriteriaPageProps recording order (ADR-0008)", () => {
+  it("never records access when reading the household's settings fails", async () => {
+    vi.mocked(getHouseholdCriteriaWeights).mockRejectedValueOnce(new Error("read failed"));
+
+    await expect(getCriteriaPageProps(SESSION, NOW)).rejects.toThrow("read failed");
+
+    expect(recordFinancialDataAccessMock).not.toHaveBeenCalled();
+  });
+
+  it("records a banks access and loads no card figures", async () => {
+    await getCriteriaPageProps(SESSION, NOW);
+
+    expect(recordFinancialDataAccessMock).toHaveBeenCalledWith(SESSION, "banks");
+    expect(getHouseholdAveragesMock).not.toHaveBeenCalled();
+    expect(getHouseholdBalancesMock).not.toHaveBeenCalled();
   });
 });
 

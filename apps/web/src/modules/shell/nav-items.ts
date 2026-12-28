@@ -1,7 +1,9 @@
+import { ROUTES } from "@/lib/routes";
+
+import { isAtOrUnder, SECTIONS } from "./sections";
 import { t } from "./strings";
 
-export type NavIconName =
-  "overview" | "transactions" | "reserve" | "banks" | "analyses" | "household";
+export type NavIconName = "banks" | "finances" | "transactions" | "settings";
 
 export type NavItem = {
   id: string;
@@ -9,57 +11,49 @@ export type NavItem = {
   href: string;
   icon: NavIconName;
   disabled: boolean;
-  desktopOnly?: boolean;
   tourTarget?: string;
-  activeUnder?: string;
+  activeUnder: readonly string[];
 };
 
 export function isNavItemActive({ href, activeUnder }: NavItem, pathname: string): boolean {
-  return (
-    pathname === href ||
-    (activeUnder !== undefined &&
-      (pathname === activeUnder || pathname.startsWith(`${activeUnder}/`)))
-  );
+  return pathname === href || activeUnder.some((base) => isAtOrUnder(pathname, base));
 }
 
 export const NAV_ITEMS: NavItem[] = [
   {
     id: "choice",
     label: t.nav.choice,
-    href: "/",
+    href: ROUTES.home,
     icon: "banks",
     disabled: false,
-    activeUnder: "/bancos",
+    // The first part is "/", which every address is under; `href` covers it.
+    activeUnder: SECTIONS.choice.parts
+      .map((part) => part.href)
+      .filter((href) => href !== ROUTES.home),
   },
   {
-    id: "overview",
-    label: t.nav.overview,
-    href: "/visao-geral",
-    icon: "overview",
+    id: "finances",
+    label: t.nav.finances,
+    href: ROUTES.finances,
+    icon: "finances",
     disabled: false,
+    activeUnder: [ROUTES.finances, ROUTES.connectBank],
   },
   {
     id: "transactions",
     label: t.nav.transactions,
-    href: "/transacoes",
+    href: ROUTES.transactions,
     icon: "transactions",
     disabled: false,
-  },
-  { id: "reserve", label: t.nav.reserve, href: "/reserva", icon: "reserve", disabled: false },
-  {
-    id: "analyses",
-    label: t.nav.analyses,
-    href: "/analises",
-    icon: "analyses",
-    disabled: false,
-    desktopOnly: true,
+    activeUnder: [ROUTES.transactions, ROUTES.categorize, ROUTES.categories],
   },
   {
-    id: "household",
-    label: t.nav.household,
-    href: "/casa",
-    icon: "household",
+    id: "settings",
+    label: t.nav.settings,
+    href: ROUTES.settings,
+    icon: "settings",
     disabled: false,
     tourTarget: "overview.household",
+    activeUnder: [ROUTES.settings],
   },
 ];
