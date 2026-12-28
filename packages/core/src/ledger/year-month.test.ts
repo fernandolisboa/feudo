@@ -8,6 +8,7 @@ import {
   formatYearMonth,
   isoDateToUtcMidnight,
   isYearMonth,
+  lastClosedMonth,
   localDateOf,
   monthsOfYear,
   padDayRange,
@@ -44,6 +45,15 @@ describe("yearMonthOf", () => {
 
     expect(yearMonthOf(instant, "UTC")).toBe("2026-10");
     expect(yearMonthOf(instant, "America/Sao_Paulo")).toBe("2026-09");
+  });
+});
+
+describe("lastClosedMonth", () => {
+  it("is the month before the one in progress in the given time zone", () => {
+    const instant = new Date("2026-01-01T01:30:00.000Z");
+
+    expect(lastClosedMonth(instant, "UTC")).toBe("2025-12");
+    expect(lastClosedMonth(instant, "America/Sao_Paulo")).toBe("2025-11");
   });
 });
 

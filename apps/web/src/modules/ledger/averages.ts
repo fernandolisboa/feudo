@@ -2,8 +2,7 @@ import {
   averageCardSpend,
   averageIncome,
   firstCompleteMonth,
-  shiftYearMonth,
-  yearMonthOf,
+  lastClosedMonth,
   type AverageCardSpend,
   type AverageIncome,
 } from "@feudo/core";
@@ -29,7 +28,7 @@ export async function getHouseholdAverages(
   scope: HouseholdScope,
   { now, timeZone, analysisStart }: AveragesClock,
 ): Promise<HouseholdAverages> {
-  const month = shiftYearMonth(yearMonthOf(now, timeZone), -1);
+  const month = lastClosedMonth(now, timeZone);
   const { kinds, rows, lines } = await readHouseholdDashboardLines(db, scope, month, {
     timeZone,
     analysisStart,

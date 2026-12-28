@@ -43,6 +43,10 @@ export function yearMonthOf(instant: Date, timeZone: string): YearMonth {
   return parseYearMonth(`${year}-${month}`);
 }
 
+export function lastClosedMonth(instant: Date, timeZone: string): YearMonth {
+  return shiftYearMonth(yearMonthOf(instant, timeZone), -1);
+}
+
 export function localDateOf(instant: Date, timeZone: string): string {
   const formatted = new Intl.DateTimeFormat("en-CA", {
     timeZone,
