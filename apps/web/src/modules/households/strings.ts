@@ -157,6 +157,8 @@ const en = {
     alreadyOwner: "This person is already the owner.",
     transferOwnershipFailed: "We couldn't transfer responsibility. Try again.",
     deleteHouseholdFailed: "We couldn't delete the household. Try again.",
+    householdChanged:
+      "You switched households in another tab, so nothing was deleted. Reload the page and try again.",
     restoreHouseholdFailed: "We couldn't restore the household. Try again.",
     householdNotFound: "This household is no longer waiting to be deleted.",
   },
@@ -323,6 +325,8 @@ const ptBR = {
     alreadyOwner: "Esta pessoa já é o responsável.",
     transferOwnershipFailed: "Não foi possível transferir a responsabilidade. Tente novamente.",
     deleteHouseholdFailed: "Não foi possível excluir a casa. Tente novamente.",
+    householdChanged:
+      "Você trocou de casa em outra aba, então nada foi excluído. Recarregue a página e tente de novo.",
     restoreHouseholdFailed: "Não foi possível restaurar a casa. Tente novamente.",
     householdNotFound: "Esta casa não está mais aguardando exclusão.",
   },

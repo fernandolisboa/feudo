@@ -20,9 +20,11 @@ import { requestHouseholdDeletionAction } from "../actions";
 import { t } from "../strings";
 
 export function DeleteHouseholdSection({
+  householdId,
   householdName,
   restorableUntil,
 }: {
+  householdId: string;
   householdName: string;
   restorableUntil: string;
 }) {
@@ -66,7 +68,7 @@ export function DeleteHouseholdSection({
               variant="destructive"
               disabled={isPending}
               onClick={() => {
-                run(() => requestHouseholdDeletionAction());
+                run(() => requestHouseholdDeletionAction(householdId));
               }}
             >
               {copy.dialog.confirm}

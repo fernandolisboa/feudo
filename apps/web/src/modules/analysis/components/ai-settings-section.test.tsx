@@ -104,3 +104,22 @@ describe("AiSettingsSection", () => {
     expect(screen.queryByRole("button", { name: "Salvar" })).toBeNull();
   });
 });
+
+describe("AiSettingsSection disclosure", () => {
+  it.each([
+    ["a manager", props()],
+    ["a member", props({ canManage: false })],
+  ])("tells %s what a reading sends and links to the privacy policy", (_, shown) => {
+    render(<AiSettingsSection {...shown} />);
+
+    expect(
+      screen.getByText(/os números calculados e os critérios da casa, nunca transações/),
+    ).toBeDefined();
+    expect(
+      screen.getByText(/sugestões de categoria enviam a descrição, o valor.*só quando alguém pede/),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: "Ler a política de privacidade" }).getAttribute("href"),
+    ).toBe("/privacidade");
+  });
+});

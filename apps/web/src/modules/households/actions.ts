@@ -335,8 +335,18 @@ export async function transferOwnershipAction(
   }
 }
 
-export async function requestHouseholdDeletionAction(): Promise<ActionState> {
+// The id the dialog was rendered for is only compared: another tab may have
+// switched the active household since.
+export async function requestHouseholdDeletionAction(householdId: string): Promise<ActionState> {
+  const parsed = householdIdFormSchema.safeParse({ householdId });
+  if (!parsed.success) {
+    return { status: "error", message: t.errors.invalidInput };
+  }
+
   const session = await requireHouseholdSession();
+  if (parsed.data.householdId !== session.householdId) {
+    return { status: "error", message: t.errors.householdChanged };
+  }
   const outcome = await requestHouseholdDeletion(session, getDb(), new Date());
 
   switch (outcome.status) {

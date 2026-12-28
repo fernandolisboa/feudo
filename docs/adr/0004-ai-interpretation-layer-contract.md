@@ -66,3 +66,9 @@ Language models are unreliable at arithmetic and eager to recommend, while a hou
 ## Amendment 2026-12-28: the reading is shown in one place
 
 - **Where readings show.** Only Análises (`/analises`) shows the analyst's reading. Visão geral and Reserva no longer repeat its summary, so no excerpt of a reading exists to carry its counter-argument with it. Nosso banco and Análises keep showing the **Bank choice**. Bancos shows no bank paragraph (analyst-v3 removed it). Facts, prompts, validator, quota and `maxDuration` are unchanged; the pages that host the analysis button are Nosso banco and Análises.
+
+## Amendment 2026-12-28: per-bank facts and the start date
+
+- Banks missing a required account type and banks the household corrected are one fact each (`banks.unmet.<id>`, `banks.corrections.<id>`), so no value grows with the number of banks (#183). Stored inputs keep the old joined keys and still read.
+- An input that breaks the contract is a typed outcome: an error message on demand, a failed household in the monthly run.
+- The bank choice is also stale when the calculation start was set, moved or cleared since the reading, compared by date and only between inputs shaped like analyst-v3 (#187).

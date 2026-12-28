@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analysisInputSchema } from "@feudo/core";
 import { asc, eq } from "drizzle-orm";
 
+import { TERMS_VERSION } from "@/modules/auth";
 import { organization, user } from "@/modules/auth/schema";
 import { householdSubcategory } from "@/modules/ledger/schema";
 
@@ -710,6 +711,47 @@ describe("analysis input provenance (integration)", () => {
       const input = JSON.stringify(row?.input);
       expect(input).toContain("ledger.");
       expect(input).not.toContain(marker);
+    });
+  });
+});
+
+describe("waiting for every account owner to accept the terms (integration)", () => {
+  async function setTermsVersion(db: Database, userId: string, termsVersion: string) {
+    await db.update(user).set({ termsVersion }).where(eq(user.id, userId));
+  }
+
+  it("holds the reading of that household alone, on demand, spending nothing", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA, householdB }) => {
+      await seedLedger(db, userA, householdA);
+      await seedLedger(db, userB, householdB);
+      await setTermsVersion(db, userB.id, "2026-12-29");
+
+      expect(await requestOnDemandAnalysis(userB.session, db, fakeDeps, options())).toEqual({
+        status: "awaiting_terms",
+        names: ["Bia"],
+      });
+      expect(await rowsOf(db, householdB)).toEqual([]);
+      expect(await requestOnDemandAnalysis(userA.session, db, fakeDeps, options())).toEqual({
+        status: "ok",
+      });
+    });
+  });
+
+  it("skips the monthly reading without a failure and writes it once accepted", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await seedLedger(db, userA, householdA);
+      await setTermsVersion(db, userA.id, "2026-12-29");
+
+      expect(await runMonthlyAnalysis(db, fakeDeps, options())).toMatchObject({
+        ok: true,
+        skipped: 1,
+        failed: 0,
+      });
+      expect(await rowsOf(db, householdA)).toEqual([]);
+
+      await setTermsVersion(db, userA.id, TERMS_VERSION);
+
+      expect(await runMonthlyAnalysis(db, fakeDeps, options())).toMatchObject({ succeeded: 1 });
     });
   });
 });

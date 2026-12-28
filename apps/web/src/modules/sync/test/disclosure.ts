@@ -1,0 +1,1 @@
+export { syncStringsByLocale } from "../strings";

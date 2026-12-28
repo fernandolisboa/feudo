@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -18,6 +19,7 @@ import { Label } from "@/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
+import { ROUTES } from "@/lib/routes";
 import { useActionInTransition } from "@/lib/use-action-in-transition";
 
 import { removeAiKeyAction, saveAiSettingsAction } from "../actions";
@@ -36,6 +38,20 @@ function CurrentKeyLine({ hasKey, apiKeyLast4 }: { hasKey: boolean; apiKeyLast4:
       {hasKey && apiKeyLast4 !== null
         ? interpolate(t.aiSettings.currentKey, "{last4}", apiKeyLast4)
         : t.aiSettings.noKey}
+    </p>
+  );
+}
+
+function Description() {
+  return (
+    <p className="text-muted-foreground max-w-prose text-sm">
+      {t.aiSettings.description} {t.aiSettings.sends}{" "}
+      <Link
+        href={ROUTES.privacyPolicy}
+        className="text-brand hover:text-brand-hover underline underline-offset-4"
+      >
+        {t.aiSettings.privacyLink}
+      </Link>
     </p>
   );
 }
@@ -130,7 +146,7 @@ export function AiSettingsSection(props: AiSettingsSectionProps) {
   if (props.status === "unavailable") {
     return (
       <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground max-w-prose text-sm">{t.aiSettings.description}</p>
+        <Description />
         <p className="text-sm">{t.aiSettings.providerUnavailable}</p>
         <dl className="flex flex-col gap-1 text-sm">
           <div className="flex justify-between gap-4">
@@ -162,7 +178,7 @@ export function AiSettingsSection(props: AiSettingsSectionProps) {
   if (!canManage) {
     return (
       <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground max-w-prose text-sm">{t.aiSettings.description}</p>
+        <Description />
         <CurrentKeyLine hasKey={hasKey} apiKeyLast4={apiKeyLast4} />
         <dl className="flex flex-col gap-1 text-sm">
           <div className="flex justify-between gap-4">
@@ -185,7 +201,7 @@ export function AiSettingsSection(props: AiSettingsSectionProps) {
 
   return (
     <form action={formAction} className="flex max-w-prose flex-col gap-4">
-      <p className="text-muted-foreground text-sm">{t.aiSettings.description}</p>
+      <Description />
 
       {state.status === "error" ? (
         <Alert variant="destructive">

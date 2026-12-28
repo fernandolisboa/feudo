@@ -128,7 +128,12 @@ async function choiceState(
         optionIds: (parsed.input.bankOptions ?? []).map((option) => option.id),
         facts: parsed.input.facts,
       },
-      { month: clock.analysedMonth, optionIds, facts: context.facts },
+      {
+        month: clock.analysedMonth,
+        optionIds,
+        facts: context.facts,
+        analysisStart: clock.analysisStart,
+      },
     ),
     quota,
   };

@@ -16,4 +16,5 @@ export const ROUTES = {
   preferences: "/configuracoes/preferencias",
   aiSettings: "/configuracoes/ia",
   privacy: "/configuracoes/privacidade",
+  privacyPolicy: "/privacidade",
 } as const;

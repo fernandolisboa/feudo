@@ -69,6 +69,27 @@ function bankOption({ institutionId }: BankScore): BankOption {
   return { id: institutionId, name: institutionName(institutionId) };
 }
 
+// One fact per bank: a joined list grows past the contract's value limit.
+function perBankFacts(
+  reviewed: BankChoiceFactsSource["reviewed"],
+  group: "unmet" | "corrections",
+  label: string,
+  value: (row: BankChoiceFactsSource["reviewed"][number]) => string | null,
+): AnalysisFact[] {
+  return reviewed.flatMap((row) => {
+    const text = value(row);
+    return text === null
+      ? []
+      : [
+          {
+            key: `banks.${group}.${factKey(row.institutionId)}`,
+            label: interpolate(label, "{bank}", row.name),
+            value: text,
+          },
+        ];
+  });
+}
+
 function householdFacts({
   weights,
   accountTypeFilter,
@@ -101,26 +122,10 @@ function householdFacts({
       value: accountTypeFilterSummary,
     },
   ];
-  const unmet = reviewed.flatMap((row) =>
-    row.unmetLabel === null ? [] : [`${row.name} (${row.unmetLabel})`],
+  facts.push(
+    ...perBankFacts(reviewed, "unmet", strings.unmetRequirements, (row) => row.unmetLabel),
+    ...perBankFacts(reviewed, "corrections", strings.corrections, (row) => row.overriddenLabel),
   );
-  if (unmet.length > 0) {
-    facts.push({
-      key: "banks.unmet_requirements",
-      label: strings.unmetRequirements,
-      value: unmet.join("; "),
-    });
-  }
-  const corrected = reviewed.flatMap((row) =>
-    row.overriddenLabel === null ? [] : [`${row.name} (${row.overriddenLabel})`],
-  );
-  if (corrected.length > 0) {
-    facts.push({
-      key: "banks.household_corrections",
-      label: strings.corrections,
-      value: corrected.join("; "),
-    });
-  }
   return facts;
 }
 

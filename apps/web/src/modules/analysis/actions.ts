@@ -58,7 +58,28 @@ export async function requestAnalysisAction(): Promise<ActionState> {
       return { status: "info", message: t.outcomes.disabled };
     case "no_time":
       return { status: "info", message: t.outcomes.noTime };
+    case "invalid_input":
+      return { status: "error", message: t.outcomes.invalidInput };
+    case "awaiting_terms":
+      return { status: "info", message: awaitingTermsMessage(outcome.names) };
+    case "awaiting_deletion":
+      return {
+        status: "info",
+        message: interpolate(t.outcomes.awaitingDeletion, "{names}", joinNames(outcome.names)),
+      };
   }
+}
+
+function awaitingTermsMessage(names: string[]): string {
+  return interpolate(
+    names.length === 1 ? t.outcomes.awaitingTermsOne : t.outcomes.awaitingTermsMany,
+    "{names}",
+    joinNames(names),
+  );
+}
+
+function joinNames(names: string[]): string {
+  return new Intl.ListFormat("pt-BR").format(names);
 }
 
 function categorySuggestionOkMessage(suggestedCount: number): string {

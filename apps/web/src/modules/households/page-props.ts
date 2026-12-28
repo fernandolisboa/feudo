@@ -38,7 +38,11 @@ export type PeoplePageProps = {
   todayIso: string;
 };
 
-export type HouseholdDeletionProps = { householdName: string; restorableUntil: string };
+export type HouseholdDeletionProps = {
+  householdId: string;
+  householdName: string;
+  restorableUntil: string;
+};
 
 // Assembles everything the Pessoas page renders in one call, so the page itself
 // stays a thin composition of households' own components and never reaches
@@ -75,6 +79,7 @@ export async function getHouseholdDeletionProps(
   if ((await getViewerRole(session, db)) !== "owner") return null;
   const settings = await getHouseholdSettings(householdScope(session), db);
   return {
+    householdId: session.householdId,
     householdName: await householdName(db, session.householdId),
     restorableUntil: formatShortDate(
       deletionPurgeAt(new Date()),

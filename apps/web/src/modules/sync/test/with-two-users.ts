@@ -37,7 +37,7 @@ export async function seedUser(
     name,
     email: `${id}@example.com`,
     emailVerified: true,
-    termsVersion: "test",
+    termsVersion: TERMS_VERSION,
     termsAcceptedAt: new Date(),
   });
   await joinHousehold(db, id, householdId, role);

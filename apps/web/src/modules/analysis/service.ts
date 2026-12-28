@@ -9,12 +9,14 @@ import {
   localDateOf,
   shiftYearMonth,
   yearMonthOf,
+  type AnalysisFact,
   type AnalysisInput,
   type AnalysisKind as CoreAnalysisKind,
   type AnalysisOutput,
   type YearMonth,
 } from "@feudo/core";
 
+import { hasAcceptedCurrentTerms } from "@/modules/auth";
 import { getBankChoiceContext } from "@/modules/banking-intel";
 import {
   DEFAULT_TIME_ZONE,
@@ -26,6 +28,7 @@ import {
 import { getLedgerAnalysisFacts } from "@/modules/ledger";
 import { createNotifierFromEnv, type Notifier } from "@/modules/notifications";
 import { getReserveAnalysisFacts } from "@/modules/reserve";
+import { listAccountOwners } from "@/modules/sync";
 
 import { errorName } from "@/lib/error-name";
 import { getDb, type Database } from "@/platform/db/client";
@@ -190,33 +193,75 @@ export function hasCompleteMonth({ analysedMonth, analysisStart }: HouseholdCloc
   return analysisStart === null || analysedMonth >= firstCompleteMonth(analysisStart);
 }
 
+export type AnalysisInputOutcome =
+  { status: "ok"; input: AnalysisInput } | { status: "no_accounts" | "invalid_input" };
+
+type AwaitedOwners = { status: "awaiting_terms" | "awaiting_deletion"; names: string[] };
+
+// A reading carries figures drawn from these people's accounts, so it waits
+// for each of them to accept the text that describes the sending (ADR-0008).
+// An owner whose deletion is pending cannot accept anything, so the wait is
+// then described as one for the deletion to end.
+async function awaitedOwners(scope: HouseholdScope, db: Database): Promise<AwaitedOwners | null> {
+  const owners = await listAccountOwners(scope, db);
+  const behind = owners.filter((owner) => !hasAcceptedCurrentTerms(owner));
+  if (behind.length === 0) {
+    return null;
+  }
+  const leaving = behind.filter((owner) => owner.deletionPending);
+  return leaving.length > 0
+    ? { status: "awaiting_deletion", names: leaving.map((owner) => owner.name) }
+    : { status: "awaiting_terms", names: behind.map((owner) => owner.name) };
+}
+
+// Keys, paths and codes only: a fact's value must never reach the log.
+function describeIssues(
+  error: { issues: readonly { path: PropertyKey[]; code: string }[] },
+  facts: readonly AnalysisFact[],
+): string {
+  return error.issues
+    .map(({ path, code }) => {
+      const key = path[0] === "facts" && typeof path[1] === "number" ? facts[path[1]]?.key : null;
+      return [path.map(String).join("."), ...(key ? [key] : []), code].join(" ");
+    })
+    .join("; ");
+}
+
 // Both kinds read the last closed month for the ledger, so a reading never
 // rests on a month still filling in; the reserve and the bank comparison
-// are read live, as their pages show them now. Null when the household has
-// no account, so nothing is spent on an empty reading.
+// are read live, as their pages show them now. A household with no account
+// spends nothing on an empty reading.
 export async function buildAnalysisInput(
   scope: HouseholdScope,
   kind: CoreAnalysisKind,
   clock: HouseholdClock,
   now: Date,
-): Promise<AnalysisInput | null> {
+): Promise<AnalysisInputOutcome> {
   const month = clock.analysedMonth;
   const ledgerFacts = await getLedgerAnalysisFacts(scope, month, now);
   if (ledgerFacts.length === 0) {
-    return null;
+    return { status: "no_accounts" };
   }
   const [reserveFacts, bankChoice] = await Promise.all([
     getReserveAnalysisFacts(scope, now),
     getBankChoiceContext(scope, now),
   ]);
-  return analysisInputSchema.parse({
+  const facts = [...ledgerFacts, ...reserveFacts, ...bankChoice.facts, ...referenceFacts()];
+  const parsed = analysisInputSchema.safeParse({
     kind,
     month,
     monthLabel: formatYearMonth(month),
-    facts: [...ledgerFacts, ...reserveFacts, ...bankChoice.facts, ...referenceFacts()],
+    facts,
     bankOptions: hasCompleteMonth(clock) ? bankChoice.options : [],
     banksInUse: bankChoice.banksInUse,
   });
+  if (!parsed.success) {
+    console.warn(
+      `analysis: input broke the contract for household ${scope.householdId}: ${describeIssues(parsed.error, facts)}`,
+    );
+    return { status: "invalid_input" };
+  }
+  return { status: "ok", input: parsed.data };
 }
 
 export type GenerationFailure = AiFailure | "invalid_output" | "contract_violation" | "no_time";
@@ -327,8 +372,10 @@ export type OnDemandOutcome =
         | "quota_exhausted"
         | "in_progress"
         | "failed"
-        | "no_time";
-    };
+        | "no_time"
+        | "invalid_input";
+    }
+  | AwaitedOwners;
 
 // A member's "Gerar nova leitura": Sonnet, spending one of the household's
 // readings for its own calendar day whether the reading succeeds or not (the
@@ -350,6 +397,10 @@ export async function requestOnDemandAnalysis(
   if (endsBeforeStart(clock)) {
     return { status: "before_start" };
   }
+  const awaited = await awaitedOwners(scope, db);
+  if (awaited !== null) {
+    return awaited;
+  }
   const staleBefore = new Date(options.now.getTime() - RUNNING_STALE_MS);
   // A cheap read before the input is built: a refused press must not cost
   // the three page reads behind it. reserveOnDemand re-checks under the lock.
@@ -359,10 +410,11 @@ export async function requestOnDemandAnalysis(
   if ((await repository.countOnDemandOn(db, clock.localDay)) >= ON_DEMAND_ANALYSES_PER_DAY) {
     return { status: "quota_exhausted" };
   }
-  const input = await buildAnalysisInput(scope, "on_demand", clock, options.now);
-  if (input === null) {
-    return { status: "no_accounts" };
+  const built = await buildAnalysisInput(scope, "on_demand", clock, options.now);
+  if (built.status !== "ok") {
+    return { status: built.status };
   }
+  const { input } = built;
   const family = familyOf("onDemand");
   const requestedModel = await client.resolveModel(family, "standard");
   // Resolving the model is itself a network call; re-checking the budget
@@ -443,10 +495,14 @@ export async function runMonthlyAnalysisForHousehold(
   if (endsBeforeStart(clock)) {
     return { status: "skipped" };
   }
-  const input = await buildAnalysisInput(scope, "monthly", clock, options.now);
-  if (input === null) {
+  if ((await awaitedOwners(scope, db)) !== null) {
     return { status: "skipped" };
   }
+  const built = await buildAnalysisInput(scope, "monthly", clock, options.now);
+  if (built.status !== "ok") {
+    return { status: built.status === "invalid_input" ? "failed" : "skipped" };
+  }
+  const { input } = built;
   const family = familyOf("monthly");
   const requestedModel = await client.resolveModel(family, "deep");
   // Same re-check as the on-demand path: resolving the model took real time,

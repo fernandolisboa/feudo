@@ -18,6 +18,24 @@ describe("currentConsentScopeText", () => {
     expect(text).toContain("veem as contas, os saldos e as transações");
   });
 
+  it.each([
+    "gasto por categoria",
+    "os pesos dos critérios",
+    "os tipos de conta que a casa exige",
+    "as correções que a casa fez nos dados dos bancos",
+    "o que foi corrigido e a nota ou resposta dada, nunca o texto escrito",
+    "se há lançamentos em outra moeda",
+    "quantos meses ela deve cobrir",
+    "os nomes das instituições",
+    "a data a partir da qual os cálculos contam",
+  ])("says the reading sends %s", (phrase) => {
+    expect(text).toContain(phrase);
+  });
+
+  it("does not claim that only figures are sent", () => {
+    expect(text).not.toContain("só os números");
+  });
+
   it("names Anthropic as the recipient of the analyst's input", () => {
     expect(text).toContain("Anthropic");
   });

@@ -65,6 +65,7 @@ const en = {
       score: "The score or position of some bank has changed.",
       inUse: "The banks you already use have changed.",
       cardCost: "What the card would cost you has changed at some bank.",
+      analysisStart: "The date your figures count from has changed.",
     },
     pending: {
       title: "What could change the answer",
@@ -93,6 +94,13 @@ const en = {
     failed:
       "The analyst could not write a reading this time. The attempt counts toward today's limit.",
     noTime: "There isn't enough time left right now to write a reading. Try again.",
+    invalidInput:
+      "Feudo could not put the household's figures together for the reading. Nothing was sent and no reading was spent.",
+    awaitingTermsOne:
+      "The analysis is waiting for {names} to accept the new terms. Just open Feudo and accept.",
+    awaitingTermsMany:
+      "The analysis is waiting for {names} to accept the new terms. Just open Feudo and accept.",
+    awaitingDeletion: "The analysis is waiting for account deletion to finish for {names}.",
   },
   errors: {
     failed: "Could not reach the server. Check your connection and try again.",
@@ -125,6 +133,9 @@ const en = {
     sectionTitle: "Analyst's key and models",
     description:
       "Readings are written through your own Anthropic account: the key below, which only an owner or admin can register, change or remove.",
+    sends:
+      "Each reading sends Anthropic the household's calculated figures and criteria, never transactions. Category suggestions send the description, amount and direction of transactions, only when someone asks.",
+    privacyLink: "Read the privacy policy",
     keyLabel: "Anthropic key",
     keyPlaceholder: "sk-ant-...",
     keyHelp: "Never shown again after it is saved; only the last 4 characters stay on screen.",
@@ -247,6 +258,7 @@ const ptBR = {
       score: "A nota ou a posição de algum banco mudou.",
       inUse: "Os bancos que vocês já usam mudaram.",
       cardCost: "Mudou quanto o cartão custaria para vocês em algum banco.",
+      analysisStart: "A data a partir da qual os cálculos contam mudou.",
     },
     pending: {
       title: "O que pode mudar a resposta",
@@ -277,6 +289,13 @@ const ptBR = {
     failed:
       "O analista não conseguiu escrever uma leitura desta vez. A tentativa conta no limite de hoje.",
     noTime: "Não há tempo suficiente agora para escrever uma leitura. Tente de novo.",
+    invalidInput:
+      "O Feudo não conseguiu reunir os números da casa para a leitura. Nada foi enviado e nenhuma leitura foi gasta.",
+    awaitingTermsOne:
+      "A análise espera {names} aceitar os termos novos. É só abrir o Feudo e aceitar.",
+    awaitingTermsMany:
+      "A análise espera {names} aceitarem os termos novos. É só abrir o Feudo e aceitar.",
+    awaitingDeletion: "A análise espera a exclusão do cadastro de {names} terminar.",
   },
   errors: {
     failed: "Não deu para falar com o servidor. Confira sua conexão e tente de novo.",
@@ -309,6 +328,9 @@ const ptBR = {
     sectionTitle: "Chave e modelos do analista",
     description:
       "As leituras são escritas com a sua própria conta da Anthropic: a chave abaixo, que só um responsável ou administrador pode registrar, alterar ou remover.",
+    sends:
+      "Cada leitura envia à Anthropic os números calculados e os critérios da casa, nunca transações. As sugestões de categoria enviam a descrição, o valor e se é entrada ou saída das transações, só quando alguém pede.",
+    privacyLink: "Ler a política de privacidade",
     keyLabel: "Chave da Anthropic",
     keyPlaceholder: "sk-ant-...",
     keyHelp: "Não é mostrada de novo depois de salva; só os últimos 4 caracteres ficam na tela.",
