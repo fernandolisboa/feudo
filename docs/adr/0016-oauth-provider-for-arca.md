@@ -16,11 +16,12 @@ optional, the person authorizes it in Feudo, and they choose what Arca may read.
   revoked at once. Tokens and codes are stored as SHA-256 hashes.
 - **Clients are code, not rows.** `auth/connected-apps/clients.ts` holds each client's id, name,
   redirect addresses and scopes, and the plugin resolves them through its client-discovery extension.
-  Production has only `arca`; every other environment has only `arca-preview`. Another
-  app would be another entry there, and nothing else is built for one. The `oauth_client`,
-  `oauth_resource`, `oauth_client_resource` and `oauth_client_assertion` tables exist because Better
-  Auth checks for them on every request; nothing writes to them, and resource indicators and client
-  assertions are refused.
+  Production has only `arca`;
+  every other environment has only `arca-preview`. A second app would need its own scopes and its own
+  minimum in the consent guard, which today names Arca's; nothing is built for one. The
+  `oauth_client`, `oauth_resource`, `oauth_client_resource` and `oauth_client_assertion` tables exist
+  because Better Auth checks for them on every request; nothing writes to them, and resource
+  indicators and client assertions are refused.
 - **Scopes**: `arca.balances`, `arca.investments`, `arca.income`, `arca.names` and `offline_access`.
   A consent needs at least one of the first three and always carries `offline_access`; the server
   refuses any other, whatever the page sent.
@@ -39,8 +40,9 @@ optional, the person authorizes it in Feudo, and they choose what Arca may read.
   `prompt=consent` on every request that arrives from outside.
 - **Lifetimes.** Access tokens last one hour. Refresh tokens rotate on every use and last as long as
   the connection may, 365 days from the authorization, which no refresh extends. Reusing a spent
-  refresh token ends the connection's tokens; the grace interval the plugin offers is off, because it
-  would keep a usable response in the database.
+  refresh token ends the connection's tokens. A refresh may not ask for scopes other than the token's,
+  because the plugin would then stop rotating it. The grace interval the plugin offers is off, because
+  it would keep a usable response in the database.
 - **Closed endpoints.** Only `authorize`, `consent`, `token` and `revoke` answer. Client registration
   and management, introspection, userinfo, logout, consent management, resources and the discovery
   documents answer 404.
@@ -67,7 +69,8 @@ optional, the person authorizes it in Feudo, and they choose what Arca may read.
   the privacy policy say so, and everyone accepts the terms again.
 - `member` gains a unique (user, organization) index, which the foreign key needs.
 - Signing out of Feudo revokes the access token issued from that session; Arca refreshes and goes on.
+  Resetting the password ends the connection, because whoever held the account may have made it.
 - The daily cron deletes connections past 365 days, those left without a usable refresh token for a
-  day, and spent or expired tokens.
+  day, expired access tokens, and refresh tokens spent more than 30 days ago.
 - An upgrade of the plugin may add endpoints; a test lists every one it registers and fails on a new
   one.

@@ -543,6 +543,7 @@ Arca reads a person's summary over OAuth (ADR-0016). Its client is code, in
 
 - Authorize at `/api/auth/oauth2/authorize`, exchange and refresh at `/api/auth/oauth2/token`, revoke at
   `/api/auth/oauth2/revoke`. PKCE S256 is required; the redirect address must match exactly.
+- A refresh must leave `scope` out, or send exactly the scopes granted; anything else is refused.
 - Read at `GET /api/arca/summary` with `Authorization: Bearer <access token>`.
 - To change an address or a client id, change that file and release Arca and Feudo together. To cut
   Arca off entirely, remove the client from the file and deploy: existing tokens stop working because
