@@ -1,6 +1,7 @@
 import { formatMoney, type SubcategoryRef } from "@feudo/core";
 import { describe, expect, it } from "vitest";
 
+import { listFinancialDataAccessForExport } from "@/modules/audit";
 import { householdScope } from "@/modules/households";
 import { seedSyncedConnection, seedTransaction } from "@/modules/sync/test/seed-synced-connection";
 import { withTwoUsers } from "@/modules/sync/test/with-two-users";
@@ -272,6 +273,8 @@ describe("guided categorization (integration)", () => {
       await expect(countUncategorizedTransactions(userB.session, NOW)).resolves.toBe(0);
 
       await expect(countUncategorizedTransactions(userA.session, NOW)).resolves.toBe(1);
+      const access = await listFinancialDataAccessForExport(userA.session);
+      expect(access.some((row) => row.kind === "transactions")).toBe(false);
     });
   });
 

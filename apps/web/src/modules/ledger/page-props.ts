@@ -224,7 +224,7 @@ function recordOnlyView(
 // last. Rows before the analysis start are listed like any other, but the
 // totals and the uncategorized notice leave them out. Pairing and
 // categorization are both resolved by readHouseholdLedger, the one read
-// path shared with /categorias (design contract's #16 review, item 3). The
+// path shared with Regras (design contract's #16 review, item 3). The
 // audit write (ADR-0008, amended 2026-10-03 #27) happens only after the
 // read below succeeds, not concurrently with it: a failed read records
 // nothing, and a failed write still fails this call.

@@ -47,4 +47,24 @@ describe("SectionTabs", () => {
       "overview.accounts",
     );
   });
+
+  it("puts a part's suffix inside its link, as part of the accessible name", () => {
+    pathnameMock.mockReturnValue("/transacoes");
+    render(
+      <SectionTabs
+        section="transactions"
+        suffixes={{ "/transacoes/categorizar": " (3)", "/transacoes/vinculos": null }}
+      />,
+    );
+
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Todas",
+      "Categorizar (3)",
+      "Vínculos",
+      "Regras",
+    ]);
+    expect(screen.getByRole("link", { name: "Categorizar (3)" }).getAttribute("href")).toBe(
+      "/transacoes/categorizar",
+    );
+  });
 });

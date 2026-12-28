@@ -289,7 +289,6 @@ const en = {
     beforeStartOne: "1 transaction before {date} does not count in the totals",
     beforeStartMany: "{count} transactions before {date} do not count in the totals",
   },
-  categoriesLink: "Categories and rules",
   spreadsheet: {
     trigger: "Export",
     one: "Export 1 transaction",
@@ -365,14 +364,8 @@ const en = {
       undone: "Link undone.",
     },
   },
-  categorizeTabs: {
-    label: "Categorize sections",
-    categories: "Categories",
-    links: "Links",
-    linksWithCount: "Links ({count})",
-  },
   links: {
-    overline: "Links",
+    overline: "Transactions",
     title: {
       none: "No links suggested right now",
       one: "1 link suggested",
@@ -414,7 +407,7 @@ const en = {
     },
   },
   categoriesPage: {
-    overline: "Categories",
+    overline: "Transactions",
     error: {
       message:
         "Couldn't load the categories and rules right now. Check your connection and try again.",
@@ -539,7 +532,7 @@ const en = {
     otherCurrencyValue: "left out of these numbers",
   },
   guided: {
-    overline: "Categorize · since {month}",
+    overline: "Transactions · since {month}",
     title: {
       none: "Everything since {month} has a category",
       one: "1 transaction left to categorize",
@@ -723,7 +716,6 @@ const ptBR = {
     beforeStartOne: "1 transação antes de {date} não entra nos totais",
     beforeStartMany: "{count} transações antes de {date} não entram nos totais",
   },
-  categoriesLink: "Categorias e regras",
   spreadsheet: {
     trigger: "Exportar",
     one: "Exportar 1 transação",
@@ -799,14 +791,8 @@ const ptBR = {
       undone: "Vínculo desfeito.",
     },
   },
-  categorizeTabs: {
-    label: "Seções de categorizar",
-    categories: "Categorias",
-    links: "Vínculos",
-    linksWithCount: "Vínculos ({count})",
-  },
   links: {
-    overline: "Vínculos",
+    overline: "Transações",
     title: {
       none: "Nenhum vínculo sugerido no momento",
       one: "1 vínculo sugerido",
@@ -849,7 +835,7 @@ const ptBR = {
     },
   },
   categoriesPage: {
-    overline: "Categorias",
+    overline: "Transações",
     error: {
       message:
         "Não deu para carregar as categorias e regras agora. Confira sua conexão e tente de novo.",
@@ -974,7 +960,7 @@ const ptBR = {
     otherCurrencyValue: "ficam fora destes números",
   },
   guided: {
-    overline: "Categorizar · desde {month}",
+    overline: "Transações · desde {month}",
     title: {
       none: "Tudo desde {month} já tem categoria",
       one: "Falta 1 transação para categorizar",

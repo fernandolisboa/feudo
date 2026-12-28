@@ -32,6 +32,12 @@ const TABLE: [string, string][] = [
   ["/preferencias?aba=dados", "/configuracoes/privacidade"],
   ["/preferencias?exportacao=limite", "/configuracoes/privacidade?exportacao=limite"],
   ["/preferencias?aba=geral&exportacao=limite", "/configuracoes/privacidade?exportacao=limite"],
+  ["/categorizar", "/transacoes/categorizar"],
+  ["/categorizar?aba=categorias", "/transacoes/categorizar"],
+  ["/categorizar?aba=vinculos", "/transacoes/vinculos"],
+  ["/categorizar?aba=vinculos&utm=a", "/transacoes/vinculos?utm=a"],
+  ["/categorias", "/transacoes/regras"],
+  ["/categorias?aba=xyz&utm=a", "/transacoes/regras?utm=a"],
 ];
 
 describe("legacyRedirectPath", () => {
@@ -43,13 +49,17 @@ describe("legacyRedirectPath", () => {
     expect(at(to)).toBeNull();
   });
 
-  it.each(["/visao-geral/", "/reserva/", "/casa/", "/preferencias/"])(
-    "takes the trailing slash of %s",
-    (from) => {
-      expect(at(from)).toBe(at(from.slice(0, -1)));
-      expect(at(from)).not.toBeNull();
-    },
-  );
+  it.each([
+    "/visao-geral/",
+    "/reserva/",
+    "/casa/",
+    "/preferencias/",
+    "/categorizar/",
+    "/categorias/",
+  ])("takes the trailing slash of %s", (from) => {
+    expect(at(from)).toBe(at(from.slice(0, -1)));
+    expect(at(from)).not.toBeNull();
+  });
 
   it.each([
     ["/visao-geral?aba=xyz&mes=2026-08", "/financas?mes=2026-08"],
@@ -57,6 +67,7 @@ describe("legacyRedirectPath", () => {
     ["/bancos?aba=xyz", "/bancos"],
     ["/casa?aba=xyz", "/configuracoes"],
     ["/preferencias?aba=xyz", "/configuracoes/preferencias"],
+    ["/categorizar?aba=xyz", "/transacoes/categorizar"],
   ])("treats an unknown tab in %s as none", (from, to) => {
     expect(at(from)).toBe(to);
   });
@@ -77,7 +88,7 @@ describe("legacyRedirectPath", () => {
     "/bancos/itau",
     "/bancos/itau?aba=pesos",
     "/transacoes?mes=2026-08",
-    "/categorizar?aba=vinculos",
+    "/transacoes/categorizar?aba=vinculos",
     "/api/export?aba=dados",
     "/api/casa",
     "/casamento",

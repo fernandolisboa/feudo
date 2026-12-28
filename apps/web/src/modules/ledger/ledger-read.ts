@@ -50,7 +50,7 @@ function localizeRowDates(
     );
 }
 
-// The one read path behind both /transacoes and /categorias (design
+// The one read path behind both Todas and Regras in Transações (design
 // contract's #16 review, item 3): loads the household's rules, kind
 // overrides, subcategories and holder hashes; reads the whole household over
 // a range padded by pairingReadRange, because a pair's other leg can land

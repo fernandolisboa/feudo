@@ -38,7 +38,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   linked("contas-e-casas", t.sections.accounts, ROUTES.accounts),
   linked("sincronizacao", t.sections.sync, ROUTES.accounts),
   linked("transacoes", t.sections.transactions, ROUTES.transactions),
-  linked("categorias", t.sections.categories, ROUTES.categories),
+  linked("categorias", t.sections.categories, ROUTES.rules),
   linked("visao-geral", t.sections.overview, ROUTES.finances),
   linked("reserva", t.sections.reserve, ROUTES.reserve),
   linked("bancos", t.sections.banks, ROUTES.banks),

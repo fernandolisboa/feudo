@@ -61,7 +61,7 @@ const SCREENS = [
   "/financas/contas",
   "/financas/reserva",
   "/transacoes",
-  "/categorias",
+  "/transacoes/regras",
   "/como-usar",
   "/configuracoes",
 ];

@@ -42,8 +42,8 @@ import {
   transferMarkFormSchema,
 } from "./validation";
 
-// Every signed-in screen carries the uncategorized notice from the layout,
-// so a categorization refreshes the whole shell, not only the ledger pages.
+// A categorization changes numbers on screens outside the ledger too, and the
+// counts in Transações' section row, so it refreshes every layout.
 function revalidateLedger(): void {
   revalidatePath(ROUTES.home, "layout");
 }

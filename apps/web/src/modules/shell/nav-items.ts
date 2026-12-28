@@ -45,7 +45,7 @@ export const NAV_ITEMS: NavItem[] = [
     href: ROUTES.transactions,
     icon: "transactions",
     disabled: false,
-    activeUnder: [ROUTES.transactions, ROUTES.categorize, ROUTES.categories],
+    activeUnder: [ROUTES.transactions],
   },
   {
     id: "settings",

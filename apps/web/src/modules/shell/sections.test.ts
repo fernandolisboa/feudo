@@ -20,6 +20,12 @@ describe("SECTIONS", () => {
       ["Contas", "/financas/contas"],
       ["Reserva", "/financas/reserva"],
     ]);
+    expect(parts("transactions")).toEqual([
+      ["Todas", "/transacoes"],
+      ["Categorizar", "/transacoes/categorizar"],
+      ["Vínculos", "/transacoes/vinculos"],
+      ["Regras", "/transacoes/regras"],
+    ]);
     expect(parts("settings")).toEqual([
       ["Pessoas", "/configuracoes"],
       ["Preferências", "/configuracoes/preferencias"],
@@ -42,6 +48,10 @@ describe("SECTIONS", () => {
     ["finances", "/financas", "Visão geral"],
     ["finances", "/financas/contas", "Contas"],
     ["finances", "/financas/reserva", "Reserva"],
+    ["transactions", "/transacoes", "Todas"],
+    ["transactions", "/transacoes/categorizar", "Categorizar"],
+    ["transactions", "/transacoes/vinculos", "Vínculos"],
+    ["transactions", "/transacoes/regras", "Regras"],
     ["settings", "/configuracoes", "Pessoas"],
     ["settings", "/configuracoes/ia", "IA"],
   ] as const)("marks one part of %s on %s", (section, pathname, label) => {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Landmark, Tags } from "lucide-react";
+import { Landmark } from "lucide-react";
 
 import { Button } from "@/ui/button";
 import { Notice } from "@/ui/notice";
@@ -180,15 +180,6 @@ export function TransactionsView({
                 }
               />
             )}
-            <Button
-              variant="ghost"
-              size="sm"
-              title={t.categoriesLink}
-              render={<Link href={ROUTES.categories} />}
-            >
-              <Tags className="size-4" />
-              <span className="md:max-xl:sr-only">{t.categoriesLink}</span>
-            </Button>
             {total > 0 ? <SpreadsheetMenu view={route} total={total} /> : null}
           </>
         }

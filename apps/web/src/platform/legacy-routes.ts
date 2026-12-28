@@ -37,6 +37,10 @@ function targetOf(pathname: string, params: URLSearchParams): Target | null {
       return {
         path: tab === "dados" || params.has("exportacao") ? ROUTES.privacy : ROUTES.preferences,
       };
+    case "/categorizar":
+      return { path: tab === "vinculos" ? ROUTES.links : ROUTES.categorize };
+    case "/categorias":
+      return { path: ROUTES.rules };
     default:
       return null;
   }

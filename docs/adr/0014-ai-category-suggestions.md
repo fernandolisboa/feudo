@@ -273,3 +273,7 @@ choice, exactly as with a manual categorization today.
 pre-fills, never saves; product subcategories only |`
 > - Row "Model family": notes become "Haiku, Sonnet or Opus; chosen per reading kind and for
 >   category suggestions, never a pinned version".
+
+## Amendment 2026-12-28: new address
+
+Guided categorization moved from `/categorizar` to `/transacoes/categorizar` (`app/(app)/transacoes/categorizar/page.tsx`); the old address redirects, and the decisions above are unchanged.

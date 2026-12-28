@@ -86,7 +86,13 @@ describe("TransactionsView", () => {
 
     const notice = screen.getByRole("status");
     const link = within(notice).getByRole("link", { name: "Categorizar uma a uma" });
-    expect(link.getAttribute("href")).toBe("/categorizar");
+    expect(link.getAttribute("href")).toBe("/transacoes/categorizar");
+  });
+
+  it("has no header link to the rules, which the section row already holds", () => {
+    render(<TransactionsView {...buildProps({})} />);
+
+    expect(screen.queryByRole("link", { name: /regras/i })).toBeNull();
   });
 
   it("does not show the notice when there are no uncategorized rows", () => {

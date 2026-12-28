@@ -6,7 +6,7 @@ export type SectionPart = { label: string; href: string; tourTarget?: string };
 
 export type Section = { label: string; parts: readonly SectionPart[] };
 
-export type SectionId = "choice" | "finances" | "settings";
+export type SectionId = "choice" | "finances" | "transactions" | "settings";
 
 const strings = t.sections;
 
@@ -26,6 +26,15 @@ export const SECTIONS: Record<SectionId, Section> = {
       { label: strings.finances.overview, href: ROUTES.finances },
       { label: strings.finances.accounts, href: ROUTES.accounts, tourTarget: "overview.accounts" },
       { label: strings.finances.reserve, href: ROUTES.reserve },
+    ],
+  },
+  transactions: {
+    label: strings.transactions.label,
+    parts: [
+      { label: strings.transactions.all, href: ROUTES.transactions },
+      { label: strings.transactions.categorize, href: ROUTES.categorize },
+      { label: strings.transactions.links, href: ROUTES.links },
+      { label: strings.transactions.rules, href: ROUTES.rules },
     ],
   },
   settings: {

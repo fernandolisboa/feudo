@@ -9,6 +9,8 @@ const OLD_ADDRESSES = [
   { from: "/?aba=contas", to: "/financas/contas", part: "Contas" },
   { from: "/reserva", to: "/financas/reserva", part: "Reserva" },
   { from: "/bancos?aba=pesos", to: "/criterios", part: "Critérios" },
+  { from: "/categorizar?aba=vinculos", to: "/transacoes/vinculos", part: "Vínculos" },
+  { from: "/categorias", to: "/transacoes/regras", part: "Regras" },
   { from: "/casa?aba=analista", to: "/configuracoes/ia", part: "IA" },
   {
     from: "/preferencias?exportacao=limite",
@@ -20,7 +22,11 @@ const OLD_ADDRESSES = [
 const MENU = [
   { item: "Nosso banco", url: /\/$/, parts: ["Indicação", "Bancos", "Critérios", "Análises"] },
   { item: "Finanças", url: /\/financas$/, parts: ["Visão geral", "Contas", "Reserva"] },
-  { item: "Transações", url: /\/transacoes$/, parts: [] },
+  {
+    item: "Transações",
+    url: /\/transacoes$/,
+    parts: ["Todas", "Categorizar", "Vínculos", "Regras"],
+  },
   {
     item: "Configurações",
     url: /\/configuracoes$/,
@@ -102,7 +108,7 @@ test("old addresses, the four menu items, their parts and the fit at 360px", asy
 
   await test.step("everything fits at 360px in every theme", async () => {
     await page.setViewportSize({ width: 360, height: 800 });
-    for (const path of ["/", "/financas", "/configuracoes"]) {
+    for (const path of ["/", "/financas", "/transacoes", "/configuracoes"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       for (const theme of THEMES) {
