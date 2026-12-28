@@ -25,6 +25,7 @@ import { buildInvitationEmail } from "./email/invitation-email";
 import { buildMagicLinkEmail } from "./email/magic-link-email";
 import { buildResetPasswordEmail } from "./email/reset-password-email";
 import { buildVerificationEmail } from "./email/verification-email";
+import { endAppConnectionsForUser } from "./connected-apps/connection";
 import { guardConnectedAppRequest } from "./connected-apps/guards";
 import { connectedAppsProvider } from "./connected-apps/provider";
 import { getEmailSender } from "./email/select";
@@ -393,7 +394,11 @@ export function buildAuthOptions(
       // (consumeVerificationValue deletes it); any other outstanding
       // reset-password token for the same user is still live and would
       // otherwise let a stale link set yet another password later.
+      // Whoever had the old password may have connected an app. The plugin
+      // calls this after the password is already changed, so a throw here
+      // reports the reset as failed and the next one tries again (ADR-0016).
       onPasswordReset: async ({ user }) => {
+        await endAppConnectionsForUser(db, user.id);
         await deleteOtherPasswordResetTokens(db, user.id);
       },
     },

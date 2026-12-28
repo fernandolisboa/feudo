@@ -1,9 +1,10 @@
-import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { eq, sql } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { withTestDb } from "@/platform/db/test/harness";
 
 import {
+  fakeSentEmails,
   member as memberTable,
   oauthAccessToken,
   oauthConsent,
@@ -22,7 +23,11 @@ import {
   refresh,
   userIdOf,
 } from "../test/connect-app";
+import { extractTokenFromEmail } from "../test/extract-token-from-email";
 import { signUpVerifiedUser } from "../test/sign-up-verified-user";
+import { waitForLastFakeSentEmail } from "../test/wait-for-last-fake-sent-email";
+import { requestPasswordReset, resetPassword } from "../service";
+import { t } from "../strings";
 import { getAuth } from "../auth";
 import {
   endAppConnectionsForUser,
@@ -43,6 +48,19 @@ beforeEach(() => {
 });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+async function resetPasswordOf(db: Database, email: string) {
+  await db.delete(rateLimit);
+  await db.delete(fakeSentEmails);
+  await requestPasswordReset(email, new Headers());
+  const sent = await waitForLastFakeSentEmail(db, email, {
+    subject: t.resetPasswordEmail.subject,
+  });
+  return resetPassword(
+    { token: extractTokenFromEmail(sent.text), newPassword: "another-horse" },
+    new Headers(),
+  );
+}
 
 async function person(db: Database, name: string) {
   // Sign-up has its own limit, shared by every caller with no address.
@@ -77,6 +95,46 @@ describe("an app connection (integration)", () => {
       ).toBe(bia.householdId);
       expect(await getAppConnection(db, { userId: ana.userId })).toBeNull();
       expect(await getAppConnection(db, { userId: bia.userId })).not.toBeNull();
+    });
+  });
+
+  it("ends with a completed password reset, refresh and access tokens alike", async () => {
+    await withTestDb(async (db) => {
+      const ana = await person(db, "Ana");
+      const bia = await person(db, "Bia");
+      const tokens = await connectApp(ana.headers);
+      const biaTokens = await connectApp(bia.headers);
+
+      expect(await resetPasswordOf(db, "ana@example.com")).toEqual({ status: "ok" });
+
+      expect(await resolveAppAccess(db, tokens.access_token, new Date())).toBeNull();
+      expect((await refresh(tokens.refresh_token)).status).toBe(400);
+      expect(await resolveAppAccess(db, biaTokens.access_token, new Date())).not.toBeNull();
+    });
+  });
+
+  it("reports a reset as failed when the connection could not be ended, and a new one retries", async () => {
+    await withTestDb(async (db) => {
+      const ana = await person(db, "Ana");
+      await connectApp(ana.headers);
+      await db.execute(
+        sql`create function refuse_disconnect() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$`,
+      );
+      await db.execute(
+        sql`create trigger refuse_disconnect before delete on oauth_consent for each row execute function refuse_disconnect()`,
+      );
+      const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      try {
+        expect(await resetPasswordOf(db, "ana@example.com")).toEqual({ status: "failed" });
+      } finally {
+        quiet.mockRestore();
+        await db.execute(sql`drop function refuse_disconnect cascade`);
+      }
+      expect(await db.select().from(oauthConsent)).toHaveLength(1);
+
+      expect(await resetPasswordOf(db, "ana@example.com")).toEqual({ status: "ok" });
+      expect(await db.select().from(oauthConsent)).toHaveLength(0);
     });
   });
 
