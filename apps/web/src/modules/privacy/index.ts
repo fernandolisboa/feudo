@@ -1,3 +1,4 @@
+export { handleArcaConnectionRequest } from "./arca-connection-request";
 export { handleArcaSummaryRequest } from "./arca-summary-request";
 export { AccountDeletionPending } from "./components/account-deletion-pending";
 export { ArcaSummarySection } from "./components/arca-summary-section";
