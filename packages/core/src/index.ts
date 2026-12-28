@@ -310,3 +310,5 @@ export type {
   ArcaSummaryInput,
 } from "./arca-summary/build";
 export { buildArcaSummary } from "./arca-summary/build";
+export type { ArcaSummaryAllowed } from "./arca-summary/restrict";
+export { restrictArcaSummary } from "./arca-summary/restrict";

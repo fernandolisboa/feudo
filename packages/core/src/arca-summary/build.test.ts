@@ -10,6 +10,8 @@ import {
   type ArcaSummaryInput,
 } from "./build";
 import example from "./feudo-arca-summary-v1.example.json" with { type: "json" };
+import exampleWithoutNames from "./feudo-arca-summary-v1.no-names.example.json" with { type: "json" };
+import { restrictArcaSummary } from "./restrict";
 import { ARCA_INCOME_CATEGORIES, arcaSummarySchema } from "./schema";
 
 const NOW = new Date("2026-12-10T12:00:00.000Z");
@@ -115,6 +117,15 @@ describe("buildArcaSummary", () => {
 
     expect(document).toEqual(example);
     expect(arcaSummarySchema.parse(example)).toEqual(example);
+    expect(
+      restrictArcaSummary(document, {
+        cash: true,
+        investments: true,
+        incomes: true,
+        names: false,
+      }),
+    ).toEqual(exampleWithoutNames);
+    expect(arcaSummarySchema.parse(exampleWithoutNames)).toEqual(exampleWithoutNames);
   });
 
   describe("positions", () => {
