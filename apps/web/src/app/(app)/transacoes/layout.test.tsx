@@ -54,7 +54,7 @@ function row(id: string, type: "debit" | "credit", amountCentavos: number) {
 const ROWS = [row("a", "debit", -4200), row("b", "credit", 4200), row("c", "debit", -100)];
 
 async function renderLayout(children: React.ReactNode = <h1>Parte aberta</h1>) {
-  render(await resolveServerTree(TransactionsLayout({ children })));
+  render(await resolveServerTree(await TransactionsLayout({ children })));
 }
 
 const linkNames = () => screen.getAllByRole("link").map((link) => link.textContent);

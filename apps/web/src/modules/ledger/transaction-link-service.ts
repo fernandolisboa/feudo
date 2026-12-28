@@ -25,7 +25,7 @@ function pairKey(pair: { debitTransactionId: string; creditTransactionId: string
 }
 
 // Re-derives the suggestion list right before writing (link-suggestions.ts,
-// the same read that built the Vínculos tab) instead of trusting the pair
+// the same read that built the Vínculos page) instead of trusting the pair
 // the form posted: a pair that no longer appears in a fresh suggestion with
 // exactly the expected kind (already linked, an account that left the
 // household, a dismissed pair, the kind having moved since the page

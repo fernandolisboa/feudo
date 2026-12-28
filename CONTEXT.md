@@ -257,7 +257,7 @@ The analyst's pick of the bank for the household's joint account, part of an **A
 _Avoid_: recommendation, best bank
 
 **Section** and **Part**:
-One of the four menu destinations (Nosso banco, Finanças, Transações, Configurações) and the screens grouped under it. Every part has its own address and loads only its own data; a row of links above the page header moves between them. Transações' parts are Todas, Categorizar, Vínculos and Regras, with the pending count beside Categorizar and Vínculos. Old addresses redirect permanently to the new ones.
+One of the four menu destinations (Nosso banco, Finanças, Transações, Configurações) and the screens grouped under it. Every part has its own address and loads only its own data, except the pending counts in Transações' row, which every part of it reads; a row of links above the page header moves between them. Transações' parts are Todas, Categorizar, Vínculos and Regras, with the pending count beside Categorizar and Vínculos. Old addresses redirect permanently to the new ones.
 
 **Nosso banco**:
 The first screen (`/`): the deterministic headline or the **Bank choice**, the household's picture (average income, average card spend, saved and invested, checking) and what could change the answer (uncategorized transactions, members without an account in the household, unrecognized banks). It never calls the model by itself, and works with the analyst off. It is the first part of the Nosso banco **Section**, beside Bancos, Critérios and Análises. The month's overview lives at `/financas`.

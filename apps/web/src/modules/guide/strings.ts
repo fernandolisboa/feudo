@@ -142,7 +142,7 @@ const en = {
         },
         {
           title: "Transfers between the household's accounts are not spending",
-          body: "Money moving from one household account to another is not income or spending: it only changed place. Feudo pairs these transfers on its own (same amount, opposite directions, up to two business days apart) and leaves them out of the totals. When it misses one, mark it in Categorize, under Internal transfer.",
+          body: "Money moving from one household account to another is not income or spending: it only changed place. Feudo pairs these transfers on its own (same amount, opposite directions, up to two business days apart) and leaves them out of the totals. When it misses one, use the Categorize button on that transaction in the list and mark it under Internal transfer.",
         },
         {
           title: "Linking two transactions on the same account",
@@ -431,7 +431,7 @@ const ptBR = {
         },
         {
           title: "Transferência entre contas da casa não é gasto",
-          body: "Dinheiro que passa de uma conta da casa para outra não é renda nem gasto: só mudou de lugar. O Feudo agrupa essas transferências automaticamente (mesmo valor, sentidos opostos, até dois dias úteis de diferença) e as deixa fora dos totais. Quando ele deixar passar alguma, marque em Categorizar, na parte Transferência interna.",
+          body: "Dinheiro que passa de uma conta da casa para outra não é renda nem gasto: só mudou de lugar. O Feudo agrupa essas transferências automaticamente (mesmo valor, sentidos opostos, até dois dias úteis de diferença) e as deixa fora dos totais. Quando ele deixar passar alguma, toque no botão Categorizar da própria transação, na lista, e marque em Transferência interna.",
         },
         {
           title: "Vincular duas transações da mesma conta",

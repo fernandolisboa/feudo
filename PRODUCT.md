@@ -47,7 +47,8 @@ with reasoning, refreshed periodically.
 3. Finanças: Visão geral (spending by category, monthly evolution, savings rate), Contas (balances
    and bank connections) and Reserva (target, current coverage, ranked placement options with
    trade-offs).
-4. Transações: the ledger, with categorization.
+4. Transações, to check and correct that picture: Todas (the ledger), Categorizar (the uncategorized
+   ones, one at a time), Vínculos (suggested links) and Regras (categories and rules).
 5. Configurações: Pessoas, Preferências, IA and Privacidade.
 
 ## Principles that shape the product

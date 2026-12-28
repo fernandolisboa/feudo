@@ -188,7 +188,7 @@ export const internalTransferMark = pgTable("internal_transfer_mark", {
 });
 
 // Household-scoped (ADR-0001), unlike the two annotations above: putting a
-// transaction off is this household's way through /categorizar, not a fact
+// transaction off is this household's way through Categorizar, not a fact
 // about the transaction, so it stays behind when the account moves. Read only
 // while the transaction's account is still this household's. No author is
 // kept (LGPD data minimization): nothing reads who did it.

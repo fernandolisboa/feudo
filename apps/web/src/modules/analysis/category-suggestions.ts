@@ -31,7 +31,7 @@ import { clientForHousehold, isAnalysisEnabled, TIMEOUT_MS } from "./service";
 export const CATEGORY_SUGGESTION_RUNS_PER_DAY = 5;
 
 // The Server Action's own time limit: the maxDuration exported by
-// app/(app)/categorizar/page.tsx, which must stay in step (its page test
+// app/(app)/transacoes/categorizar/page.tsx, which must stay in step (its page test
 // pins it), the same pattern as ON_DEMAND_BUDGET_MS.
 export const CATEGORY_SUGGESTION_BUDGET_MS = 60_000;
 

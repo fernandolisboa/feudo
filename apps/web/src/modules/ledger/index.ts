@@ -31,9 +31,9 @@ export {
   getAiSuggestionCandidates,
   productSubcategoriesForPrompt,
 } from "./ai-suggestion-candidates";
+export { PendingCount } from "./components/pending-count";
 export { TransactionLinksView } from "./components/transaction-links-view";
 export { TransactionLinksErrorBoundary } from "./components/transaction-links-error-boundary";
 export { getLinkSuggestionsProps } from "./link-suggestions-page-props";
-export { countLinkSuggestions } from "./link-suggestions";
 export { getHouseholdAverages } from "./averages";
 export type { AveragesClock, HouseholdAverages } from "./averages";

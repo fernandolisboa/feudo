@@ -9,6 +9,10 @@ import {
   TransactionLinksView,
 } from "@/modules/ledger";
 
+// "Vincular todos" confirms up to MAX_CONFIRM_ALL_LINKS_PAIRS pairs one by one
+// inside this page's function.
+export const maxDuration = 60;
+
 async function TransactionLinksContent({ session }: { session: HouseholdSession }) {
   const props = await getLinkSuggestionsProps(session, requestNow());
   return <TransactionLinksView {...props} />;

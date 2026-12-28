@@ -276,4 +276,4 @@ pre-fills, never saves; product subcategories only |`
 
 ## Amendment 2026-12-28: new address
 
-Guided categorization moved from `/categorizar` to `/transacoes/categorizar`; the old address redirects, and the decisions above are unchanged.
+Guided categorization moved from `/categorizar` to `/transacoes/categorizar` (`app/(app)/transacoes/categorizar/page.tsx`); the old address redirects, and the decisions above are unchanged.
