@@ -49,14 +49,15 @@ function invalidGrant(): APIError {
   return oauthError("invalid_grant", "invalid grant");
 }
 
-// consent re-enters authorize inside its own request, so only the URL the
-// client actually asked for tells an outside request from that re-entry.
-function isOutsideAuthorizeRequest(ctx: GenericEndpointContext): boolean {
-  if (!ctx.request) {
-    return false;
-  }
-  const requested = new URL(ctx.request.url).pathname.replace(/\/+$/, "");
-  return requested === `${new URL(ctx.context.baseURL).pathname}${AUTHORIZE_PATH}`;
+// consent re-enters authorize inside its own request, so the URL the client
+// asked for tells the two apart. Anything that is not that exact re-entry is
+// treated as coming from outside, so an odd spelling of the path never skips
+// the question.
+function isConsentReentry(ctx: GenericEndpointContext): boolean {
+  return (
+    ctx.request !== undefined &&
+    new URL(ctx.request.url).pathname === `${new URL(ctx.context.baseURL).pathname}${CONSENT_PATH}`
+  );
 }
 
 function forceConsent(ctx: GenericEndpointContext): void {
@@ -234,7 +235,7 @@ export async function guardConnectedAppRequest(
     throw new APIError("NOT_FOUND");
   }
   if (path === AUTHORIZE_PATH) {
-    if (isOutsideAuthorizeRequest(ctx)) {
+    if (!isConsentReentry(ctx)) {
       forceConsent(ctx);
     }
     return;
