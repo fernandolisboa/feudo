@@ -53,6 +53,16 @@ describe("privacy policy", () => {
     expect(policy).toContain("baixou seus dados ou o resumo para o Arca");
   });
 
+  it("says what the connection with Arca sends, for how long and how to end it", () => {
+    expect(policy).toContain("Conexão com o Arca");
+    expect(policy).toContain("O que você não marcar não é enviado");
+    expect(policy).toContain("nomes dos bancos e das contas");
+    expect(policy).toContain("Dura até 12 meses");
+    expect(policy).toContain("até 24 vezes a cada 24 horas");
+    expect(policy).toContain("cada vez que o Arca leu o resumo");
+    expect(policy).toContain("não apaga o que o Arca já leu");
+  });
+
   it("identifies the controller and a contact channel", () => {
     expect(policy).toContain("{controller}");
     expect(policy).toContain("{contact}");
@@ -96,8 +106,8 @@ describe("versioning", () => {
     const digest = createHash("sha256").update(shipped).digest("hex");
 
     expect({ version: TERMS_VERSION, digest }).toEqual({
-      version: "2026-12-28.3",
-      digest: "1e61ee1dae13a8c25eafdc368f8c2a2ad670a1e01735dfd298444db594e108af",
+      version: "2026-12-28.4",
+      digest: "8c643fb93f36fea19ece2d73af166e6fa293a8529da73762a3db395ecb997326",
     });
   });
 });

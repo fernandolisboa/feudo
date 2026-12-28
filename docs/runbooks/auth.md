@@ -530,3 +530,20 @@ there on success instead of `/`, and `signUpAction` both appends it to the `/ver
 redirect and to the email verification link's own `callbackURL` (`/entrar?next=...`) so clicking
 that link also lands back on the invite. `ResendVerificationForm` carries the same `next` through a
 resend. A `next` that fails validation is treated as absent, never surfaced as an error.
+
+## Connected apps (Arca)
+
+Arca reads a person's summary over OAuth (ADR-0016). Its client is code, in
+`apps/web/src/modules/auth/connected-apps/clients.ts`; there is no secret and no environment variable.
+
+| environment     | client id      | redirect address                                     |
+| --------------- | -------------- | ---------------------------------------------------- |
+| production      | `arca`         | `https://arca.filx.app/v1/feudo/connection/callback` |
+| everything else | `arca-preview` | `http://localhost:3001/v1/feudo/connection/callback` |
+
+- Authorize at `/api/auth/oauth2/authorize`, exchange and refresh at `/api/auth/oauth2/token`, revoke at
+  `/api/auth/oauth2/revoke`. PKCE S256 is required; the redirect address must match exactly.
+- Read at `GET /api/arca/summary` with `Authorization: Bearer <access token>`.
+- To change an address or a client id, change that file and release Arca and Feudo together. To cut
+  Arca off entirely, remove the client from the file and deploy: existing tokens stop working because
+  the client no longer resolves.

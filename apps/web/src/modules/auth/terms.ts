@@ -9,7 +9,7 @@ import type { CurrentSession } from "./session";
 
 // One version covers both documents: they are accepted together, at sign-up
 // and again whenever either changes (ADR-0008).
-export const TERMS_VERSION = "2026-12-28.3";
+export const TERMS_VERSION = "2026-12-28.4";
 export const TERMS_EFFECTIVE_DATE = "2026-12-28";
 
 export const TERMS_ROUTE = "/termos";
