@@ -18,6 +18,7 @@ describe("financialDataKindLabel", () => {
       "Análises",
       "Sugestões de categoria (IA)",
       "Nosso banco, Bancos e Critérios",
+      "Resumo para o Arca",
     ]);
   });
 });

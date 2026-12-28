@@ -8,7 +8,7 @@ export {
   destroyProviderCredentials,
 } from "./account-deletion";
 export { runDailyPruneStep } from "./consent-prune";
-export { getSyncExportData } from "./export";
+export { getOwnHouseholdAccounts, getSyncExportData } from "./export";
 export { getAccountsSectionProps } from "./page-props";
 export { AccountsErrorBoundary } from "./components/accounts-error-boundary";
 export { listMembersWithoutAccounts, listAccountOwners } from "./repository";

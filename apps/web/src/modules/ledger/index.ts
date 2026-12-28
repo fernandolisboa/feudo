@@ -35,5 +35,5 @@ export { PendingCount } from "./components/pending-count";
 export { TransactionLinksView } from "./components/transaction-links-view";
 export { TransactionLinksErrorBoundary } from "./components/transaction-links-error-boundary";
 export { getLinkSuggestionsProps } from "./link-suggestions-page-props";
-export { getHouseholdAverages } from "./averages";
+export { getHouseholdAverages, getHouseholdIncomeLines } from "./averages";
 export type { AveragesClock, HouseholdAverages } from "./averages";

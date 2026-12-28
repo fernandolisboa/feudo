@@ -33,6 +33,7 @@ export {
   formatShortMonth,
   formatYearMonth,
   isYearMonth,
+  lastClosedMonth,
   localDateOf,
   monthsOfYear,
   parseYearMonth,
@@ -295,3 +296,17 @@ export {
 } from "./privacy/deletion";
 export type { SuccessionCandidate } from "./households/succession";
 export { pickSuccessor } from "./households/succession";
+
+export type {
+  ArcaIncome,
+  ArcaIncomeCategory,
+  ArcaPosition,
+  ArcaSummary,
+} from "./arca-summary/schema";
+export { ARCA_INCOME_CATEGORIES, arcaSummarySchema } from "./arca-summary/schema";
+export type {
+  ArcaSummaryAccount,
+  ArcaSummaryIncomeLine,
+  ArcaSummaryInput,
+} from "./arca-summary/build";
+export { buildArcaSummary } from "./arca-summary/build";

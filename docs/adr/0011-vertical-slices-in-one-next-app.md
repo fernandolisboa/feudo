@@ -111,3 +111,7 @@ The menu has four destinations, three of them with parts. Each part is a real ro
 Todas (`/transacoes`), Categorizar (`/transacoes/categorizar`), Vínculos (`/transacoes/vinculos`) and Regras (`/transacoes/regras`, formerly `/categorias`) replace the client tabs of the old `/categorizar`, which were the last use of `ui/page-tabs`. The pending counts in the section row are passed by the layout into `shell.SectionTabs` as nodes keyed by each part's address, so `shell` stays free of domain imports. All four destinations now have parts.
 
 Every part therefore reads the categorization window for two numbers, a deliberate exception to "each part loads only its own data": the read is streamed, and shared with the page on Categorizar and Vínculos (`lib/request-now` plus `cache()`). The section has no `loading.tsx`, because Next prefetches a menu link down to the first loading boundary and would run that read for people who never open Transações. A layout is not rendered again when moving between its parts, so a change made by someone else shows in the row on the next action or reload.
+
+## Amendment 2026-12-28: the readers behind the Arca summary
+
+`privacy` composes the Arca summary (ADR-0015) the way it composes the export: `sync.getOwnHouseholdAccounts(session)` and `ledger.getHouseholdIncomeLines(db, scope, clock)` are each slice's reader, and `packages/core` turns their rows into the document.

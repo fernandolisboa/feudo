@@ -11,6 +11,7 @@ export const FINANCIAL_DATA_KINDS = [
   "analyses",
   "category_suggestions",
   "banks",
+  "arca_summary",
 ] as const;
 
 export type FinancialDataKind = (typeof FINANCIAL_DATA_KINDS)[number];

@@ -20,6 +20,7 @@ import {
   type HouseholdSession,
 } from "@/modules/households";
 import {
+  ArcaSummarySection,
   DeleteAccountSection,
   ExportDataSection,
   getDeleteAccountSectionProps,
@@ -67,10 +68,10 @@ async function DeleteAccountContent({ session }: { session: HouseholdSession }) 
 export default async function PrivacyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ exportacao?: string }>;
+  searchParams: Promise<{ exportacao?: string; resumo?: string }>;
 }) {
   const session = await requireHouseholdSession();
-  const { exportacao } = await searchParams;
+  const { exportacao, resumo } = await searchParams;
 
   return (
     <>
@@ -94,6 +95,11 @@ export default async function PrivacyPage({
       <section className="mt-8">
         <SectionHeader title={t.exportData.sectionTitle} />
         <ExportDataSection limitReached={exportacao === "limite"} from={ROUTES.privacy} />
+      </section>
+
+      <section className="mt-8">
+        <SectionHeader title={t.arcaSummary.sectionTitle} />
+        <ArcaSummarySection limitReached={resumo === "limite"} />
       </section>
 
       <PrivacySectionErrorBoundary>

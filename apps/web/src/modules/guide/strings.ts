@@ -261,6 +261,10 @@ const en = {
           title: "Exporting your data",
           body: "In Settings, under Privacy, Your data → Download my data gives you a JSON file: your sign-up details, your sign-in sessions, the households you belong to, your connections, accounts, transactions, your own categorizations and marks, your access log and your tutorial preferences. It never includes another member's data, your Meu Pluggy credentials or CPF codes. Up to 3 downloads every 24 hours; each one shows up in Your recent access, on the same screen.",
         },
+        {
+          title: "Summary for Arca",
+          body: "In Settings, under Privacy, Download summary for Arca gives you a JSON file to open in Arca, a separate app for planning a move abroad: the balances of your accounts and investments in this household and your average monthly income by type. It leaves out transactions and other members' accounts. Up to 10 downloads every 24 hours; each one shows up in Your recent access.",
+        },
       ],
     },
     faq: {
@@ -549,6 +553,10 @@ const ptBR = {
         {
           title: "Exportar seus dados",
           body: "Em Configurações, na parte Privacidade, Seus dados → Baixar meus dados gera um arquivo JSON: seu cadastro, suas sessões de acesso, as casas de que você participa, suas conexões, contas, transações, suas próprias categorizações e marcações, seu histórico de acessos e suas preferências de tutorial. Ele nunca inclui dados de outro membro, suas credenciais do Meu Pluggy ou números de CPF. Até 3 downloads a cada 24 horas; cada um aparece em Seus acessos recentes, na mesma tela.",
+        },
+        {
+          title: "Resumo para o Arca",
+          body: "Em Configurações, na parte Privacidade, Baixar resumo para o Arca gera um arquivo JSON para abrir no Arca, um aplicativo separado para planejar mudanças de país: os saldos das suas contas e investimentos nesta casa e a média mensal da sua renda por tipo. Ficam de fora as transações e as contas de outros membros. Até 10 downloads a cada 24 horas; cada um aparece em Seus acessos recentes.",
         },
       ],
     },

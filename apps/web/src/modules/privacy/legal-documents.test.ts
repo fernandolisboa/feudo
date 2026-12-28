@@ -44,6 +44,15 @@ describe("privacy policy", () => {
     expect(policy).toContain("até 3 downloads a cada 24 horas");
   });
 
+  it("says what the summary for Arca holds, who it goes to and its daily limit", () => {
+    expect(policy).toContain("Resumo para o Arca");
+    expect(policy).toContain("a média mensal da sua renda por tipo");
+    expect(policy).toContain("Não leva transações, descrições, CPF, CNPJ");
+    expect(policy).toContain("O Feudo não envia esse arquivo a ninguém");
+    expect(policy).toContain("até 10 downloads a cada 24 horas");
+    expect(policy).toContain("baixou seus dados ou o resumo para o Arca");
+  });
+
   it("identifies the controller and a contact channel", () => {
     expect(policy).toContain("{controller}");
     expect(policy).toContain("{contact}");
@@ -87,8 +96,8 @@ describe("versioning", () => {
     const digest = createHash("sha256").update(shipped).digest("hex");
 
     expect({ version: TERMS_VERSION, digest }).toEqual({
-      version: "2026-12-28.2",
-      digest: "8db5f44451abe2863ee1bfd7867ab18f043317f48d5ea5bd43e0216d3eaa3e1d",
+      version: "2026-12-28.3",
+      digest: "1e61ee1dae13a8c25eafdc368f8c2a2ad670a1e01735dfd298444db594e108af",
     });
   });
 });
