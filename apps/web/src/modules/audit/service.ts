@@ -62,7 +62,7 @@ export async function listRecentFinancialDataAccess(
   );
 }
 
-export type QuotaOutcome<T> = { status: "ok"; value: T } | { status: "limited" };
+export type QuotaOutcome<T> = { status: "ok"; value: T } | { status: "limited"; retryAt: Date };
 
 // A per-user quota on top of financial_data_access, for callers like the
 // data export (#25, ADR-0008) whose own write IS the audit row: count, read
@@ -78,7 +78,7 @@ export type QuotaOutcome<T> = { status: "ok"; value: T } | { status: "limited" }
 export async function recordAccessWithinQuota<T>(
   session: HouseholdSession,
   kind: FinancialDataKind,
-  quota: { limit: number; since: Date },
+  quota: { limit: number; now: Date; windowMs: number },
   read: () => Promise<T>,
 ): Promise<QuotaOutcome<T>> {
   const repository = createFinancialDataAccessRepository(financialDataAccessScope(session));
@@ -89,14 +89,27 @@ export async function recordAccessWithinQuota<T>(
       .from(user)
       .where(eq(user.id, session.userId))
       .for("no key update");
-    const used = await repository.countSince(tx, kind, quota.since);
-    if (used >= quota.limit) {
-      return { status: "limited" };
+    const since = new Date(quota.now.getTime() - quota.windowMs);
+    const { total, oldest } = await repository.usageSince(tx, kind, since);
+    if (total >= quota.limit) {
+      return {
+        status: "limited",
+        retryAt: new Date((oldest ?? quota.now).getTime() + quota.windowMs),
+      };
     }
     const value = await read();
     await repository.record(tx, kind);
     return { status: "ok", value };
   });
+}
+
+export async function lastFinancialDataAccessByUser(
+  session: HouseholdSession,
+  kind: FinancialDataKind,
+  since: Date,
+): Promise<Date | null> {
+  const repository = createFinancialDataAccessRepository(financialDataAccessScope(session));
+  return (await repository.usageSince(getDb(), kind, since)).latest;
 }
 
 export type { FinancialDataAccessExportRow };

@@ -95,7 +95,7 @@ describe("handleArcaSummaryRequest", () => {
     expect(recordAccessWithinQuota).toHaveBeenCalledWith(
       SESSION,
       "arca_summary",
-      { limit: 10, since: new Date(NOW.getTime() - DOWNLOAD_RATE_LIMIT_WINDOW_MS) },
+      { limit: 10, now: NOW, windowMs: DOWNLOAD_RATE_LIMIT_WINDOW_MS },
       expect.any(Function),
     );
     expect(response.status).toBe(303);

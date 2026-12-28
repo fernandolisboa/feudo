@@ -184,14 +184,15 @@ describe("handleExportRequest", () => {
         async (
           session: unknown,
           kind: unknown,
-          quota: { limit: number; since: Date },
+          quota: { limit: number; now: Date; windowMs: number },
           read: () => Promise<ExportDocument>,
         ) => {
           expect(session).toEqual(SESSION);
           expect(kind).toBe("export");
           expect(quota).toEqual({
             limit: EXPORT_RATE_LIMIT,
-            since: new Date(EXPORTED_AT.getTime() - DOWNLOAD_RATE_LIMIT_WINDOW_MS),
+            now: EXPORTED_AT,
+            windowMs: DOWNLOAD_RATE_LIMIT_WINDOW_MS,
           });
           return { status: "ok", value: await read() };
         },
