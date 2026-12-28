@@ -129,7 +129,7 @@ describe("isOfflineCopyScreen", () => {
     "/financas/contas",
     "/financas/reserva",
     "/transacoes",
-    "/categorias",
+    "/transacoes/regras",
     "/como-usar",
     "/configuracoes",
   ])("keeps a copy of %s", (path) => {
@@ -144,6 +144,8 @@ describe("isOfflineCopyScreen", () => {
     "/entrar",
     "/api/export",
     "/transacoes/x",
+    "/transacoes/categorizar",
+    "/transacoes/vinculos",
     "/bancos/x/y",
     "/bancos/",
   ])("keeps no copy of %s", (path) => {

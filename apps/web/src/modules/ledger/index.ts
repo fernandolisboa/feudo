@@ -16,8 +16,6 @@ export { OverviewErrorBoundary } from "./components/overview-error-boundary";
 export { getOverviewPageProps } from "./overview-page-props";
 export type { OverviewPageProps } from "./overview-page-props";
 export type { OverviewSearchParams } from "./validation";
-export { categorizeTabOf } from "./validation";
-export type { CategorizeSearchParams } from "./validation";
 export { householdHasAccounts, readHouseholdDashboardLines } from "./dashboard-lines";
 export { getLedgerAnalysisFacts } from "./analysis-facts";
 export { getLedgerExportAnnotations } from "./export";
@@ -33,12 +31,9 @@ export {
   getAiSuggestionCandidates,
   productSubcategoriesForPrompt,
 } from "./ai-suggestion-candidates";
-export { CategorizarTabs } from "./components/categorizar-tabs";
 export { TransactionLinksView } from "./components/transaction-links-view";
 export { TransactionLinksErrorBoundary } from "./components/transaction-links-error-boundary";
-export {
-  getLinkSuggestionsPendingCount,
-  getLinkSuggestionsProps,
-} from "./link-suggestions-page-props";
+export { getLinkSuggestionsProps } from "./link-suggestions-page-props";
+export { countLinkSuggestions } from "./link-suggestions";
 export { getHouseholdAverages } from "./averages";
 export type { AveragesClock, HouseholdAverages } from "./averages";

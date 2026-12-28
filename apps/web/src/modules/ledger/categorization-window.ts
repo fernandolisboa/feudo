@@ -72,9 +72,9 @@ export async function readCategorizationWindowForScope(
 // Shared by guided-categorization.ts and link-suggestions.ts: link
 // suggestions need this same window and currency, every resolved row, not
 // only the uncategorized ones. Wrapped in React's cache() (same pattern as
-// auth/session.ts's getCurrentSession) so the Categorias and Vínculos tabs of
-// one /categorizar request, called with the same `now`, share one DB round
-// trip instead of reading the window twice; outside a request (and this
+// auth/session.ts's getCurrentSession) so the counts in Transações' section
+// row and the Categorizar or Vínculos page under it, called with the same
+// `now` (lib/request-now), share one DB round trip; outside a render (and this
 // module's own tests) cache() is a no-op and every call runs fresh.
 async function readCategorizationWindowUncached(
   session: HouseholdSession,

@@ -163,7 +163,7 @@ describe("BankChoicePending", () => {
     );
 
     expect(screen.getByText(/3 transações sem categoria/)).toBeDefined();
-    expect(hrefOf(t.choice.pending.categorize)).toBe("/categorizar");
+    expect(hrefOf(t.choice.pending.categorize)).toBe("/transacoes/categorizar");
     expect(screen.getByText(t.choice.pending.viewerNoAccount)).toBeDefined();
     expect(hrefOf(t.choice.pending.connect)).toBe("/conectar-banco");
     expect(screen.getByText(/Bia ainda não tem nenhuma conta.*Só essa pessoa/)).toBeDefined();

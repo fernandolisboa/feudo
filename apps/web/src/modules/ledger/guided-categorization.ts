@@ -117,7 +117,7 @@ export type GuidedCategorizationOptions = {
 
 const NO_AI_SUGGESTIONS: GuidedCategorizationOptions = { aiSuggestions: new Map() };
 
-// Everything /categorizar renders: the uncategorized transactions of the
+// Everything the Categorizar page renders: the uncategorized transactions of the
 // overview's window, largest first, each with a suggestion drawn from the
 // household's own categorized history first and, with nothing from history,
 // a stored AI suggestion when the household asked for one (ADR-0014). The
@@ -191,8 +191,9 @@ export async function getGuidedCategorizationProps(
   return props;
 }
 
-// What "/" lists as able to change the bank choice. The page's own read
-// already recorded the access (ADR-0008), so this records none.
+// What "/" lists as able to change the bank choice, and the count in
+// Transações' section row. It shows no transaction, so it records no access
+// (ADR-0008).
 export async function countUncategorizedTransactions(
   session: HouseholdSession,
   now: Date = new Date(),

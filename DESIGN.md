@@ -23,9 +23,11 @@ shadows, one accent used sparingly, dense enough for a desktop that is open ever
   the mobile header, where a long household name truncates.
 - **Section row**: a destination with parts shows them as a row of links above the page header, the
   open one underlined; each part is its own route. Nosso banco: Indicação, Bancos,
-  Critérios, Análises. Finanças: Visão geral, Contas, Reserva. Configurações: Pessoas, Preferências,
-  IA, Privacidade. 13px on a phone and 14px up, targets at least 44px on a phone and 36px on
-  desktop, and the whole row fits at 360px in every theme without scrolling.
+  Critérios, Análises. Finanças: Visão geral, Contas, Reserva. Transações: Todas, Categorizar,
+  Vínculos, Regras, with the pending count after Categorizar and Vínculos when above zero.
+  Configurações: Pessoas, Preferências, IA, Privacidade. 13px on a phone and 14px up, targets at least 44px on a phone and 36px on
+  desktop, and the whole row fits at 360px in every theme without scrolling (counts too large for one
+  line wrap the last part onto a second one).
 - **Page**: overline (menu destination · period; the section row already names the part) + serif headline that states the month's fact in one
   sentence, actions on the right; then sections separated by hairlines with a serif section title
   and, when needed, a right-aligned action or state (such as which weights apply). No caption that

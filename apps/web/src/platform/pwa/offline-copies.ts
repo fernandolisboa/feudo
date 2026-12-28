@@ -29,7 +29,7 @@ const OFFLINE_COPY_SCREENS: ReadonlySet<string> = new Set([
   ROUTES.accounts,
   ROUTES.reserve,
   ROUTES.transactions,
-  ROUTES.categories,
+  ROUTES.rules,
   ROUTES.guide,
   ROUTES.settings,
 ]);

@@ -6,24 +6,28 @@ const recordFinancialDataAccessMock = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: recordFinancialDataAccessMock }));
 vi.mock("./link-suggestions", () => ({ computeLinkSuggestions: computeLinkSuggestionsMock }));
 
-import { getLinkSuggestionsPendingCount } from "./link-suggestions-page-props";
+import { getLinkSuggestionsProps } from "./link-suggestions-page-props";
 
 const SESSION = { userId: "user-1", householdId: "household-1" } as Parameters<
-  typeof getLinkSuggestionsPendingCount
+  typeof getLinkSuggestionsProps
 >[0];
 const NOW = new Date("2026-10-13T12:00:00.000Z");
 
-describe("getLinkSuggestionsPendingCount", () => {
-  it("resolves to null, never rejecting, when the shared suggestion read fails", async () => {
-    computeLinkSuggestionsMock.mockRejectedValue(new Error("household-b"));
+describe("getLinkSuggestionsProps (ADR-0008)", () => {
+  it("records no access when the suggestion read fails", async () => {
+    computeLinkSuggestionsMock.mockRejectedValue(new Error("read failed"));
 
-    await expect(getLinkSuggestionsPendingCount(SESSION, NOW)).resolves.toBeNull();
+    await expect(getLinkSuggestionsProps(SESSION, NOW)).rejects.toThrow("read failed");
     expect(recordFinancialDataAccessMock).not.toHaveBeenCalled();
   });
 
-  it("resolves to the real count once the read succeeds", async () => {
+  it("records one transactions access once the read succeeds", async () => {
     computeLinkSuggestionsMock.mockResolvedValue({ rowById: new Map(), suggestions: [] });
 
-    await expect(getLinkSuggestionsPendingCount(SESSION, NOW)).resolves.toBe(0);
+    await expect(getLinkSuggestionsProps(SESSION, NOW)).resolves.toEqual({
+      items: [],
+      pendingCount: 0,
+    });
+    expect(recordFinancialDataAccessMock).toHaveBeenCalledExactlyOnceWith(SESSION, "transactions");
   });
 });

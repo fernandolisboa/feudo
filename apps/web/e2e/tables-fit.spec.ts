@@ -90,7 +90,7 @@ test("tables fit the screen: no sideways scroll, rows become cards on a phone", 
 
   // The widest theme on the narrowest phone, with synced data on screen.
   await page.setViewportSize({ width: 360, height: 800 });
-  for (const path of ["/financas", "/financas/contas"]) {
+  for (const path of ["/financas", "/financas/contas", "/transacoes"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(async () => {

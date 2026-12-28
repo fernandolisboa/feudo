@@ -83,3 +83,7 @@ Feudo is a data controller under LGPD regardless of being free or small, and it 
 ## Amendment 2026-12-28: the menu sections and what they record
 
 "Seus acessos recentes" and "Baixar meus dados" are on Configurações > Privacidade. Opening Contas records `overview`, after every read succeeded, since it shows the balances that were part of the overview; the kind reads "Visão geral e Contas". Critérios records `banks`. No kind was added.
+
+## Amendment 2026-12-28: the section row's pending counts are not an access
+
+The counts beside Categorizar and Vínculos, on every part of Transações, show no transaction, so like `countUncategorizedTransactions` they record no financial-data access. Each page under the row records its own.

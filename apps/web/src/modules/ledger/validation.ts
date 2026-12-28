@@ -92,20 +92,6 @@ export const overviewSearchParamsSchema = z.object({
 });
 export type OverviewSearchParams = z.input<typeof overviewSearchParamsSchema>;
 
-// The open tab is kept in the address (PR #160).
-export const CATEGORIZE_TABS = ["categorias", "vinculos"] as const;
-export type CategorizeTab = (typeof CATEGORIZE_TABS)[number];
-export const DEFAULT_CATEGORIZE_TAB: CategorizeTab = "categorias";
-
-export const categorizeSearchParamsSchema = z.object({
-  aba: z.enum(CATEGORIZE_TABS).optional().catch(undefined),
-});
-export type CategorizeSearchParams = z.input<typeof categorizeSearchParamsSchema>;
-
-export function categorizeTabOf(searchParams: CategorizeSearchParams): CategorizeTab {
-  return categorizeSearchParamsSchema.parse(searchParams).aba ?? DEFAULT_CATEGORIZE_TAB;
-}
-
 const idSchema = z.string().trim().min(1).max(64);
 
 const subcategoryRefSchema = z.string().transform((value, context) => {

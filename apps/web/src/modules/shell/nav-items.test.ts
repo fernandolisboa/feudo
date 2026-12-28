@@ -27,8 +27,9 @@ describe("menu", () => {
     ["/financas/reserva", "finances"],
     ["/conectar-banco", "finances"],
     ["/transacoes", "transactions"],
-    ["/categorizar", "transactions"],
-    ["/categorias", "transactions"],
+    ["/transacoes/categorizar", "transactions"],
+    ["/transacoes/vinculos", "transactions"],
+    ["/transacoes/regras", "transactions"],
     ["/configuracoes", "settings"],
     ["/configuracoes/ia", "settings"],
   ])("marks one item on %s", (pathname, id) => {
@@ -43,7 +44,7 @@ describe("menu", () => {
     expect(activeAt(href)).toEqual([id]);
   });
 
-  it.each(["/bancosa", "/financasx", "/como-usar", "/configuracoesx"])(
+  it.each(["/bancosa", "/financasx", "/transacoesx", "/como-usar", "/configuracoesx"])(
     "marks nothing on %s",
     (pathname) => {
       expect(activeAt(pathname)).toEqual([]);

@@ -22,6 +22,13 @@ const en = {
       accounts: "Accounts",
       reserve: "Reserve",
     },
+    transactions: {
+      label: "Parts of Transactions",
+      all: "All",
+      categorize: "Categorize",
+      links: "Links",
+      rules: "Rules",
+    },
     settings: {
       label: "Parts of Settings",
       people: "People",
@@ -187,6 +194,13 @@ const ptBR = {
       overview: "Visão geral",
       accounts: "Contas",
       reserve: "Reserva",
+    },
+    transactions: {
+      label: "Partes de Transações",
+      all: "Todas",
+      categorize: "Categorizar",
+      links: "Vínculos",
+      rules: "Regras",
     },
     settings: {
       label: "Partes de Configurações",

@@ -134,11 +134,11 @@ const en = {
         },
         {
           title: "Categorizing",
-          body: "Feudo recognizes many transactions on its own. For the rest, use Categorize and pick a subcategory. To do the same with every transaction whose description contains certain words, check the rule option: the rule becomes the household's, matches whole words, covers only incoming or only outgoing transactions (like the one you are categorizing) and applies to past and future transactions. Tick the amount option as well and the rule only takes transactions of that same amount (a few centavos of difference, as between installments, still count), which helps when the description is as generic as a Pix or a person's name. Back to automatic undoes a choice made by hand. When the household has an Anthropic key, Categorize offers Suggest categories with AI for the transactions without a suggestion; a suggestion only fills in the choice, and you check it and save.",
+          body: "Feudo recognizes many transactions on its own. For the rest, use Categorize and pick a subcategory. To do the same with every transaction whose description contains certain words, check the rule option: the rule becomes the household's, matches whole words, covers only incoming or only outgoing transactions (like the one you are categorizing) and applies to past and future transactions. Tick the amount option as well and the rule only takes transactions of that same amount (a few centavos of difference, as between installments, still count), which helps when the description is as generic as a Pix or a person's name. Back to automatic undoes a choice made by hand. When the household has an Anthropic key, the Categorize part offers Suggest categories with AI for the transactions without a suggestion; a suggestion only fills in the choice, and you check it and save.",
         },
         {
           title: "Transactions without a category",
-          body: "A transaction without a category counts in no total until it gets one. The banner at the top says how many there are in the month and shows just those.",
+          body: "A transaction without a category counts in no total until it gets one. A notice above the list says how many there are in the month, and its button opens Categorize, where you go through them one by one.",
         },
         {
           title: "Transfers between the household's accounts are not spending",
@@ -146,7 +146,7 @@ const en = {
         },
         {
           title: "Linking two transactions on the same account",
-          body: "When a withdrawal only exists to pay a bill moments later, or an inflow and an outflow of the same amount on the same day cancel each other, Feudo recommends linking them on the Links tab of Categorize: it never links on its own. One cancels the other turns both into a pass-through transfer, counted as neither income nor spending. The inflow covered this payment only annotates both rows; neither one's category changes. A linked row shows a small icon next to its description; open it to see the counterpart or undo the link.",
+          body: "When a withdrawal only exists to pay a bill moments later, or an inflow and an outflow of the same amount on the same day cancel each other, Feudo recommends linking them under Links, in Transactions: it never links on its own. One cancels the other turns both into a pass-through transfer, counted as neither income nor spending. The inflow covered this payment only annotates both rows; neither one's category changes. A linked row shows a small icon next to its description; open it to see the counterpart or undo the link.",
         },
         {
           title: "Credit card",
@@ -164,7 +164,7 @@ const en = {
         },
         {
           title: "Why a subcategory's kind matters",
-          body: "Every subcategory has a kind: Income, Fixed, Variable or Transfer. Feudo calculates by kind, never by name. Fixed spending makes up the average fixed cost, and the average fixed cost sets the reserve target. A subcategory marked Variable when it is really a fixed expense lowers the target. Change the kind on the Categories screen; it applies to every month.",
+          body: "Every subcategory has a kind: Income, Fixed, Variable or Transfer. Feudo calculates by kind, never by name. Fixed spending makes up the average fixed cost, and the average fixed cost sets the reserve target. A subcategory marked Variable when it is really a fixed expense lowers the target. Change the kind under Rules, in Transactions; it applies to every month.",
         },
         {
           title: "Rules and suggestions",
@@ -423,11 +423,11 @@ const ptBR = {
         },
         {
           title: "Categorizar",
-          body: "O Feudo reconhece muitas transações sozinho. Para as outras, use Categorizar e escolha uma subcategoria. Para fazer o mesmo com toda transação cuja descrição tenha certas palavras, marque a opção de regra: ela passa a valer para a casa inteira, procura palavras inteiras, vale só para entradas ou só para saídas (como a transação que você está categorizando) e se aplica às transações passadas e futuras. Se marcar também a opção do valor, a regra só pega transações com aquele mesmo valor (uns poucos centavos de diferença, como entre parcelas, ainda contam), o que ajuda quando a descrição é genérica, como um Pix ou o nome de uma pessoa. Voltar ao automático desfaz uma escolha feita à mão. Quando a casa tem uma chave da Anthropic, Categorizar oferece Sugerir categorias com IA para as transações sem sugestão; a sugestão só preenche a escolha, e você confere e salva.",
+          body: "O Feudo reconhece muitas transações sozinho. Para as outras, use Categorizar e escolha uma subcategoria. Para fazer o mesmo com toda transação cuja descrição tenha certas palavras, marque a opção de regra: ela passa a valer para a casa inteira, procura palavras inteiras, vale só para entradas ou só para saídas (como a transação que você está categorizando) e se aplica às transações passadas e futuras. Se marcar também a opção do valor, a regra só pega transações com aquele mesmo valor (uns poucos centavos de diferença, como entre parcelas, ainda contam), o que ajuda quando a descrição é genérica, como um Pix ou o nome de uma pessoa. Voltar ao automático desfaz uma escolha feita à mão. Quando a casa tem uma chave da Anthropic, a parte Categorizar oferece Sugerir categorias com IA para as transações sem sugestão; a sugestão só preenche a escolha, e você confere e salva.",
         },
         {
           title: "Transações sem categoria",
-          body: "Uma transação sem categoria fica fora de todos os totais até ganhar uma. O aviso no topo diz quantas existem no mês e mostra só elas.",
+          body: "Uma transação sem categoria fica fora de todos os totais até ganhar uma. Um aviso acima da lista diz quantas existem no mês, e o botão dele abre a parte Categorizar, onde você resolve uma por uma.",
         },
         {
           title: "Transferência entre contas da casa não é gasto",
@@ -435,7 +435,7 @@ const ptBR = {
         },
         {
           title: "Vincular duas transações da mesma conta",
-          body: "Quando um resgate só existe para pagar uma conta momentos depois, ou uma entrada e uma saída do mesmo valor no mesmo dia se anulam, o Feudo sugere vincular as duas na aba Vínculos de Categorizar: ele nunca vincula por conta própria. Com “Uma anula a outra”, as duas viram repasse e deixam de contar como renda ou como gasto. Com “A entrada cobriu este pagamento”, o Feudo só anota a ligação entre elas e nenhuma categoria muda. Uma transação vinculada mostra um pequeno ícone ao lado da descrição; abra-a para ver a outra ponta ou desfazer o vínculo.",
+          body: "Quando um resgate só existe para pagar uma conta momentos depois, ou uma entrada e uma saída do mesmo valor no mesmo dia se anulam, o Feudo sugere vincular as duas em Vínculos, dentro de Transações: ele nunca vincula por conta própria. Com “Uma anula a outra”, as duas viram repasse e deixam de contar como renda ou como gasto. Com “A entrada cobriu este pagamento”, o Feudo só anota a ligação entre elas e nenhuma categoria muda. Uma transação vinculada mostra um pequeno ícone ao lado da descrição; abra-a para ver a outra ponta ou desfazer o vínculo.",
         },
         {
           title: "Cartão de crédito",
@@ -453,7 +453,7 @@ const ptBR = {
         },
         {
           title: "Por que o tipo da subcategoria importa",
-          body: "Toda subcategoria tem um tipo: Renda, Fixo, Variável ou Transferência. O Feudo calcula pelo tipo, nunca pelo nome. Os gastos fixos formam o custo fixo médio, e o custo fixo médio define a meta da reserva. Uma subcategoria marcada como Variável quando na verdade é uma despesa fixa diminui a meta. Mude o tipo na tela Categorias; a mudança vale para todos os meses.",
+          body: "Toda subcategoria tem um tipo: Renda, Fixo, Variável ou Transferência. O Feudo calcula pelo tipo, nunca pelo nome. Os gastos fixos formam o custo fixo médio, e o custo fixo médio define a meta da reserva. Uma subcategoria marcada como Variável quando na verdade é uma despesa fixa diminui a meta. Mude o tipo em Regras, dentro de Transações; a mudança vale para todos os meses.",
         },
         {
           title: "Regras e sugestões",

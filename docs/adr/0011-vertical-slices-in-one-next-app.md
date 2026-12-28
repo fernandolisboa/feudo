@@ -105,3 +105,7 @@ The app-wide uncategorized notice, its cookie and `shell.AppShell`'s `notice` sl
 ## Amendment 2026-12-28: menu sections are routes, owned by `shell`
 
 The menu has four destinations, three of them with parts. Each part is a real route under a nested layout that renders `shell.SectionTabs`, a row of links with `aria-current`; `shell` owns the section definitions and their strings, and the address of every menu screen and of the screens they link to lives in `lib/routes.ts`. Client-side tabs were rejected: they would load every part's data on each visit, record accesses to financial data nobody looked at (ADR-0008) and leave the parts without addresses of their own to link, redirect or keep offline (ADR-0007). Old addresses are answered with a permanent redirect by `proxy.ts`, through the pure `platform/legacy-routes`. `sync` is now an audit writer too: its Contas page-props call `recordFinancialDataAccess` after their reads (ADR-0008).
+
+## Amendment 2026-12-28: Transações is a section of four routes
+
+Todas (`/transacoes`), Categorizar (`/transacoes/categorizar`), Vínculos (`/transacoes/vinculos`) and Regras (`/transacoes/regras`, formerly `/categorias`) replace the client tabs of the old `/categorizar`, which were the last use of `ui/page-tabs`. The pending counts in the section row are passed by the layout into `shell.SectionTabs` as nodes keyed by each part's address, so `shell` stays free of domain imports.

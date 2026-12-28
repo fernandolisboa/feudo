@@ -61,7 +61,7 @@ export const TOURS: Record<TourId, TourDefinition> = {
   categories: {
     id: "categories",
     version: 1,
-    path: ROUTES.categories,
+    path: ROUTES.rules,
     readyTarget: "categories.add",
     steps: [
       { target: "categories.rules", ...steps.categories.rules },

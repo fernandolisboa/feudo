@@ -7,6 +7,7 @@ import { seedSyncedConnection, seedTransaction } from "@/modules/sync/test/seed-
 import { withTwoUsers } from "@/modules/sync/test/with-two-users";
 
 import { confirmLink } from "./transaction-link-service";
+import { countLinkSuggestions } from "./link-suggestions";
 import { getLinkSuggestionsProps } from "./link-suggestions-page-props";
 import { transactionIdFor } from "./test/transaction-id-for";
 import { t } from "./strings";
@@ -98,6 +99,36 @@ describe("getLinkSuggestionsProps (integration)", () => {
       const secondPass = await getLinkSuggestionsProps(userA.session, NOW);
       expect(secondPass.pendingCount).toBe(0);
       expect(secondPass.items).toEqual([]);
+    });
+  });
+
+  it("counts without recording an access, and only the session's own household", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        transactions: [
+          seedTransaction({
+            providerTransactionId: "count-debit",
+            date: "2026-09-11",
+            type: "debit",
+            amountCentavos: -4200,
+          }),
+          seedTransaction({
+            providerTransactionId: "count-credit",
+            date: "2026-09-11",
+            type: "credit",
+            amountCentavos: 4200,
+          }),
+        ],
+      });
+
+      await expect(countLinkSuggestions(userB.session, NOW)).resolves.toBe(0);
+      await expect(countLinkSuggestions(userA.session, NOW)).resolves.toBe(1);
+
+      for (const user of [userA, userB]) {
+        const access = await listFinancialDataAccessForExport(user.session);
+        expect(access.some((row) => row.kind === "transactions")).toBe(false);
+      }
     });
   });
 });

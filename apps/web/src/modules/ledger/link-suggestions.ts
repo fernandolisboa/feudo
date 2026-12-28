@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import {
   suggestLinks,
   type DismissedLinkPair,
@@ -37,14 +39,16 @@ export type LinkSuggestionCandidates = {
   suggestions: TransactionLink[];
 };
 
-// The one read behind both the Vínculos tab and every write that confirms
+// The one read behind both the Vínculos part and every write that confirms
 // or confirms-all a link: the same window and currency guided categorization
 // reads (readCategorizationWindow), mapped into packages/core's
 // LinkableTransaction and run through the one pure suggestLinks function,
 // alongside this household's own dismissals. A write that re-reads this
 // right before confirming is re-validating the pair against the live
-// suggestion list, never trusting what the client sent.
-export async function computeLinkSuggestions(
+// suggestion list, never trusting what the client sent. cache()d so the
+// section row's count and the Vínculos page, called with the same `now`,
+// share one read per render; outside a render cache() is a no-op.
+async function computeLinkSuggestionsUncached(
   session: HouseholdSession,
   now: Date,
 ): Promise<LinkSuggestionCandidates> {
@@ -55,4 +59,13 @@ export async function computeLinkSuggestions(
     ]);
   const suggestions = suggestLinks(rows.map(toLinkable), dismissals);
   return { rowById: new Map(rows.map((row) => [row.id, row])), suggestions };
+}
+
+export const computeLinkSuggestions = cache(computeLinkSuggestionsUncached);
+
+// The section row's count. It shows no transaction, so it records no access
+// (ADR-0008); the Vínculos page records its own.
+export async function countLinkSuggestions(session: HouseholdSession, now: Date): Promise<number> {
+  const { suggestions } = await computeLinkSuggestions(session, now);
+  return suggestions.length;
 }

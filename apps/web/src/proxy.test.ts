@@ -26,6 +26,11 @@ describe("proxy", () => {
   it.each([
     ["https://feudo.filx.app/reserva?aba=contas", "https://feudo.filx.app/financas/reserva"],
     ["https://feudo.vercel.app/reserva", "https://feudo.filx.app/financas/reserva"],
+    [
+      "https://feudo.filx.app/categorizar?aba=vinculos",
+      "https://feudo.filx.app/transacoes/vinculos",
+    ],
+    ["https://feudo.vercel.app/categorias", "https://feudo.filx.app/transacoes/regras"],
   ])("moves the old address %s in one hop", (from, to) => {
     vi.stubEnv("VERCEL_ENV", "production");
     vi.stubEnv("BETTER_AUTH_URL", "https://feudo.filx.app");

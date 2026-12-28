@@ -27,7 +27,8 @@ describe("tours", () => {
     expect(tourForPath("/")?.id).toBe("choice");
     expect(tourForPath("/financas")?.id).toBe("overview");
     expect(tourForPath("/transacoes")?.id).toBe("transactions");
-    expect(tourForPath("/categorias")?.id).toBe("categories");
+    expect(tourForPath("/transacoes/regras")?.id).toBe("categories");
+    expect(TOURS.categories.version).toBe(1);
     expect(tourForPath("/configuracoes")?.id).toBe("household");
     expect(tourForPath("/conectar-banco")).toBeNull();
     expect(tourForPath("/configuracoes/preferencias")).toBeNull();
