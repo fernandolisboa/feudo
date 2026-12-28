@@ -12,7 +12,7 @@ const en = {
       topics: [
         {
           title: "The bank for your joint account",
-          body: "Our bank is the first screen, with four parts: Recommendation, Banks, Criteria and Analyses. In Recommendation, the AI chooses, among the banks with everything your household requires, including ones you already use, the one that suits you, and says why, the best argument against, the second place and what to confirm at the branch. It uses only figures Feudo calculated: it does no maths and invents no value. The choice is a starting point, and you decide.",
+          body: "Our bank is the first screen, with four parts: Recommendation, Banks, Criteria and Analyses. In Recommendation, the AI chooses, among the banks with everything your household requires, including ones you already use, the one that suits you, and says why, the best argument against, the second place and what to confirm at the branch. It works from figures Feudo calculated and your household's choices: it does no maths and invents no value. The choice is a starting point, and you decide.",
         },
         {
           title: "Asking for the analysis",
@@ -24,7 +24,7 @@ const en = {
         },
         {
           title: "Analyst's reading",
-          body: "An AI analyst writes a reading of the last closed month, the reserve and the bank comparison, using only the figures Feudo already shows. Analyses, a part of Our bank, shows the whole reading with its trade-offs, the figures it used and the earlier readings; the bank it chose appears under Recommendation. A new reading arrives at the start of each month; Generate new reading asks for one now, up to three a day for the whole household. It does not change any number and is not investment advice.",
+          body: "An AI analyst writes a reading of the last closed month, the reserve and the bank comparison, from the figures Feudo already shows and your household's choices. Analyses, a part of Our bank, shows the whole reading with its trade-offs, the figures it used and the earlier readings; the bank it chose appears under Recommendation. A new reading arrives at the start of each month; Generate new reading asks for one now, up to three a day for the whole household. It does not change any number and is not investment advice.",
         },
       ],
     },
@@ -251,7 +251,7 @@ const en = {
         },
         {
           title: "What the analyst receives",
-          body: "To write a reading, Feudo sends Anthropic, the company behind the AI model, only the figures it already computed for your household, with their labels: totals, average income and card spending, saved, invested and checking balances, rates, the reserve, the bank comparison and what each bank would cost you. Never transactions, descriptions, account names, documents or your credentials. To suggest categories, and only when you press Suggest categories with AI, what goes is the description of the transactions without a suggestion, as the bank wrote it, their amount and direction. The description may carry a name, a date or part of a document number; Feudo removes sequences that look like a CPF or CNPJ from it before sending. The transactions' date, account and bank are never sent.",
+          body: "To write a reading, Feudo sends Anthropic, the company behind the AI model, what it computed for your household, with labels, and your household's choices that shape it: the month's income, spending, savings rate and average fixed cost; spending by category; how many transactions have no category and how much they add up to; earlier months and whether there are entries in another currency; the reserve, how many months it should cover and where to keep it; average income and card spending, saved, invested and checking balances, the bank comparison and what each bank would cost you; your criteria weights and the account types you require; the corrections you made to bank data (what was corrected and the score or answer given, never the text written); the names of the institutions and, if set, the date from which your calculations count. Never transactions, descriptions, account names, documents or your credentials. To suggest categories, and only when you press Suggest categories with AI, what goes is the description of the transactions without a suggestion, as the bank wrote it, their amount and direction. The description may carry a name, a date or part of a document number; Feudo removes sequences that look like a CPF or CNPJ from it before sending. The transactions' date, account and bank are never sent.",
         },
         {
           title: "Deleting your account",
@@ -301,7 +301,7 @@ const ptBR = {
       topics: [
         {
           title: "O banco da conta conjunta",
-          body: "Nosso banco é a primeira tela e tem quatro partes: Indicação, Bancos, Critérios e Análises. Na Indicação, entre os bancos que têm tudo o que vocês exigem, inclusive os que já usam, a IA indica o que combina com a casa e diz por quê, o melhor argumento contra, o segundo colocado e o que confirmar na agência. Ela usa só números que o Feudo calculou: não faz contas nem inventa valor. A indicação é um ponto de partida, e quem decide são vocês.",
+          body: "Nosso banco é a primeira tela e tem quatro partes: Indicação, Bancos, Critérios e Análises. Na Indicação, entre os bancos que têm tudo o que vocês exigem, inclusive os que já usam, a IA indica o que combina com a casa e diz por quê, o melhor argumento contra, o segundo colocado e o que confirmar na agência. Ela parte dos números que o Feudo calculou e das escolhas de vocês: não faz contas nem inventa valor. A indicação é um ponto de partida, e quem decide são vocês.",
         },
         {
           title: "Como pedir a análise",
@@ -313,7 +313,7 @@ const ptBR = {
         },
         {
           title: "Leitura do analista",
-          body: "Um analista de IA escreve uma leitura do último mês fechado, da reserva e da comparação de bancos, usando só os números que o Feudo já mostra. Em Análises, uma parte de Nosso banco, ficam a leitura inteira, com os prós e contras e os números usados, e as leituras anteriores; o banco indicado aparece em Indicação. Uma leitura nova chega no começo de cada mês; Gerar nova leitura pede uma na hora, até três por dia para a casa toda. Ela não muda nenhum número e não é recomendação de investimento.",
+          body: "Um analista de IA escreve uma leitura do último mês fechado, da reserva e da comparação de bancos, a partir dos números que o Feudo já mostra e das escolhas de vocês. Em Análises, uma parte de Nosso banco, ficam a leitura inteira, com os prós e contras e os números usados, e as leituras anteriores; o banco indicado aparece em Indicação. Uma leitura nova chega no começo de cada mês; Gerar nova leitura pede uma na hora, até três por dia para a casa toda. Ela não muda nenhum número e não é recomendação de investimento.",
         },
       ],
     },
@@ -540,7 +540,7 @@ const ptBR = {
         },
         {
           title: "O que o analista recebe",
-          body: "Para escrever uma leitura, o Feudo envia à Anthropic, a empresa por trás do modelo de IA, só os números que ele já calculou para a sua casa, com os nomes deles: totais, médias de renda e de gasto no cartão, saldo guardado, investido e em conta corrente, taxas, a reserva, a comparação de bancos e quanto cada um custaria para vocês. Nunca transações, descrições, nomes de contas, documentos ou suas credenciais. Para sugerir categorias, e só quando você toca em Sugerir categorias com IA, vai a descrição das transações sem sugestão como o banco a escreveu, o valor delas e se é entrada ou saída. A descrição pode trazer um nome, uma data ou parte de um documento; o Feudo remove dela sequências que parecem CPF ou CNPJ antes de enviar. Não vão a data, a conta nem o banco das transações.",
+          body: "Para escrever uma leitura, o Feudo envia à Anthropic, a empresa por trás do modelo de IA, o que ele calculou para a sua casa, com os nomes de cada número, e as escolhas de vocês que entram nesses cálculos: renda, gastos, taxa de poupança e custo fixo médio do mês; gasto por categoria; quantas transações estão sem categoria e quanto somam; meses anteriores e se há lançamentos em outra moeda; a reserva, quantos meses ela deve cobrir e onde guardá-la; médias de renda e de gasto no cartão, saldo guardado, investido e em conta corrente, a comparação de bancos e quanto cada um custaria para vocês; os pesos dos critérios e os tipos de conta que vocês exigem; as correções que vocês fizeram nos dados dos bancos (o que foi corrigido e a nota ou resposta dada, nunca o texto escrito); os nomes das instituições e, se definida, a data a partir da qual os cálculos contam. Nunca transações, descrições, nomes de contas, documentos ou suas credenciais. Para sugerir categorias, e só quando você toca em Sugerir categorias com IA, vai a descrição das transações sem sugestão como o banco a escreveu, o valor delas e se é entrada ou saída. A descrição pode trazer um nome, uma data ou parte de um documento; o Feudo remove dela sequências que parecem CPF ou CNPJ antes de enviar. Não vão a data, a conta nem o banco das transações.",
         },
         {
           title: "Excluir seu cadastro",
@@ -577,5 +577,7 @@ const ptBR = {
 } satisfies typeof en;
 
 const guideStrings = { en, ptBR };
+
+export const guideStringsByLocale = guideStrings;
 
 export const t = guideStrings.ptBR;

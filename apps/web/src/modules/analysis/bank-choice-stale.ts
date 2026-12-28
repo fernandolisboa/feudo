@@ -1,5 +1,6 @@
 import type { AnalysisFact } from "@feudo/core";
 
+import { formatIsoDate } from "@/lib/format-date";
 import { t } from "./strings";
 
 export type BankChoiceBasis = {
@@ -8,12 +9,28 @@ export type BankChoiceBasis = {
   facts: readonly AnalysisFact[];
 };
 
+export type CurrentBankChoiceBasis = BankChoiceBasis & { analysisStart: string | null };
+
 const OPTION_SCORE = /^banks\.option\.[a-z0-9_]+\.score$/;
 const OPTION_IN_USE = /^banks\.option\.[a-z0-9_]+\.in_use$/;
 const OPTION_CARD_COST = /^banks\.option\.[a-z0-9_]+\.card_cost$/;
 
 function values(facts: readonly AnalysisFact[]): Map<string, string> {
   return new Map(facts.map((fact) => [fact.key, fact.value]));
+}
+
+const ANALYSIS_START_KEY = "ledger.analysis_start";
+const SHOWN_DATE = /\d{2}\/\d{2}\/\d{4}/;
+
+// Older readings carry no start fact at all, which must not read as a change.
+function isAnalystV3Input(facts: Map<string, string>): boolean {
+  return facts.has("profile.checking");
+}
+
+// The reading's sentence may add a note about a partial month, so only the
+// date in it is compared.
+function storedStartDate(facts: Map<string, string>): string | undefined {
+  return SHOWN_DATE.exec(facts.get(ANALYSIS_START_KEY) ?? "")?.[0];
 }
 
 function sameSet(left: readonly string[], right: readonly string[]): boolean {
@@ -24,7 +41,7 @@ function sameSet(left: readonly string[], right: readonly string[]): boolean {
 // bank that joined or left the options is one reason, not one per fact of it.
 export function bankChoiceStaleReasons(
   reading: BankChoiceBasis,
-  current: BankChoiceBasis,
+  current: CurrentBankChoiceBasis,
 ): string[] {
   const then = values(reading.facts);
   const now = values(current.facts);
@@ -38,6 +55,13 @@ export function bankChoiceStaleReasons(
     [changed((key) => key === "banks.account_type_filter"), t.choice.stale.filter],
     [changed((key) => OPTION_SCORE.test(key)), t.choice.stale.score],
     [changed((key) => OPTION_CARD_COST.test(key)), t.choice.stale.cardCost],
+    [
+      isAnalystV3Input(then) &&
+        isAnalystV3Input(now) &&
+        storedStartDate(then) !==
+          (current.analysisStart === null ? undefined : formatIsoDate(current.analysisStart)),
+      t.choice.stale.analysisStart,
+    ],
   ];
   return reasons.flatMap(([stale, sentence]) => (stale ? [sentence] : []));
 }

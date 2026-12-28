@@ -2,7 +2,12 @@ import Link from "next/link";
 
 import { formatIsoDate } from "@/lib/format-date";
 import { interpolateAll } from "@/lib/interpolate";
-import { PRIVACY_POLICY_ROUTE, TERMS_ROUTE, TERMS_VERSION } from "@/modules/auth";
+import {
+  PRIVACY_POLICY_ROUTE,
+  TERMS_EFFECTIVE_DATE,
+  TERMS_ROUTE,
+  TERMS_VERSION,
+} from "@/modules/auth";
 
 import { ROUTES } from "@/lib/routes";
 import { LEGAL_CONTACT_EMAIL, LEGAL_CONTROLLER, legal, type LegalBlock } from "../legal-documents";
@@ -41,7 +46,7 @@ export function LegalDocumentView({ kind }: { kind: LegalDocumentKind }) {
         <h1 className="font-heading text-foreground text-[34px] leading-tight">{document.title}</h1>
         <p className="text-muted-foreground text-sm">
           {interpolateAll(legal.versionLine, {
-            date: formatIsoDate(TERMS_VERSION),
+            date: formatIsoDate(TERMS_EFFECTIVE_DATE),
             version: TERMS_VERSION,
           })}
         </p>

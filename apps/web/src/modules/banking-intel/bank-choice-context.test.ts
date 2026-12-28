@@ -1,5 +1,7 @@
 import {
   analysisFactSchema,
+  analysisInputSchema,
+  BANK_PROFILE_CRITERIA,
   DEFAULT_COMPARISON_SETTINGS,
   DEFAULT_WEIGHT_LEVELS,
 } from "@feudo/core";
@@ -128,7 +130,7 @@ describe("getBankChoiceContext", () => {
     expect(value("banks.current.nubank")).toContain("Tarifas");
     expect(keys.filter((key) => key.startsWith("banks.candidate"))).toEqual([]);
     expect(keys).toContain("banks.weights");
-    expect(keys).toContain("banks.unmet_requirements");
+    expect(keys).toContain("banks.unmet.nubank");
   });
 
   it("states the household profile with the months averaged", async () => {
@@ -192,7 +194,8 @@ describe("getBankChoiceContext", () => {
       "Correção da própria casa: o banco tem conta conjunta",
     );
     expect(value("banks.option.nubank.card_cost")).not.toBe("");
-    expect(value("banks.household_corrections")).toContain("Itaú");
+    expect(value("banks.corrections.itau")).toContain("Conta conjunta");
+    expect(value("banks.corrections.nubank")).toContain("Conta conjunta");
     expect(keys).not.toContain("banks.current.nubank");
   });
 
@@ -217,6 +220,51 @@ describe("getBankChoiceContext", () => {
     ]);
     expect(result.headline).toContain("conta conjunta");
     expect(result.hasAccounts).toBe(true);
+  });
+
+  it("stays within the contract with both account types required and every criterion corrected", async () => {
+    weightsMock.mockResolvedValue({
+      levels: DEFAULT_WEIGHT_LEVELS,
+      options: {
+        ...DEFAULT_COMPARISON_SETTINGS,
+        accountTypeFilter: {
+          ...DEFAULT_COMPARISON_SETTINGS.accountTypeFilter,
+          jointInvestment: "required",
+          mei: "required",
+        },
+      },
+      isCustom: true,
+    });
+    overridesMock.mockResolvedValue(
+      BANK_PROFILES.flatMap((profile) =>
+        BANK_PROFILE_CRITERIA.map((criterion) => ({
+          institutionId: profile.institutionId,
+          criterion,
+          score: 100,
+          note: "Nota livre da casa.",
+          sourceUrl: null,
+          baseReviewedAt: "2026-12-01",
+          updatedAt: NOW,
+        })),
+      ),
+    );
+
+    const { result, keys } = await context();
+
+    const input = analysisInputSchema.safeParse({
+      kind: "on_demand",
+      month: "2026-11",
+      monthLabel: "novembro de 2026",
+      facts: result.facts,
+      bankOptions: result.options,
+      banksInUse: result.banksInUse,
+    });
+    expect(input.error).toBeUndefined();
+    expect(keys.filter((key) => key.startsWith("banks.corrections."))).toHaveLength(
+      BANK_PROFILES.length,
+    );
+    expect(keys.filter((key) => key.startsWith("banks.unmet.")).length).toBeGreaterThan(1);
+    expect(JSON.stringify(result.facts)).not.toContain("Nota livre");
   });
 
   it.each([0, 1, 99_999_999_999_99])(
@@ -248,7 +296,12 @@ describe("bankChoiceStaleReasons over the facts of the household", () => {
 
   async function basis() {
     const { options, facts } = await getBankChoiceContext(SCOPE, NOW);
-    return { month: "2026-11", optionIds: options.map((option) => option.id), facts };
+    return {
+      month: "2026-11",
+      optionIds: options.map((option) => option.id),
+      facts,
+      analysisStart: null,
+    };
   }
 
   async function reasonsAfter(change: () => void) {

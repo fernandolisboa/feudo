@@ -26,7 +26,8 @@ vi.mock("@/modules/sync", () => ({ listMembersWithoutAccounts: mocks.members }))
 vi.mock("./service", () => ({
   isAnalysisEnabled: mocks.enabled,
   householdClock: mocks.clock,
-  hasCompleteMonth: ({ analysisStart }: { analysisStart: string | null }) => analysisStart === null,
+  hasCompleteMonth: ({ analysisStart }: { analysisStart: string | null }) =>
+    analysisStart === null || analysisStart < "2026-09-01",
   ON_DEMAND_ANALYSES_PER_DAY: 3,
   RUNNING_STALE_MS: 600_000,
 }));
@@ -179,6 +180,29 @@ describe("getBankChoicePageProps states, in order", () => {
     });
 
     expect(await state()).toMatchObject({ status: "ready", stale: [t.choice.stale.month] });
+  });
+
+  it.each([
+    ["2026-03-01", []],
+    ["2026-04-15", [t.choice.stale.analysisStart]],
+  ])("compares the reading's calculation start with %s", async (analysisStart, stale) => {
+    const facts = [
+      ...FIXTURE_CHOICE_INPUT.facts,
+      { key: "profile.checking", label: "Conta corrente", value: "R$ 1,00" },
+    ];
+    const start = { key: "ledger.analysis_start", label: "Início", value: "01/03/2026" };
+    mocks.context.mockResolvedValue(context({ facts }));
+    mocks.latest.mockResolvedValue({
+      ...storedRow(),
+      input: { ...FIXTURE_CHOICE_INPUT, facts: [...facts, start] },
+    });
+    mocks.clock.mockResolvedValue({
+      localDay: "2026-10-13",
+      analysedMonth: "2026-09",
+      analysisStart,
+    });
+
+    expect(await state()).toMatchObject({ status: "ready", stale });
   });
 
   it("has no choice yet without a reading, or with one that chose nothing", async () => {

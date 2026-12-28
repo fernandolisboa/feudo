@@ -2,15 +2,18 @@ import { and, eq, ne } from "drizzle-orm";
 
 import { user } from "./schema";
 
+import { ROUTES } from "@/lib/routes";
+
 import type { DatabaseOrTransaction } from "@/platform/db/client";
 import type { CurrentSession } from "./session";
 
 // One version covers both documents: they are accepted together, at sign-up
 // and again whenever either changes (ADR-0008).
-export const TERMS_VERSION = "2026-12-29";
+export const TERMS_VERSION = "2026-12-28.2";
+export const TERMS_EFFECTIVE_DATE = "2026-12-28";
 
 export const TERMS_ROUTE = "/termos";
-export const PRIVACY_POLICY_ROUTE = "/privacidade";
+export const PRIVACY_POLICY_ROUTE = ROUTES.privacyPolicy;
 export const TERMS_ACCEPTANCE_ROUTE = "/aceitar-termos";
 
 export function hasAcceptedCurrentTerms(session: Pick<CurrentSession, "termsVersion">): boolean {

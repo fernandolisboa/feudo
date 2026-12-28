@@ -11,7 +11,7 @@ export { runDailyPruneStep } from "./consent-prune";
 export { getSyncExportData } from "./export";
 export { getAccountsSectionProps } from "./page-props";
 export { AccountsErrorBoundary } from "./components/accounts-error-boundary";
-export { listMembersWithoutAccounts } from "./repository";
+export { listMembersWithoutAccounts, listAccountOwners } from "./repository";
 export { MANUAL_SYNC_BUDGET_MS, runConnectionsSyncStep } from "./service";
 export type { AccountsSectionProps } from "./page-props";
 export { t } from "./strings";

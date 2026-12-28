@@ -948,3 +948,33 @@ export async function listMembersWithoutAccounts(
     )
     .orderBy(asc(user.name), asc(member.userId));
 }
+
+export type HouseholdAccountOwner = {
+  userId: string;
+  name: string;
+  termsVersion: string;
+  deletionPending: boolean;
+};
+
+// Closed accounts count: the ledger still reads their transactions.
+export async function listAccountOwners(
+  scope: HouseholdScope,
+  db: DatabaseOrTransaction,
+): Promise<HouseholdAccountOwner[]> {
+  const rows = await db
+    .selectDistinct({
+      userId: user.id,
+      name: user.name,
+      termsVersion: user.termsVersion,
+      deletionRequestedAt: user.deletionRequestedAt,
+    })
+    .from(bankAccount)
+    .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+    .innerJoin(user, eq(user.id, bankConnection.userId))
+    .where(eq(bankAccount.householdId, scope.householdId))
+    .orderBy(asc(user.name), asc(user.id));
+  return rows.map(({ deletionRequestedAt, ...owner }) => ({
+    ...owner,
+    deletionPending: deletionRequestedAt !== null,
+  }));
+}

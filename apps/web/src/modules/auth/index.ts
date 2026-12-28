@@ -35,6 +35,7 @@ export {
   hasAcceptedCurrentTerms,
   PRIVACY_POLICY_ROUTE,
   TERMS_ACCEPTANCE_ROUTE,
+  TERMS_EFFECTIVE_DATE,
   TERMS_ROUTE,
   TERMS_VERSION,
 } from "./terms";

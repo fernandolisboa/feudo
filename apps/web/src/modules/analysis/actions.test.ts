@@ -240,3 +240,35 @@ describe("requestAnalysisAction after a reading ran", () => {
     expect(revalidatePathMock.mock.calls.flat()).toEqual(["/", "/analises"]);
   });
 });
+
+describe("requestAnalysisAction", () => {
+  it.each([
+    [["Bia"], "A análise espera Bia aceitar os termos novos. É só abrir o Feudo e aceitar."],
+    [
+      ["Ana", "Bia", "Caio"],
+      "A análise espera Ana, Bia e Caio aceitarem os termos novos. É só abrir o Feudo e aceitar.",
+    ],
+  ])("names who still has to accept: %j", async (names, message) => {
+    runOnDemandAnalysisMock.mockResolvedValue({ status: "awaiting_terms", names });
+
+    expect(await requestAnalysisAction()).toEqual({ status: "info", message });
+  });
+
+  it("does not tell an owner who is leaving to accept", async () => {
+    runOnDemandAnalysisMock.mockResolvedValue({ status: "awaiting_deletion", names: ["Bia"] });
+
+    expect(await requestAnalysisAction()).toEqual({
+      status: "info",
+      message: "A análise espera a exclusão do cadastro de Bia terminar.",
+    });
+  });
+
+  it("answers a readable error when the input breaks the contract", async () => {
+    runOnDemandAnalysisMock.mockResolvedValue({ status: "invalid_input" });
+
+    expect(await requestAnalysisAction()).toEqual({
+      status: "error",
+      message: t.outcomes.invalidInput,
+    });
+  });
+});

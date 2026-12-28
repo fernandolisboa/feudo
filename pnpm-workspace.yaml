@@ -9,7 +9,19 @@ ignoredBuiltDependencies:
   - unrs-resolver
 
 # Transitive build and test tools still resolved inside vulnerable ranges by
-# their parents (pnpm audit --prod, issue #124).
+# their parents (pnpm audit --prod, issues #124 and #186).
 overrides:
   "browserslist@<4.28.7": "^4.28.7"
-  "vite@>=8.2.0 <8.2.4": "8.3.4"
+  "@modelcontextprotocol/sdk@<1.32.0": "^1.32.0"
+  "body-parser@>=2.0.0 <2.4.0": "^2.4.0"
+  "cross-spawn@<7.1.1": "^7.1.1"
+  "fast-uri@>=3.0.0 <3.1.7": "^3.1.7"
+  "parse5@>=8.0.0 <8.1.1": "^8.1.1"
+  "proxy-addr@<2.0.8": "^2.0.8"
+  "semver@>=6.0.0 <6.3.2": "^6.3.2"
+  "semver@>=7.0.0 <7.8.6": "^7.8.6"
+  "undici@>=7.0.0 <7.30.1": "^7.30.1"
+  "undici@>=8.0.0 <8.12.2": "^8.12.2"
+  "systeminformation@<5.33.16": "^5.33.16"
+  "vite@<8.3.8": "^8.3.8"
+  "zod@>=4.0.0 <4.6.6": "^4.6.6"

@@ -7,10 +7,11 @@ import {
   createHouseholdAccountsRepository,
   createSyncUserRepository,
   listMembersWithoutAccounts,
+  listAccountOwners,
   pruneOldAuthAttempts,
   pruneOrphanConsents,
 } from "./repository";
-import { member } from "@/modules/auth/schema";
+import { member, user } from "@/modules/auth/schema";
 import { householdScope, type HouseholdScope } from "@/modules/households";
 import { moveSeededAccount } from "./test/seed-synced-connection";
 import { joinHousehold, seedUser, withTwoUsers, type TwoUsers } from "./test/with-two-users";
@@ -565,6 +566,54 @@ describe("members without an account in the household (integration)", () => {
       await connectFor(db, userA);
 
       expect(await withoutAccount(db, householdA)).toEqual([{ userId: partner.id, name: "Zeca" }]);
+    });
+  });
+});
+
+describe("owners of the household's accounts (integration)", () => {
+  const owners = async (db: Database, household: string) =>
+    (await listAccountOwners({ householdId: household }, db)).map((owner) => owner.userId);
+
+  it("lists only the owners of this household's accounts, never another household's", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA, householdB }) => {
+      await connectFor(db, userB);
+
+      expect(await owners(db, householdA)).toEqual([]);
+      expect(await owners(db, householdB)).toEqual([userB.id]);
+
+      await connectFor(db, userA, { itemId: "item-a" });
+
+      expect(await owners(db, householdA)).toEqual([userA.id]);
+    });
+  });
+
+  it("leaves out members without accounts and keeps owners of closed accounts only", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await seedUser(db, "Caio", householdA, "member");
+      const connectionId = await connectFor(db, userA);
+      expect(await owners(db, householdA)).toEqual([userA.id]);
+
+      await db
+        .update(bankAccount)
+        .set({ closedAt: new Date() })
+        .where(eq(bankAccount.connectionId, connectionId));
+
+      expect(await owners(db, householdA)).toEqual([userA.id]);
+    });
+  });
+
+  it("flags an owner whose deletion is pending", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await connectFor(db, userA);
+      const flags = async () =>
+        (await listAccountOwners({ householdId: householdA }, db)).map(
+          (owner) => owner.deletionPending,
+        );
+      expect(await flags()).toEqual([false]);
+
+      await db.update(user).set({ deletionRequestedAt: new Date() }).where(eq(user.id, userA.id));
+
+      expect(await flags()).toEqual([true]);
     });
   });
 });

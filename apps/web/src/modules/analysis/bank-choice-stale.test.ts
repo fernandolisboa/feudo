@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { bankChoiceStaleReasons, type BankChoiceBasis } from "./bank-choice-stale";
+import {
+  bankChoiceStaleReasons,
+  type BankChoiceBasis,
+  type CurrentBankChoiceBasis,
+} from "./bank-choice-stale";
 import { t } from "./strings";
 
 const FACTS = [
@@ -16,9 +20,13 @@ const FACTS = [
 
 const READING: BankChoiceBasis = { month: "2026-09", optionIds: ["itau", "caixa"], facts: FACTS };
 
-function today(changes: Record<string, string> = {}, over: Partial<BankChoiceBasis> = {}) {
+function today(
+  changes: Record<string, string> = {},
+  over: Partial<BankChoiceBasis> = {},
+): CurrentBankChoiceBasis {
   return {
     ...READING,
+    analysisStart: null,
     facts: FACTS.map((fact) => ({ ...fact, value: changes[fact.key] ?? fact.value })),
     ...over,
   };
@@ -61,5 +69,34 @@ describe("bankChoiceStaleReasons", () => {
     ["banks.option.itau.card_cost", "R$ 0,00 por ano", t.choice.stale.cardCost],
   ])("says so when %s changed", (key, value, sentence) => {
     expect(bankChoiceStaleReasons(READING, today({ [key]: value }))).toEqual([sentence]);
+  });
+});
+
+describe("bankChoiceStaleReasons on the calculation start", () => {
+  const start = (value: string) => ({ key: "ledger.analysis_start", label: "Início", value });
+  const reading = (facts: BankChoiceBasis["facts"]): BankChoiceBasis => ({ ...READING, facts });
+  const withStart = (value: string) => reading([...FACTS, start(value)]);
+  const current = (analysisStart: string | null) => ({ ...today(), analysisStart });
+
+  it.each([
+    ["moved", withStart("os números contam a partir de 01/03/2026"), "2026-04-15"],
+    ["was set", reading(FACTS), "2026-04-15"],
+    ["was cleared", withStart("15/04/2026"), null],
+  ])("says so when the start %s", (_, then, now) => {
+    expect(bankChoiceStaleReasons(then, current(now))).toEqual([t.choice.stale.analysisStart]);
+  });
+
+  it("ignores the partial-month note around the same date", () => {
+    const then = withStart(
+      "os números contam a partir de 15/04/2026; abril de 2026 conta só a partir desse dia",
+    );
+
+    expect(bankChoiceStaleReasons(then, current("2026-04-15"))).toEqual([]);
+  });
+
+  it("does not report a reading from before analyst-v3", () => {
+    const old = reading([{ key: "banks.weights", label: "Pesos", value: "Tarifas alto" }]);
+
+    expect(bankChoiceStaleReasons(old, current("2026-04-15"))).toEqual([]);
   });
 });
