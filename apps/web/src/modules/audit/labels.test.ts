@@ -19,6 +19,7 @@ describe("financialDataKindLabel", () => {
       "Sugestões de categoria (IA)",
       "Nosso banco, Bancos e Critérios",
       "Resumo para o Arca",
+      "Leitura pelo Arca",
     ]);
   });
 });
