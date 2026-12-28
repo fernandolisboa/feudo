@@ -25,6 +25,8 @@ import { buildInvitationEmail } from "./email/invitation-email";
 import { buildMagicLinkEmail } from "./email/magic-link-email";
 import { buildResetPasswordEmail } from "./email/reset-password-email";
 import { buildVerificationEmail } from "./email/verification-email";
+import { guardConnectedAppRequest } from "./connected-apps/guards";
+import { connectedAppsProvider } from "./connected-apps/provider";
 import { getEmailSender } from "./email/select";
 import { reserveEmailQuota } from "./email-quota";
 import { readAuthBaseUrl } from "./env";
@@ -337,6 +339,12 @@ export function buildAuthOptions(
     secret: env.BETTER_AUTH_SECRET,
     baseURL,
     trustedOrigins: [baseURL],
+    // The OAuth provider answers discovery before any hook runs (ADR-0016).
+    disabledPaths: [
+      "/.well-known/oauth-authorization-server",
+      "/.well-known/oauth-authorization-server/api/auth",
+      "/.well-known/openid-configuration",
+    ],
     verification: {
       storeIdentifier: {
         default: "plain",
@@ -472,6 +480,8 @@ export function buildAuthOptions(
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         markTimingFloorRequestStart(ctx.path, ctx.context);
+        // Ahead of every other check: its session read must be the first one.
+        await guardConnectedAppRequest(ctx, db, env);
 
         if (isBlockedWhileDeletionPending(ctx.path)) {
           const rawSession = await getSessionFromCtx(ctx);
@@ -796,6 +806,7 @@ export function buildAuthOptions(
           }
         },
       }),
+      connectedAppsProvider(db, env),
       nextCookies(),
     ],
   } satisfies BetterAuthOptions;

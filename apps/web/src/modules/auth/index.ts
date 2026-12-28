@@ -9,6 +9,40 @@ export {
 } from "./actions";
 export { getAuth } from "./auth";
 export { clearActiveHouseholdOnSessions } from "./clear-active-household";
+export type { ConnectedApp, ConnectedAppScope } from "./connected-apps/clients";
+export {
+  ARCA_DATA_SCOPES,
+  ARCA_NAMES_SCOPE,
+  connectedApps,
+  OFFLINE_ACCESS_SCOPE,
+} from "./connected-apps/clients";
+export type {
+  AuthorizationDecision,
+  AuthorizationDecisionOutcome,
+  AuthorizationRequest,
+  AuthorizationSearchParams,
+} from "./connected-apps/authorization-request";
+export {
+  decideAuthorization,
+  readAuthorizationRequest,
+  resumeAuthorizationPath,
+} from "./connected-apps/authorization-request";
+export type {
+  AppAccess,
+  AppConnection,
+  AppConnectionExport,
+  AppConnectionPruneStep,
+} from "./connected-apps/connection";
+export {
+  CONNECTION_LIFETIME_DAYS,
+  disconnectApp,
+  endAppConnectionsForHousehold,
+  endAppConnectionsForUser,
+  getAppConnection,
+  listAppConnectionsForExport,
+  resolveAppAccess,
+  runAppConnectionPruneStep,
+} from "./connected-apps/connection";
 export { AcceptTermsForm } from "./components/accept-terms-form";
 export { AuthShell } from "./components/auth-shell";
 export { ClearOfflineCopies } from "./components/clear-offline-copies";

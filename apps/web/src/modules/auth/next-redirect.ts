@@ -1,14 +1,23 @@
 // Only ever redirects to a same-origin path this app itself renders after
 // sign-in or email verification — never a client-supplied absolute URL
-// (open redirect) and never anything outside the one route that needs it
-// today, /convite/:id.
-const NEXT_PATH_PATTERN = /^\/convite\/[A-Za-z0-9_-]+$/;
+// (open redirect) and never anything outside the two routes that need it,
+// /convite/:id and the authorization of a connected app (ADR-0016).
+const INVITATION_PATH_PATTERN = /^\/convite\/[A-Za-z0-9_-]+$/;
+// Only the characters URLSearchParams writes, so the query cannot carry a
+// second path, host or header.
+const AUTHORIZATION_PATH_PATTERN = /^\/api\/auth\/oauth2\/authorize\?[A-Za-z0-9*._+%&=-]+$/;
+const MAX_AUTHORIZATION_PATH_LENGTH = 2048;
 
 export function sanitizeNextPath(value: string | null | undefined): string | null {
   if (!value) {
     return null;
   }
-  return NEXT_PATH_PATTERN.test(value) ? value : null;
+  if (INVITATION_PATH_PATTERN.test(value)) {
+    return value;
+  }
+  return value.length <= MAX_AUTHORIZATION_PATH_LENGTH && AUTHORIZATION_PATH_PATTERN.test(value)
+    ? value
+    : null;
 }
 
 // FormData.get returns FormDataEntryValue (string | File | null); a hidden
