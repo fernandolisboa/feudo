@@ -20,6 +20,8 @@ import { hashConnectedAppToken } from "./tokens";
 
 export const HOUSEHOLD_CHANGED_CODE = "household_changed";
 export const AUTHORIZATION_EXPIRED_CODE = "authorization_expired";
+export const SESSION_REQUIRED_CODE = "session_required";
+export const TERMS_OUTDATED_CODE = "terms_outdated";
 
 const AUTHORIZE_PATH = "/oauth2/authorize";
 const CONSENT_PATH = "/oauth2/consent";
@@ -31,6 +33,8 @@ const OPEN_PATHS: ReadonlySet<string> = new Set([
   TOKEN_PATH,
   REVOKE_PATH,
 ]);
+
+const GRANT_TYPES: ReadonlySet<unknown> = new Set(["authorization_code", "refresh_token"]);
 
 const bodySchema = z.record(z.string(), z.unknown()).catch({});
 
@@ -100,6 +104,15 @@ function parseJson(value: string): unknown {
   }
 }
 
+function isSameScopeSet(requested: unknown, stored: readonly string[]): boolean {
+  if (typeof requested !== "string") {
+    return false;
+  }
+  const asked = new Set(requested.split(" "));
+  const held = new Set(stored);
+  return asked.size === held.size && [...asked].every((scope) => held.has(scope));
+}
+
 // A code or refresh token that is not found, or already revoked, is left to
 // the plugin: that is where it cleans up after a replay.
 async function assertGrantStillConnected(
@@ -142,6 +155,11 @@ async function assertGrantStillConnected(
     if (!row || row.revoked) {
       return;
     }
+    // A narrower refresh would store a token without offline_access, which
+    // never rotates and whose access tokens outlive the reuse teardown.
+    if (body.scope !== undefined && !isSameScopeSet(body.scope, row.scopes)) {
+      throw oauthError("invalid_scope", "a refresh keeps the scopes of the connection");
+    }
     await assertLiveConnection(db, row, row.scopes);
   }
 }
@@ -167,10 +185,10 @@ async function replaceConnectionOnAccept(
     return;
   }
   if (!current) {
-    throw new APIError("FORBIDDEN", { message: "session_required" });
+    throw new APIError("FORBIDDEN", { message: SESSION_REQUIRED_CODE });
   }
   if (current.user.termsVersion !== TERMS_VERSION) {
-    throw new APIError("FORBIDDEN", { message: "terms_outdated" });
+    throw new APIError("FORBIDDEN", { message: TERMS_OUTDATED_CODE });
   }
 
   const oauthQuery = body.oauth_query;
@@ -249,6 +267,11 @@ export async function guardConnectedAppRequest(
   if (path === TOKEN_PATH) {
     if (body.resource !== undefined) {
       throw oauthError("invalid_target", "resource indicators are not supported");
+    }
+    // The plugin trims grant_type, so a padded one would reach a grant that
+    // the check below did not recognise.
+    if (!GRANT_TYPES.has(body.grant_type)) {
+      throw oauthError("unsupported_grant_type", "unsupported grant_type");
     }
     await assertGrantStillConnected(db, body);
   }

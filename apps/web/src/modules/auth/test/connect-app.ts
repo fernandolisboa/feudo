@@ -135,11 +135,15 @@ export function exchangeCode(
   });
 }
 
-export function refresh(refreshToken: string): Promise<Response> {
+export function refresh(
+  refreshToken: string,
+  overrides: Record<string, string | undefined> = {},
+): Promise<Response> {
   return postForm("/oauth2/token", {
     grant_type: "refresh_token",
     client_id: APP.clientId,
     refresh_token: refreshToken,
+    ...overrides,
   });
 }
 

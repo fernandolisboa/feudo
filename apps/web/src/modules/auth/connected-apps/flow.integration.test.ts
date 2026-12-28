@@ -436,6 +436,101 @@ describe("authorizing a connected app (integration)", () => {
     });
   });
 
+  const narrowedOrAged = [
+    [
+      "366 days old",
+      (db: Database) =>
+        db
+          .update(oauthConsent)
+          .set({ createdAt: new Date(Date.now() - 366 * 24 * 60 * 60 * 1000) }),
+    ],
+    [
+      "narrowed",
+      (db: Database) => db.update(oauthConsent).set({ scopes: ["arca.income", "offline_access"] }),
+    ],
+  ] as const;
+
+  describe.each(narrowedOrAged)("with a consent %s", (_, spoil) => {
+    it.each([" authorization_code", "authorization_code ", "AUTHORIZATION_CODE", ""])(
+      "issues nothing for a code sent as %j",
+      async (grantType) => {
+        await withTestDb(async (db) => {
+          const headers = await member(db);
+          const { code, pkce } = await issueCode(headers);
+          await spoil(db);
+
+          const response = await exchangeCode(code, pkce.verifier, { grant_type: grantType });
+
+          expect(response.status).toBe(400);
+          expect(await response.json()).toMatchObject({ error: "unsupported_grant_type" });
+          expect(await db.select().from(oauthAccessToken)).toHaveLength(0);
+          expect(await db.select().from(oauthRefreshToken)).toHaveLength(0);
+        });
+      },
+    );
+
+    it.each([" refresh_token", "refresh_token ", "\trefresh_token\n"])(
+      "issues nothing for a refresh sent as %j",
+      async (grantType) => {
+        await withTestDb(async (db) => {
+          const headers = await member(db);
+          const tokens = await connectApp(headers);
+          await spoil(db);
+
+          const response = await refresh(tokens.refresh_token, { grant_type: grantType });
+
+          expect(response.status).toBe(400);
+          expect(await response.json()).toMatchObject({ error: "unsupported_grant_type" });
+          expect(await db.select().from(oauthAccessToken)).toHaveLength(1);
+          expect(await db.select().from(oauthRefreshToken)).toHaveLength(1);
+        });
+      },
+    );
+  });
+
+  it.each([
+    ["no scope", undefined],
+    ["the same scopes", ALL_SCOPES],
+    ["the same scopes reordered", ALL_SCOPES.split(" ").reverse().join(" ")],
+  ])("rotates on a refresh with %s", async (_, scope) => {
+    await withTestDb(async (db) => {
+      const headers = await member(db);
+      const first = await connectApp(headers);
+
+      const second = await readTokens(await refresh(first.refresh_token, { scope }));
+      const third = await readTokens(await refresh(second.refresh_token));
+
+      expect(third.refresh_token).not.toBe(second.refresh_token);
+      expect(await resolveAppAccess(db, third.access_token, new Date())).not.toBeNull();
+    });
+  });
+
+  it.each([
+    ["a narrower scope", "arca.income offline_access"],
+    ["no offline_access", "arca.balances arca.investments arca.income arca.names"],
+    ["only one of them", "arca.balances"],
+    ["an empty scope", ""],
+  ])("refuses a refresh with %s, spending nothing", async (_, scope) => {
+    await withTestDb(async (db) => {
+      const headers = await member(db);
+      const first = await connectApp(headers);
+
+      const response = await refresh(first.refresh_token, { scope });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ error: "invalid_scope" });
+      expect(await db.select().from(oauthAccessToken)).toHaveLength(1);
+      const second = await readTokens(await refresh(first.refresh_token));
+      expect(second.refresh_token).not.toBe(first.refresh_token);
+      expect((await refresh(first.refresh_token)).status).toBe(400);
+      expect((await refresh(second.refresh_token)).status).toBe(400);
+      for (const token of [first.access_token, second.access_token]) {
+        expect(await resolveAppAccess(db, token, new Date())).toBeNull();
+      }
+      expect(await db.select().from(oauthAccessToken)).toHaveLength(0);
+    });
+  });
+
   it("stores only hashes of codes and tokens", async () => {
     await withTestDb(async (db) => {
       const headers = await member(db);
