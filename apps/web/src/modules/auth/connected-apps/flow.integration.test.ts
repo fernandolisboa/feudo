@@ -1,6 +1,8 @@
+import { inspect } from "node:util";
+
 import { betterAuth } from "better-auth";
-import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { eq, sql } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { withTestDb } from "@/platform/db/test/harness";
 
@@ -582,6 +584,57 @@ describe("authorizing a connected app (integration)", () => {
       expect(response.status).toBe(200);
       expect(await resolveAppAccess(db, tokens.access_token, new Date())).toBeNull();
       expect((await refresh(tokens.refresh_token)).status).toBe(400);
+    });
+  });
+});
+
+describe("what reaches the logs (integration)", () => {
+  it("never carries a code or a token, on success, on replay or on a failure", async () => {
+    await withTestDb(async (db) => {
+      const headers = await member(db);
+      const logged: string[] = [];
+      const spies = (["log", "info", "warn", "error", "debug"] as const).map((level) =>
+        vi.spyOn(console, level).mockImplementation((...args: unknown[]) => {
+          logged.push(args.map((arg) => inspect(arg, { depth: 8 })).join(" "));
+        }),
+      );
+      const secrets: string[] = [];
+      try {
+        const { code, pkce } = await issueCode(headers);
+        const first = await readTokens(await exchangeCode(code, pkce.verifier));
+        const second = await readTokens(await refresh(first.refresh_token));
+        expect((await refresh(first.refresh_token)).status).toBe(400);
+        expect((await exchangeCode(code, pkce.verifier)).status).toBe(400);
+
+        const third = await connectApp(headers);
+        await db.execute(
+          sql`create function refuse_issue() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$`,
+        );
+        await db.execute(
+          sql`create trigger refuse_issue before insert on oauth_access_token for each row execute function refuse_issue()`,
+        );
+        const before = logged.length;
+        try {
+          const pending = await issueCode(headers);
+          secrets.push(pending.code);
+          expect((await exchangeCode(pending.code, pending.pkce.verifier)).status).toBe(500);
+        } finally {
+          await db.execute(sql`drop function refuse_issue cascade`);
+        }
+        expect(logged.length).toBeGreaterThan(before);
+
+        secrets.push(code);
+        for (const tokens of [first, second, third]) {
+          secrets.push(tokens.access_token, tokens.refresh_token);
+        }
+      } finally {
+        spies.forEach((spy) => {
+          spy.mockRestore();
+        });
+      }
+
+      const output = logged.join("\n");
+      expect(secrets.filter((secret) => output.includes(secret))).toEqual([]);
     });
   });
 });

@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { financialDataAccess } from "@/modules/audit/schema";
 import { getAuth } from "@/modules/auth";
-import { member, oauthAccessToken, organization, user } from "@/modules/auth/schema";
+import { member, oauthAccessToken, oauthConsent, organization, user } from "@/modules/auth/schema";
 import { signUpVerifiedUser } from "@/modules/auth/test/sign-up-verified-user";
 import {
   activeHouseholdOf,
@@ -26,6 +26,7 @@ import type { Database } from "@/platform/db/client";
 import { withTestDb } from "@/platform/db/test/harness";
 
 import { ARCA_CONNECTION_READ_LIMIT, handleArcaConnectionRequest } from "./arca-connection-request";
+import { getArcaConnectionView } from "./page-props";
 
 process.env.BETTER_AUTH_SECRET ??= "integration-test-secret-integration-test-secret";
 process.env.BETTER_AUTH_URL ??= AUTH_ORIGIN;
@@ -134,6 +135,52 @@ function accessRows(db: Database) {
     .from(financialDataAccess)
     .where(eq(financialDataAccess.kind, "arca_connection"));
 }
+
+describe("the Arca connection view (integration)", () => {
+  it("shows the household, what may be read, the dates and the connection's own last read", async () => {
+    await withTestDb(async (db) => {
+      const { ana } = await connectedAna(db, "arca.income arca.balances offline_access");
+      // 01:30 UTC is still the previous day in São Paulo.
+      const connectedAt = new Date();
+      connectedAt.setUTCDate(connectedAt.getUTCDate() - 3);
+      connectedAt.setUTCHours(1, 30, 0, 0);
+      const at = (days: number) => new Date(connectedAt.getTime() + days * DAY_SECONDS * 1000);
+      await db.update(oauthConsent).set({ createdAt: connectedAt });
+      expect(await getArcaConnectionView(ana.seeded.session)).toMatchObject({ lastRead: null });
+      await db.insert(financialDataAccess).values(
+        (
+          [
+            ["arca_connection", at(1)],
+            ["arca_summary", at(2)],
+          ] as const
+        ).map(([kind, accessedAt]) => ({
+          householdId: ana.householdId,
+          userId: ana.userId,
+          kind,
+          accessedAt,
+        })),
+      );
+      const localDay = (date: Date) =>
+        new Date(date.getTime() - 3 * 60 * 60 * 1000)
+          .toISOString()
+          .slice(0, 10)
+          .split("-")
+          .reverse()
+          .join("/");
+
+      const view = await getArcaConnectionView(ana.seeded.session);
+
+      expect(view).toEqual({
+        appName: "Arca",
+        householdName: "Casa Ana",
+        scopeLabels: ["Renda média mensal", "Saldos de conta e poupança"],
+        connectedOn: localDay(connectedAt),
+        validUntil: localDay(at(365)),
+        lastRead: `${localDay(at(1))}, 22:30`,
+      });
+    });
+  });
+});
 
 describe("GET /api/arca/summary (integration)", () => {
   it.each([
