@@ -4,12 +4,8 @@ import { TERMS_VERSION } from "@/modules/auth";
 import type { HouseholdSession } from "@/modules/households";
 
 import type { ExportDocument } from "./export";
-import {
-  EXPORT_RATE_LIMIT,
-  EXPORT_RATE_LIMIT_WINDOW_MS,
-  handleExportRequest,
-  type ExportRequestDeps,
-} from "./export-request";
+import { EXPORT_RATE_LIMIT, handleExportRequest, type ExportRequestDeps } from "./export-request";
+import { DOWNLOAD_RATE_LIMIT_WINDOW_MS } from "./download-request";
 
 const SESSION: HouseholdSession = {
   userId: "user-1",
@@ -195,7 +191,7 @@ describe("handleExportRequest", () => {
           expect(kind).toBe("export");
           expect(quota).toEqual({
             limit: EXPORT_RATE_LIMIT,
-            since: new Date(EXPORTED_AT.getTime() - EXPORT_RATE_LIMIT_WINDOW_MS),
+            since: new Date(EXPORTED_AT.getTime() - DOWNLOAD_RATE_LIMIT_WINDOW_MS),
           });
           return { status: "ok", value: await read() };
         },
