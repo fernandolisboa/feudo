@@ -1,6 +1,7 @@
 import { deletionPurgeAt, deletionPurgeCutoff, type YearMonth } from "@feudo/core";
 
 import {
+  endAppConnectionsForUser,
   revokeUserSessions,
   type CurrentSession,
   type EmailSender,
@@ -92,6 +93,7 @@ export async function requestAccountDeletion(
       await destroyProviderCredentials(tx, session);
       await removePushSubscriptionsForAccountDeletion(tx, session);
       await revokeUserSessions(tx, session.userId);
+      await endAppConnectionsForUser(tx, session.userId);
       return {
         notifyMembers: await claimMemberNotices(
           tx,

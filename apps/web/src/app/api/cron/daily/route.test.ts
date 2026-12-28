@@ -12,6 +12,7 @@ vi.mock("@/modules/auth", () => ({
   runDailyPruneStep: vi.fn(),
   runSessionPruneStep: vi.fn(),
   runRateLimitPruneStep: vi.fn(),
+  runAppConnectionPruneStep: vi.fn(),
 }));
 
 vi.mock("@/modules/households", () => ({
@@ -46,6 +47,7 @@ const {
   runDailyPruneStep: runAuthPruneStep,
   runSessionPruneStep,
   runRateLimitPruneStep,
+  runAppConnectionPruneStep,
 } = await import("@/modules/auth");
 const { runDailyPruneStep: runHouseholdsPruneStep, runHouseholdPurgeStep } =
   await import("@/modules/households");
@@ -71,6 +73,7 @@ describe("GET /api/cron/daily", () => {
     vi.mocked(runAuthPruneStep).mockResolvedValue({ deleted: 0 });
     vi.mocked(runSessionPruneStep).mockResolvedValue({ deleted: 0 });
     vi.mocked(runRateLimitPruneStep).mockResolvedValue({ deleted: 0 });
+    vi.mocked(runAppConnectionPruneStep).mockResolvedValue({ deleted: 0 });
     vi.mocked(runHouseholdsPruneStep).mockResolvedValue({ deleted: 0 });
     vi.mocked(runUnverifiedSignUpPruneStep).mockResolvedValue({ deleted: 0 });
     vi.mocked(runSyncPruneStep).mockResolvedValue({ deleted: 0 });
@@ -317,6 +320,21 @@ describe("GET /api/cron/daily", () => {
     expect(body.steps.reserveMonthClose).toEqual({ error: "Error" });
     expect(body.steps.pruneConsents).toEqual({ deleted: 0 });
     expect(body.steps.marketData).toEqual({ ok: true, results: [] });
+  });
+
+  it("returns 500 with an error summary and still reports the other steps when the app-connection prune step fails", async () => {
+    vi.mocked(runAppConnectionPruneStep).mockResolvedValue({ error: "Error" });
+
+    const response = await callCronRoute();
+
+    expect(response.status).toBe(500);
+    const body = (await response.json()) as {
+      ok: boolean;
+      steps: { pruneAppConnections: { error: string }; pruneConsents: { deleted: number } };
+    };
+    expect(body.ok).toBe(false);
+    expect(body.steps.pruneAppConnections).toEqual({ error: "Error" });
+    expect(body.steps.pruneConsents).toEqual({ deleted: 0 });
   });
 
   it("derives the reserve month-close deadline from the route's own maxDuration, stamped at request start", async () => {

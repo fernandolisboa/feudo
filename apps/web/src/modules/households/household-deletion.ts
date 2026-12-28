@@ -1,7 +1,7 @@
 import { and, asc, eq, exists, inArray, isNotNull, isNull, lte, type SQL } from "drizzle-orm";
 import { deletionPurgeAt, deletionPurgeCutoff } from "@feudo/core";
 
-import type { CurrentSession } from "@/modules/auth";
+import { endAppConnectionsForHousehold, type CurrentSession } from "@/modules/auth";
 import {
   invitation as invitationTable,
   member,
@@ -67,6 +67,7 @@ export async function requestHouseholdDeletion(
         .update(sessionTable)
         .set({ activeOrganizationId: null })
         .where(eq(sessionTable.activeOrganizationId, session.householdId));
+      await endAppConnectionsForHousehold(tx, session.householdId);
     });
   } catch (error) {
     if (error instanceof NotOwnerError) {

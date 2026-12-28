@@ -5,6 +5,7 @@ import { isCronRequestAuthorized } from "@/platform/cron-auth";
 import { runDailyPruneStep as runAnalysisPruneStep } from "@/modules/analysis";
 import { runDailyPruneStep as runAuditPruneStep } from "@/modules/audit";
 import {
+  runAppConnectionPruneStep,
   runDailyPruneStep as runAuthPruneStep,
   runRateLimitPruneStep,
   runSessionPruneStep,
@@ -47,6 +48,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const pruneSessions = await runSessionPruneStep(db, new Date());
   const pruneRateLimits = await runRateLimitPruneStep(db, new Date());
   const pruneInvitations = await runHouseholdsPruneStep(db);
+  const pruneAppConnections = await runAppConnectionPruneStep(db, new Date());
   const pruneUnverifiedSignUps = await runUnverifiedSignUpPruneStep(db, new Date());
   const pruneConsents = await runSyncPruneStep(db);
   const pruneAuditLog = await runAuditPruneStep(db);
@@ -71,6 +73,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const pruneInvitationsOk = !("error" in pruneInvitations);
   const pruneUnverifiedSignUpsOk = !("error" in pruneUnverifiedSignUps);
   const pruneConsentsOk = !("error" in pruneConsents);
+  const pruneAppConnectionsOk = !("error" in pruneAppConnections);
   const pruneAuditLogOk = !("error" in pruneAuditLog);
   const pruneKeyVerificationAttemptsOk = !("error" in pruneKeyVerificationAttempts);
   const reserveMonthCloseOk = "error" in reserveMonthClose ? false : reserveMonthClose.ok;
@@ -84,6 +87,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     pruneInvitationsOk &&
     pruneUnverifiedSignUpsOk &&
     pruneConsentsOk &&
+    pruneAppConnectionsOk &&
     pruneAuditLogOk &&
     pruneKeyVerificationAttemptsOk &&
     purgeAccountsOk &&
@@ -98,6 +102,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         pruneSessions,
         pruneRateLimits,
         pruneInvitations,
+        pruneAppConnections,
         pruneUnverifiedSignUps,
         pruneConsents,
         pruneAuditLog,
