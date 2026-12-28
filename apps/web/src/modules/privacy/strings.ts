@@ -23,7 +23,7 @@ const en = {
     description:
       "Arca is a separate app for planning a move abroad. Download a JSON file to open there, with the balances of your accounts and investments in this household (each with its name and bank) and your average monthly income by type.",
     scope:
-      "It leaves out transactions, descriptions, CPF numbers and other people's data, and is limited to 10 downloads every 24 hours.",
+      "It leaves out transactions, descriptions, CPF numbers and other members' accounts. A joint account you connected goes in whole, including what someone else deposited. The limit is 10 downloads every 24 hours.",
     recorded: "Each download shows up in Your recent access, on this screen.",
     action: "Download summary for Arca",
     limitReached:
@@ -123,7 +123,7 @@ const ptBR = {
     description:
       "O Arca é um aplicativo separado, para planejar uma mudança de país. Baixe um arquivo JSON para abrir nele, com os saldos das suas contas e investimentos nesta casa (com o nome e o banco de cada um) e a média mensal da sua renda por tipo.",
     scope:
-      "Ficam de fora as transações, as descrições, os números de CPF e os dados de outras pessoas. São até 10 downloads a cada 24 horas.",
+      "Ficam de fora as transações, as descrições, os números de CPF e as contas de outros membros. Uma conta conjunta que você conectou vai inteira, inclusive o que outra pessoa depositou. O limite é de 10 downloads a cada 24 horas.",
     recorded: "Cada download aparece em Seus acessos recentes, nesta tela.",
     action: "Baixar resumo para o Arca",
     limitReached:

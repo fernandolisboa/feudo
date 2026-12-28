@@ -97,7 +97,7 @@ describe("versioning", () => {
 
     expect({ version: TERMS_VERSION, digest }).toEqual({
       version: "2026-12-28.3",
-      digest: "eb0c47e2e38c525e0ace07453000370413b27a96dbcd31947ffff3c1d7d5e412",
+      digest: "1e61ee1dae13a8c25eafdc368f8c2a2ad670a1e01735dfd298444db594e108af",
     });
   });
 });

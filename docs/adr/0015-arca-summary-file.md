@@ -30,10 +30,15 @@ Arca.
     and links are resolved over everyone's accounts and the analysis start applies. Only then are
     the rows on the person's own accounts kept, closed and card accounts included, since their past
     income was real.
-  - The window is the income average's (up to six complete months, from the first with income), and
-    every category divides by those same months, so the entries add up to the person's average
-    income apart from rounding.
-  - A category is netted: a reversal debit subtracts. One left at zero or below is omitted.
+  - The window is the income average's (up to six complete months, from the first in which the
+    person's own accounts have income), and every category divides by those same months.
+  - A category is netted: a reversal debit subtracts. One left at zero or below is omitted, so the
+    entries add up to the person's average income apart from rounding, except when a whole category
+    nets negative (a debit filed by hand under an income subcategory with no credits to offset):
+    then the entries add up to more. The person checks each line in Arca before saving.
+  - A bank that stopped syncing counts as months without income, which lowers the average. An income
+    entry carries no read date; a reader should warn when a position's `readOn` is older than the
+    last month used.
   - Any other subcategory that counts as income (a household's own, or a product one the household
     set to income) is sent as `income.other`.
   - Income in another currency is omitted: a household aggregates only its own (ADR-0002).

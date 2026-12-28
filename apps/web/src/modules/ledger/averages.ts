@@ -47,8 +47,6 @@ export async function getHouseholdAverages(
   };
 }
 
-// The rows behind the income average, each still carrying its account and
-// subcategory, over the same window (ADR-0015).
 export async function getHouseholdIncomeLines(
   db: Database,
   scope: HouseholdScope,
