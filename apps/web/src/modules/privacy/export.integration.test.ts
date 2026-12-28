@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 
 import { householdAiSettings } from "@/modules/analysis/schema";
 import { financialDataAccess } from "@/modules/audit/schema";
-import { session as sessionTable, user as authUser } from "@/modules/auth/schema";
+import { oauthConsent, session as sessionTable, user as authUser } from "@/modules/auth/schema";
 import type { HouseholdSession } from "@/modules/households";
 import {
   categorizationRule,
@@ -397,6 +397,35 @@ describe("buildExportDocument (integration)", () => {
         },
       ]);
       expect(JSON.stringify(biaDocument)).not.toContain("ciphertext-household-a");
+    });
+  });
+
+  it("isolation: lists the person's own connected apps, never another's and never a token", async () => {
+    await withTestDb(async (db) => {
+      const { householdA, ana, bia } = await seedCasa(db);
+      await db.insert(oauthConsent).values(
+        [
+          { id: "consent-ana", userId: ana.id, scopes: ["arca.balances", "offline_access"] },
+          { id: "consent-bia", userId: bia.id, scopes: ["arca.income", "offline_access"] },
+        ].map((consent) => ({
+          ...consent,
+          clientId: "arca-preview",
+          referenceId: householdA,
+          createdAt: NOW,
+          updatedAt: NOW,
+        })),
+      );
+
+      const document = await buildExportDocument(sessionInHousehold(ana, householdA), NOW);
+
+      expect(document.connectedApps).toEqual([
+        {
+          app: "Arca",
+          householdId: householdA,
+          scopes: ["arca.balances", "offline_access"],
+          authorizedAt: NOW.toISOString(),
+        },
+      ]);
     });
   });
 

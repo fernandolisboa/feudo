@@ -51,6 +51,7 @@ const EMPTY_DOCUMENT: ExportDocument = {
   financialDataAccess: [],
   pushSubscriptions: [],
   aiSettings: [],
+  connectedApps: [],
 };
 
 function deps(overrides: Partial<ExportRequestDeps> = {}): Partial<ExportRequestDeps> {
