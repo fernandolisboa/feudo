@@ -3,6 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentSessionMock = vi.hoisted(() => vi.fn());
+const getArcaConnectionViewMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   redirect: (target: string) => {
@@ -19,6 +20,9 @@ vi.mock("@/modules/privacy", async (importOriginal) => ({
   getDeleteAccountSectionProps: vi.fn().mockResolvedValue({}),
   DeleteAccountSection: () => null,
   ExportDataSection: () => null,
+  getArcaConnectionView: getArcaConnectionViewMock,
+  ArcaConnectionSection: (props: { connection: { appName: string } | null; compact?: boolean }) =>
+    props.connection ? `${props.connection.appName}:${String(props.compact)}` : null,
 }));
 
 import { TERMS_VERSION } from "@/modules/auth";
@@ -28,6 +32,7 @@ import AcceptTermsPage from "./page";
 const page = async (next: string) => AcceptTermsPage({ searchParams: Promise.resolve({ next }) });
 
 beforeEach(() => {
+  getArcaConnectionViewMock.mockReset().mockResolvedValue(null);
   getCurrentSessionMock.mockReset().mockResolvedValue({ termsVersion: "old", householdId: "h-1" });
 });
 
@@ -43,6 +48,17 @@ describe("terms acceptance page", () => {
 
     const hostile = render(await page("//evil.example"));
     expect(hostile.container.querySelector('input[name="next"]')).toBeNull();
+  });
+
+  it("offers to disconnect a connected app without accepting anything", async () => {
+    getArcaConnectionViewMock.mockResolvedValue({ appName: "Arca" });
+
+    const { container } = render(await page("/"));
+
+    expect(container.textContent).toContain("Arca:true");
+    expect(getArcaConnectionViewMock).toHaveBeenCalledWith(
+      expect.objectContaining({ householdId: "h-1" }),
+    );
   });
 
   it("never leaves for another origin once the terms are current", async () => {

@@ -18,6 +18,8 @@ const props = {
   ],
   householdId: "h-1",
   householdName: "Casa",
+  accountName: "Bia",
+  accountEmail: "bia@example.com",
   severalHouseholds: false,
 };
 
@@ -78,6 +80,15 @@ describe("ArcaConsentForm", () => {
     });
 
     expect(decideMock).toHaveBeenCalledWith(expect.objectContaining({ accept: false, scopes: [] }));
+  });
+
+  it("says whose account is signed in, next to the control that changes it", () => {
+    const { container } = render(
+      <ArcaConsentForm {...props} switchAccount={<button type="button">Outra conta</button>} />,
+    );
+
+    expect(container.textContent).toContain("Conta: Bia (bia@example.com)");
+    expect(screen.getByRole("button", { name: "Outra conta" })).toBeTruthy();
   });
 
   it("explains how to pick another household only to someone with several", () => {

@@ -21,13 +21,15 @@ export type ArcaConsentFormProps = {
   scopes: ArcaConsentScope[];
   householdId: string;
   householdName: string;
+  accountName: string;
+  accountEmail: string;
   severalHouseholds: boolean;
 };
 
 export type ArcaConsentPage =
   | { status: "expired" }
   | { status: "redirect"; to: string }
-  | { status: "consent"; form: ArcaConsentFormProps };
+  | { status: "consent"; form: ArcaConsentFormProps; resumePath: string | undefined };
 
 export async function getArcaConsentPage(
   searchParams: AuthorizationSearchParams,
@@ -52,6 +54,7 @@ export async function getArcaConsentPage(
 
   return {
     status: "consent",
+    resumePath: resume ?? undefined,
     form: {
       appName: request.app.name,
       oauthQuery: request.oauthQuery,
@@ -61,6 +64,8 @@ export async function getArcaConsentPage(
       }),
       householdId: current.id,
       householdName: current.name,
+      accountName: session.name,
+      accountEmail: session.email,
       severalHouseholds: households.length > 1,
     },
   };

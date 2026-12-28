@@ -38,6 +38,7 @@ const en = {
   arcaConsent: {
     title: "{app} wants to read your data",
     household: "Household: {household}",
+    account: "Account: {name} ({email})",
     severalHouseholds:
       "This is the household open now. To connect another one, switch households in Feudo and start again from {app}.",
     included:
@@ -184,6 +185,7 @@ const ptBR = {
   arcaConsent: {
     title: "O {app} quer ler seus dados",
     household: "Casa: {household}",
+    account: "Conta: {name} ({email})",
     severalHouseholds:
       "Esta é a casa aberta agora. Para conectar outra, troque de casa no Feudo e comece de novo pelo {app}.",
     included:

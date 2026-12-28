@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
 import { Label } from "@/ui/label";
-import { interpolate } from "@/lib/interpolate";
+import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { ROUTES } from "@/lib/routes";
 import { useActionInTransition } from "@/lib/use-action-in-transition";
 
@@ -22,8 +22,11 @@ export function ArcaConsentForm({
   scopes,
   householdId,
   householdName,
+  accountName,
+  accountEmail,
   severalHouseholds,
-}: ArcaConsentFormProps) {
+  switchAccount,
+}: ArcaConsentFormProps & { switchAccount?: ReactNode }) {
   const copy = t.arcaConsent;
   const [selected, setSelected] = useState<readonly string[]>([]);
   const { errorMessage, isPending, run } = useActionInTransition(copy.failed);
@@ -46,6 +49,13 @@ export function ArcaConsentForm({
           </p>
         ) : null}
         <p className="text-muted-foreground">{copy.included}</p>
+      </div>
+
+      <div className="flex flex-col items-start">
+        <p className="break-words">
+          {interpolateAll(copy.account, { name: accountName, email: accountEmail })}
+        </p>
+        {switchAccount}
       </div>
 
       <fieldset className="flex flex-col">

@@ -36,6 +36,7 @@ export { ResendVerificationForm } from "./components/resend-verification-form";
 export { ResetPasswordFlow } from "./components/reset-password-flow";
 export { SignInForm } from "./components/sign-in-form";
 export { SignOutMenuItem } from "./components/sign-out-menu-item";
+export { SwitchAccountButton } from "./components/switch-account-button";
 export { SignUpForm } from "./components/sign-up-form";
 export { findLastFakeSentEmail } from "./email/fake-email-repository";
 export { isFakeEmailProvider, readAuthBaseUrl } from "./env";

@@ -118,6 +118,8 @@ test("authorizes part of the summary, refuses a second request and disconnects",
   await page.goto(granted.authorizePath);
   await expect(page.getByRole("heading", { name: "O Arca quer ler seus dados" })).toBeVisible();
   await expect(page.getByText(`Casa: Casa de ${member.name}`)).toBeVisible();
+  await expect(page.getByText(`Conta: ${member.name} (${member.email})`)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Trocar de conta" })).toBeVisible();
   for (const checkbox of await page.getByRole("checkbox").all()) {
     await expect(checkbox).not.toBeChecked();
   }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { interpolate } from "@/lib/interpolate";
-import { AuthShell } from "@/modules/auth";
+import { AuthShell, SwitchAccountButton } from "@/modules/auth";
 import { ArcaConsentForm, getArcaConsentPage, t } from "@/modules/privacy";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -26,7 +26,10 @@ export default async function AuthorizePage({
     case "consent":
       return (
         <AuthShell title={interpolate(t.arcaConsent.title, "{app}", page.form.appName)}>
-          <ArcaConsentForm {...page.form} />
+          <ArcaConsentForm
+            {...page.form}
+            switchAccount={<SwitchAccountButton next={page.resumePath} />}
+          />
         </AuthShell>
       );
   }

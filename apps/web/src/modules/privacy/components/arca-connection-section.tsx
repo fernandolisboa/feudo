@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -26,22 +26,46 @@ function focusOnMount(node: HTMLElement | null) {
   node?.focus();
 }
 
-export function ArcaConnectionSection({ connection }: { connection: ArcaConnectionView | null }) {
+// The compact form stands alone, for the page where withdrawing the consent
+// must not depend on accepting new terms: it takes no room without a
+// connection, but stays mounted so the confirmation survives the refresh.
+export function ArcaConnectionSection({
+  connection,
+  compact = false,
+}: {
+  connection: ArcaConnectionView | null;
+  compact?: boolean;
+}) {
   const copy = t.arcaConnection;
   const [open, setOpen] = useState(false);
   const [disconnectedMessage, setDisconnectedMessage] = useState<string | null>(null);
   const { errorMessage, isPending, run, clearError } = useActionInTransition(copy.failed);
 
+  const framed = (content: ReactNode) =>
+    compact ? (
+      <section className="border-border bg-card w-full max-w-sm rounded-lg border p-6">
+        <h2 className="font-heading text-lg">{copy.sectionTitle}</h2>
+        <div className="mt-3">{content}</div>
+      </section>
+    ) : (
+      content
+    );
+
   if (!connection) {
-    return (
+    if (compact && !disconnectedMessage) {
+      return null;
+    }
+    return framed(
       <div className="flex flex-col items-start gap-3">
         {disconnectedMessage ? (
           <Alert ref={focusOnMount} role="status" tabIndex={-1}>
             <AlertDescription>{disconnectedMessage}</AlertDescription>
           </Alert>
         ) : null}
-        <p className="text-muted-foreground max-w-prose text-sm">{copy.notConnected}</p>
-      </div>
+        {compact ? null : (
+          <p className="text-muted-foreground max-w-prose text-sm">{copy.notConnected}</p>
+        )}
+      </div>,
     );
   }
 
@@ -54,7 +78,7 @@ export function ArcaConnectionSection({ connection }: { connection: ArcaConnecti
     [copy.lastRead, connection.lastRead ?? copy.neverRead],
   ] as const;
 
-  return (
+  return framed(
     <div className="flex flex-col items-start gap-3">
       <dl className="grid max-w-prose grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         {rows.map(([term, value]) => (
@@ -121,6 +145,6 @@ export function ArcaConnectionSection({ connection }: { connection: ArcaConnecti
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </div>,
   );
 }

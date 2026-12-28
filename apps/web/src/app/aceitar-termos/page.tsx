@@ -13,8 +13,10 @@ import {
   withNextPath,
 } from "@/modules/auth";
 import {
+  ArcaConnectionSection,
   DeleteAccountSection,
   ExportDataSection,
+  getArcaConnectionView,
   getDeleteAccountSectionProps,
   t as privacyT,
 } from "@/modules/privacy";
@@ -37,6 +39,9 @@ export default async function AcceptTermsPage({
   }
 
   const deleteAccount = await getDeleteAccountSectionProps(session);
+  const arcaConnection = session.householdId
+    ? await getArcaConnectionView({ ...session, householdId: session.householdId })
+    : null;
 
   return (
     <main className="flex min-h-full flex-1 flex-col items-center justify-center gap-6 px-4 py-12">
@@ -65,6 +70,7 @@ export default async function AcceptTermsPage({
           </div>
         </section>
       ) : null}
+      {session.householdId ? <ArcaConnectionSection connection={arcaConnection} compact /> : null}
       <DeleteAccountSection {...deleteAccount} compact />
     </main>
   );

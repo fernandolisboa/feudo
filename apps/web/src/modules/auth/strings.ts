@@ -70,6 +70,7 @@ const en = {
   },
   userMenu: {
     signOut: "Sign out",
+    switchAccount: "Switch account",
   },
   verificationEmail: {
     subject: "Confirm your email at Feudo",
@@ -189,6 +190,7 @@ const ptBR = {
   },
   userMenu: {
     signOut: "Sair",
+    switchAccount: "Trocar de conta",
   },
   verificationEmail: {
     subject: "Confirme seu e-mail no Feudo",

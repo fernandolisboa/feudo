@@ -75,6 +75,25 @@ describe("ArcaConnectionSection", () => {
     expect(within(screen.getByRole("dialog")).queryByRole("alert")).toBeNull();
   });
 
+  it("takes no room in its compact form when nothing is connected", () => {
+    const { container } = render(<ArcaConnectionSection connection={null} compact />);
+
+    expect(container.textContent).toBe("");
+  });
+
+  it("keeps the confirmation on screen in its compact form after disconnecting", async () => {
+    const { rerender, container } = render(
+      <ArcaConnectionSection connection={connection} compact />,
+    );
+    expect(screen.getByRole("heading").textContent).toBe(t.arcaConnection.sectionTitle);
+
+    await confirmDisconnect();
+    rerender(<ArcaConnectionSection connection={null} compact />);
+
+    expect(container.textContent).toContain("Arca saiu.");
+    expect(container.textContent).not.toContain(t.arcaConnection.notConnected);
+  });
+
   it("shows a failure inside the confirmation", async () => {
     disconnectMock.mockResolvedValue({ status: "error", message: t.arcaConnection.failed });
     render(<ArcaConnectionSection connection={connection} />);

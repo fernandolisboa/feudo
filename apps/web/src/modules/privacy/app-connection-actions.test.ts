@@ -93,6 +93,7 @@ describe("disconnectAppAction", () => {
     expect((await disconnectAppAction()).status).toBe("success");
     expect(auth.endAppConnectionsForUser).toHaveBeenCalledWith(expect.anything(), "user-1");
     expect(revalidatePathMock).toHaveBeenCalledWith("/configuracoes/privacidade");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/aceitar-termos");
   });
 
   it("disconnects nothing without a session", async () => {

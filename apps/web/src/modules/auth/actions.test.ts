@@ -35,3 +35,24 @@ describe("signOutAction", () => {
     await expect(signOutAction()).rejects.toThrow("NEXT_REDIRECT:/entrar");
   });
 });
+
+describe("signOutAction with a place to come back to", () => {
+  beforeEach(() => {
+    signOutMock.mockResolvedValue({ status: "ok" });
+  });
+
+  it("carries an authorization to sign-in", async () => {
+    const next = "/api/auth/oauth2/authorize?response_type=code&client_id=arca-preview";
+
+    await expect(signOutAction(next)).rejects.toThrow(
+      `NEXT_REDIRECT:/entrar?next=${encodeURIComponent(next)}`,
+    );
+  });
+
+  it.each(["//evil.example", "https://evil.example", "/configuracoes"])(
+    "drops %s",
+    async (next) => {
+      await expect(signOutAction(next)).rejects.toThrow(/^NEXT_REDIRECT:\/entrar$/);
+    },
+  );
+});

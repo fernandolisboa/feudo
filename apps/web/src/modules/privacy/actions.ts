@@ -17,6 +17,7 @@ import {
   getPendingAccountDeletion,
   readAuthBaseUrl,
   signOutAction,
+  TERMS_ACCEPTANCE_ROUTE,
 } from "@/modules/auth";
 
 import { errorName } from "@/lib/error-name";
@@ -115,5 +116,6 @@ export async function disconnectAppAction(): Promise<ActionState> {
     return { status: "error", message: t.arcaConnection.failed };
   }
   revalidatePath(ROUTES.privacy);
+  revalidatePath(TERMS_ACCEPTANCE_ROUTE);
   return { status: "success", message: t.arcaConnection.disconnected };
 }
