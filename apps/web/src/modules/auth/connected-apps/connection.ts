@@ -1,4 +1,4 @@
-import { and, eq, exists, gt, inArray, isNull, lt, lte, not, or } from "drizzle-orm";
+import { and, eq, exists, gt, inArray, isNull, lt, lte, not, or, type SQL } from "drizzle-orm";
 
 import { getDb, type Database, type DatabaseOrTransaction } from "@/platform/db/client";
 import { errorName } from "@/lib/error-name";
@@ -29,12 +29,27 @@ function knownScopes(scopes: readonly string[]): ConnectedAppScope[] {
   return scopes.filter(isConnectedAppScope);
 }
 
-function liveConnectionConditions(now: Date) {
-  return [
+// The one definition of a connection that may still be used, as a condition on
+// an oauth_consent row.
+function isLiveConnection(db: DatabaseOrTransaction, now: Date) {
+  return and(
     gt(oauthConsent.createdAt, daysBefore(now, CONNECTION_LIFETIME_DAYS)),
-    isNull(user.deletionRequestedAt),
-    isNull(organization.deletionRequestedAt),
-  ];
+    exists(
+      db
+        .select({ id: member.id })
+        .from(member)
+        .innerJoin(user, eq(user.id, member.userId))
+        .innerJoin(organization, eq(organization.id, member.organizationId))
+        .where(
+          and(
+            eq(member.userId, oauthConsent.userId),
+            eq(member.organizationId, oauthConsent.referenceId),
+            isNull(user.deletionRequestedAt),
+            isNull(organization.deletionRequestedAt),
+          ),
+        ),
+    ),
+  );
 }
 
 export type ConnectionKey = { clientId: string; userId: string; householdId: string };
@@ -47,21 +62,12 @@ export async function findLiveConsentScopes(
   const [row] = await db
     .select({ scopes: oauthConsent.scopes })
     .from(oauthConsent)
-    .innerJoin(
-      member,
-      and(
-        eq(member.userId, oauthConsent.userId),
-        eq(member.organizationId, oauthConsent.referenceId),
-      ),
-    )
-    .innerJoin(user, eq(user.id, oauthConsent.userId))
-    .innerJoin(organization, eq(organization.id, oauthConsent.referenceId))
     .where(
       and(
         eq(oauthConsent.clientId, key.clientId),
         eq(oauthConsent.userId, key.userId),
         eq(oauthConsent.referenceId, key.householdId),
-        ...liveConnectionConditions(now),
+        isLiveConnection(db, now),
       ),
     );
   return row?.scopes ?? null;
@@ -104,21 +110,13 @@ export async function resolveAppAccess(
         eq(oauthConsent.referenceId, oauthAccessToken.referenceId),
       ),
     )
-    .innerJoin(
-      member,
-      and(
-        eq(member.userId, oauthConsent.userId),
-        eq(member.organizationId, oauthConsent.referenceId),
-      ),
-    )
     .innerJoin(user, eq(user.id, oauthConsent.userId))
-    .innerJoin(organization, eq(organization.id, oauthConsent.referenceId))
     .where(
       and(
         eq(oauthAccessToken.token, hashConnectedAppToken(token)),
         gt(oauthAccessToken.expiresAt, now),
         isNull(oauthAccessToken.revoked),
-        ...liveConnectionConditions(now),
+        isLiveConnection(db, now),
       ),
     );
   if (!row || !findConnectedApp(row.clientId)) {
@@ -126,7 +124,7 @@ export async function resolveAppAccess(
   }
   return {
     // There is no browser session behind a bearer token. The household comes
-    // from the consent, never from the request, and the joins above proved
+    // from the consent, never from the request, and the query above proved
     // the membership and both deletion states that getCurrentSession checks.
     session: {
       userId: row.userId,
@@ -152,7 +150,7 @@ export type AppConnection = {
   expiresAt: Date;
 };
 
-function usableRefreshToken(db: DatabaseOrTransaction, now: Date) {
+function hasRefreshToken(db: DatabaseOrTransaction, condition: SQL | undefined) {
   return exists(
     db
       .select({ id: oauthRefreshToken.id })
@@ -162,19 +160,24 @@ function usableRefreshToken(db: DatabaseOrTransaction, now: Date) {
           eq(oauthRefreshToken.clientId, oauthConsent.clientId),
           eq(oauthRefreshToken.userId, oauthConsent.userId),
           eq(oauthRefreshToken.referenceId, oauthConsent.referenceId),
-          isNull(oauthRefreshToken.revoked),
-          gt(oauthRefreshToken.expiresAt, now),
+          condition,
         ),
       ),
+  );
+}
+
+function usableRefreshToken(db: DatabaseOrTransaction, now: Date) {
+  return hasRefreshToken(
+    db,
+    and(isNull(oauthRefreshToken.revoked), gt(oauthRefreshToken.expiresAt, now)),
   );
 }
 
 export async function getAppConnection(
   db: Database,
   session: Pick<CurrentSession, "userId">,
-  clientId: string | undefined = connectedApps()[0]?.clientId,
 ): Promise<AppConnection | null> {
-  const app = clientId === undefined ? undefined : findConnectedApp(clientId);
+  const [app] = connectedApps();
   if (!app) {
     return null;
   }
@@ -187,21 +190,13 @@ export async function getAppConnection(
       connectedAt: oauthConsent.createdAt,
     })
     .from(oauthConsent)
-    .innerJoin(
-      member,
-      and(
-        eq(member.userId, oauthConsent.userId),
-        eq(member.organizationId, oauthConsent.referenceId),
-      ),
-    )
-    .innerJoin(user, eq(user.id, oauthConsent.userId))
     .innerJoin(organization, eq(organization.id, oauthConsent.referenceId))
     .where(
       and(
         eq(oauthConsent.clientId, app.clientId),
         eq(oauthConsent.userId, session.userId),
         usableRefreshToken(db, now),
-        ...liveConnectionConditions(now),
+        isLiveConnection(db, now),
       ),
     );
   if (!row) {
@@ -216,13 +211,6 @@ export async function getAppConnection(
     connectedAt: row.connectedAt,
     expiresAt: new Date(row.connectedAt.getTime() + CONNECTION_LIFETIME_DAYS * DAY_MS),
   };
-}
-
-export async function disconnectApp(
-  db: DatabaseOrTransaction,
-  session: Pick<CurrentSession, "userId">,
-): Promise<void> {
-  await endAppConnectionsForUser(db, session.userId);
 }
 
 export async function endAppConnectionsForUser(
@@ -265,14 +253,22 @@ export async function listAppConnectionsForExport(
 }
 
 export async function pruneAppConnections(db: Database, now: Date): Promise<number> {
+  const graceStart = daysBefore(now, UNUSABLE_CONNECTION_GRACE_DAYS);
+  // A rotation revokes one token and then inserts the next without a
+  // transaction, so a token touched this recently is not an idle connection.
+  const recentRefreshToken = hasRefreshToken(
+    db,
+    or(gt(oauthRefreshToken.createdAt, graceStart), gt(oauthRefreshToken.revoked, graceStart)),
+  );
   const consents = await db
     .delete(oauthConsent)
     .where(
       or(
         lte(oauthConsent.createdAt, daysBefore(now, CONNECTION_LIFETIME_DAYS)),
         and(
-          lt(oauthConsent.createdAt, daysBefore(now, UNUSABLE_CONNECTION_GRACE_DAYS)),
+          lt(oauthConsent.createdAt, graceStart),
           not(usableRefreshToken(db, now)),
+          not(recentRefreshToken),
         ),
       ),
     );

@@ -11,16 +11,12 @@ import {
   ACCOUNT_DELETION_PENDING_ROUTE,
   ARCA_DATA_SCOPES,
   decideAuthorization,
-  disconnectApp,
+  endAppConnectionsForUser,
   getCurrentSession,
   getEmailSender,
   getPendingAccountDeletion,
-  OFFLINE_ACCESS_SCOPE,
   readAuthBaseUrl,
-  resumeAuthorizationPath,
   signOutAction,
-  TERMS_ACCEPTANCE_ROUTE,
-  withNextPath,
 } from "@/modules/auth";
 
 import { errorName } from "@/lib/error-name";
@@ -88,23 +84,13 @@ export async function decideAppConnectionAction(input: unknown): Promise<ActionS
   }
 
   const outcome = await decideAuthorization(
-    {
-      oauthQuery,
-      householdId,
-      accept,
-      scopes: accept ? [...scopes, OFFLINE_ACCESS_SCOPE] : [],
-    },
+    { oauthQuery, householdId, accept, scopes },
     await headers(),
   );
-  const resume = resumeAuthorizationPath(new URLSearchParams(oauthQuery));
 
   switch (outcome.status) {
     case "redirect":
       redirect(outcome.url);
-    case "signed_out":
-      redirect(withNextPath("/entrar", resume));
-    case "terms_required":
-      redirect(withNextPath(TERMS_ACCEPTANCE_ROUTE, resume));
     case "household_changed":
       revalidatePath(ROUTES.authorizeApp);
       return { status: "error", message: copy.householdChanged };
@@ -123,7 +109,7 @@ export async function disconnectAppAction(): Promise<ActionState> {
     return { status: "error", message: t.errors.unauthenticated };
   }
   try {
-    await disconnectApp(getDb(), session);
+    await endAppConnectionsForUser(getDb(), session.userId);
   } catch (error) {
     console.error("app disconnect failed", errorName(error));
     return { status: "error", message: t.arcaConnection.failed };

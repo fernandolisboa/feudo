@@ -619,7 +619,7 @@ describe("the authorization page helpers (integration)", () => {
         {
           oauthQuery: request?.oauthQuery ?? "",
           accept: true,
-          scopes: ["arca.balances", "offline_access"],
+          scopes: ["arca.balances"],
           householdId: started.householdId,
         },
         caller,
@@ -628,6 +628,22 @@ describe("the authorization page helpers (integration)", () => {
       expect(outcome.status === "redirect" && outcome.url.startsWith(`${REDIRECT_URI}?code=`)).toBe(
         true,
       );
+      expect((await db.select().from(oauthConsent))[0]?.scopes).toEqual([
+        "arca.balances",
+        "offline_access",
+      ]);
+      const resume = resumeAuthorizationPath(new URLSearchParams(started.oauthQuery));
+      expect(
+        await decideAuthorization(
+          {
+            oauthQuery: started.oauthQuery,
+            accept: true,
+            scopes: ["arca.balances"],
+            householdId: started.householdId,
+          },
+          new Headers({ origin: AUTH_ORIGIN }),
+        ),
+      ).toEqual({ status: "redirect", url: `/entrar?next=${encodeURIComponent(resume ?? "")}` });
 
       expect(
         await decideAuthorization(
@@ -654,7 +670,10 @@ describe("the authorization page helpers (integration)", () => {
           },
           caller,
         ),
-      ).toEqual({ status: "terms_required" });
+      ).toEqual({
+        status: "redirect",
+        url: `/aceitar-termos?next=${encodeURIComponent(resume ?? "")}`,
+      });
     });
   });
 

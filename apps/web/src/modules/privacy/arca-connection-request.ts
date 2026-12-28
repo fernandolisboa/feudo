@@ -67,13 +67,12 @@ async function readWithToken(token: string, deps: ArcaConnectionRequestDeps): Pr
   }
 
   const granted = (scope: ConnectedAppScope) => access.scopes.includes(scope);
-  const [balances, investments, income] = ARCA_DATA_SCOPES;
   return answer(200, {
     accepted: ACCEPTABLE_SCOPES.filter(granted),
     summary: restrictArcaSummary(outcome.value, {
-      cash: granted(balances),
-      investments: granted(investments),
-      incomes: granted(income),
+      cash: granted("arca.balances"),
+      investments: granted("arca.investments"),
+      incomes: granted("arca.income"),
       names: granted(ARCA_NAMES_SCOPE),
     }),
   });

@@ -1,17 +1,18 @@
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { APIError } from "better-auth/api";
 
+import { ROUTES } from "@/lib/routes";
 import type { Database } from "@/platform/db/client";
 import { resolveHouseholdId } from "../active-household";
 import type { AuthEnv } from "../env";
 import { CONNECTED_APP_SCOPES, connectedApps, findConnectedApp } from "./clients";
+import { CONNECTION_LIFETIME_DAYS } from "./connection";
 import { hashConnectedAppToken } from "./tokens";
 
-const AUTHORIZATION_CONSENT_PAGE = "/autorizar";
 const AUTHORIZATION_LOGIN_PAGE = "/entrar";
 
 const ACCESS_TOKEN_EXPIRES_IN_SECONDS = 60 * 60;
-const REFRESH_TOKEN_EXPIRES_IN_SECONDS = 365 * 24 * 60 * 60;
+const REFRESH_TOKEN_EXPIRES_IN_SECONDS = CONNECTION_LIFETIME_DAYS * 24 * 60 * 60;
 
 function readActiveOrganizationId(session: Record<string, unknown>): string | null {
   const value = session.activeOrganizationId;
@@ -21,7 +22,7 @@ function readActiveOrganizationId(session: Record<string, unknown>): string | nu
 export function connectedAppsProvider(db: Database, env: AuthEnv) {
   return oauthProvider({
     loginPage: AUTHORIZATION_LOGIN_PAGE,
-    consentPage: AUTHORIZATION_CONSENT_PAGE,
+    consentPage: ROUTES.authorizeApp,
     scopes: [...CONNECTED_APP_SCOPES],
     grantTypes: ["authorization_code", "refresh_token"],
     disableJwtPlugin: true,
@@ -31,7 +32,7 @@ export function connectedAppsProvider(db: Database, env: AuthEnv) {
     // The plugin's own match lets the port of a loopback address vary.
     validateRedirectUri: (redirectUri, registered) => registered.includes(redirectUri),
     postLogin: {
-      page: AUTHORIZATION_CONSENT_PAGE,
+      page: ROUTES.authorizeApp,
       shouldRedirect: () => false,
       consentReferenceId: async ({ user, session }) => {
         const householdId = await resolveHouseholdId(

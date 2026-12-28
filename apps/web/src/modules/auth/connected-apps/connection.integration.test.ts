@@ -25,7 +25,7 @@ import {
 import { signUpVerifiedUser } from "../test/sign-up-verified-user";
 import { getAuth } from "../auth";
 import {
-  disconnectApp,
+  endAppConnectionsForUser,
   getAppConnection,
   listAppConnectionsForExport,
   pruneAppConnections,
@@ -69,7 +69,7 @@ describe("an app connection (integration)", () => {
       expect(access?.session.householdId).toBe(ana.householdId);
       expect((await getAppConnection(db, { userId: ana.userId }))?.householdName).toBe("Casa Ana");
 
-      await disconnectApp(db, { userId: ana.userId });
+      await endAppConnectionsForUser(db, ana.userId);
 
       expect(await resolveAppAccess(db, anaTokens.access_token, new Date())).toBeNull();
       expect(
@@ -188,6 +188,32 @@ describe("an app connection (integration)", () => {
       ]);
     });
   });
+
+  it.each([
+    ["revoked", "createdAt"],
+    ["created", "revoked"],
+  ] as const)(
+    "keeps a connection whose refresh token was just %s, as in the middle of a rotation",
+    async (_, older) => {
+      await withTestDb(async (db) => {
+        const ana = await person(db, "Ana");
+        await connectApp(ana.headers);
+        const now = new Date();
+        const twoDaysAgo = new Date(now.getTime() - 2 * DAY_MS);
+        await db.update(oauthConsent).set({ createdAt: twoDaysAgo });
+        await db
+          .update(oauthRefreshToken)
+          .set({ createdAt: now, revoked: now, [older]: twoDaysAgo });
+
+        await pruneAppConnections(db, now);
+        expect(await db.select().from(oauthConsent)).toHaveLength(1);
+
+        await db.update(oauthRefreshToken).set({ createdAt: twoDaysAgo, revoked: twoDaysAgo });
+        await pruneAppConnections(db, now);
+        expect(await db.select().from(oauthConsent)).toHaveLength(0);
+      });
+    },
+  );
 
   it("prunes old, unusable and spent rows and leaves a working connection", async () => {
     await withTestDb(async (db) => {

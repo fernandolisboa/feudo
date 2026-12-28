@@ -3,9 +3,20 @@ import { z } from "zod";
 
 import { getAuth } from "../auth";
 import { readAuthBaseUrl } from "../env";
-import { sanitizeNextPath } from "../next-redirect";
-import { findConnectedApp, isConnectedAppScope, type ConnectedAppScope } from "./clients";
-import { AUTHORIZATION_EXPIRED_CODE, HOUSEHOLD_CHANGED_CODE } from "./guards";
+import { sanitizeNextPath, withNextPath } from "../next-redirect";
+import { TERMS_ACCEPTANCE_ROUTE } from "../terms";
+import {
+  findConnectedApp,
+  isConnectedAppScope,
+  OFFLINE_ACCESS_SCOPE,
+  type ConnectedAppScope,
+} from "./clients";
+import {
+  AUTHORIZATION_EXPIRED_CODE,
+  HOUSEHOLD_CHANGED_CODE,
+  SESSION_REQUIRED_CODE,
+  TERMS_OUTDATED_CODE,
+} from "./guards";
 
 export type AuthorizationSearchParams =
   URLSearchParams | Readonly<Record<string, string | readonly string[] | undefined>>;
@@ -73,7 +84,7 @@ export type AuthorizationDecision = {
   householdId: string;
 };
 
-export type AuthorizationDecisionOutcome =
+type ConsentResult =
   | { status: "redirect"; url: string }
   | { status: "signed_out" }
   | { status: "terms_required" }
@@ -82,6 +93,11 @@ export type AuthorizationDecisionOutcome =
   | { status: "rate_limited" }
   | { status: "failed" };
 
+export type AuthorizationDecisionOutcome = Exclude<
+  ConsentResult,
+  { status: "signed_out" | "terms_required" }
+>;
+
 const consentResponseSchema = z.object({ redirect: z.literal(true), url: z.string().min(1) });
 const consentErrorSchema = z.object({
   code: z.string().optional(),
@@ -89,7 +105,7 @@ const consentErrorSchema = z.object({
   message: z.string().optional(),
 });
 
-async function toOutcome(response: Response): Promise<AuthorizationDecisionOutcome> {
+async function toConsentResult(response: Response): Promise<ConsentResult> {
   const location = response.headers.get("location");
   if (response.status >= 300 && response.status < 400 && location) {
     return { status: "redirect", url: location };
@@ -116,13 +132,22 @@ async function toOutcome(response: Response): Promise<AuthorizationDecisionOutco
   if (code === AUTHORIZATION_EXPIRED_CODE || error === "invalid_signature") {
     return { status: "expired" };
   }
-  if (message === "session_required") {
+  if (message === SESSION_REQUIRED_CODE) {
     return { status: "signed_out" };
   }
-  if (message === "terms_outdated") {
+  if (message === TERMS_OUTDATED_CODE) {
     return { status: "terms_required" };
   }
   return { status: "failed" };
+}
+
+function acceptedScope(scopes: readonly string[]): string {
+  return [...new Set([...scopes, OFFLINE_ACCESS_SCOPE])].join(" ");
+}
+
+function resumeFrom(path: string, oauthQuery: string): AuthorizationDecisionOutcome {
+  const resume = resumeAuthorizationPath(new URLSearchParams(oauthQuery));
+  return { status: "redirect", url: withNextPath(path, resume) };
 }
 
 // The consent endpoint runs the authorization again to issue the code, which
@@ -146,9 +171,17 @@ export async function decideAuthorization(
         accept: decision.accept,
         oauth_query: decision.oauthQuery,
         household_id: decision.householdId,
-        ...(decision.accept ? { scope: decision.scopes.join(" ") } : {}),
+        ...(decision.accept ? { scope: acceptedScope(decision.scopes) } : {}),
       }),
     }),
   );
-  return toOutcome(response);
+  const result = await toConsentResult(response);
+  switch (result.status) {
+    case "signed_out":
+      return resumeFrom("/entrar", decision.oauthQuery);
+    case "terms_required":
+      return resumeFrom(TERMS_ACCEPTANCE_ROUTE, decision.oauthQuery);
+    default:
+      return result;
+  }
 }
