@@ -61,6 +61,18 @@ describe("ArcaConnectionSection", () => {
 
     expect(disconnectMock).toHaveBeenCalledTimes(1);
     expect(container.textContent).toContain("Arca saiu.");
+    expect(document.activeElement).toBe(screen.getByRole("status"));
+  });
+
+  it("forgets a failure when the confirmation is closed", async () => {
+    disconnectMock.mockResolvedValue({ status: "error", message: t.arcaConnection.failed });
+    render(<ArcaConnectionSection connection={connection} />);
+
+    await confirmDisconnect();
+    fireEvent.click(screen.getByRole("button", { name: t.arcaConnection.dialog.cancel }));
+    fireEvent.click(screen.getByRole("button", { name: t.arcaConnection.disconnect }));
+
+    expect(within(screen.getByRole("dialog")).queryByRole("alert")).toBeNull();
   });
 
   it("shows a failure inside the confirmation", async () => {

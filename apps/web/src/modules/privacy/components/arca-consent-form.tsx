@@ -27,6 +27,7 @@ export function ArcaConsentForm({
   const copy = t.arcaConsent;
   const [selected, setSelected] = useState<readonly string[]>([]);
   const { errorMessage, isPending, run } = useActionInTransition(copy.failed);
+  const fixed = errorMessage === copy.noData && selected.some((id) => id !== "arca.names");
   const decide = (accept: boolean) => {
     run(() =>
       decideAppConnectionAction({ oauthQuery, householdId, accept, scopes: [...selected] }),
@@ -80,7 +81,7 @@ export function ArcaConsentForm({
         </a>
       </p>
 
-      {errorMessage ? (
+      {errorMessage && !fixed ? (
         <Alert variant="destructive">
           <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
@@ -90,6 +91,8 @@ export function ArcaConsentForm({
         <Button
           type="button"
           disabled={isPending}
+          focusableWhenDisabled
+          className="data-disabled:opacity-50"
           onClick={() => {
             decide(true);
           }}
@@ -100,6 +103,8 @@ export function ArcaConsentForm({
           type="button"
           variant="outline"
           disabled={isPending}
+          focusableWhenDisabled
+          className="data-disabled:opacity-50"
           onClick={() => {
             decide(false);
           }}

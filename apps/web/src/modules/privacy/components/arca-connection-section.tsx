@@ -20,17 +20,23 @@ import { disconnectAppAction } from "../actions";
 import type { ArcaConnectionView } from "../page-props";
 import { t } from "../strings";
 
+// The button that opened the dialog is gone after disconnecting, so focus
+// would fall back to the top of the page.
+function focusOnMount(node: HTMLElement | null) {
+  node?.focus();
+}
+
 export function ArcaConnectionSection({ connection }: { connection: ArcaConnectionView | null }) {
   const copy = t.arcaConnection;
   const [open, setOpen] = useState(false);
   const [disconnectedMessage, setDisconnectedMessage] = useState<string | null>(null);
-  const { errorMessage, isPending, run } = useActionInTransition(copy.failed);
+  const { errorMessage, isPending, run, clearError } = useActionInTransition(copy.failed);
 
   if (!connection) {
     return (
       <div className="flex flex-col items-start gap-3">
         {disconnectedMessage ? (
-          <Alert>
+          <Alert ref={focusOnMount} role="status" tabIndex={-1}>
             <AlertDescription>{disconnectedMessage}</AlertDescription>
           </Alert>
         ) : null}
@@ -58,7 +64,13 @@ export function ArcaConnectionSection({ connection }: { connection: ArcaConnecti
           </div>
         ))}
       </dl>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          clearError();
+          setOpen(next);
+        }}
+      >
         <DialogTrigger render={<Button type="button" variant="outline" />}>
           {copy.disconnect}
         </DialogTrigger>
@@ -81,6 +93,7 @@ export function ArcaConnectionSection({ connection }: { connection: ArcaConnecti
               type="button"
               variant="outline"
               onClick={() => {
+                clearError();
                 setOpen(false);
               }}
             >
@@ -90,6 +103,8 @@ export function ArcaConnectionSection({ connection }: { connection: ArcaConnecti
               type="button"
               variant="destructive"
               disabled={isPending}
+              focusableWhenDisabled
+              className="data-disabled:opacity-50"
               onClick={() => {
                 run(async () => {
                   const result = await disconnectAppAction();

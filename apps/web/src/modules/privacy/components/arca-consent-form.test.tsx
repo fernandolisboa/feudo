@@ -54,6 +54,21 @@ describe("ArcaConsentForm", () => {
     expect(screen.getByRole("alert").textContent).toBe("recusado");
   });
 
+  it("drops the no-data error once a data box is ticked, not for names alone", async () => {
+    decideMock.mockResolvedValue({ status: "error", message: t.arcaConsent.noData });
+    render(<ArcaConsentForm {...props} />);
+
+    await act(() => {
+      fireEvent.click(screen.getByRole("button", { name: t.arcaConsent.authorize }));
+      return Promise.resolve();
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Nomes dos bancos e das contas" }));
+    expect(screen.getByRole("alert").textContent).toBe(t.arcaConsent.noData);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Saldos de conta e poupança" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("refuses with nothing ticked", async () => {
     render(<ArcaConsentForm {...props} />);
 

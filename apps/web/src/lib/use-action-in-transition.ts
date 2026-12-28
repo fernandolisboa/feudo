@@ -13,6 +13,7 @@ export function useActionInTransition(fallbackErrorMessage: string): {
   errorMessage: string | null;
   isPending: boolean;
   run: (action: () => Promise<ActionState>) => void;
+  clearError: () => void;
 } {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -40,5 +41,9 @@ export function useActionInTransition(fallbackErrorMessage: string): {
     });
   }
 
-  return { errorMessage, isPending, run };
+  function clearError(): void {
+    setErrorMessage(null);
+  }
+
+  return { errorMessage, isPending, run, clearError };
 }
