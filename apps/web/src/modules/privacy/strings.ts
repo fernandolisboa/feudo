@@ -44,7 +44,7 @@ const en = {
       "Only the accounts you connected are included. A joint account goes in whole, including what someone else deposited.",
     scopesLabel: "What {app} may read",
     always:
-      "These always go along: currency, date of the reading, product type and whether the account is joint.",
+      "These always go along: an account identifier, currency, date of the reading, product type and whether the account is joint.",
     duration:
       "Access lasts up to 12 months. You can disconnect at any time in Settings, under Privacy.",
     authorize: "Authorize",
@@ -189,7 +189,8 @@ const ptBR = {
     included:
       "Só entram as contas que você conectou. Uma conta conjunta vai inteira, inclusive o que outra pessoa depositou.",
     scopesLabel: "O que o {app} pode ler",
-    always: "Sempre vão junto: moeda, data da leitura, tipo de produto e se a conta é conjunta.",
+    always:
+      "Sempre vão junto: um identificador da conta, moeda, data da leitura, tipo de produto e se a conta é conjunta.",
     duration:
       "O acesso vale por até 12 meses. Você pode desconectar quando quiser em Configurações, na parte Privacidade.",
     authorize: "Autorizar",
