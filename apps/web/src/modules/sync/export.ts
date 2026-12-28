@@ -1,6 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import type { ArcaSummaryAccount } from "@feudo/core";
 
 import type { CurrentSession } from "@/modules/auth";
+import { householdScope, type HouseholdSession } from "@/modules/households";
 
 import { getDb } from "@/platform/db/client";
 import {
@@ -105,3 +107,31 @@ export async function getSyncExportData(session: CurrentSession) {
 }
 
 export type SyncExportData = Awaited<ReturnType<typeof getSyncExportData>>;
+
+// Every account the session's user connected that is assigned to the active
+// household, closed and card ones included (ADR-0015).
+export async function getOwnHouseholdAccounts(
+  session: HouseholdSession,
+): Promise<ArcaSummaryAccount[]> {
+  return getDb()
+    .select({
+      id: bankAccount.id,
+      type: bankAccount.type,
+      productType: bankAccount.productType,
+      institutionName: bankConnection.institutionName,
+      name: bankAccount.name,
+      balanceCentavos: bankAccount.balanceCentavos,
+      currency: bankAccount.currency,
+      label: bankAccount.label,
+      syncedAt: bankAccount.syncedAt,
+      closedAt: bankAccount.closedAt,
+    })
+    .from(bankAccount)
+    .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+    .where(
+      and(
+        eq(bankConnection.userId, userScope(session).userId),
+        eq(bankAccount.householdId, householdScope(session).householdId),
+      ),
+    );
+}

@@ -1,4 +1,6 @@
+export { handleArcaSummaryRequest } from "./arca-summary-request";
 export { AccountDeletionPending } from "./components/account-deletion-pending";
+export { ArcaSummarySection } from "./components/arca-summary-section";
 export { DeleteAccountSection } from "./components/delete-account-section";
 export { ExportDataSection } from "./components/export-data-section";
 export type { LegalDocumentKind } from "./components/legal-document-view";

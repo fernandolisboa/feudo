@@ -26,6 +26,11 @@ vi.mock("@/modules/privacy", async (importOriginal) => ({
     .PrivacySectionErrorBoundary,
   getDeleteAccountSectionProps: getDeleteAccountSectionPropsMock,
   DeleteAccountSection: () => <button type="button">Excluir meu cadastro</button>,
+  ArcaSummarySection: ({ limitReached }: { limitReached: boolean }) => (
+    <button type="button" data-limit={String(limitReached)}>
+      Baixar resumo para o Arca
+    </button>
+  ),
   ExportDataSection: ({ limitReached, from }: { limitReached: boolean; from: string }) => (
     <button type="button" data-from={from} data-limit={String(limitReached)}>
       Baixar meus dados
@@ -42,7 +47,7 @@ import PrivacyPage from "./page";
 
 const originalConsoleError = console.error;
 
-async function renderPage(searchParams: { exportacao?: string } = {}) {
+async function renderPage(searchParams: { exportacao?: string; resumo?: string } = {}) {
   return render(
     await resolveServerTree(await PrivacyPage({ searchParams: Promise.resolve(searchParams) })),
   );
@@ -73,6 +78,7 @@ describe("Privacidade page", () => {
       "Casas em exclusão",
       "Seus acessos recentes",
       "Seus dados",
+      "Resumo para o Arca",
       "Excluir a casa",
       "Excluir seu cadastro",
     ]);
@@ -94,6 +100,15 @@ describe("Privacidade page", () => {
     const button = screen.getByRole("button", { name: "Baixar meus dados" });
     expect(button.dataset.from).toBe("/configuracoes/privacidade");
     expect(button.dataset.limit).toBe("true");
+  });
+
+  it("says when the summary for Arca hit its limit, apart from the export's", async () => {
+    await renderPage({ resumo: "limite" });
+
+    expect(screen.getByRole("button", { name: "Baixar resumo para o Arca" }).dataset.limit).toBe(
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Baixar meus dados" }).dataset.limit).toBe("false");
   });
 
   it.each([

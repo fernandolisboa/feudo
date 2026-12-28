@@ -8,6 +8,7 @@ const en = {
     analyses: "Analyses",
     category_suggestions: "Category suggestions (AI)",
     banks: "Our bank, Banks and Criteria",
+    arca_summary: "Summary for Arca",
   },
   recentAccess: {
     sectionTitle: "Your recent access",
@@ -37,6 +38,7 @@ const ptBR = {
     analyses: "Análises",
     category_suggestions: "Sugestões de categoria (IA)",
     banks: "Nosso banco, Bancos e Critérios",
+    arca_summary: "Resumo para o Arca",
   },
   recentAccess: {
     sectionTitle: "Seus acessos recentes",

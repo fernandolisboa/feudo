@@ -3,6 +3,7 @@ import {
   averageIncome,
   firstCompleteMonth,
   lastClosedMonth,
+  type ArcaSummaryIncomeLine,
   type AverageCardSpend,
   type AverageIncome,
 } from "@feudo/core";
@@ -12,6 +13,7 @@ import type { Database } from "@/platform/db/client";
 
 import {
   readHouseholdDashboardLines,
+  toDashboardLine,
   toDashboardLines,
   type DashboardReadSettings,
 } from "./dashboard-lines";
@@ -43,4 +45,24 @@ export async function getHouseholdAverages(
     income: averageIncome({ month, firstMonth, lines }),
     cardSpend: averageCardSpend({ month, firstMonth, lines: toDashboardLines(cardRows, kinds) }),
   };
+}
+
+// The rows behind the income average, each still carrying its account and
+// subcategory, over the same window (ADR-0015).
+export async function getHouseholdIncomeLines(
+  db: Database,
+  scope: HouseholdScope,
+  { now, timeZone, analysisStart }: AveragesClock,
+): Promise<ArcaSummaryIncomeLine[]> {
+  const { kinds, rows } = await readHouseholdDashboardLines(
+    db,
+    scope,
+    lastClosedMonth(now, timeZone),
+    { timeZone, analysisStart },
+  );
+  return rows.map((row) => ({
+    ...toDashboardLine(row, kinds),
+    accountId: row.accountId,
+    subcategory: row.categorization?.subcategory ?? null,
+  }));
 }
