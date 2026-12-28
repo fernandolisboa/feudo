@@ -120,4 +120,35 @@ describe("households and connected apps (integration)", () => {
       await assertGone(db, guestTokens);
     });
   });
+
+  it("ends connections that slipped in during the grace when the household is restored", async () => {
+    await withTestDb(async (db) => {
+      const { owner, ownerTokens } = await ownerWithConnectedMember(db);
+      const slipped = await db.select().from(oauthConsent);
+      await requestHouseholdDeletion(owner.session, db, new Date());
+      await db.insert(oauthConsent).values(slipped);
+
+      expect((await restoreHousehold(owner.session.householdId, owner.session, db)).status).toBe(
+        "ok",
+      );
+
+      expect(await db.select().from(oauthConsent)).toHaveLength(0);
+      expect(await resolveAppAccess(db, ownerTokens.access_token, new Date())).toBeNull();
+    });
+  });
+
+  it("keeps the connections when a restore changes nothing", async () => {
+    await withTestDb(async (db) => {
+      const { owner, guest } = await ownerWithConnectedMember(db);
+
+      expect((await restoreHousehold(owner.session.householdId, owner.session, db)).status).toBe(
+        "not_found",
+      );
+      expect((await restoreHousehold(owner.session.householdId, guest.session, db)).status).toBe(
+        "not_found",
+      );
+
+      expect(await db.select().from(oauthConsent)).toHaveLength(2);
+    });
+  });
 });

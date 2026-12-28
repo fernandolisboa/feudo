@@ -167,7 +167,16 @@ export async function cancelAccountDeletion(
   db: Database,
 ): Promise<CancelAccountDeletionOutcome> {
   try {
-    return { status: (await clearAccountDeletion(db, pending)) ? "ok" : "not_pending" };
+    // A consent given while the deletion was being asked for could outlive the
+    // request's own cleanup; clearing the mark must not bring it to life.
+    const cleared = await db.transaction(async (tx) => {
+      if (!(await clearAccountDeletion(tx, pending))) {
+        return false;
+      }
+      await endAppConnectionsForUser(tx, pending.userId);
+      return true;
+    });
+    return { status: cleared ? "ok" : "not_pending" };
   } catch {
     return { status: "failed" };
   }

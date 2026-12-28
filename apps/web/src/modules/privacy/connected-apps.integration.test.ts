@@ -72,4 +72,42 @@ describe("account deletion and connected apps (integration)", () => {
       expect((await exchangeCode(pending.code, pending.pkce.verifier)).status).toBe(400);
     });
   });
+
+  it("ends a connection that slipped in during the grace when the deletion is cancelled", async () => {
+    await withTestDb(async (db) => {
+      const { headers, session } = await signedIn(db);
+      const tokens = await connectApp(headers);
+      const slipped = await db.select().from(oauthConsent);
+      await requestAccountDeletion(session, db, {
+        emailSender: fakeEmailSender,
+        now: new Date(),
+        cancelUrl: `${AUTH_ORIGIN}/exclusao-agendada`,
+      });
+      await db.insert(oauthConsent).values(slipped);
+
+      const outcome = await cancelAccountDeletion(
+        { ...session, deletionRequestedAt: new Date() },
+        db,
+      );
+
+      expect(outcome.status).toBe("ok");
+      expect(await db.select().from(oauthConsent)).toHaveLength(0);
+      expect(await resolveAppAccess(db, tokens.access_token, new Date())).toBeNull();
+    });
+  });
+
+  it("keeps the connection when there was no deletion to cancel", async () => {
+    await withTestDb(async (db) => {
+      const { headers, session } = await signedIn(db);
+      await connectApp(headers);
+
+      const outcome = await cancelAccountDeletion(
+        { ...session, deletionRequestedAt: new Date() },
+        db,
+      );
+
+      expect(outcome.status).toBe("not_pending");
+      expect(await db.select().from(oauthConsent)).toHaveLength(1);
+    });
+  });
 });

@@ -43,7 +43,7 @@ export async function claimMemberNotices(
 }
 
 export async function clearAccountDeletion(
-  db: Database,
+  db: DatabaseOrTransaction,
   pending: PendingAccountDeletion,
 ): Promise<boolean> {
   const cleared = await db
