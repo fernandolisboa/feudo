@@ -56,7 +56,13 @@ function positionKind(type: LedgerAccountType): ArcaPosition["kind"] | null {
 }
 
 function buildPositions(accounts: readonly ArcaSummaryAccount[], timeZone: string): ArcaPosition[] {
-  return accounts
+  return [...accounts]
+    .sort(
+      (a, b) =>
+        a.institutionName.localeCompare(b.institutionName) ||
+        a.name.localeCompare(b.name) ||
+        a.id.localeCompare(b.id),
+    )
     .flatMap((account) => {
       const kind = positionKind(account.type);
       if (kind === null || account.closedAt !== null || account.balanceCentavos < 0) return [];
@@ -73,13 +79,7 @@ function buildPositions(accounts: readonly ArcaSummaryAccount[], timeZone: strin
           joint: account.label === "shared",
         },
       ];
-    })
-    .sort(
-      (a, b) =>
-        a.institution.localeCompare(b.institution) ||
-        a.name.localeCompare(b.name) ||
-        a.reference.localeCompare(b.reference),
-    );
+    });
 }
 
 function incomeCategoryOf(subcategory: SubcategoryRef | null): ArcaIncomeCategory {

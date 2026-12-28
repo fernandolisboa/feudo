@@ -1,7 +1,7 @@
 import { and, asc, eq, exists, inArray, isNotNull, isNull, lte, type SQL } from "drizzle-orm";
 import { deletionPurgeAt, deletionPurgeCutoff } from "@feudo/core";
 
-import type { CurrentSession } from "@/modules/auth";
+import { endAppConnectionsForHousehold, type CurrentSession } from "@/modules/auth";
 import {
   invitation as invitationTable,
   member,
@@ -67,6 +67,7 @@ export async function requestHouseholdDeletion(
         .update(sessionTable)
         .set({ activeOrganizationId: null })
         .where(eq(sessionTable.activeOrganizationId, session.householdId));
+      await endAppConnectionsForHousehold(tx, session.householdId);
     });
   } catch (error) {
     if (error instanceof NotOwnerError) {
@@ -133,29 +134,38 @@ export async function restoreHousehold(
   db: Database,
 ): Promise<RestoreHouseholdOutcome> {
   try {
-    const restored = await db
-      .update(organization)
-      .set({ deletionRequestedAt: null })
-      .where(
-        and(
-          eq(organization.id, householdId),
-          isNotNull(organization.deletionRequestedAt),
-          exists(
-            db
-              .select({ id: member.id })
-              .from(member)
-              .where(
-                and(
-                  eq(member.organizationId, householdId),
-                  eq(member.userId, session.userId),
-                  eq(member.role, "owner"),
+    // A consent given while the deletion was being asked for could outlive the
+    // request's own cleanup; the restore must not bring it to life.
+    const restored = await db.transaction(async (tx) => {
+      const rows = await tx
+        .update(organization)
+        .set({ deletionRequestedAt: null })
+        .where(
+          and(
+            eq(organization.id, householdId),
+            isNotNull(organization.deletionRequestedAt),
+            exists(
+              tx
+                .select({ id: member.id })
+                .from(member)
+                .where(
+                  and(
+                    eq(member.organizationId, householdId),
+                    eq(member.userId, session.userId),
+                    eq(member.role, "owner"),
+                  ),
                 ),
-              ),
+            ),
           ),
-        ),
-      )
-      .returning({ id: organization.id });
-    return { status: restored.length === 1 ? "ok" : "not_found" };
+        )
+        .returning({ id: organization.id });
+      if (rows.length !== 1) {
+        return false;
+      }
+      await endAppConnectionsForHousehold(tx, householdId);
+      return true;
+    });
+    return { status: restored ? "ok" : "not_found" };
   } catch {
     return { status: "failed" };
   }

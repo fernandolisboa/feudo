@@ -134,15 +134,16 @@ export async function signUpAndSignIn(
   await signInWithPassword(page, options, /\/comecar$/);
 }
 
-// Expects to start at /entrar.
+// Expects to start at /entrar, or at `startUrl` when it carries a destination.
 export async function signInWithPassword(
   page: Page,
   options: { email: string; password: string },
   landsOn: RegExp,
+  startUrl = "/entrar",
 ): Promise<void> {
   await fillAndAwaitNavigation(
     page,
-    "/entrar",
+    startUrl,
     async () => {
       await page.getByLabel("E-mail").fill(options.email);
       await page.getByLabel("Senha").fill(options.password);

@@ -340,4 +340,15 @@ describe("GET /api/cron/daily (integration)", () => {
       ]);
     });
   });
+
+  it("reports the app-connection prune step", async () => {
+    await withTestDb(async () => {
+      globalThis.fetch = buildSgsFetchMock({ notFoundSeriesCodes: ["13522"] });
+
+      const response = await callCronRoute();
+
+      const body = (await response.json()) as { steps: { pruneAppConnections: unknown } };
+      expect(body.steps.pruneAppConnections).toEqual({ deleted: 0 });
+    });
+  });
 });

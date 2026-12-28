@@ -29,6 +29,53 @@ const en = {
     limitReached:
       "You already downloaded the summary 10 times in the last 24 hours. Try again later.",
   },
+  arcaScopes: {
+    "arca.balances": "Checking and savings balances",
+    "arca.investments": "Investments",
+    "arca.income": "Average monthly income",
+    "arca.names": "Names of the banks and accounts",
+  },
+  arcaConsent: {
+    title: "{app} wants to read your data",
+    household: "Household: {household}",
+    account: "Account: {name} ({email})",
+    severalHouseholds:
+      "This is the household open now. To connect another one, switch households in Feudo and start again from {app}.",
+    included:
+      "Only the accounts you connected are included. A joint account goes in whole, including what someone else deposited.",
+    scopesLabel: "What {app} may read",
+    always:
+      "These always go along: an account identifier, currency, date of the reading, product type and whether the account is joint.",
+    duration:
+      "Access lasts up to 12 months. You can disconnect at any time in Settings, under Privacy.",
+    authorize: "Authorize",
+    refuse: "Don't authorize",
+    expiredTitle: "Request expired",
+    expired: "This connection request expired. Go back to Arca and tap Connect to Feudo again.",
+    noData: "Check balances, investments or income to authorize.",
+    householdChanged: "The open household changed. Check the household above before authorizing.",
+    rateLimited: "Too many attempts. Try again in a moment.",
+    failed: "We couldn't finish. Try again.",
+  },
+  arcaConnection: {
+    sectionTitle: "Arca connection",
+    notConnected: "The connection starts in Arca: tap Connect to Feudo there.",
+    household: "Household",
+    scopes: "What {app} may read",
+    connectedOn: "Connected on",
+    validUntil: "Valid until",
+    lastRead: "Last read",
+    neverRead: "None yet",
+    disconnect: "Disconnect",
+    disconnected: "{app} disconnected.",
+    failed: "We couldn't disconnect. Try again.",
+    dialog: {
+      title: "Disconnect {app}?",
+      description: "{app} loses access right away. To connect again, start from {app}.",
+      confirm: "Disconnect",
+      cancel: "Keep connected",
+    },
+  },
   deleteAccount: {
     sectionTitle: "Delete your account",
     description:
@@ -128,6 +175,53 @@ const ptBR = {
     action: "Baixar resumo para o Arca",
     limitReached:
       "Você já baixou o resumo 10 vezes nas últimas 24 horas. Tente de novo mais tarde.",
+  },
+  arcaScopes: {
+    "arca.balances": "Saldos de conta e poupança",
+    "arca.investments": "Investimentos",
+    "arca.income": "Renda média mensal",
+    "arca.names": "Nomes dos bancos e das contas",
+  },
+  arcaConsent: {
+    title: "O {app} quer ler seus dados",
+    household: "Casa: {household}",
+    account: "Conta: {name} ({email})",
+    severalHouseholds:
+      "Esta é a casa aberta agora. Para conectar outra, troque de casa no Feudo e comece de novo pelo {app}.",
+    included:
+      "Só entram as contas que você conectou. Uma conta conjunta vai inteira, inclusive o que outra pessoa depositou.",
+    scopesLabel: "O que o {app} pode ler",
+    always:
+      "Sempre vão junto: um identificador da conta, moeda, data da leitura, tipo de produto e se a conta é conjunta.",
+    duration:
+      "O acesso vale por até 12 meses. Você pode desconectar quando quiser em Configurações, na parte Privacidade.",
+    authorize: "Autorizar",
+    refuse: "Não autorizar",
+    expiredTitle: "Pedido expirado",
+    expired: "Este pedido de conexão expirou. Volte ao Arca e toque em Conectar ao Feudo de novo.",
+    noData: "Marque saldos, investimentos ou renda para autorizar.",
+    householdChanged: "A casa aberta mudou. Confira a casa acima antes de autorizar.",
+    rateLimited: "Muitas tentativas. Tente novamente em instantes.",
+    failed: "Não deu para concluir. Tente de novo.",
+  },
+  arcaConnection: {
+    sectionTitle: "Conexão com o Arca",
+    notConnected: "A conexão começa no Arca: toque em Conectar ao Feudo por lá.",
+    household: "Casa",
+    scopes: "O que o {app} pode ler",
+    connectedOn: "Conectado em",
+    validUntil: "Vale até",
+    lastRead: "Última leitura",
+    neverRead: "Nenhuma ainda",
+    disconnect: "Desconectar",
+    disconnected: "{app} desconectado.",
+    failed: "Não deu para desconectar. Tente de novo.",
+    dialog: {
+      title: "Desconectar o {app}?",
+      description: "O {app} perde o acesso na hora. Para conectar de novo, comece pelo {app}.",
+      confirm: "Desconectar",
+      cancel: "Manter conectado",
+    },
   },
   deleteAccount: {
     sectionTitle: "Excluir seu cadastro",

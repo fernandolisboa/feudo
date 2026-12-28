@@ -9,16 +9,34 @@ export {
 } from "./actions";
 export { getAuth } from "./auth";
 export { clearActiveHouseholdOnSessions } from "./clear-active-household";
+export type { ConnectedAppScope } from "./connected-apps/clients";
+export { ARCA_DATA_SCOPES, ARCA_NAMES_SCOPE } from "./connected-apps/clients";
+export type { AuthorizationSearchParams } from "./connected-apps/authorization-request";
+export {
+  decideAuthorization,
+  readAuthorizationRequest,
+  resumeAuthorizationPath,
+} from "./connected-apps/authorization-request";
+export type { AppAccess } from "./connected-apps/connection";
+export {
+  endAppConnectionsForHousehold,
+  endAppConnectionsForUser,
+  getAppConnection,
+  listAppConnectionsForExport,
+  resolveAppAccess,
+  runAppConnectionPruneStep,
+} from "./connected-apps/connection";
 export { AcceptTermsForm } from "./components/accept-terms-form";
 export { AuthShell } from "./components/auth-shell";
 export { ClearOfflineCopies } from "./components/clear-offline-copies";
 export { ForgotPasswordForm } from "./components/forgot-password-form";
 export { MagicLinkForm } from "./components/magic-link-form";
-export { sanitizeNextPath } from "./next-redirect";
+export { sanitizeNextPath, withNextPath } from "./next-redirect";
 export { ResendVerificationForm } from "./components/resend-verification-form";
 export { ResetPasswordFlow } from "./components/reset-password-flow";
 export { SignInForm } from "./components/sign-in-form";
 export { SignOutMenuItem } from "./components/sign-out-menu-item";
+export { SwitchAccountButton } from "./components/switch-account-button";
 export { SignUpForm } from "./components/sign-up-form";
 export { findLastFakeSentEmail } from "./email/fake-email-repository";
 export { isFakeEmailProvider, readAuthBaseUrl } from "./env";

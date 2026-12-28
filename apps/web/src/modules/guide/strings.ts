@@ -263,7 +263,7 @@ const en = {
         },
         {
           title: "Summary for Arca",
-          body: "In Settings, under Privacy, Download summary for Arca gives you a JSON file to open in Arca, a separate app for planning a move abroad: the balances of your accounts and investments in this household and your average monthly income by type. It leaves out transactions and other members' accounts. Up to 10 downloads every 24 hours; each one shows up in Your recent access.",
+          body: "In Settings, under Privacy, Download summary for Arca gives you a JSON file to open in Arca, a separate app for planning a move abroad: the balances of your accounts and investments in this household and your average monthly income by type. It leaves out transactions and other members' accounts. Up to 10 downloads every 24 hours; each one shows up in Your recent access. Arca can also read the summary directly: tap Connect to Feudo in Arca, choose here what it may read and authorize. The connection is for the household open at that moment, lasts up to 12 months and you can disconnect it under Arca connection, in the same part. Each reading shows up in Your recent access.",
         },
       ],
     },
@@ -556,7 +556,7 @@ const ptBR = {
         },
         {
           title: "Resumo para o Arca",
-          body: "Em Configurações, na parte Privacidade, Baixar resumo para o Arca gera um arquivo JSON para abrir no Arca, um aplicativo separado para planejar mudanças de país: os saldos das suas contas e investimentos nesta casa e a média mensal da sua renda por tipo. Ficam de fora as transações e as contas de outros membros. Até 10 downloads a cada 24 horas; cada um aparece em Seus acessos recentes.",
+          body: "Em Configurações, na parte Privacidade, Baixar resumo para o Arca gera um arquivo JSON para abrir no Arca, um aplicativo separado para planejar mudanças de país: os saldos das suas contas e investimentos nesta casa e a média mensal da sua renda por tipo. Ficam de fora as transações e as contas de outros membros. Até 10 downloads a cada 24 horas; cada um aparece em Seus acessos recentes. O Arca também pode ler o resumo direto: toque em Conectar ao Feudo no Arca, escolha aqui o que ele pode ler e autorize. A conexão vale para a casa aberta naquele momento, dura até 12 meses e você pode desconectar em Conexão com o Arca, na mesma parte. Cada leitura aparece em Seus acessos recentes.",
         },
       ],
     },

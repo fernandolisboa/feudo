@@ -37,4 +37,28 @@ describe("sanitizeNextPath", () => {
     expect(sanitizeNextPath("/convite/abc?x=1")).toBeNull();
     expect(sanitizeNextPath("/convite/abc#f")).toBeNull();
   });
+
+  it("accepts the authorization of a connected app with its query", () => {
+    const path =
+      "/api/auth/oauth2/authorize?client_id=arca&scope=arca.balances+offline_access&state=a%2Fb";
+    expect(sanitizeNextPath(path)).toBe(path);
+  });
+
+  it.each([
+    "//evil.example.com/api/auth/oauth2/authorize?a=1",
+    "https://evil.example.com/api/auth/oauth2/authorize?a=1",
+    "/api/auth/oauth2/authorize",
+    "/api/auth/oauth2/authorize?",
+    "/api/auth/oauth2/authorize/../token?a=1",
+    "/api/auth/oauth2/token?a=1",
+    "/api/auth/oauth2/authorize?a=//evil.example.com",
+    "/api/auth/oauth2/authorize?a=\\evil",
+    "/api/auth/oauth2/authorize?a=@evil",
+    "/api/auth/oauth2/authorize?a=1\n",
+    "/api/auth/oauth2/authorize?a=1\r\nSet-Cookie:x",
+    "/api/auth/oauth2/authorize?a=1#f",
+    `/api/auth/oauth2/authorize?a=${"x".repeat(2048)}`,
+  ])("rejects %j", (path) => {
+    expect(sanitizeNextPath(path)).toBeNull();
+  });
 });

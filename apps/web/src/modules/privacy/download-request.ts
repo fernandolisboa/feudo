@@ -58,13 +58,12 @@ export type QuotaDownload<T> = {
 export async function serveQuotaDownload<T>(download: QuotaDownload<T>): Promise<Response> {
   const { request, session, deps } = download;
   const at = deps.now();
-  const since = new Date(at.getTime() - DOWNLOAD_RATE_LIMIT_WINDOW_MS);
   const timeZone = await deps.householdTimeZone(session);
 
   const outcome = await deps.recordAccessWithinQuota(
     session,
     download.kind,
-    { limit: download.limit, since },
+    { limit: download.limit, now: at, windowMs: DOWNLOAD_RATE_LIMIT_WINDOW_MS },
     () => download.read(at),
   );
 

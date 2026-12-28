@@ -1,5 +1,9 @@
+export { handleArcaConnectionRequest } from "./arca-connection-request";
+export { getArcaConsentPage } from "./arca-consent-page";
 export { handleArcaSummaryRequest } from "./arca-summary-request";
 export { AccountDeletionPending } from "./components/account-deletion-pending";
+export { ArcaConsentForm } from "./components/arca-consent-form";
+export { ArcaConnectionSection } from "./components/arca-connection-section";
 export { ArcaSummarySection } from "./components/arca-summary-section";
 export { DeleteAccountSection } from "./components/delete-account-section";
 export { ExportDataSection } from "./components/export-data-section";
@@ -9,7 +13,11 @@ export { PrivacySectionErrorBoundary } from "./components/privacy-section-error-
 export { handleExportRequest } from "./export-request";
 export { legal } from "./legal-documents";
 export type { AccountDeletionPendingPage, DeleteAccountSectionProps } from "./page-props";
-export { getAccountDeletionPendingPage, getDeleteAccountSectionProps } from "./page-props";
+export {
+  getAccountDeletionPendingPage,
+  getArcaConnectionView,
+  getDeleteAccountSectionProps,
+} from "./page-props";
 export type { AccountPurgeStep } from "./service";
 export { runAccountPurgeStep } from "./service";
 export { t } from "./strings";

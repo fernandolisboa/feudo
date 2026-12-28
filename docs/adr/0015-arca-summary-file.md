@@ -7,8 +7,8 @@ date: 2026-12-28
 
 Arca, a separate app for planning a move abroad, needs each person's balances, investments and
 income, which Feudo already holds. A member downloads them from Configurações > Privacidade as a
-small versioned JSON file and opens it in Arca (fernandolisboa/arca#630). Feudo sends nothing to
-Arca.
+small versioned JSON file and opens it in Arca (fernandolisboa/arca#630). Feudo sends the file to no
+one; since ADR-0016 the person can instead authorize Arca to read the same summary.
 
 ## Decision
 
@@ -53,3 +53,11 @@ Arca.
 
 - Another app depends on this shape: the example document is a contract test on both sides.
 - A new income subcategory in the taxonomy fails a test until the format decides about it.
+
+## Amendment 2026-12-28: names may be null (#190)
+
+`institution` and `name` accept null, still in version 1: the format had no reader yet when this
+changed. The downloaded file always carries both names. A summary read by Arca without permission for
+names (ADR-0016) carries null in both, and its positions are ordered by reference, because the usual
+alphabetical order would hint at the hidden names. A second example document, without names, sits
+beside the first and is part of the same contract.

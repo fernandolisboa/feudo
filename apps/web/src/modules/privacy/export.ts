@@ -1,6 +1,7 @@
 import type { HouseholdSession } from "@/modules/households";
 import { getAiSettingsForExport } from "@/modules/analysis";
 import { listFinancialDataAccessForExport } from "@/modules/audit";
+import { listAppConnectionsForExport } from "@/modules/auth";
 import { getHouseholdMembershipsForExport } from "@/modules/households";
 import { getLedgerExportAnnotations } from "@/modules/ledger";
 import { getPushSubscriptionsForExport } from "@/modules/notifications";
@@ -146,6 +147,12 @@ export type ExportDocument = {
     hasKey: boolean;
     updatedAt: string;
   }>;
+  connectedApps: Array<{
+    app: string;
+    householdId: string;
+    scopes: string[];
+    authorizedAt: string;
+  }>;
 };
 
 export class ExportUserMissingError extends Error {
@@ -177,6 +184,7 @@ export async function buildExportDocument(
     financialDataAccess,
     pushSubscriptions,
     aiSettings,
+    connectedApps,
   ] = await Promise.all([
     getExportUser(getDb(), session.userId),
     listExportSessions(getDb(), session.userId),
@@ -188,6 +196,7 @@ export async function buildExportDocument(
     listFinancialDataAccessForExport(session),
     getPushSubscriptionsForExport(session),
     getAiSettingsForExport(session),
+    listAppConnectionsForExport(session),
   ]);
 
   if (!userRow) {
@@ -340,6 +349,12 @@ export async function buildExportDocument(
       categorySuggestionFamily: row.categorySuggestionFamily,
       hasKey: row.hasKey,
       updatedAt: row.updatedAt.toISOString(),
+    })),
+    connectedApps: connectedApps.map((connection) => ({
+      app: connection.appName,
+      householdId: connection.householdId,
+      scopes: connection.scopes,
+      authorizedAt: connection.authorizedAt.toISOString(),
     })),
   };
 }

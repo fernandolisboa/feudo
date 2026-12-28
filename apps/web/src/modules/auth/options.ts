@@ -25,6 +25,9 @@ import { buildInvitationEmail } from "./email/invitation-email";
 import { buildMagicLinkEmail } from "./email/magic-link-email";
 import { buildResetPasswordEmail } from "./email/reset-password-email";
 import { buildVerificationEmail } from "./email/verification-email";
+import { endAppConnectionsForUser } from "./connected-apps/connection";
+import { guardConnectedAppRequest } from "./connected-apps/guards";
+import { connectedAppsProvider } from "./connected-apps/provider";
 import { getEmailSender } from "./email/select";
 import { reserveEmailQuota } from "./email-quota";
 import { readAuthBaseUrl } from "./env";
@@ -337,6 +340,12 @@ export function buildAuthOptions(
     secret: env.BETTER_AUTH_SECRET,
     baseURL,
     trustedOrigins: [baseURL],
+    // The OAuth provider answers discovery before any hook runs (ADR-0016).
+    disabledPaths: [
+      "/.well-known/oauth-authorization-server",
+      "/.well-known/oauth-authorization-server/api/auth",
+      "/.well-known/openid-configuration",
+    ],
     verification: {
       storeIdentifier: {
         default: "plain",
@@ -385,7 +394,11 @@ export function buildAuthOptions(
       // (consumeVerificationValue deletes it); any other outstanding
       // reset-password token for the same user is still live and would
       // otherwise let a stale link set yet another password later.
+      // Whoever had the old password may have connected an app. The plugin
+      // calls this after the password is already changed, so a throw here
+      // reports the reset as failed and the next one tries again (ADR-0016).
       onPasswordReset: async ({ user }) => {
+        await endAppConnectionsForUser(db, user.id);
         await deleteOtherPasswordResetTokens(db, user.id);
       },
     },
@@ -472,6 +485,8 @@ export function buildAuthOptions(
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         markTimingFloorRequestStart(ctx.path, ctx.context);
+        // Ahead of every other check: its session read must be the first one.
+        await guardConnectedAppRequest(ctx, db, env);
 
         if (isBlockedWhileDeletionPending(ctx.path)) {
           const rawSession = await getSessionFromCtx(ctx);
@@ -796,6 +811,7 @@ export function buildAuthOptions(
           }
         },
       }),
+      connectedAppsProvider(db, env),
       nextCookies(),
     ],
   } satisfies BetterAuthOptions;

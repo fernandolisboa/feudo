@@ -6,13 +6,17 @@ import {
   getCurrentSession,
   hasAcceptedCurrentTerms,
   redirectIfAccountDeletionPending,
+  sanitizeNextPath,
   t,
   TERMS_ACCEPTANCE_ROUTE,
   TERMS_VERSION,
+  withNextPath,
 } from "@/modules/auth";
 import {
+  ArcaConnectionSection,
   DeleteAccountSection,
   ExportDataSection,
+  getArcaConnectionView,
   getDeleteAccountSectionProps,
   t as privacyT,
 } from "@/modules/privacy";
@@ -21,19 +25,23 @@ import { ROUTES } from "@/lib/routes";
 export default async function AcceptTermsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ exportacao?: string }>;
+  searchParams: Promise<{ exportacao?: string; next?: string }>;
 }) {
-  const { exportacao } = await searchParams;
+  const { exportacao, next } = await searchParams;
+  const nextPath = sanitizeNextPath(next);
   const session = await getCurrentSession();
   await redirectIfAccountDeletionPending(session);
   if (!session) {
-    redirect("/entrar");
+    redirect(withNextPath("/entrar", nextPath));
   }
   if (hasAcceptedCurrentTerms(session)) {
-    redirect(ROUTES.home);
+    redirect(nextPath ?? ROUTES.home);
   }
 
   const deleteAccount = await getDeleteAccountSectionProps(session);
+  const arcaConnection = session.householdId
+    ? await getArcaConnectionView({ ...session, householdId: session.householdId })
+    : null;
 
   return (
     <main className="flex min-h-full flex-1 flex-col items-center justify-center gap-6 px-4 py-12">
@@ -45,7 +53,7 @@ export default async function AcceptTermsPage({
           {interpolate(t.acceptTerms.version, "{version}", TERMS_VERSION)}
         </p>
         <div className="mt-6">
-          <AcceptTermsForm />
+          <AcceptTermsForm next={nextPath} />
         </div>
         <p className="text-muted-foreground mt-6 text-sm">
           {session.householdId ? t.acceptTerms.refuse : t.acceptTerms.refuseWithoutHousehold}
@@ -62,6 +70,7 @@ export default async function AcceptTermsPage({
           </div>
         </section>
       ) : null}
+      {session.householdId ? <ArcaConnectionSection connection={arcaConnection} compact /> : null}
       <DeleteAccountSection {...deleteAccount} compact />
     </main>
   );

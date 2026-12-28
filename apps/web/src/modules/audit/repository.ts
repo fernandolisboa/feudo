@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, lt, max, min, sql } from "drizzle-orm";
 
 import { financialDataAccess, type FinancialDataKind } from "./schema";
 
@@ -80,16 +80,20 @@ export function createFinancialDataAccessRepository(scope: FinancialDataAccessSc
         .limit(limit);
     },
 
-    // Counts only by user and kind, across every household (amended
-    // 2026-10-03, #25): the export rate limit is per user, not per
-    // household, so it deliberately ignores the household half of the scope.
-    async countSince(
+    // By user and kind only, across every household (amended 2026-10-03,
+    // #25): a rate limit is per user, so it deliberately ignores the
+    // household half of the scope.
+    async usageSince(
       db: DatabaseOrTransaction,
       kind: FinancialDataKind,
       since: Date,
-    ): Promise<number> {
+    ): Promise<{ total: number; oldest: Date | null; latest: Date | null }> {
       const [row] = await db
-        .select({ total: count() })
+        .select({
+          total: count(),
+          oldest: min(financialDataAccess.accessedAt),
+          latest: max(financialDataAccess.accessedAt),
+        })
         .from(financialDataAccess)
         .where(
           and(
@@ -98,7 +102,7 @@ export function createFinancialDataAccessRepository(scope: FinancialDataAccessSc
             gte(financialDataAccess.accessedAt, since),
           ),
         );
-      return row?.total ?? 0;
+      return row ?? { total: 0, oldest: null, latest: null };
     },
 
     // Every access the scoped user triggered, across every household

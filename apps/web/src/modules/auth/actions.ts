@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
 import { ROUTES } from "@/lib/routes";
-import { sanitizeNextPathFromFormData } from "./next-redirect";
+import { sanitizeNextPath, sanitizeNextPathFromFormData, withNextPath } from "./next-redirect";
 import { getCurrentSession } from "./session";
 import { t } from "./strings";
 import { recordCurrentTermsAcceptance } from "./terms";
@@ -131,13 +131,13 @@ export async function resendVerificationAction(
   }
 }
 
-export async function signOutAction(): Promise<ActionState> {
+export async function signOutAction(next?: string): Promise<ActionState> {
   const requestHeaders = await headers();
   const outcome = await signOut(requestHeaders);
   if (outcome.status === "failed") {
     return { status: "error", message: t.errors.signOutFailed };
   }
-  redirect("/entrar");
+  redirect(withNextPath("/entrar", sanitizeNextPath(next)));
 }
 
 export async function requestMagicLinkAction(
@@ -154,8 +154,9 @@ export async function requestMagicLinkAction(
     return { status: "error", message: errors.invalidInput };
   }
 
+  const nextPath = sanitizeNextPathFromFormData(formData);
   const requestHeaders = await headers();
-  const outcome = await requestMagicLink(parsed.data.email, requestHeaders);
+  const outcome = await requestMagicLink(parsed.data.email, requestHeaders, nextPath);
 
   switch (outcome.status) {
     case "ok":
@@ -231,14 +232,15 @@ export async function acceptTermsAction(
   if (formData.get("termsAccepted") === null) {
     return { status: "error", message: t.errors.termsRequired };
   }
+  const nextPath = sanitizeNextPathFromFormData(formData);
   const session = await getCurrentSession();
   if (!session) {
-    redirect("/entrar");
+    redirect(withNextPath("/entrar", nextPath));
   }
   try {
     await recordCurrentTermsAcceptance(getDb(), session, new Date());
   } catch {
     return { status: "error", message: t.acceptTerms.failed };
   }
-  redirect(ROUTES.home);
+  redirect(nextPath ?? ROUTES.home);
 }

@@ -115,3 +115,7 @@ Every part therefore reads the categorization window for two numbers, a delibera
 ## Amendment 2026-12-28: the readers behind the Arca summary
 
 `privacy` composes the Arca summary (ADR-0015) the way it composes the export: `sync.getOwnHouseholdAccounts(session)` and `ledger.getHouseholdIncomeLines(db, scope, clock)` are each slice's reader, and `packages/core` turns their rows into the document.
+
+## Amendment 2026-12-28: connected apps live in `auth`
+
+The OAuth provider (ADR-0016) is a Better Auth plugin over the session, user and member tables, so `auth/connected-apps` owns its clients, tables, guards and tokens. `privacy` owns what a connected app may see: the consent page, the "Desconectar" control and `GET /api/arca/summary`, which asks `auth.resolveAppAccess` who a token belongs to and then uses the same readers as the file. The route handler under `app/` only delegates.

@@ -117,6 +117,14 @@ const BASE_DOCUMENT: ExportDocument = {
       updatedAt: "2026-01-02T00:00:00.000Z",
     },
   ],
+  connectedApps: [
+    {
+      app: "Arca",
+      householdId: "household-1",
+      scopes: ["arca.balances", "offline_access"],
+      authorizedAt: "2026-01-02T00:00:00.000Z",
+    },
+  ],
 };
 
 function transaction(id: string): ExportDocument["transactions"][number] {

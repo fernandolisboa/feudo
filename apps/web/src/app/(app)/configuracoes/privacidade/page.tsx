@@ -20,9 +20,11 @@ import {
   type HouseholdSession,
 } from "@/modules/households";
 import {
+  ArcaConnectionSection,
   ArcaSummarySection,
   DeleteAccountSection,
   ExportDataSection,
+  getArcaConnectionView,
   getDeleteAccountSectionProps,
   PrivacySectionErrorBoundary,
   t,
@@ -45,6 +47,11 @@ async function PendingHouseholdDeletionsContent({ session }: { session: Househol
 async function RecentAccessContent({ session }: { session: HouseholdSession }) {
   const recentAccess = await getRecentAccessPageProps(session);
   return <RecentAccessTable entries={recentAccess} />;
+}
+
+async function ArcaConnectionContent({ session }: { session: HouseholdSession }) {
+  const connection = await getArcaConnectionView(session);
+  return <ArcaConnectionSection connection={connection} />;
 }
 
 async function DeleteHouseholdContent({ session }: { session: HouseholdSession }) {
@@ -100,6 +107,15 @@ export default async function PrivacyPage({
       <section className="mt-8">
         <SectionHeader title={t.arcaSummary.sectionTitle} />
         <ArcaSummarySection limitReached={resumo === "limite"} />
+      </section>
+
+      <section className="mt-8">
+        <SectionHeader title={t.arcaConnection.sectionTitle} />
+        <PrivacySectionErrorBoundary>
+          <Suspense fallback={<Skeleton className="h-24 w-full max-w-prose" />}>
+            <ArcaConnectionContent session={session} />
+          </Suspense>
+        </PrivacySectionErrorBoundary>
       </section>
 
       <PrivacySectionErrorBoundary>

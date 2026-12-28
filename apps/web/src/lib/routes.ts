@@ -17,4 +17,5 @@ export const ROUTES = {
   aiSettings: "/configuracoes/ia",
   privacy: "/configuracoes/privacidade",
   privacyPolicy: "/privacidade",
+  authorizeApp: "/autorizar",
 } as const;

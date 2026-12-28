@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const getPendingHouseholdDeletionsMock = vi.hoisted(() => vi.fn());
 const getHouseholdDeletionPropsMock = vi.hoisted(() => vi.fn());
 const getDeleteAccountSectionPropsMock = vi.hoisted(() => vi.fn());
+const getArcaConnectionViewMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/modules/households", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/households")>()),
@@ -26,6 +27,8 @@ vi.mock("@/modules/privacy", async (importOriginal) => ({
     .PrivacySectionErrorBoundary,
   getDeleteAccountSectionProps: getDeleteAccountSectionPropsMock,
   DeleteAccountSection: () => <button type="button">Excluir meu cadastro</button>,
+  getArcaConnectionView: getArcaConnectionViewMock,
+  ArcaConnectionSection: () => <p>conexão com o app</p>,
   ArcaSummarySection: ({ limitReached }: { limitReached: boolean }) => (
     <button type="button" data-limit={String(limitReached)}>
       Baixar resumo para o Arca
@@ -60,6 +63,7 @@ beforeEach(() => {
   getPendingHouseholdDeletionsMock.mockReset().mockResolvedValue([]);
   getHouseholdDeletionPropsMock.mockReset().mockResolvedValue({ householdName: "Casa" });
   getDeleteAccountSectionPropsMock.mockReset().mockResolvedValue({});
+  getArcaConnectionViewMock.mockReset().mockResolvedValue(null);
   console.error = () => {};
 });
 
@@ -79,6 +83,7 @@ describe("Privacidade page", () => {
       "Seus acessos recentes",
       "Seus dados",
       "Resumo para o Arca",
+      "Conexão com o Arca",
       "Excluir a casa",
       "Excluir seu cadastro",
     ]);
@@ -115,6 +120,7 @@ describe("Privacidade page", () => {
     ["account deletion", getDeleteAccountSectionPropsMock],
     ["pending household deletions", getPendingHouseholdDeletionsMock],
     ["household deletion", getHouseholdDeletionPropsMock],
+    ["Arca connection", getArcaConnectionViewMock],
   ])("keeps the rest of the page usable when the %s read fails", async (_name, read) => {
     read.mockRejectedValue(new Error("household-b"));
 

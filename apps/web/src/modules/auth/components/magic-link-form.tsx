@@ -10,9 +10,10 @@ import { Label } from "@/ui/label";
 import { initialActionState } from "@/lib/action-state";
 import { refuseWhenOffline } from "@/lib/offline-writes";
 import { requestMagicLinkAction } from "../actions";
+import { withNextPath } from "../next-redirect";
 import { t } from "../strings";
 
-export function MagicLinkForm() {
+export function MagicLinkForm({ next }: { next?: string | null } = {}) {
   const [state, formAction, isPending] = useActionState(
     refuseWhenOffline(requestMagicLinkAction, t.errors.offline),
     initialActionState,
@@ -20,6 +21,7 @@ export function MagicLinkForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       {state.status === "error" ? (
         <Alert variant="destructive">
           <AlertDescription>{state.message}</AlertDescription>
@@ -43,7 +45,7 @@ export function MagicLinkForm() {
 
       <p className="text-muted-foreground text-sm">
         <Link
-          href="/entrar"
+          href={withNextPath("/entrar", next)}
           className="text-brand hover:text-brand-hover underline underline-offset-4"
         >
           {t.magicLink.backToSignIn}
