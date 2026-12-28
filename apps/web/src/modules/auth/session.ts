@@ -5,6 +5,7 @@ import { cache } from "react";
 import { getDb } from "@/platform/db/client";
 import { resolveHouseholdId } from "./active-household";
 import { getAuth } from "./auth";
+import { sanitizeNextPath, withNextPath } from "./next-redirect";
 import { hasAcceptedCurrentTerms, TERMS_ACCEPTANCE_ROUTE } from "./terms";
 
 export type CurrentSession = {
@@ -96,8 +97,8 @@ export async function redirectIfAccountDeletionPending(
 // who accepted an older version of the terms and privacy policy accepts the
 // current one before using Feudo again (ADR-0008, #25). Deleting the account
 // and exporting data stay reachable from the acceptance page itself.
-export function redirectIfTermsOutdated(session: CurrentSession): void {
+export function redirectIfTermsOutdated(session: CurrentSession, next?: string | null): void {
   if (!hasAcceptedCurrentTerms(session)) {
-    redirect(TERMS_ACCEPTANCE_ROUTE);
+    redirect(withNextPath(TERMS_ACCEPTANCE_ROUTE, sanitizeNextPath(next)));
   }
 }

@@ -20,6 +20,10 @@ export function sanitizeNextPath(value: string | null | undefined): string | nul
     : null;
 }
 
+export function withNextPath(path: string, next: string | null | undefined): string {
+  return next ? `${path}?next=${encodeURIComponent(next)}` : path;
+}
+
 // FormData.get returns FormDataEntryValue (string | File | null); a hidden
 // <input name="next"> only ever submits a string, but the File case is
 // guarded explicitly rather than coerced with String(), which would stringify

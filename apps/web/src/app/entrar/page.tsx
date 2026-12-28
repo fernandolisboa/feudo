@@ -6,6 +6,7 @@ import {
   SignInForm,
   getCurrentSession,
   redirectIfAccountDeletionPending,
+  resumeAuthorizationPath,
   sanitizeNextPath,
   t,
 } from "@/modules/auth";
@@ -14,10 +15,13 @@ import { ROUTES } from "@/lib/routes";
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { next } = await searchParams;
-  const nextPath = sanitizeNextPath(next);
+  const params = await searchParams;
+  // A connected app's authorization sends its own query here (ADR-0016).
+  const nextPath =
+    sanitizeNextPath(typeof params.next === "string" ? params.next : null) ??
+    resumeAuthorizationPath(params);
 
   const session = await getCurrentSession();
   await redirectIfAccountDeletionPending(session);

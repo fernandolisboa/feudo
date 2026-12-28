@@ -5,6 +5,7 @@ import type { SimpleOutcome } from "@/lib/outcome";
 import { getAuth } from "./auth";
 import { readAuthBaseUrl } from "./env";
 import { TERMS_VERSION } from "./terms";
+import { withNextPath } from "./next-redirect";
 
 const AUTH_BASE_PATH = "/api/auth";
 
@@ -250,10 +251,15 @@ export async function signOut(requestHeaders: Headers): Promise<SignOutOutcome> 
 export async function requestMagicLink(
   email: string,
   requestHeaders: Headers,
+  next?: string | null,
 ): Promise<RequestEmailFlowOutcome> {
   return requestEmailFlow(
     "/sign-in/magic-link",
-    { email, callbackURL: "/", errorCallbackURL: "/entrar/link-magico" },
+    {
+      email,
+      callbackURL: next ?? "/",
+      errorCallbackURL: withNextPath("/entrar/link-magico", next),
+    },
     requestHeaders,
   );
 }

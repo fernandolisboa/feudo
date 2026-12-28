@@ -48,7 +48,7 @@ export { AuthShell } from "./components/auth-shell";
 export { ClearOfflineCopies } from "./components/clear-offline-copies";
 export { ForgotPasswordForm } from "./components/forgot-password-form";
 export { MagicLinkForm } from "./components/magic-link-form";
-export { sanitizeNextPath } from "./next-redirect";
+export { sanitizeNextPath, withNextPath } from "./next-redirect";
 export { ResendVerificationForm } from "./components/resend-verification-form";
 export { ResetPasswordFlow } from "./components/reset-password-flow";
 export { SignInForm } from "./components/sign-in-form";

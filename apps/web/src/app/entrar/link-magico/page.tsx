@@ -6,6 +6,7 @@ import {
   MagicLinkForm,
   getCurrentSession,
   redirectIfAccountDeletionPending,
+  sanitizeNextPath,
   t,
 } from "@/modules/auth";
 import { ROUTES } from "@/lib/routes";
@@ -13,15 +14,16 @@ import { ROUTES } from "@/lib/routes";
 export default async function MagicLinkPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
+  const { error, next } = await searchParams;
+  const nextPath = sanitizeNextPath(next);
+
   const session = await getCurrentSession();
   await redirectIfAccountDeletionPending(session);
   if (session) {
-    redirect(ROUTES.home);
+    redirect(nextPath ?? ROUTES.home);
   }
-
-  const { error } = await searchParams;
 
   return (
     <AuthShell title={t.magicLink.title} subtitle={t.magicLink.subtitle}>
@@ -30,7 +32,7 @@ export default async function MagicLinkPage({
           <AlertDescription>{t.magicLink.invalidOrExpired}</AlertDescription>
         </Alert>
       ) : null}
-      <MagicLinkForm />
+      <MagicLinkForm next={nextPath} />
     </AuthShell>
   );
 }

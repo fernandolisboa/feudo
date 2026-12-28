@@ -6,9 +6,11 @@ import {
   getCurrentSession,
   hasAcceptedCurrentTerms,
   redirectIfAccountDeletionPending,
+  sanitizeNextPath,
   t,
   TERMS_ACCEPTANCE_ROUTE,
   TERMS_VERSION,
+  withNextPath,
 } from "@/modules/auth";
 import {
   DeleteAccountSection,
@@ -21,16 +23,17 @@ import { ROUTES } from "@/lib/routes";
 export default async function AcceptTermsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ exportacao?: string }>;
+  searchParams: Promise<{ exportacao?: string; next?: string }>;
 }) {
-  const { exportacao } = await searchParams;
+  const { exportacao, next } = await searchParams;
+  const nextPath = sanitizeNextPath(next);
   const session = await getCurrentSession();
   await redirectIfAccountDeletionPending(session);
   if (!session) {
-    redirect("/entrar");
+    redirect(withNextPath("/entrar", nextPath));
   }
   if (hasAcceptedCurrentTerms(session)) {
-    redirect(ROUTES.home);
+    redirect(nextPath ?? ROUTES.home);
   }
 
   const deleteAccount = await getDeleteAccountSectionProps(session);
@@ -45,7 +48,7 @@ export default async function AcceptTermsPage({
           {interpolate(t.acceptTerms.version, "{version}", TERMS_VERSION)}
         </p>
         <div className="mt-6">
-          <AcceptTermsForm />
+          <AcceptTermsForm next={nextPath} />
         </div>
         <p className="text-muted-foreground mt-6 text-sm">
           {session.householdId ? t.acceptTerms.refuse : t.acceptTerms.refuseWithoutHousehold}

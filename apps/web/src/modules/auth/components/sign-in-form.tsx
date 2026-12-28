@@ -10,6 +10,7 @@ import { Label } from "@/ui/label";
 import { initialActionState } from "@/lib/action-state";
 import { refuseWhenOffline } from "@/lib/offline-writes";
 import { signInAction } from "../actions";
+import { withNextPath } from "../next-redirect";
 import { t } from "../strings";
 
 export function SignInForm({ next }: { next?: string | null } = {}) {
@@ -49,7 +50,7 @@ export function SignInForm({ next }: { next?: string | null } = {}) {
 
       <p className="text-muted-foreground text-sm">
         <Link
-          href="/entrar/link-magico"
+          href={withNextPath("/entrar/link-magico", next)}
           className="text-brand hover:text-brand-hover underline underline-offset-4"
         >
           {t.signIn.magicLinkLink}
@@ -68,7 +69,7 @@ export function SignInForm({ next }: { next?: string | null } = {}) {
       <p className="text-muted-foreground text-sm">
         {t.signIn.noAccount}{" "}
         <Link
-          href="/registrar"
+          href={withNextPath("/registrar", next)}
           className="text-brand hover:text-brand-hover underline underline-offset-4"
         >
           {t.signIn.signUpLink}

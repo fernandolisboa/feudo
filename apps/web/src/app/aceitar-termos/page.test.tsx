@@ -1,0 +1,53 @@
+// @vitest-environment jsdom
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const getCurrentSessionMock = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", () => ({
+  redirect: (target: string) => {
+    throw new Error(`NEXT_REDIRECT:${target}`);
+  },
+}));
+vi.mock("@/modules/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/auth")>()),
+  getCurrentSession: getCurrentSessionMock,
+  redirectIfAccountDeletionPending: vi.fn(),
+}));
+vi.mock("@/modules/privacy", async (importOriginal) => ({
+  t: (await importOriginal<typeof import("@/modules/privacy")>()).t,
+  getDeleteAccountSectionProps: vi.fn().mockResolvedValue({}),
+  DeleteAccountSection: () => null,
+  ExportDataSection: () => null,
+}));
+
+import { TERMS_VERSION } from "@/modules/auth";
+
+import AcceptTermsPage from "./page";
+
+const page = async (next: string) => AcceptTermsPage({ searchParams: Promise.resolve({ next }) });
+
+beforeEach(() => {
+  getCurrentSessionMock.mockReset().mockResolvedValue({ termsVersion: "old", householdId: "h-1" });
+});
+
+afterEach(cleanup);
+
+describe("terms acceptance page", () => {
+  it("carries a safe destination into the form and drops any other", async () => {
+    const safe = render(await page("/convite/abc"));
+    expect(safe.container.querySelector<HTMLInputElement>('input[name="next"]')?.value).toBe(
+      "/convite/abc",
+    );
+    cleanup();
+
+    const hostile = render(await page("//evil.example"));
+    expect(hostile.container.querySelector('input[name="next"]')).toBeNull();
+  });
+
+  it("never leaves for another origin once the terms are current", async () => {
+    getCurrentSessionMock.mockResolvedValue({ termsVersion: TERMS_VERSION });
+
+    await expect(page("https://evil.example")).rejects.toThrow(/^NEXT_REDIRECT:\/$/);
+  });
+});
