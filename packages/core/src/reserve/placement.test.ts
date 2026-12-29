@@ -173,6 +173,11 @@ describe("rankReservePlacements", () => {
     expect(byId(excluded, "usd").yield).toBeNull();
   });
 
+  it("reaches no guarantee limit with a foreign-currency balance alone", () => {
+    const alone = rankReservePlacements([USD_ACCOUNT], RATES, TODAY);
+    expect(alone.excluded[0]?.exclusions).toEqual(["foreign_currency"]);
+  });
+
   it("keeps every position exactly once", () => {
     expect(ranked.length + excluded.length).toBe(all.length);
   });

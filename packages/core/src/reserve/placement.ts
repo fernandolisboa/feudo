@@ -209,7 +209,7 @@ function evaluate(
         institutionId: resolution.institution.id,
         headroomCentavos,
       };
-      if (headroomCentavos <= 0) {
+      if (headroomCentavos <= 0 && position.currency === HOUSEHOLD_CURRENCY) {
         exclusions.push("fgc_limit_reached");
       }
       break;
