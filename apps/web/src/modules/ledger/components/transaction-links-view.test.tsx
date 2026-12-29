@@ -10,6 +10,7 @@ vi.mock("../actions", () => ({
 
 import { interpolate } from "@/lib/interpolate";
 import type { LinkSuggestionRow } from "../link-suggestions-page-props";
+import { ROUTES } from "@/lib/routes";
 import { t } from "../strings";
 import { MAX_CONFIRM_ALL_LINKS_PAIRS } from "../validation";
 import { TransactionLinksView } from "./transaction-links-view";
@@ -40,7 +41,7 @@ function suggestion(overrides: Partial<LinkSuggestionRow> = {}): LinkSuggestionR
 
 describe("TransactionLinksView", () => {
   it("shows the page header with the zero-state title and no table, with no suggestions", () => {
-    render(<TransactionLinksView items={[]} pendingCount={0} />);
+    render(<TransactionLinksView hasAccounts items={[]} pendingCount={0} />);
 
     expect(screen.getByText(t.links.overline)).toBeTruthy();
     expect(screen.getByRole("heading", { name: t.links.title.none })).toBeTruthy();
@@ -49,14 +50,14 @@ describe("TransactionLinksView", () => {
 
   it("titles the header with the pending count", () => {
     const items = [suggestion()];
-    render(<TransactionLinksView items={items} pendingCount={1} />);
+    render(<TransactionLinksView hasAccounts items={items} pendingCount={1} />);
 
     expect(screen.getByRole("heading", { name: t.links.title.one })).toBeTruthy();
   });
 
   it("lists a suggestion's date, amount, account, both descriptions and kind in words, with Vincular and Não é vínculo", () => {
     const item = suggestion();
-    render(<TransactionLinksView items={[item]} pendingCount={1} />);
+    render(<TransactionLinksView hasAccounts items={[item]} pendingCount={1} />);
 
     expect(screen.getByText(item.dateLabel)).toBeTruthy();
     expect(screen.getByText(item.amountLabel)).toBeTruthy();
@@ -95,7 +96,7 @@ describe("TransactionLinksView", () => {
         kindLabel: t.links.kind.funding,
       }),
     ];
-    render(<TransactionLinksView items={items} pendingCount={items.length} />);
+    render(<TransactionLinksView hasAccounts items={items} pendingCount={items.length} />);
 
     expect(
       screen.getByRole("button", {
@@ -126,7 +127,7 @@ describe("TransactionLinksView", () => {
         kindLabel: t.links.kind.funding,
       }),
     ];
-    render(<TransactionLinksView items={items} pendingCount={items.length} />);
+    render(<TransactionLinksView hasAccounts items={items} pendingCount={items.length} />);
 
     const offsetButton = screen.getByRole("button", {
       name: interpolate(t.links.confirmAllOffset, "{count}", "2"),
@@ -155,7 +156,7 @@ describe("TransactionLinksView", () => {
         creditTransactionId: `c${String(index)}`,
       }),
     );
-    render(<TransactionLinksView items={items} pendingCount={items.length} />);
+    render(<TransactionLinksView hasAccounts items={items} pendingCount={items.length} />);
 
     const button = screen.getByRole("button", {
       name: interpolate(t.links.confirmAllOffset, "{count}", String(pageCrossingCount)),
@@ -175,7 +176,7 @@ describe("TransactionLinksView", () => {
         creditTransactionId: `c${String(index)}`,
       }),
     );
-    render(<TransactionLinksView items={items} pendingCount={items.length} />);
+    render(<TransactionLinksView hasAccounts items={items} pendingCount={items.length} />);
 
     const button = screen.getByRole("button", {
       name: interpolate(t.links.confirmAllOffset, "{count}", String(MAX_CONFIRM_ALL_LINKS_PAIRS)),
@@ -187,5 +188,31 @@ describe("TransactionLinksView", () => {
     expect(debitIds).toHaveLength(MAX_CONFIRM_ALL_LINKS_PAIRS);
     expect(debitIds[0]).toBe("d0");
     expect(debitIds.at(-1)).toBe(`d${String(MAX_CONFIRM_ALL_LINKS_PAIRS - 1)}`);
+  });
+});
+
+describe("TransactionLinksView with nothing to suggest", () => {
+  it("says what will appear and leads to the transactions", () => {
+    render(<TransactionLinksView hasAccounts items={[]} pendingCount={0} />);
+
+    expect(
+      screen.getByText(
+        "Quando uma entrada e uma saída do mesmo valor, na mesma conta e no mesmo dia, parecerem ligadas, a sugestão aparece aqui.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Ver transações" }).getAttribute("href")).toBe(
+      ROUTES.transactions,
+    );
+  });
+
+  it("asks for a bank connection when the household has no account", () => {
+    render(<TransactionLinksView hasAccounts={false} items={[]} pendingCount={0} />);
+
+    expect(screen.getByRole("heading", { name: t.guided.noAccountsTitle })).toBeTruthy();
+    expect(screen.getByText(t.links.empty.noAccountsBody)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Conectar banco" }).getAttribute("href")).toBe(
+      ROUTES.connectBank,
+    );
+    expect(screen.queryByRole("link", { name: "Ver transações" })).toBeNull();
   });
 });

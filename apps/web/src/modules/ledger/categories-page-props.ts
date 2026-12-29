@@ -17,6 +17,7 @@ import { getDb } from "@/platform/db/client";
 import type { HouseholdSession } from "@/modules/households";
 import { DEFAULT_TIME_ZONE, getHouseholdSettings, householdScope } from "@/modules/households";
 
+import { createCategorizationRepository } from "./categorization-repository";
 import { readHouseholdLedger } from "./ledger-read";
 import { encodeSubcategoryRef } from "./subcategory-ref";
 import { t } from "./strings";
@@ -81,6 +82,11 @@ async function buildCategoriesPageProps(
     analysisStart: settings?.analysisStart ?? null,
   });
   const taxonomy = buildTaxonomyView(kinds);
+  const dismissed = new Set(
+    (await createCategorizationRepository(scope).listFixedSuggestionDismissals(db)).map(
+      encodeSubcategoryRef,
+    ),
+  );
 
   // row.kind, not taxonomy.kindOf(row.categorization.subcategory): an
   // internal transfer's kind is always "transfer" (design contract's #16),
@@ -125,12 +131,13 @@ async function buildCategoriesPageProps(
     suggestions: suggestFixedSubcategories(recurringInputs, months).flatMap(
       (suggestion): FixedSuggestionRow[] => {
         const label = taxonomy.labelOf(suggestion.subcategory);
-        if (!label) {
+        const subcategoryValue = encodeSubcategoryRef(suggestion.subcategory);
+        if (!label || dismissed.has(subcategoryValue)) {
           return [];
         }
         return [
           {
-            subcategoryValue: encodeSubcategoryRef(suggestion.subcategory),
+            subcategoryValue,
             subcategoryLabel: label.label,
             description: suggestion.description,
           },

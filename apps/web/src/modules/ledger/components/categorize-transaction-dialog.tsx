@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -25,9 +25,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/ui/select";
-import { initialActionState } from "@/lib/action-state";
+import { initialActionState, type ActionState } from "@/lib/action-state";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
-import { useCloseOnSuccess } from "@/lib/use-close-on-success";
+import { submitKeepingFields } from "@/lib/submit-keeping-fields";
+import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 
 import type { TransactionDirection } from "@feudo/core";
 import {
@@ -61,6 +62,28 @@ export type CategorizableRow = {
   link: LinkedCounterpartView | null;
 };
 
+type Attempt = {
+  kind: "categorize" | "reset" | "mark" | "clearMark" | "undoLink";
+  formData: FormData;
+};
+
+function runAttempt(state: ActionState, { kind, formData }: Attempt): Promise<ActionState> {
+  switch (kind) {
+    case "categorize":
+      return categorizeTransactionAction(state, formData);
+    case "reset":
+      return resetTransactionCategoryAction(state, formData);
+    case "mark":
+      return setTransferMarkAction(state, formData);
+    case "clearMark":
+      return clearTransferMarkAction(state, formData);
+    case "undoLink":
+      return undoLinkAction(state, formData);
+  }
+}
+
+const SECTION_LABEL_CLASS = "text-muted-foreground text-[11px] tracking-wide uppercase";
+
 export function CategorizeTransactionDialog({
   transaction,
   groups,
@@ -68,52 +91,10 @@ export function CategorizeTransactionDialog({
   transaction: CategorizableRow;
   groups: SubcategoryOptionGroup[];
 }) {
-  const [open, setOpen] = useState(false);
-  const [createRule, setCreateRule] = useState(false);
-  const [state, formAction, isPending] = useActionState(
-    categorizeTransactionAction,
-    initialActionState,
-  );
-  const [resetState, resetAction, isResetting] = useActionState(
-    resetTransactionCategoryAction,
-    initialActionState,
-  );
-  const [transferMarkState, transferMarkAction, isMarkingTransfer] = useActionState(
-    setTransferMarkAction,
-    initialActionState,
-  );
-  const [clearMarkState, clearMarkAction, isClearingMark] = useActionState(
-    clearTransferMarkAction,
-    initialActionState,
-  );
-  const [undoLinkState, undoAction, isUndoingLink] = useActionState(
-    undoLinkAction,
-    initialActionState,
-  );
-  const items = groups.flatMap((group) => group.options);
-  const error =
-    state.status === "error"
-      ? state.message
-      : resetState.status === "error"
-        ? resetState.message
-        : transferMarkState.status === "error"
-          ? transferMarkState.message
-          : clearMarkState.status === "error"
-            ? clearMarkState.message
-            : undoLinkState.status === "error"
-              ? undoLinkState.message
-              : null;
-  const selectId = `categorize-${transaction.id}`;
-  const patternId = `categorize-pattern-${transaction.id}`;
-
-  useCloseOnSuccess(state, setOpen);
-  useCloseOnSuccess(resetState, setOpen);
-  useCloseOnSuccess(transferMarkState, setOpen);
-  useCloseOnSuccess(clearMarkState, setOpen);
-  useCloseOnSuccess(undoLinkState, setOpen);
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
         render={
           <Button
@@ -131,184 +112,235 @@ export function CategorizeTransactionDialog({
         {transaction.isCategorized ? t.categorize.change : t.categorize.action}
       </DialogTrigger>
       <DialogContent>
-        <form action={formAction} className="flex flex-col gap-4">
+        <CategorizeContent
+          transaction={transaction}
+          groups={groups}
+          onOpenChange={setOpen}
+          holdWhile={holdWhile}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Mounted only while the dialog is open, so every opening starts clean.
+function CategorizeContent({
+  transaction,
+  groups,
+  onOpenChange,
+  holdWhile,
+}: {
+  transaction: CategorizableRow;
+  groups: SubcategoryOptionGroup[];
+  onOpenChange: (open: boolean) => void;
+  holdWhile: (isPending: boolean) => void;
+}) {
+  const [createRule, setCreateRule] = useState(false);
+  const [state, dispatch, isPending] = useActionState(runAttempt, initialActionState);
+  const items = groups.flatMap((group) => group.options);
+  const formId = `categorize-form-${transaction.id}`;
+  const selectId = `categorize-${transaction.id}`;
+  const patternId = `categorize-pattern-${transaction.id}`;
+
+  useHoldDialog(holdWhile, isPending);
+
+  useEffect(() => {
+    if (state.status === "success") {
+      onOpenChange(false);
+    }
+  }, [state, onOpenChange]);
+
+  function submit(kind: Attempt["kind"]) {
+    return submitKeepingFields((formData) => {
+      dispatch({ kind, formData });
+    });
+  }
+
+  const header = (title: string) => (
+    <>
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>
+          {transaction.description} · {transaction.amountLabel}
+        </DialogDescription>
+      </DialogHeader>
+      {state.status === "error" ? (
+        <Alert variant="destructive">
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
+      ) : null}
+    </>
+  );
+
+  const cancelButton = (
+    <Button
+      type="button"
+      variant="outline"
+      disabled={isPending}
+      onClick={() => {
+        onOpenChange(false);
+      }}
+    >
+      {t.categorize.cancel}
+    </Button>
+  );
+
+  if (transaction.link?.kind === "offset") {
+    return (
+      <>
+        {header(t.categorize.link.sectionLabel)}
+        <p className="text-[13px] tabular-nums">{transaction.link.ariaLabel}</p>
+        <p className="text-muted-foreground text-[13px]">{t.categorize.link.blocked}</p>
+        <form id={formId} onSubmit={submit("undoLink")} hidden>
           <input type="hidden" name="transactionId" value={transaction.id} />
-          <input type="hidden" name="direction" value={transaction.type} />
-          <DialogHeader>
-            <DialogTitle>{t.categorize.title}</DialogTitle>
-            <DialogDescription>
-              {transaction.description} · {transaction.amountLabel}
-            </DialogDescription>
-          </DialogHeader>
-
-          {error ? (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={selectId}>{t.categorize.label}</Label>
-            <Select
-              name="subcategory"
-              items={items}
-              defaultValue={transaction.subcategoryValue ?? undefined}
-              required
-            >
-              <SelectTrigger id={selectId} className="w-full">
-                <SelectValue placeholder={t.categorize.placeholder} />
-              </SelectTrigger>
-              <SelectContent>
-                {groups.map((group) => (
-                  <SelectGroup key={group.label}>
-                    <SelectLabel>{group.label}</SelectLabel>
-                    {group.options.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label className="items-start gap-2 font-normal">
-              <Checkbox
-                name="createRule"
-                checked={createRule}
-                onCheckedChange={setCreateRule}
-                className="mt-0.5"
-              />
-              {t.categorize.createRule}
-            </Label>
-            {createRule ? (
-              <div className="flex flex-col gap-1.5 pl-6">
-                <Label htmlFor={patternId} className="sr-only">
-                  {t.categorize.patternLabel}
-                </Label>
-                <Input
-                  id={patternId}
-                  name="pattern"
-                  defaultValue={transaction.suggestedPattern}
-                  maxLength={RULE_PATTERN_MAX_LENGTH}
-                  required
-                />
-                <p className="text-muted-foreground text-xs">
-                  {t.categorize.patternHint} {t.categorize.direction[transaction.type]}
-                </p>
-                {transaction.ruleAmountLabel === null ? null : (
-                  <Label className="items-start gap-2 font-normal tabular-nums">
-                    <Checkbox name="onlyThisAmount" className="mt-0.5" />
-                    {interpolate(t.rules.onlyThisAmount, "{amount}", transaction.ruleAmountLabel)}
-                  </Label>
-                )}
-              </div>
-            ) : null}
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setOpen(false);
-              }}
-            >
-              {t.categorize.cancel}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {t.categorize.submit}
-            </Button>
-          </DialogFooter>
         </form>
+        <DialogFooter>
+          {cancelButton}
+          <Button type="submit" form={formId} disabled={isPending}>
+            {t.categorize.link.undo}
+          </Button>
+        </DialogFooter>
+      </>
+    );
+  }
 
-        <div className="border-border flex flex-col gap-2 border-t pt-3">
-          {transaction.isManual ? (
-            <form action={resetAction}>
+  return (
+    <>
+      {header(t.categorize.title)}
+
+      <form id={formId} onSubmit={submit("categorize")} className="flex flex-col gap-4">
+        <input type="hidden" name="transactionId" value={transaction.id} />
+        <input type="hidden" name="direction" value={transaction.type} />
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={selectId}>{t.categorize.label}</Label>
+          <Select
+            name="subcategory"
+            items={items}
+            defaultValue={transaction.subcategoryValue ?? undefined}
+            required
+          >
+            <SelectTrigger id={selectId} className="w-full">
+              <SelectValue placeholder={t.categorize.placeholder} />
+            </SelectTrigger>
+            <SelectContent>
+              {groups.map((group) => (
+                <SelectGroup key={group.label}>
+                  <SelectLabel>{group.label}</SelectLabel>
+                  {group.options.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label className="items-start gap-2 font-normal">
+            <Checkbox
+              name="createRule"
+              checked={createRule}
+              onCheckedChange={setCreateRule}
+              className="mt-0.5"
+            />
+            {t.categorize.createRule}
+          </Label>
+          {createRule ? (
+            <div className="flex flex-col gap-1.5 pl-6">
+              <Label htmlFor={patternId} className="sr-only">
+                {t.categorize.patternLabel}
+              </Label>
+              <Input
+                id={patternId}
+                name="pattern"
+                defaultValue={transaction.suggestedPattern}
+                maxLength={RULE_PATTERN_MAX_LENGTH}
+                required
+              />
+              <p className="text-muted-foreground text-xs">
+                {t.categorize.patternHint} {t.categorize.direction[transaction.type]}
+              </p>
+              {transaction.ruleAmountLabel === null ? null : (
+                <Label className="items-start gap-2 font-normal tabular-nums">
+                  <Checkbox name="onlyThisAmount" className="mt-0.5" />
+                  {interpolate(t.rules.onlyThisAmount, "{amount}", transaction.ruleAmountLabel)}
+                </Label>
+              )}
+            </div>
+          ) : null}
+        </div>
+      </form>
+
+      <div className="border-border flex flex-col gap-2 border-t pt-3">
+        {transaction.isManual ? (
+          <form onSubmit={submit("reset")}>
+            <input type="hidden" name="transactionId" value={transaction.id} />
+            <Button type="submit" variant="link" size="sm" disabled={isPending} className="px-0">
+              {t.categorize.resetAction}
+            </Button>
+          </form>
+        ) : null}
+        <div className="flex flex-col gap-1.5">
+          <span className={SECTION_LABEL_CLASS}>{t.categorize.transfer.sectionLabel}</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <form onSubmit={submit("mark")}>
               <input type="hidden" name="transactionId" value={transaction.id} />
-              <Button
-                type="submit"
-                variant="link"
-                size="sm"
-                disabled={isResetting}
-                className="px-0"
-              >
-                {t.categorize.resetAction}
+              <input
+                type="hidden"
+                name="value"
+                value={transaction.isInternalTransfer ? "false" : "true"}
+              />
+              <Button type="submit" variant="link" size="sm" disabled={isPending} className="px-0">
+                {transaction.isInternalTransfer
+                  ? t.categorize.transfer.unmark
+                  : t.categorize.transfer.mark}
               </Button>
             </form>
-          ) : null}
-          {transaction.link?.kind === "offset" ? null : (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-muted-foreground text-[11px] tracking-wide uppercase">
-                {t.categorize.transfer.sectionLabel}
-              </span>
-              <div className="flex flex-wrap items-center gap-4">
-                <form action={transferMarkAction}>
-                  <input type="hidden" name="transactionId" value={transaction.id} />
-                  <input
-                    type="hidden"
-                    name="value"
-                    value={transaction.isInternalTransfer ? "false" : "true"}
-                  />
-                  <Button
-                    type="submit"
-                    variant="link"
-                    size="sm"
-                    disabled={isMarkingTransfer}
-                    className="px-0"
-                  >
-                    {transaction.isInternalTransfer
-                      ? t.categorize.transfer.unmark
-                      : t.categorize.transfer.mark}
-                  </Button>
-                </form>
-                {transaction.hasTransferMark ? (
-                  <form action={clearMarkAction}>
-                    <input type="hidden" name="transactionId" value={transaction.id} />
-                    <Button
-                      type="submit"
-                      variant="link"
-                      size="sm"
-                      disabled={isClearingMark}
-                      className="px-0"
-                    >
-                      {t.categorize.transfer.backToAutomatic}
-                    </Button>
-                  </form>
-                ) : null}
-              </div>
-            </div>
-          )}
-          {transaction.link ? (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-muted-foreground text-[11px] tracking-wide uppercase">
-                {t.categorize.link.sectionLabel}
-              </span>
-              <p className="text-[13px] tabular-nums">
-                {interpolateAll(t.categorize.link.counterpart, {
-                  description: transaction.link.description,
-                  amount: transaction.link.amountLabel,
-                  date: transaction.link.dateLabel,
-                })}
-              </p>
-              <form action={undoAction}>
+            {transaction.hasTransferMark ? (
+              <form onSubmit={submit("clearMark")}>
                 <input type="hidden" name="transactionId" value={transaction.id} />
                 <Button
                   type="submit"
                   variant="link"
                   size="sm"
-                  disabled={isUndoingLink}
+                  disabled={isPending}
                   className="px-0"
                 >
-                  {t.categorize.link.undo}
+                  {t.categorize.transfer.backToAutomatic}
                 </Button>
               </form>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
-      </DialogContent>
-    </Dialog>
+        {transaction.link ? (
+          <div className="flex flex-col gap-1.5">
+            <span className={SECTION_LABEL_CLASS}>{t.categorize.link.sectionLabel}</span>
+            <p className="text-[13px] tabular-nums">
+              {interpolateAll(t.categorize.link.counterpart, {
+                description: transaction.link.description,
+                amount: transaction.link.amountLabel,
+                date: transaction.link.dateLabel,
+              })}
+            </p>
+            <form onSubmit={submit("undoLink")}>
+              <input type="hidden" name="transactionId" value={transaction.id} />
+              <Button type="submit" variant="link" size="sm" disabled={isPending} className="px-0">
+                {t.categorize.link.undo}
+              </Button>
+            </form>
+          </div>
+        ) : null}
+      </div>
+
+      <DialogFooter>
+        {cancelButton}
+        <Button type="submit" form={formId} disabled={isPending}>
+          {t.categorize.submit}
+        </Button>
+      </DialogFooter>
+    </>
   );
 }

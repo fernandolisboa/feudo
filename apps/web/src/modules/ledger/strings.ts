@@ -370,6 +370,7 @@ const en = {
       counterpart: "{description} · {amount} · {date}",
       undo: "Undo link",
       undone: "Link undone.",
+      blocked: "Undo the link to choose a category.",
     },
   },
   links: {
@@ -389,6 +390,11 @@ const en = {
     dismissFor: "Mark {description} and {counterpartDescription} as not a link",
     confirmAllOffset: "Link all {count} “one cancels the other” pairs",
     confirmAllFunding: "Link all {count} “inflow covered a payment” pairs",
+    empty: {
+      body: "When money in and money out of the same amount, on the same account and day, look connected, the suggestion shows up here.",
+      viewTransactions: "See transactions",
+      noAccountsBody: "Connect a bank to see link suggestions here.",
+    },
     confirmedOne: "1 pair linked.",
     confirmedMany: "{count} pairs linked.",
     confirmedPartial:
@@ -465,6 +471,9 @@ const en = {
       item: "{subcategory}: “{description}”",
       action: "Mark as fixed",
       actionFor: "Mark {subcategory} as fixed",
+      dismiss: "Not a fixed cost",
+      dismissFor: "Not a fixed cost: {subcategory}",
+      dismissed: "This suggestion will not come back.",
     },
   },
   rules: {
@@ -575,6 +584,10 @@ const en = {
       none: "No suggestion yet: nothing with this description has a category.",
       conflicting:
         "No suggestion: transactions with this description are in different categories, and none has this amount.",
+      cardCredit:
+        "No suggestion: money coming into a card is not income. If it is a refund, choose the category of the purchase; if it is the bill payment, mark it as an internal transfer.",
+      refund:
+        "No suggestion: this looks like a refund or reimbursement, which is not income. Choose the category of the original expense.",
     },
     categoryLabel: "Category",
     placeholder: "Choose a category",
@@ -620,6 +633,7 @@ const en = {
     duplicateSubcategory: "This category already has a subcategory with that name.",
     linkNotFound: "That pair is no longer available to link.",
     linksNotFound: "Those pairs are no longer available to link.",
+    linked: "This transaction is linked to another one. Undo the link to categorize it.",
   },
 };
 
@@ -817,6 +831,7 @@ const ptBR = {
       counterpart: "{description} · {amount} · {date}",
       undo: "Desfazer vínculo",
       undone: "Vínculo desfeito.",
+      blocked: "Desfaça o vínculo para escolher uma categoria.",
     },
   },
   links: {
@@ -836,6 +851,11 @@ const ptBR = {
     dismissFor: "Dizer que {description} e {counterpartDescription} não são um vínculo",
     confirmAllOffset: "Vincular os {count} pares em que “uma anula a outra”",
     confirmAllFunding: "Vincular os {count} pares em que “a entrada cobriu o pagamento”",
+    empty: {
+      body: "Quando uma entrada e uma saída do mesmo valor, na mesma conta e no mesmo dia, parecerem ligadas, a sugestão aparece aqui.",
+      viewTransactions: "Ver transações",
+      noAccountsBody: "Conecte um banco para ver as sugestões de vínculo aqui.",
+    },
     confirmedOne: "1 par vinculado.",
     confirmedMany: "{count} pares vinculados.",
     confirmedPartial:
@@ -913,6 +933,9 @@ const ptBR = {
       item: "{subcategory}: “{description}”",
       action: "Marcar como fixo",
       actionFor: "Marcar {subcategory} como fixo",
+      dismiss: "Não é custo fixo",
+      dismissFor: "Não é custo fixo: {subcategory}",
+      dismissed: "Essa sugestão não volta a aparecer.",
     },
   },
   rules: {
@@ -1022,6 +1045,10 @@ const ptBR = {
       none: "Ainda sem sugestão: nada com esta descrição tem categoria.",
       conflicting:
         "Sem sugestão: as transações com esta descrição estão em categorias diferentes, e nenhuma tem este valor.",
+      cardCredit:
+        "Sem sugestão: dinheiro que entra no cartão não é renda. Se for um estorno, escolha a categoria da compra; se for o pagamento da fatura, marque como transferência interna.",
+      refund:
+        "Sem sugestão: parece um estorno ou reembolso, que não é renda. Escolha a categoria do gasto original.",
     },
     categoryLabel: "Categoria",
     placeholder: "Escolha uma categoria",
@@ -1067,6 +1094,7 @@ const ptBR = {
     duplicateSubcategory: "Essa categoria já tem uma subcategoria com esse nome.",
     linkNotFound: "Esse par não está mais disponível para vincular.",
     linksNotFound: "Esses pares não estão mais disponíveis para vincular.",
+    linked: "Esta transação está vinculada a outra. Desfaça o vínculo para categorizar.",
   },
 } satisfies typeof en;
 

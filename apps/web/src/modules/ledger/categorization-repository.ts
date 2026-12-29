@@ -20,6 +20,7 @@ import { hasSqlState } from "@/platform/db/sql-state";
 import {
   categorizationDeferral,
   categorizationRule,
+  fixedSuggestionDismissal,
   householdSubcategory,
   internalTransferMark,
   subcategoryKindOverride,
@@ -368,6 +369,34 @@ export function createCategorizationRepository(scope: HouseholdScope) {
         )
         .returning({ id: categorizationRule.id });
       return deleted.length > 0 ? "ok" : "not_found";
+    },
+
+    async listFixedSuggestionDismissals(db: Database): Promise<SubcategoryRef[]> {
+      const rows = await db
+        .select({
+          productSubcategoryId: fixedSuggestionDismissal.productSubcategoryId,
+          householdSubcategoryId: fixedSuggestionDismissal.householdSubcategoryId,
+        })
+        .from(fixedSuggestionDismissal)
+        .where(eq(fixedSuggestionDismissal.householdId, scope.householdId));
+      return rows.flatMap((row) => {
+        const ref = subcategoryRefFrom(row.productSubcategoryId, row.householdSubcategoryId);
+        return ref ? [ref] : [];
+      });
+    },
+
+    async dismissFixedSuggestion(
+      db: Database,
+      subcategory: SubcategoryRef,
+    ): Promise<"ok" | "not_found"> {
+      if (!(await ownsTarget(db, subcategory))) {
+        return "not_found";
+      }
+      await db
+        .insert(fixedSuggestionDismissal)
+        .values({ householdId: scope.householdId, ...subcategoryTargetColumns(subcategory) })
+        .onConflictDoNothing();
+      return "ok";
     },
 
     async setManual(

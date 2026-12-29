@@ -1,13 +1,19 @@
+import Link from "next/link";
+import { Landmark } from "lucide-react";
+
+import { Button } from "@/ui/button";
 import { PageHeader } from "@/ui/page-header";
 import { PaginatedTable } from "@/ui/paginated-table";
 import { TableCell, TableHead, TableRow } from "@/ui/table";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 import type { PageSize } from "@/lib/page-size";
+import { ROUTES } from "@/lib/routes";
 
 import { confirmAllLinksAction, confirmLinkAction, dismissLinkAction } from "../actions";
 import type { LinkSuggestionRow, LinkSuggestionsProps } from "../link-suggestions-page-props";
 import { t } from "../strings";
 import { MAX_CONFIRM_ALL_LINKS_PAIRS } from "../validation";
+import { EmptyState } from "./empty-state";
 import { FormActionButton } from "./form-action-button";
 
 const HEAD_CLASS = "text-muted-foreground text-[11px] tracking-wide uppercase";
@@ -35,11 +41,40 @@ function title(pendingCount: number): string {
   return interpolate(t.links.title.many, "{count}", String(pendingCount));
 }
 
-export function TransactionLinksView({ items, pendingCount }: LinkSuggestionsProps) {
+export function TransactionLinksView({ items, pendingCount, hasAccounts }: LinkSuggestionsProps) {
   const header = <PageHeader overline={t.links.overline} title={title(pendingCount)} />;
 
+  if (!hasAccounts) {
+    return (
+      <>
+        <PageHeader overline={t.links.overline} title={t.guided.noAccountsTitle} />
+        <EmptyState
+          body={t.links.empty.noAccountsBody}
+          action={
+            <Button render={<Link href={ROUTES.connectBank} />}>
+              <Landmark className="size-4" />
+              {t.empty.connectAction}
+            </Button>
+          }
+        />
+      </>
+    );
+  }
+
   if (items.length === 0) {
-    return header;
+    return (
+      <>
+        {header}
+        <EmptyState
+          body={t.links.empty.body}
+          action={
+            <Button render={<Link href={ROUTES.transactions} />}>
+              {t.links.empty.viewTransactions}
+            </Button>
+          }
+        />
+      </>
+    );
   }
 
   // "Vincular todos" acts on every suggested pair of the chosen kind, across

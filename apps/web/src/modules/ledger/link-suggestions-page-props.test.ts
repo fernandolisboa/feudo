@@ -5,6 +5,9 @@ const recordFinancialDataAccessMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: recordFinancialDataAccessMock }));
 vi.mock("./link-suggestions", () => ({ computeLinkSuggestions: computeLinkSuggestionsMock }));
+vi.mock("./dashboard-lines", () => ({ householdHasAccounts: () => Promise.resolve(true) }));
+vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
+vi.mock("@/modules/households", () => ({ householdScope: () => ({}) }));
 
 import { getLinkSuggestionsProps } from "./link-suggestions-page-props";
 
@@ -27,6 +30,7 @@ describe("getLinkSuggestionsProps (ADR-0008)", () => {
     await expect(getLinkSuggestionsProps(SESSION, NOW)).resolves.toEqual({
       items: [],
       pendingCount: 0,
+      hasAccounts: true,
     });
     expect(recordFinancialDataAccessMock).toHaveBeenCalledExactlyOnceWith(SESSION, "transactions");
   });

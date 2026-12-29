@@ -12,6 +12,11 @@ vi.mock("@/modules/households", () => ({
   householdScope: (session: { householdId: string }) => ({ householdId: session.householdId }),
 }));
 vi.mock("./ledger-read", () => ({ readHouseholdLedger: readHouseholdLedgerMock }));
+vi.mock("./categorization-repository", () => ({
+  createCategorizationRepository: () => ({
+    listFixedSuggestionDismissals: () => Promise.resolve([]),
+  }),
+}));
 
 import { getCategoriesPageProps } from "./categories-page-props";
 

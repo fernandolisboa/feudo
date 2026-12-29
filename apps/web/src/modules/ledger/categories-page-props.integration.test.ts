@@ -11,6 +11,7 @@ import { withTwoUsers } from "@/modules/sync/test/with-two-users";
 
 import { createCategorizationRepository } from "./categorization-repository";
 import { getCategoriesPageProps } from "./categories-page-props";
+import { dismissFixedSuggestion } from "./categorization-service";
 import { t } from "./strings";
 
 // The 3 complete months strictly before "now": June, July and August, so
@@ -160,6 +161,34 @@ describe("getCategoriesPageProps (integration)", () => {
           description: "SUPERMERCADO BOM PRECO",
         },
       ]);
+    });
+  });
+
+  it("never suggests again what the household said is not a fixed cost, and only for that household", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      for (const [index, user] of [userA, userB].entries()) {
+        await seedSyncedConnection(db, user, {
+          household: householdScope(user.session),
+          itemId: `0f1e2d3c-4b5a-4a6b-8c7d-8e9f0a1b2c3${String(index)}`,
+          transactions: ["06", "07", "08"].map((month) =>
+            seedTransaction({
+              providerTransactionId: `mkt-${String(index)}-${month}`,
+              date: `2026-${month}-05`,
+              description: "SUPERMERCADO EXEMPLO",
+              providerCategory: "Groceries",
+              type: "debit",
+              amountCentavos: -9900,
+            }),
+          ),
+        });
+      }
+
+      expect(
+        await dismissFixedSuggestion({ type: "product", id: "food.groceries" }, userA.session, db),
+      ).toEqual({ status: "ok" });
+
+      expect((await getCategoriesPageProps(userA.session, NOW)).suggestions).toEqual([]);
+      expect((await getCategoriesPageProps(userB.session, NOW)).suggestions).toHaveLength(1);
     });
   });
 

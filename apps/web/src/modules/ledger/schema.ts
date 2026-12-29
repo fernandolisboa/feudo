@@ -270,3 +270,36 @@ export const transactionLinkDismissal = pgTable(
     }),
   ],
 );
+
+// Household-scoped (ADR-0001): the household's "this is not a fixed cost", so
+// the recurring-spend suggestion for that subcategory never comes back. The
+// target is modelled on categorization_rule's. No author is kept (LGPD data
+// minimization), matching transaction_link_dismissal.
+export const fixedSuggestionDismissal = pgTable(
+  "fixed_suggestion_dismissal",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    householdId: text("household_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    productSubcategoryId: text("product_subcategory_id"),
+    householdSubcategoryId: text("household_subcategory_id"),
+    dismissedAt: timestamp("dismissed_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "fixed_suggestion_dismissal_household_subcategory_fk",
+      columns: [table.householdId, table.householdSubcategoryId],
+      foreignColumns: [householdSubcategory.householdId, householdSubcategory.id],
+    }).onDelete("cascade"),
+    check(
+      "fixed_suggestion_dismissal_target_check",
+      sql`num_nonnulls(${table.productSubcategoryId}, ${table.householdSubcategoryId}) = 1`,
+    ),
+    unique("fixed_suggestion_dismissal_household_target_unique")
+      .on(table.householdId, table.productSubcategoryId, table.householdSubcategoryId)
+      .nullsNotDistinct(),
+  ],
+);

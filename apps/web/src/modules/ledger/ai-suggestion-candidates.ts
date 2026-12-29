@@ -47,6 +47,7 @@ export function aiBatchRowsFor(
       currency: row.currency,
       date: row.date,
       categorization: row.categorization,
+      accountType: row.accountType,
     })),
   );
   const rowById = new Map(rows.map((row) => [row.id, row]));

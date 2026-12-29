@@ -10,7 +10,7 @@ import { Checkbox } from "@/ui/checkbox";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 import { PageHeader } from "@/ui/page-header";
-import { Progress } from "@/ui/progress";
+import { Progress, ProgressLabel } from "@/ui/progress";
 import {
   Select,
   SelectContent,
@@ -22,6 +22,7 @@ import {
 } from "@/ui/select";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
+import { submitKeepingFields } from "@/lib/submit-keeping-fields";
 
 import { ROUTES } from "@/lib/routes";
 import {
@@ -32,6 +33,7 @@ import {
 import type { GuidedCategorizationProps, GuidedItemView } from "../guided-categorization";
 import { t } from "../strings";
 import { RULE_PATTERN_MAX_LENGTH, RULE_PATTERN_MIN_LENGTH } from "../validation";
+import { EmptyState } from "./empty-state";
 import type { SubcategoryOptionGroup } from "./categorize-transaction-dialog";
 
 function title(hasAccounts: boolean, remaining: number, sinceLabel: string): string {
@@ -117,7 +119,11 @@ function GuidedItem({
         </Alert>
       ) : null}
 
-      <form action={formAction} className="flex flex-col gap-4">
+      <form
+        action={formAction}
+        onSubmit={submitKeepingFields(formAction)}
+        className="flex flex-col gap-4"
+      >
         <input type="hidden" name="transactionId" value={item.id} />
         <input type="hidden" name="direction" value={item.type} />
 
@@ -267,24 +273,24 @@ export function GuidedCategorizationView({
         title={title(hasAccounts, remaining, sinceLabel)}
       />
       {!hasAccounts ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="font-heading text-[18px]">{t.guided.noAccountsBody}</p>
-          <Button render={<Link href={ROUTES.connectBank} />}>
-            <Landmark className="size-4" />
-            {t.guided.connectAction}
-          </Button>
-        </div>
+        <EmptyState
+          body={t.guided.noAccountsBody}
+          action={
+            <Button render={<Link href={ROUTES.connectBank} />}>
+              <Landmark className="size-4" />
+              {t.guided.connectAction}
+            </Button>
+          }
+        />
       ) : remaining === 0 ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="font-heading text-[18px]">
-            {interpolate(t.guided.doneBody, "{month}", sinceLabel)}
-          </p>
-          <Button render={<Link href={ROUTES.home} />}>{t.guided.doneAction}</Button>
-        </div>
+        <EmptyState
+          body={interpolate(t.guided.doneBody, "{month}", sinceLabel)}
+          action={<Button render={<Link href={ROUTES.home} />}>{t.guided.doneAction}</Button>}
+        />
       ) : (
         <div className="flex max-w-2xl flex-col gap-4">
           <Progress value={total > 0 ? Math.round((done / total) * 100) : 0}>
-            <span className="text-muted-foreground text-xs tabular-nums">
+            <ProgressLabel className="text-muted-foreground text-xs font-normal tabular-nums">
               {interpolateAll(t.guided.progress, {
                 done: String(done),
                 total: String(total),
@@ -292,7 +298,7 @@ export function GuidedCategorizationView({
               {deferred.length > 0
                 ? ` · ${countLine(deferred.length, t.guided.deferredCountOne, t.guided.deferredCountMany)}`
                 : null}
-            </span>
+            </ProgressLabel>
           </Progress>
           {suggestSlot}
           {current ? (
@@ -305,26 +311,28 @@ export function GuidedCategorizationView({
               }}
             />
           ) : (
-            <div className="flex flex-col items-start gap-3">
-              <p className="font-heading text-[18px]">
-                {reviewing
+            <EmptyState
+              body={
+                reviewing
                   ? countLine(
                       deferred.length,
                       t.guided.deferredAgainOne,
                       t.guided.deferredAgainMany,
                     )
-                  : countLine(deferred.length, t.guided.onlyDeferredOne, t.guided.onlyDeferredMany)}
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setReviewing(true);
-                  setDeferredHere(new Set());
-                }}
-              >
-                {reviewing ? t.guided.reviewAgain : t.guided.review}
-              </Button>
-            </div>
+                  : countLine(deferred.length, t.guided.onlyDeferredOne, t.guided.onlyDeferredMany)
+              }
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setReviewing(true);
+                    setDeferredHere(new Set());
+                  }}
+                >
+                  {reviewing ? t.guided.reviewAgain : t.guided.review}
+                </Button>
+              }
+            />
           )}
         </div>
       )}

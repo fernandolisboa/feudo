@@ -30,7 +30,11 @@ afterEach(() => {
 
 describe("VinculosPage", () => {
   it("renders the suggestions under the Transações overline", async () => {
-    getLinkSuggestionsPropsMock.mockResolvedValue({ items: [], pendingCount: 0 });
+    getLinkSuggestionsPropsMock.mockResolvedValue({
+      items: [],
+      pendingCount: 0,
+      hasAccounts: true,
+    });
 
     render(await resolveServerTree(await VinculosPage()));
 

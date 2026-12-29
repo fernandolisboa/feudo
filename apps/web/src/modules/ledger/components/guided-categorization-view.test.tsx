@@ -453,3 +453,48 @@ describe("GuidedCategorizationView", () => {
     expect(screen.queryByRole("checkbox", { name: t.guided.createRule })).toBeNull();
   });
 });
+
+describe("GuidedCategorizationView after an error", () => {
+  it("sends the same rule, amount binding, text and category again on retry", async () => {
+    categorizeTransactionAction.mockResolvedValue({
+      status: "error",
+      message: "Não deu certo.",
+    } as never);
+    render(<GuidedCategorizationView {...props({})} />);
+    fireEvent.click(screen.getByRole("combobox", { name: t.guided.categoryLabel }));
+    const option = await screen.findByRole("option", { name: "Mercado" });
+    fireEvent.pointerDown(option, { pointerType: "mouse" });
+    fireEvent.click(option);
+    fireEvent.click(screen.getByRole("checkbox", { name: t.guided.createRule }));
+    fireEvent.click(screen.getByRole("checkbox", { name: ONLY_THIS_AMOUNT }));
+    fireEvent.change(screen.getByLabelText(t.guided.patternLabel), {
+      target: { value: "EMPRESA EXEMPLO" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: t.guided.save }));
+    await screen.findByRole("alert");
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: t.guided.save }).disabled).toBe(
+        false,
+      );
+    });
+    fireEvent.click(screen.getByRole("button", { name: t.guided.save }));
+
+    await waitFor(() => {
+      expect(categorizeTransactionAction).toHaveBeenCalledTimes(2);
+    });
+    const [, retry] = categorizeTransactionAction.mock.calls[1] as unknown as [unknown, FormData];
+    expect(retry.get("createRule")).toBe("on");
+    expect(retry.get("onlyThisAmount")).toBe("on");
+    expect(retry.get("pattern")).toBe("EMPRESA EXEMPLO");
+    expect(retry.get("subcategory")).toBe("product:food.groceries");
+  });
+});
+
+describe("GuidedCategorizationView's progress", () => {
+  it("names the progress bar with the visible count", () => {
+    render(<GuidedCategorizationView {...props({ items: [item({ deferred: false })] })} />);
+
+    expect(screen.getByRole("progressbar", { name: "0 de 1 categorizadas" })).toBeTruthy();
+  });
+});

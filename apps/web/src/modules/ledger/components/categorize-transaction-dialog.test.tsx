@@ -1,18 +1,20 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { interpolate } from "@/lib/interpolate";
 
 import { t } from "../strings";
 
-vi.mock("../actions", () => ({
+const actions = vi.hoisted(() => ({
   categorizeTransactionAction: vi.fn(),
   resetTransactionCategoryAction: vi.fn(),
   setTransferMarkAction: vi.fn(),
   clearTransferMarkAction: vi.fn(),
   undoLinkAction: vi.fn(),
 }));
+
+vi.mock("../actions", () => actions);
 
 import {
   CategorizeTransactionDialog,
@@ -22,6 +24,7 @@ import {
 
 afterEach(() => {
   cleanup();
+  Object.values(actions).forEach((action) => action.mockReset());
 });
 
 const transaction: CategorizableRow = {
@@ -220,7 +223,49 @@ describe("CategorizeTransactionDialog", () => {
     expect(screen.queryByText(t.categorize.link.sectionLabel)).toBeNull();
   });
 
-  it("hides the internal-transfer section for an offset-linked row", async () => {
+  it("offers only to undo the link on an offset-linked row, with no category form", async () => {
+    render(
+      <CategorizeTransactionDialog
+        transaction={{
+          ...transaction,
+          isManual: true,
+          hasTransferMark: true,
+          link: {
+            kind: "offset",
+            description: "PIX RECEBIDO CICLANO",
+            amountLabel: "R$ 100,00",
+            dateLabel: "15/09/2026",
+            ariaLabel: "Vinculada a PIX RECEBIDO CICLANO, R$ 100,00, 15/09/2026",
+          },
+        }}
+        groups={groups}
+      />,
+    );
+    openDialog();
+
+    expect(
+      await screen.findByRole("dialog", { name: t.categorize.link.sectionLabel }),
+    ).not.toBeNull();
+    expect(
+      screen.getByText("Vinculada a PIX RECEBIDO CICLANO, R$ 100,00, 15/09/2026"),
+    ).not.toBeNull();
+    expect(screen.queryByText("PIX RECEBIDO CICLANO · R$ 100,00 · 15/09/2026")).toBeNull();
+    expect(screen.getByText(t.categorize.link.blocked)).not.toBeNull();
+    expect(screen.getByRole("button", { name: t.categorize.cancel })).not.toBeNull();
+    expect(screen.getByRole("button", { name: t.categorize.link.undo })).not.toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: t.categorize.submit })).toBeNull();
+    expect(screen.queryByRole("button", { name: t.categorize.resetAction })).toBeNull();
+    expect(screen.queryByText(t.categorize.transfer.sectionLabel)).toBeNull();
+    expect(screen.queryByRole("button", { name: t.categorize.transfer.mark })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: t.categorize.transfer.backToAutomatic }),
+    ).toBeNull();
+  });
+
+  it("undoes the link from the offset-linked dialog's footer", async () => {
+    actions.undoLinkAction.mockResolvedValue({ status: "success", message: "ok" });
     render(
       <CategorizeTransactionDialog
         transaction={{
@@ -238,9 +283,13 @@ describe("CategorizeTransactionDialog", () => {
     );
     openDialog();
 
-    await screen.findByRole("dialog");
-    expect(screen.queryByText(t.categorize.transfer.sectionLabel)).toBeNull();
-    expect(screen.queryByRole("button", { name: t.categorize.transfer.mark })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: t.categorize.link.undo }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    const data: unknown = actions.undoLinkAction.mock.calls[0]?.[1];
+    expect(data instanceof FormData ? data.get("transactionId") : null).toBe(transaction.id);
   });
 
   it("keeps the internal-transfer section for a funding-linked row", async () => {
@@ -327,4 +376,230 @@ it("does not call a row categorized just because the dialog prefills a choice", 
   );
 
   expect(screen.getByRole("button", { name: "Categorizar PIX ENVIADO CONDOMINIO" })).not.toBeNull();
+});
+
+const ONLY_THIS_AMOUNT = interpolate(t.rules.onlyThisAmount, "{amount}", "R$ 100,00");
+const FAILURE = { status: "error", message: "Não deu certo." };
+
+async function chooseCategory(label: string) {
+  fireEvent.click(screen.getByRole("combobox", { name: t.categorize.label }));
+  const option = await screen.findByRole("option", { name: label });
+  fireEvent.pointerDown(option, { pointerType: "mouse" });
+  fireEvent.click(option);
+}
+
+function submittedData(call: number): FormData {
+  const data: unknown = actions.categorizeTransactionAction.mock.calls[call]?.[1];
+  if (!(data instanceof FormData)) throw new Error("no form data");
+  return data;
+}
+
+async function failOnce() {
+  actions.categorizeTransactionAction.mockResolvedValue(FAILURE);
+  render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+  openDialog();
+  await screen.findByRole("dialog");
+  await chooseCategory("Mercado");
+  fireEvent.click(screen.getByRole("checkbox", { name: t.categorize.createRule }));
+  fireEvent.click(screen.getByRole("checkbox", { name: ONLY_THIS_AMOUNT }));
+  fireEvent.change(screen.getByLabelText(t.categorize.patternLabel), {
+    target: { value: "CONDOMINIO EXEMPLO" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: t.categorize.submit }));
+  await screen.findByRole("alert");
+}
+
+describe("CategorizeTransactionDialog after an error", () => {
+  it("sends the same rule, amount binding, text and category again on retry", async () => {
+    await failOnce();
+    await waitFor(() => {
+      expect(
+        screen.getByRole<HTMLButtonElement>("button", { name: t.categorize.submit }).disabled,
+      ).toBe(false);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: t.categorize.submit }));
+
+    await waitFor(() => {
+      expect(actions.categorizeTransactionAction).toHaveBeenCalledTimes(2);
+    });
+    const retry = submittedData(1);
+    expect(retry.get("createRule")).toBe("on");
+    expect(retry.get("onlyThisAmount")).toBe("on");
+    expect(retry.get("pattern")).toBe("CONDOMINIO EXEMPLO");
+    expect(retry.get("subcategory")).toBe("product:food.groceries");
+  });
+
+  it("reopens clean: no error, no rule, the proposed text and the original category", async () => {
+    await failOnce();
+
+    fireEvent.click(screen.getByRole("button", { name: t.categorize.cancel }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    openDialog();
+    const dialog = await screen.findByRole("dialog");
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    const createRule = screen.getByRole("checkbox", { name: t.categorize.createRule });
+    expect(createRule.getAttribute("aria-checked")).toBe("false");
+    expect(dialog.querySelector<HTMLInputElement>('input[name="subcategory"]')?.value).toBe("");
+    fireEvent.click(createRule);
+    expect(screen.getByLabelText<HTMLInputElement>(t.categorize.patternLabel).value).toBe(
+      transaction.suggestedPattern,
+    );
+  });
+
+  it("shows the error of the last attempt only", async () => {
+    await failOnce();
+    actions.setTransferMarkAction.mockResolvedValue({ status: "error", message: "Outra falha." });
+
+    fireEvent.click(screen.getByRole("button", { name: t.categorize.transfer.mark }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toBe("Outra falha.");
+    });
+  });
+});
+
+describe("CategorizeTransactionDialog's layout", () => {
+  const full: CategorizableRow = { ...transaction, isManual: true, hasTransferMark: true };
+
+  it("ends in the footer, after the category form and the secondary actions", async () => {
+    render(<CategorizeTransactionDialog transaction={full} groups={groups} />);
+    openDialog();
+    const dialog = await screen.findByRole("dialog");
+
+    const footer = dialog.querySelector('[data-slot="dialog-footer"]');
+    if (!footer) throw new Error("footer missing");
+    const reset = screen.getByRole("button", { name: t.categorize.resetAction });
+    expect(reset.compareDocumentPosition(footer)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(within(footer as HTMLElement).getAllByRole("button")).toHaveLength(2);
+  });
+
+  it("saves the category when Enter submits from the pattern field", async () => {
+    actions.categorizeTransactionAction.mockResolvedValue(FAILURE);
+    render(<CategorizeTransactionDialog transaction={full} groups={groups} />);
+    openDialog();
+    await screen.findByRole("dialog");
+    await chooseCategory("Mercado");
+    fireEvent.click(screen.getByRole("checkbox", { name: t.categorize.createRule }));
+    const form = screen.getByLabelText<HTMLInputElement>(t.categorize.patternLabel).form;
+
+    const defaultButton = Array.from(form?.elements ?? []).find(
+      (element) => element instanceof HTMLButtonElement && element.type === "submit",
+    );
+    expect(defaultButton?.textContent).toBe(t.categorize.submit);
+    form?.requestSubmit();
+
+    await waitFor(() => {
+      expect(actions.categorizeTransactionAction).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("disables every action while one runs", async () => {
+    let finish: (state: unknown) => void = () => undefined;
+    actions.resetTransactionCategoryAction.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<CategorizeTransactionDialog transaction={full} groups={groups} />);
+    openDialog();
+    await screen.findByRole("dialog");
+
+    fireEvent.click(screen.getByRole("button", { name: t.categorize.resetAction }));
+
+    await waitFor(() => {
+      for (const name of [
+        t.categorize.submit,
+        t.categorize.cancel,
+        t.categorize.resetAction,
+        t.categorize.transfer.mark,
+        t.categorize.transfer.backToAutomatic,
+      ]) {
+        expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
+      }
+    });
+    await act(() => {
+      finish({ status: "idle" });
+      return Promise.resolve();
+    });
+  });
+
+  it("closes once an action succeeds", async () => {
+    actions.clearTransferMarkAction.mockResolvedValue({ status: "success", message: "ok" });
+    render(<CategorizeTransactionDialog transaction={full} groups={groups} />);
+    openDialog();
+    await screen.findByRole("dialog");
+
+    fireEvent.click(screen.getByRole("button", { name: t.categorize.transfer.backToAutomatic }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+});
+
+function tryToDismiss() {
+  const dialog = screen.getByRole("dialog");
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+  const backdrop = document.querySelector('[data-slot="dialog-overlay"]');
+  if (!backdrop) throw new Error("backdrop missing");
+  fireEvent.pointerDown(backdrop, { pointerType: "mouse" });
+  fireEvent.mouseDown(backdrop);
+  fireEvent.click(backdrop);
+  fireEvent.click(screen.getByRole("button", { name: t.categorize.cancel }));
+}
+
+describe("CategorizeTransactionDialog while an action is pending", () => {
+  async function startPending() {
+    let finish: (state: unknown) => void = () => undefined;
+    actions.setTransferMarkAction.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+    openDialog();
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: t.categorize.transfer.mark }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole<HTMLButtonElement>("button", { name: t.categorize.submit }).disabled,
+      ).toBe(true);
+    });
+    return async (state: unknown) => {
+      await act(() => {
+        finish(state);
+        return Promise.resolve();
+      });
+    };
+  }
+
+  it("stays open through Esc, the X, an outside click and Cancelar, and shows the error", async () => {
+    const finish = await startPending();
+
+    tryToDismiss();
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+
+    await finish({ status: "error", message: "Não deu certo." });
+    expect(screen.getByRole("alert").textContent).toBe("Não deu certo.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  it("still closes when the action succeeds", async () => {
+    const finish = await startPending();
+
+    await finish({ status: "success", message: "ok" });
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
 });

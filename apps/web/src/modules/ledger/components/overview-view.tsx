@@ -15,6 +15,7 @@ import { overviewHref } from "../overview-href";
 import type { OverviewPageProps } from "../overview-page-props";
 import { t } from "../strings";
 import { uncategorizedAction } from "../uncategorized-action";
+import { EmptyState } from "./empty-state";
 import { BarList } from "./bar-list";
 import { MonthlyBars } from "./monthly-bars";
 import { MonthSwitcher } from "./month-switcher";
@@ -139,13 +140,15 @@ export function OverviewSummary({
 }: OverviewPageProps) {
   if (!hasAccounts) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p className="font-heading text-[18px]">{t.overview.empty.noAccounts}</p>
-        <Button render={<Link href={ROUTES.connectBank} />}>
-          <Landmark className="size-4" />
-          {t.overview.empty.connectAction}
-        </Button>
-      </div>
+      <EmptyState
+        body={t.overview.empty.noAccounts}
+        action={
+          <Button render={<Link href={ROUTES.connectBank} />}>
+            <Landmark className="size-4" />
+            {t.overview.empty.connectAction}
+          </Button>
+        }
+      />
     );
   }
 

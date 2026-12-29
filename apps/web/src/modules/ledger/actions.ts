@@ -14,10 +14,11 @@ import {
   changeSubcategoryKind,
   clearInternalTransferMark,
   deferCategorization,
+  dismissFixedSuggestion,
   markInternalTransfer,
   removeRule,
   resetTransactionCategory,
-  type CategorizeOutcome,
+  type CategorizeTransactionOutcome,
 } from "./categorization-service";
 import { t } from "./strings";
 import {
@@ -34,6 +35,7 @@ import {
   changeKindFormSchema,
   confirmAllLinksFormSchema,
   confirmLinkFormSchema,
+  dismissFixedSuggestionFormSchema,
   linkPairFormSchema,
   RULE_PATTERN_MAX_LENGTH,
   RULE_PATTERN_MIN_LENGTH,
@@ -48,13 +50,16 @@ function revalidateLedger(): void {
   revalidatePath(ROUTES.home, "layout");
 }
 
-function stateFor(outcome: CategorizeOutcome, success: string): ActionState {
+function stateFor(outcome: CategorizeTransactionOutcome, success: string): ActionState {
   switch (outcome.status) {
     case "ok":
       revalidateLedger();
       return { status: "success", message: success };
     case "not_found":
       return { status: "error", message: t.errors.notFound };
+    case "linked":
+      revalidateLedger();
+      return { status: "error", message: t.errors.linked };
     case "failed":
       return { status: "error", message: t.errors.failed };
   }
@@ -203,6 +208,23 @@ export async function changeSubcategoryKindAction(
   return stateFor(
     await changeSubcategoryKind(parsed.data, session, getDb()),
     t.categoriesPage.kindChanged,
+  );
+}
+
+export async function dismissFixedSuggestionAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = dismissFixedSuggestionFormSchema.safeParse({
+    subcategory: formData.get("subcategory"),
+  });
+  if (!parsed.success) {
+    return { status: "error", message: t.errors.invalidInput };
+  }
+  const session = await requireHouseholdSession();
+  return stateFor(
+    await dismissFixedSuggestion(parsed.data.subcategory, session, getDb()),
+    t.categoriesPage.suggestions.dismissed,
   );
 }
 

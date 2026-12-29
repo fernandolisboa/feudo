@@ -1,3 +1,5 @@
+import type { SubcategoryRef } from "@feudo/core";
+
 import type { SimpleOutcome } from "@/lib/outcome";
 import type { HouseholdSession } from "@/modules/households";
 import { householdScope } from "@/modules/households";
@@ -8,6 +10,7 @@ import {
   type CategorizationRepository,
   type SaveRuleResult,
 } from "./categorization-repository";
+import { createTransactionLinkRepository } from "./transaction-link-repository";
 import type {
   AddSubcategoryFormInput,
   CategorizeTransactionFormInput,
@@ -15,6 +18,7 @@ import type {
 } from "./validation";
 
 export type CategorizeOutcome = SimpleOutcome<"ok" | "not_found" | "failed">;
+export type CategorizeTransactionOutcome = SimpleOutcome<"ok" | "not_found" | "linked" | "failed">;
 
 class CategorizeRollback extends Error {
   constructor(readonly status: "not_found" | "failed") {
@@ -60,10 +64,14 @@ export async function categorizeTransaction(
   input: CategorizeTransactionFormInput,
   session: HouseholdSession,
   db: Database,
-): Promise<CategorizeOutcome> {
+): Promise<CategorizeTransactionOutcome> {
   const repository = createCategorizationRepository(householdScope(session));
   try {
     return await db.transaction(async (tx) => {
+      const links = createTransactionLinkRepository(householdScope(session));
+      if (await links.isOffsetLinked(tx, input.transactionId)) {
+        return { status: "linked" as const };
+      }
       const manual = await repository.setManual(
         tx,
         input.transactionId,
@@ -201,6 +209,21 @@ export async function deferCategorization(
       db,
       transactionId,
     );
+    return { status };
+  } catch {
+    return { status: "failed" };
+  }
+}
+
+export async function dismissFixedSuggestion(
+  subcategory: SubcategoryRef,
+  session: HouseholdSession,
+  db: Database,
+): Promise<CategorizeOutcome> {
+  try {
+    const status = await createCategorizationRepository(
+      householdScope(session),
+    ).dismissFixedSuggestion(db, subcategory);
     return { status };
   } catch {
     return { status: "failed" };

@@ -33,7 +33,10 @@ const candidateArb = fc.record({
     "PIX RECEBIDO MARIA",
     "TED 001 EMPRESA",
     "***",
+    "ESTORNO PADARIA DO ZE",
+    "PIX DEVOLVIDO MARIA",
   ),
+  accountType: fc.constantFrom("checking" as const, "credit_card" as const, "savings" as const),
   type: fc.constantFrom("credit" as const, "debit" as const),
   amountCentavos: fc.oneof(
     fc.constantFrom(-150000, 150000, -150003, 150011, -4200, 4200, 4203),
@@ -85,7 +88,9 @@ describe("buildCategorizationQueue property tests", () => {
           expect(item.type).toBe(own?.type);
           const suggestion = item.suggestion;
           if (suggestion === null) {
-            expect(item.type).toBe("debit");
+            if (item.type === "credit") {
+              expect(["card_credit", "refund", "conflicting"]).toContain(item.noSuggestionCause);
+            }
             continue;
           }
           if (suggestion.reason === "credit") {
@@ -107,6 +112,33 @@ describe("buildCategorizationQueue property tests", () => {
           );
           expect(sources.length).toBeGreaterThanOrEqual(suggestion.matches);
           expect(suggestion.matches).toBeGreaterThan(0);
+        }
+      }),
+    );
+  });
+
+  it("never calls a card credit or a refund income unless the household's history did", () => {
+    const aiIncome = candidatesArb.map((candidates) =>
+      candidates.map((candidate): QueueCandidate => ({
+        ...candidate,
+        aiSuggestion: { type: "product", id: "income.salary" },
+      })),
+    );
+    fc.assert(
+      fc.property(fc.oneof(candidatesArb, aiIncome), (candidates) => {
+        const byId = new Map(candidates.map((c) => [c.id, c]));
+        for (const item of buildCategorizationQueue(candidates)) {
+          const own = byId.get(item.id);
+          if (own?.type !== "credit") continue;
+          const onCard = own.accountType === "credit_card";
+          const reason = item.suggestion?.reason;
+          if (onCard) {
+            expect(reason).not.toBe("credit");
+            expect(reason).not.toBe("ai");
+          }
+          if (/\b(ESTORNO|DEVOLVIDO)\b/.test(own.description)) {
+            expect(reason).not.toBe("credit");
+          }
         }
       }),
     );
@@ -171,7 +203,9 @@ describe("buildCategorizationQueue property tests", () => {
 
           expect(reason === "history_amount").toBe(sameAmount.length > 0);
           expect(reason === "history").toBe(sameAmount.length === 0 && chosen.size === 1);
-          expect(item.conflictingHistory).toBe(sameAmount.length === 0 && chosen.size > 1);
+          expect(item.noSuggestionCause === "conflicting").toBe(
+            sameAmount.length === 0 && chosen.size > 1,
+          );
           if (item.suggestion?.reason === "history_amount") {
             const target = item.suggestion.subcategory;
             expect(item.suggestion.matches).toBe(

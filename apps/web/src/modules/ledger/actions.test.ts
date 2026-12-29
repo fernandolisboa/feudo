@@ -4,6 +4,8 @@ const requireHouseholdSessionMock = vi.hoisted(() =>
   vi.fn().mockResolvedValue({ userId: "user-1", householdId: "household-1" }),
 );
 const confirmAllLinksMock = vi.hoisted(() => vi.fn());
+const dismissFixedSuggestionMock = vi.hoisted(() => vi.fn());
+const categorizeTransactionMock = vi.hoisted(() => vi.fn());
 const revalidatePathMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
@@ -12,6 +14,10 @@ vi.mock("@/modules/households", () => ({
   requireHouseholdSession: requireHouseholdSessionMock,
   householdScope: (session: { householdId: string }) => ({ householdId: session.householdId }),
 }));
+vi.mock("./categorization-service", () => ({
+  categorizeTransaction: categorizeTransactionMock,
+  dismissFixedSuggestion: dismissFixedSuggestionMock,
+}));
 vi.mock("./transaction-link-service", () => ({
   confirmAllLinks: confirmAllLinksMock,
   confirmLink: vi.fn(),
@@ -19,7 +25,11 @@ vi.mock("./transaction-link-service", () => ({
   undoLink: vi.fn(),
 }));
 
-import { categorizeTransactionAction, confirmAllLinksAction } from "./actions";
+import {
+  categorizeTransactionAction,
+  confirmAllLinksAction,
+  dismissFixedSuggestionAction,
+} from "./actions";
 import { t } from "./strings";
 
 function formDataWith(entries: Record<string, string>): FormData {
@@ -134,5 +144,49 @@ describe("categorizeTransactionAction rule text", () => {
 
     expect(result).toEqual({ status: "error", message });
     expect(requireHouseholdSessionMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("dismissFixedSuggestionAction", () => {
+  it("refuses an unknown subcategory before reading the session", async () => {
+    const result = await dismissFixedSuggestionAction(
+      { status: "idle" },
+      formDataWith({ subcategory: "product:nope" }),
+    );
+
+    expect(result).toEqual({ status: "error", message: t.errors.invalidInput });
+    expect(requireHouseholdSessionMock).not.toHaveBeenCalled();
+    expect(dismissFixedSuggestionMock).not.toHaveBeenCalled();
+  });
+
+  it("dismisses for the session's household and refreshes the screens", async () => {
+    dismissFixedSuggestionMock.mockResolvedValue({ status: "ok" });
+
+    const result = await dismissFixedSuggestionAction(
+      { status: "idle" },
+      formDataWith({ subcategory: "product:food.groceries" }),
+    );
+
+    expect(result.status).toBe("success");
+    expect(dismissFixedSuggestionMock).toHaveBeenCalledWith(
+      { type: "product", id: "food.groceries" },
+      { userId: "user-1", householdId: "household-1" },
+      {},
+    );
+    expect(revalidatePathMock).toHaveBeenCalled();
+  });
+});
+
+describe("categorizeTransactionAction on a linked transaction", () => {
+  it("says so and refreshes the screens, so a stale one shows the link", async () => {
+    categorizeTransactionMock.mockResolvedValue({ status: "linked" });
+
+    const result = await categorizeTransactionAction(
+      { status: "idle" },
+      formDataWith({ transactionId: "tx-1", subcategory: "product:food.groceries" }),
+    );
+
+    expect(result).toEqual({ status: "error", message: t.errors.linked });
+    expect(revalidatePathMock).toHaveBeenCalled();
   });
 });

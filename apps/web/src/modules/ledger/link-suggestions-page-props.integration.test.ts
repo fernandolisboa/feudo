@@ -40,6 +40,7 @@ describe("getLinkSuggestionsProps (integration)", () => {
       const props = await getLinkSuggestionsProps(userA.session, NOW);
 
       expect(props.pendingCount).toBe(1);
+      expect(props.hasAccounts).toBe(true);
       expect(props.items).toEqual([
         {
           debitTransactionId: await transactionIdFor(db, "bill"),
@@ -99,6 +100,17 @@ describe("getLinkSuggestionsProps (integration)", () => {
       const secondPass = await getLinkSuggestionsProps(userA.session, NOW);
       expect(secondPass.pendingCount).toBe(0);
       expect(secondPass.items).toEqual([]);
+    });
+  });
+
+  it("says a household has no account when only another one does", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        transactions: [seedTransaction()],
+      });
+
+      expect((await getLinkSuggestionsProps(userB.session, NOW)).hasAccounts).toBe(false);
     });
   });
 

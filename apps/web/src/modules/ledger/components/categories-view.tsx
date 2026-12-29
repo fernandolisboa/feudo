@@ -4,7 +4,11 @@ import { PaginatedTable } from "@/ui/paginated-table";
 import { TableCell, TableHead, TableRow } from "@/ui/table";
 import { interpolate } from "@/lib/interpolate";
 
-import { changeSubcategoryKindAction, removeRuleAction } from "../actions";
+import {
+  changeSubcategoryKindAction,
+  dismissFixedSuggestionAction,
+  removeRuleAction,
+} from "../actions";
 import type { CategoriesPageProps, RuleRow } from "../categories-page-props";
 import { t } from "../strings";
 import { AddSubcategoryDialog } from "./add-subcategory-dialog";
@@ -32,7 +36,7 @@ export function CategoriesView({ categories, rules, suggestions }: CategoriesPag
             {suggestions.map((suggestion) => (
               <li
                 key={suggestion.subcategoryValue}
-                className="flex min-h-[var(--density-row)] items-center justify-between gap-3"
+                className="flex min-h-[var(--density-row)] flex-col items-start justify-center gap-2 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-0"
               >
                 <span>
                   {interpolate(
@@ -45,16 +49,28 @@ export function CategoriesView({ categories, rules, suggestions }: CategoriesPag
                     suggestion.description,
                   )}
                 </span>
-                <FormActionButton
-                  action={changeSubcategoryKindAction}
-                  fields={{ subcategory: suggestion.subcategoryValue, kind: "fixed" }}
-                  label={t.categoriesPage.suggestions.action}
-                  ariaLabel={interpolate(
-                    t.categoriesPage.suggestions.actionFor,
-                    "{subcategory}",
-                    suggestion.subcategoryLabel,
-                  )}
-                />
+                <div className="-ml-2.5 flex flex-wrap items-start gap-1 sm:ml-0">
+                  <FormActionButton
+                    action={changeSubcategoryKindAction}
+                    fields={{ subcategory: suggestion.subcategoryValue, kind: "fixed" }}
+                    label={t.categoriesPage.suggestions.action}
+                    ariaLabel={interpolate(
+                      t.categoriesPage.suggestions.actionFor,
+                      "{subcategory}",
+                      suggestion.subcategoryLabel,
+                    )}
+                  />
+                  <FormActionButton
+                    action={dismissFixedSuggestionAction}
+                    fields={{ subcategory: suggestion.subcategoryValue }}
+                    label={t.categoriesPage.suggestions.dismiss}
+                    ariaLabel={interpolate(
+                      t.categoriesPage.suggestions.dismissFor,
+                      "{subcategory}",
+                      suggestion.subcategoryLabel,
+                    )}
+                  />
+                </div>
               </li>
             ))}
           </ul>
