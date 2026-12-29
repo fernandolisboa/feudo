@@ -211,6 +211,14 @@ function toRowView(
   };
 }
 
+function toLineItem(row: ResolvedLedgerRow) {
+  return {
+    kind: row.kind,
+    type: row.type,
+    amount: { amountCentavos: row.amountCentavos, currency: row.currency },
+  };
+}
+
 function startWithin(analysisStart: string | null, period: IsoDateRange): string | null {
   if (analysisStart === null || analysisStart <= period.from || analysisStart > period.to) {
     return null;
@@ -287,13 +295,8 @@ async function buildTransactionsPageProps(
       })),
   );
   const { posted, scheduled } = splitScheduled(countedFilteredRows, todayIso);
-  const totals = summarizeLedger(
-    posted.map((row) => ({
-      kind: row.kind,
-      type: row.type,
-      amount: { amountCentavos: row.amountCentavos, currency: row.currency },
-    })),
-  );
+  const totals = summarizeLedger(posted.map(toLineItem));
+  const { transferCount } = summarizeLedger(countedFilteredRows.map(toLineItem));
   const total = listed.length;
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(requestedPage, lastPage);
@@ -340,7 +343,7 @@ async function buildTransactionsPageProps(
     totals: {
       incomeLabel: amountsLabel(totals.income, totalsCurrency),
       spendingLabel: amountsLabel(totals.spending, totalsCurrency),
-      transferCount: countedFilteredRows.filter((row) => row.kind === "transfer").length,
+      transferCount,
     },
     recordOnly: recordOnlyView(filteredRows.length, countedFilteredRows.length, analysisStart),
     categoryGroups: taxonomy.categories.map((category) => ({
