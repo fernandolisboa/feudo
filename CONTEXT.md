@@ -192,7 +192,7 @@ A household-wide notice, created only when a month close moves the recorded targ
 _Avoid_: reserve alert, target warning
 
 **Reserve position**:
-An account, including an investment position, that the household marks as part of its reserve. Any member can mark or unmark one; the mark belongs to the household, so an account moved to another household arrives unmarked there. The product suggests liquid, protected accounts that are not marked yet and warns when a marked position is not liquid or its liquidity is unknown. Coverage is the sum of the BRL balances of the household's reserve positions, shown in reais, as a share of the reserve target and in months of average fixed cost, each floored so it never claims more than there is.
+An account, including an investment position, that the household marks as part of its reserve. Any member can mark or unmark one; the mark belongs to the household, so an account moved to another household arrives unmarked there. The product suggests liquid, protected accounts that are not marked yet and warns when a marked position is not liquid or its liquidity is unknown. A marked position in a foreign currency gets a third warning, which takes precedence over those two, because it is not added up at all. Coverage is the sum of the BRL balances of the household's reserve positions, shown in reais, as a share of the reserve target and in months of average fixed cost, each floored so it never claims more than there is.
 _Avoid_: reserve account, emergency fund holding
 
 **Reserve mark**:

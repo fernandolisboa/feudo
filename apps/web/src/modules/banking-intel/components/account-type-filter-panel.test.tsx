@@ -33,7 +33,7 @@ function meiRow(): HTMLElement {
 
 describe("AccountTypeFilterPanel", () => {
   it("offers only the two optional account types, never a choice about the joint account", () => {
-    render(<AccountTypeFilterPanel filter={FILTER} />);
+    render(<AccountTypeFilterPanel householdId="h-1" filter={FILTER} />);
 
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.queryByRole("checkbox")).toBeNull();
@@ -41,7 +41,7 @@ describe("AccountTypeFilterPanel", () => {
   });
 
   it("saves the whole filter as soon as one row changes, without waiting for a submit", async () => {
-    render(<AccountTypeFilterPanel filter={FILTER} />);
+    render(<AccountTypeFilterPanel householdId="h-1" filter={FILTER} />);
 
     fireEvent.click(within(meiRow()).getByRole("button", { name: t.accountTypes.levelRequired }));
 
@@ -49,7 +49,8 @@ describe("AccountTypeFilterPanel", () => {
       expect(updateAccountTypeFilterActionMock).toHaveBeenCalledTimes(1);
     });
     const postedForm = updateAccountTypeFilterActionMock.mock.calls[0]?.[1] as FormData;
-    expect([...postedForm.keys()].sort()).toEqual(["jointInvestment", "mei"]);
+    expect([...postedForm.keys()].sort()).toEqual(["householdId", "jointInvestment", "mei"]);
+    expect(postedForm.get("householdId")).toBe("h-1");
     expect(postedForm.get("jointInvestment")).toBe("optional");
     expect(postedForm.get("mei")).toBe("required");
   });
@@ -59,7 +60,7 @@ describe("AccountTypeFilterPanel", () => {
       status: "error",
       message: t.errors.failed,
     });
-    render(<AccountTypeFilterPanel filter={FILTER} />);
+    render(<AccountTypeFilterPanel householdId="h-1" filter={FILTER} />);
 
     fireEvent.click(within(meiRow()).getByRole("button", { name: t.accountTypes.levelRequired }));
 
@@ -71,7 +72,7 @@ describe("AccountTypeFilterPanel", () => {
       status: "error",
       message: t.errors.failed,
     });
-    render(<AccountTypeFilterPanel filter={FILTER} />);
+    render(<AccountTypeFilterPanel householdId="h-1" filter={FILTER} />);
 
     fireEvent.click(within(meiRow()).getByRole("button", { name: t.accountTypes.levelRequired }));
     await screen.findByText(t.errors.failed);

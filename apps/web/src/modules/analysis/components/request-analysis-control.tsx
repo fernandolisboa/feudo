@@ -23,6 +23,7 @@ function quotaText(remaining: number, limit: number, inProgress: boolean): strin
 }
 
 export function RequestAnalysisControl({
+  householdId,
   remaining,
   limit,
   inProgress,
@@ -30,6 +31,7 @@ export function RequestAnalysisControl({
   inline = false,
   primary = false,
 }: {
+  householdId: string;
   remaining: number;
   limit: number;
   inProgress: boolean;
@@ -44,6 +46,7 @@ export function RequestAnalysisControl({
   );
   const form = (
     <form action={formAction}>
+      <input type="hidden" name="householdId" value={householdId} />
       <Button
         type="submit"
         variant={primary ? "default" : "outline"}

@@ -314,9 +314,37 @@ export function buildPlacementViews(
   };
 }
 
-export function buildCoverageTile(view: ReserveCoverageView, reserveCount: number): StatTileView {
-  if (reserveCount === 0) {
-    return { label: t.tiles.coverage, value: "—", meta: t.tiles.coverageMeta };
+// Marked accounts in a foreign currency are never added up, so `counted` can
+// be zero while something is marked.
+export type ReserveMarks = { counted: number; marked: number };
+
+export function buildCurrentReserveTile(
+  coverage: Pick<ReserveCoverage, "currentCentavos">,
+  { counted, marked }: ReserveMarks,
+): StatTileView {
+  const label = t.tiles.currentReserve;
+  if (counted === 0) {
+    const foreign = marked === 1 ? t.tiles.foreignOnlyOne : t.tiles.foreignOnly;
+    const meta = marked === 0 ? t.tiles.currentReserveMeta : foreign;
+    return { label, value: "—", meta };
+  }
+  return {
+    label,
+    value: money(coverage.currentCentavos),
+    meta:
+      counted === 1
+        ? t.tiles.currentReserveOne
+        : interpolate(t.tiles.currentReserveCount, "{count}", String(counted)),
+  };
+}
+
+export function buildCoverageTile(
+  view: ReserveCoverageView,
+  { counted, marked }: ReserveMarks,
+): StatTileView {
+  if (counted === 0) {
+    const meta = marked === 0 ? t.tiles.coverageMeta : t.tiles.coverageForeignOnly;
+    return { label: t.tiles.coverage, value: "—", meta };
   }
   // The share is null only when the target is zero.
   if (view.percentLabel === null) {

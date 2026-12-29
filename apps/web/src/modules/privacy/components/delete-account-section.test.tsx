@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const requestAccountDeletionActionMock = vi.hoisted(() => vi.fn());
@@ -14,6 +14,7 @@ const clearOfflineCopiesMock = vi.hoisted(() =>
 vi.mock("../actions", () => ({ requestAccountDeletionAction: requestAccountDeletionActionMock }));
 vi.mock("@/platform/pwa/offline-copies", () => ({ clearOfflineCopies: clearOfflineCopiesMock }));
 
+import { t } from "../strings";
 import { DeleteAccountSection } from "./delete-account-section";
 
 afterEach(() => {
@@ -111,5 +112,64 @@ describe("DeleteAccountSection", () => {
         "Você sai de todos os aparelhos e suas credenciais do Meu Pluggy são destruídas na hora. Por 7 dias, dá para cancelar entrando de novo; depois disso, seu cadastro, suas conexões e as transações delas são apagados de todas as casas.",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("DeleteAccountSection dialog after a failure", () => {
+  async function open() {
+    fireEvent.click(screen.getByRole("button", { name: "Excluir meu cadastro" }));
+    return screen.findByRole("dialog");
+  }
+
+  it("reopens without the previous error", async () => {
+    requestAccountDeletionActionMock.mockResolvedValue({ status: "error", message: "Não deu." });
+    render(<DeleteAccountSection {...props} />);
+    fireEvent.click(
+      within(await open()).getByRole("button", { name: t.deleteAccount.dialog.confirm }),
+    );
+    await screen.findByText("Não deu.");
+
+    const cancel = screen.getByRole<HTMLButtonElement>("button", {
+      name: t.deleteAccount.dialog.cancel,
+    });
+    await waitFor(() => {
+      expect(cancel.disabled).toBe(false);
+    });
+    fireEvent.click(cancel);
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    await open();
+
+    expect(screen.queryByText("Não deu.")).toBeNull();
+  });
+
+  it("stays open while the action runs, and shows its error", async () => {
+    let finish: (state: unknown) => void = () => undefined;
+    requestAccountDeletionActionMock.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<DeleteAccountSection {...props} />);
+    fireEvent.click(
+      within(await open()).getByRole("button", { name: t.deleteAccount.dialog.confirm }),
+    );
+    const cancel = screen.getByRole<HTMLButtonElement>("button", {
+      name: t.deleteAccount.dialog.cancel,
+    });
+    await waitFor(() => {
+      expect(cancel.disabled).toBe(true);
+    });
+
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+
+    await act(() => {
+      finish({ status: "error", message: "Não deu." });
+      return Promise.resolve();
+    });
+    expect(screen.getByText("Não deu.")).not.toBeNull();
   });
 });

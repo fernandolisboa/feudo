@@ -12,19 +12,32 @@ import { t } from "../strings";
 // versions, weighted equally because either can be the right one; without
 // one, the only thing to do is undo its correction.
 export function OverrideActions({
+  householdId,
   institutionId,
   criterion,
   seenReviewedAt,
   outdated,
+  onDecide,
 }: {
+  householdId: string;
   institutionId: string;
   criterion: BankProfileCriterion;
   seenReviewedAt: string;
   outdated: boolean;
+  onDecide: () => void;
 }) {
   const { errorMessage, isPending, run } = useActionInTransition(t.errors.failed);
   const decide = (decision: "useReference" | "keepOwn") => {
-    run(() => resolveCriterionOverrideAction(institutionId, criterion, decision, seenReviewedAt));
+    onDecide();
+    run(() =>
+      resolveCriterionOverrideAction(
+        householdId,
+        institutionId,
+        criterion,
+        decision,
+        seenReviewedAt,
+      ),
+    );
   };
 
   return (

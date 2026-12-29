@@ -30,6 +30,12 @@ import { useKeepFocus } from "./use-keep-focus";
 
 type LevelValue = `${number}`;
 
+// The button that asked for the reset is gone once it takes effect, so focus
+// would fall back to the top of the page.
+function focusOnMount(node: HTMLElement | null) {
+  node?.focus();
+}
+
 function levelToValue(level: CriterionNumericWeight): LevelValue {
   return String(level) as LevelValue;
 }
@@ -97,10 +103,12 @@ function effectiveLevels(state: EditorState): WeightLevels {
 // (a reset, a rejected save, another admin saving first) without being
 // derived from props again.
 export function CriteriaWeightsEditor({
+  householdId,
   weights,
   options,
   weightsAreCustom,
 }: {
+  householdId: string;
   weights: CriterionWeightView[];
   options: ComparisonOptionsView;
   weightsAreCustom: boolean;
@@ -108,6 +116,7 @@ export function CriteriaWeightsEditor({
   const { errorMessage, isPending, run } = useActionInTransition(t.errors.failed);
   const serverState = useMemo(() => stateFromProps(weights, options), [weights, options]);
   const [draft, setDraft] = useState<EditorState | null>(null);
+  const [resetDone, setResetDone] = useState(false);
 
   // Adjusting state during render, not in an effect (React's own pattern for
   // "reset a derived draft when its source changes"): a new serverState (new
@@ -131,8 +140,11 @@ export function CriteriaWeightsEditor({
   const trackFocus = useKeepFocus(isPending);
 
   function save(next: EditorState) {
+    setResetDone(false);
     setDraft(next);
-    run(() => updateComparisonSettingsAction(initialActionState, toFormData(next)));
+    const formData = toFormData(next);
+    formData.set("householdId", householdId);
+    run(() => updateComparisonSettingsAction(initialActionState, formData));
   }
 
   return (
@@ -184,11 +196,21 @@ export function CriteriaWeightsEditor({
             size="sm"
             disabled={isPending}
             onClick={() => {
-              run(() => resetCriteriaWeightsAction());
+              setResetDone(false);
+              run(async () => {
+                const result = await resetCriteriaWeightsAction(householdId);
+                setResetDone(result.status === "success");
+                return result;
+              });
             }}
           >
             {t.weights.reset}
           </Button>
+        ) : null}
+        {resetDone ? (
+          <span ref={focusOnMount} role="status" tabIndex={-1} className="text-[13px]">
+            {t.resetDone}
+          </span>
         ) : null}
         {errorMessage ? (
           <span role="alert" className="text-destructive text-[13px]">
@@ -201,6 +223,7 @@ export function CriteriaWeightsEditor({
         proConMinDifference={state.proConMinDifference}
         disabled={isPending}
         onLiveChange={(next) => {
+          setResetDone(false);
           setDraft({ ...state, ...next });
         }}
         onCommit={(next) => {

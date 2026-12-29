@@ -392,6 +392,18 @@ describe("reservePositionAdvice", () => {
     expect(reservePositionAdvice(byId(excluded, "lci-locked"), true)).toBe("not_liquid");
   });
 
+  it("warns that a reserve position in foreign currency is not added up, liquid or not", () => {
+    const foreign = rankReservePlacements(
+      [USD_ACCOUNT, { ...LCI, id: "lci-usd", currency: "USD", liquidityMark: "not_daily" }],
+      RATES,
+      TODAY,
+    ).excluded;
+
+    expect(reservePositionAdvice(byId(foreign, "usd"), true)).toBe("foreign_currency");
+    expect(reservePositionAdvice(byId(foreign, "lci-usd"), true)).toBe("foreign_currency");
+    expect(reservePositionAdvice(byId(foreign, "usd"), false)).toBeNull();
+  });
+
   it("says nothing about excluded positions outside the reserve", () => {
     expect(reservePositionAdvice(byId(excluded, "fund"), false)).toBeNull();
     expect(reservePositionAdvice(byId(excluded, "fund"), true)).toBeNull();

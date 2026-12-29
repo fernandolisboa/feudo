@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../actions", () => ({ requestAnalysisAction: vi.fn() }));
 
+import { requestAnalysisAction } from "../actions";
 import type { AnalysesPageProps, AnalysisDetailView } from "../page-props";
 import { AnalysesOff, AnalysesView } from "./analyses-view";
 
@@ -40,6 +41,7 @@ function reading(overrides: Partial<AnalysisDetailView> = {}): AnalysisDetailVie
 
 function props(overrides: Partial<AnalysesPageProps> = {}): AnalysesPageProps {
   return {
+    householdId: "h-1",
     reading: reading(),
     isLatest: true,
     history: [
@@ -185,6 +187,18 @@ describe("AnalysesView", () => {
     expect(screen.getByRole("button", { name: /Gerar nova leitura/ })).toBeDefined();
   });
 
+  it("sends the household the screen was rendered for when asking for a reading", async () => {
+    vi.mocked(requestAnalysisAction).mockResolvedValue({ status: "idle" });
+    render(<AnalysesView {...props()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Gerar nova leitura/ }));
+
+    await waitFor(() => {
+      expect(requestAnalysisAction).toHaveBeenCalled();
+    });
+    expect(vi.mocked(requestAnalysisAction).mock.calls[0]?.[1].get("householdId")).toBe("h-1");
+  });
+
   it("says the analyst is off and links to the AI settings to register a key", () => {
     render(<AnalysesOff />);
 
@@ -197,5 +211,15 @@ describe("AnalysesView", () => {
     expect(screen.getByRole("link", { name: "Ir para Configurações" }).getAttribute("href")).toBe(
       "/configuracoes/ia",
     );
+  });
+
+  it("promises the first reading once the household qualifies, not at the next month", () => {
+    render(<AnalysesView {...props({ reading: null, history: [] })} />);
+
+    expect(
+      screen.getByText(
+        "A primeira chega em até um dia depois que a casa tiver um banco conectado e um mês fechado para ler. Se preferir, gere uma agora.",
+      ),
+    ).toBeDefined();
   });
 });

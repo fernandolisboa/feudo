@@ -55,6 +55,7 @@ function settingsForm(
   overrides: { candidateCount?: number; proConMinDifference?: number } = {},
 ): FormData {
   const formData = new FormData();
+  formData.set("householdId", householdOnScreen);
   for (const criterion of BANK_PROFILE_CRITERIA) {
     formData.set(criterion, String(levels[criterion]));
   }
@@ -65,6 +66,7 @@ function settingsForm(
 
 function accountTypeFilterForm(mei: "optional" | "required"): FormData {
   const formData = new FormData();
+  formData.set("householdId", householdOnScreen);
   formData.set("jointInvestment", "optional");
   formData.set("mei", mei);
   return formData;
@@ -90,6 +92,7 @@ function overrideForm(fields: {
   score: string;
 }): FormData {
   const formData = new FormData();
+  formData.set("householdId", householdOnScreen);
   formData.set("institutionId", fields.institutionId);
   formData.set("criterion", fields.criterion);
   formData.set("seenReviewedAt", reviewedAtOf(fields.institutionId, fields.criterion));
@@ -105,6 +108,7 @@ function accountTypeOverrideForm(fields: {
   offered: boolean;
 }): FormData {
   const formData = new FormData();
+  formData.set("householdId", householdOnScreen);
   formData.set("institutionId", fields.institutionId);
   formData.set("accountType", fields.accountType);
   formData.set("seenReviewedAt", accountTypeReviewedAtOf(fields.institutionId, fields.accountType));
@@ -114,7 +118,10 @@ function accountTypeOverrideForm(fields: {
   return formData;
 }
 
+let householdOnScreen = "";
+
 function signInAs(session: HouseholdSession): void {
+  householdOnScreen = session.householdId;
   getCurrentSessionMock.mockResolvedValue(session);
 }
 
@@ -221,7 +228,7 @@ describe("Bancos server boundary (integration)", () => {
         initialActionState,
         settingsForm(ONLY_CARDS),
       );
-      const reset = await resetCriteriaWeightsAction();
+      const reset = await resetCriteriaWeightsAction(householdOnScreen);
 
       expect(result).toEqual({ status: "error", message: t.errors.notAllowed });
       expect(reset).toEqual({ status: "error", message: t.errors.notAllowed });
@@ -236,7 +243,7 @@ describe("Bancos server boundary (integration)", () => {
       signInAs(userA.session);
       await updateComparisonSettingsAction(initialActionState, settingsForm(ONLY_CARDS));
 
-      const result = await resetCriteriaWeightsAction();
+      const result = await resetCriteriaWeightsAction(householdOnScreen);
 
       expect(result).toEqual({ status: "success", message: t.resetDone });
       const props = await getCriteriaPageProps(userA.session, NOW);
@@ -294,7 +301,7 @@ describe("Bancos server boundary (integration)", () => {
       await updateAccountTypeFilterAction(initialActionState, accountTypeFilterForm("required"));
       await updateComparisonSettingsAction(initialActionState, settingsForm(ONLY_CARDS));
 
-      const result = await resetCriteriaWeightsAction();
+      const result = await resetCriteriaWeightsAction(householdOnScreen);
 
       expect(result).toEqual({ status: "success", message: t.resetDone });
       const props = await getCriteriaPageProps(userA.session, NOW);
@@ -365,6 +372,7 @@ describe("Bancos server boundary (integration)", () => {
 
       expect(
         await resolveCriterionOverrideAction(
+          householdOnScreen,
           "nubank",
           "fees",
           "useReference",
@@ -376,6 +384,7 @@ describe("Bancos server boundary (integration)", () => {
       });
       expect(
         await resolveCriterionOverrideAction(
+          householdOnScreen,
           "nubank",
           "lockIn",
           "keepOwn",
@@ -410,6 +419,7 @@ describe("Bancos server boundary (integration)", () => {
 
       expect(
         await resolveAccountTypeOverrideAction(
+          householdOnScreen,
           "nubank",
           "joint",
           "useReference",
@@ -441,6 +451,7 @@ describe("Bancos server boundary (integration)", () => {
       ).toEqual({ status: "error", message: t.errors.notAllowed });
       expect(
         await resolveCriterionOverrideAction(
+          householdOnScreen,
           "itau",
           "fees",
           "useReference",
@@ -486,6 +497,7 @@ describe("Bancos server boundary (integration)", () => {
       signInAs(userA.session);
 
       await resolveCriterionOverrideAction(
+        householdOnScreen,
         "c6",
         "fees",
         "useReference",
@@ -506,6 +518,7 @@ describe("Bancos server boundary (integration)", () => {
       signInAs(userA.session);
 
       await resolveAccountTypeOverrideAction(
+        householdOnScreen,
         "c6",
         "joint",
         "useReference",
@@ -532,16 +545,34 @@ describe("Bancos server boundary (integration)", () => {
       await db.update(bankCriterionOverride).set({ baseReviewedAt: "2026-01-01" });
 
       expect(
-        await resolveCriterionOverrideAction("nubank", "fees", "keepOwn", "2026-02-01"),
+        await resolveCriterionOverrideAction(
+          householdOnScreen,
+          "nubank",
+          "fees",
+          "keepOwn",
+          "2026-02-01",
+        ),
       ).toEqual({ status: "success", message: t.override.kept });
       expect(
-        await resolveCriterionOverrideAction("nubank", "fees", "keepOwn", "2999-01-01"),
+        await resolveCriterionOverrideAction(
+          householdOnScreen,
+          "nubank",
+          "fees",
+          "keepOwn",
+          "2999-01-01",
+        ),
       ).toEqual({ status: "success", message: t.override.kept });
 
       const [row] = await db.select().from(bankCriterionOverride);
       expect(row?.baseReviewedAt).toBe(reviewedAtOf("nubank", "fees"));
       await db.update(bankCriterionOverride).set({ baseReviewedAt: "2026-01-01" });
-      await resolveCriterionOverrideAction("nubank", "fees", "keepOwn", "2026-02-01");
+      await resolveCriterionOverrideAction(
+        householdOnScreen,
+        "nubank",
+        "fees",
+        "keepOwn",
+        "2026-02-01",
+      );
       const detail = await getBankDetailPageProps(userA.session, "nubank", NOW);
       expect(
         detail?.criteria.find((item) => item.criterion === "fees")?.override?.outdatedHint,

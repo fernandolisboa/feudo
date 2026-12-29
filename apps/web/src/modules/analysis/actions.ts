@@ -6,6 +6,7 @@ import {
   canManageHouseholdSettings,
   getViewerRole,
   householdScope,
+  refuseStaleScreen,
   requireHouseholdSession,
 } from "@/modules/households";
 
@@ -34,8 +35,13 @@ function revalidateAiSettingsPages(): void {
   }
 }
 
-export async function requestAnalysisAction(): Promise<AiActionState> {
+export async function requestAnalysisAction(
+  _prevState: AiActionState,
+  formData: FormData,
+): Promise<AiActionState> {
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) return stale;
   const outcome = await runOnDemandAnalysis(session, getDb());
   switch (outcome.status) {
     case "ok":
@@ -101,8 +107,13 @@ function categorySuggestionOkMessage(suggestedCount: number): string {
 
 // Any member may press "Sugerir categorias com IA" (Behaviour 1): unlike the
 // key and family form below, nothing here is owner/admin-gated.
-export async function requestCategorySuggestionsAction(): Promise<AiActionState> {
+export async function requestCategorySuggestionsAction(
+  _prevState: AiActionState,
+  formData: FormData,
+): Promise<AiActionState> {
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) return stale;
   const outcome = await runCategorySuggestions(session, getDb());
   switch (outcome.status) {
     case "ok":
@@ -162,6 +173,8 @@ export async function saveAiSettingsAction(
   }
 
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) return stale;
   const db = getDb();
   const viewerRole = await getViewerRole(session, db);
   if (!canManageHouseholdSettings(viewerRole)) {
@@ -202,8 +215,10 @@ export async function saveAiSettingsAction(
   }
 }
 
-export async function removeAiKeyAction(): Promise<ActionState> {
+export async function removeAiKeyAction(householdId: string): Promise<ActionState> {
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(householdId, session);
+  if (stale) return stale;
   const db = getDb();
   const viewerRole = await getViewerRole(session, db);
   if (!canManageHouseholdSettings(viewerRole)) {
