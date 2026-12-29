@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -15,6 +15,7 @@ import {
 } from "@/ui/dialog";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
+import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
@@ -56,13 +57,7 @@ function RenameConnectionForm({
 }) {
   const [state, formAction, isPending] = useActionState(renameConnection, initialActionState);
   useHoldDialog(holdWhile, isPending);
-  // An effect rather than useCloseOnSuccess, which would set the parent's state
-  // while this child renders.
-  useEffect(() => {
-    if (state.status === "success") {
-      onClose(false);
-    }
-  }, [state, onClose]);
+  useCloseOnSuccess(state, onClose);
   // Controlled: React resets an uncontrolled form after its action, even a
   // failed one.
   const [name, setName] = useState(institutionName);
