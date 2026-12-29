@@ -234,6 +234,8 @@ const en = {
   },
   filters: {
     clear: "Clear filters",
+    toggle: "Filters",
+    toggleActive: "Filters ({count})",
   },
   table: {
     date: "Date",
@@ -337,6 +339,8 @@ const en = {
   categorize: {
     action: "Categorize",
     actionFor: "Categorize {description}",
+    change: "Change",
+    changeFor: "Change the category of {description}",
     title: "Categorize transaction",
     label: "Subcategory",
     placeholder: "Choose a subcategory",
@@ -677,6 +681,8 @@ const ptBR = {
   },
   filters: {
     clear: "Limpar filtros",
+    toggle: "Filtros",
+    toggleActive: "Filtros ({count})",
   },
   table: {
     date: "Data",
@@ -780,6 +786,8 @@ const ptBR = {
   categorize: {
     action: "Categorizar",
     actionFor: "Categorizar {description}",
+    change: "Alterar",
+    changeFor: "Alterar a categoria de {description}",
     title: "Categorizar transação",
     label: "Subcategoria",
     placeholder: "Escolha uma subcategoria",

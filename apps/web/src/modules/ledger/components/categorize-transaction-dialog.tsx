@@ -102,6 +102,7 @@ export function CategorizeTransactionDialog({
             : undoLinkState.status === "error"
               ? undoLinkState.message
               : null;
+  const isCategorized = transaction.subcategoryValue !== null;
   const selectId = `categorize-${transaction.id}`;
   const patternId = `categorize-pattern-${transaction.id}`;
 
@@ -120,14 +121,14 @@ export function CategorizeTransactionDialog({
             variant="ghost"
             size="sm"
             aria-label={interpolate(
-              t.categorize.actionFor,
+              isCategorized ? t.categorize.changeFor : t.categorize.actionFor,
               "{description}",
               transaction.description,
             )}
           />
         }
       >
-        {t.categorize.action}
+        {isCategorized ? t.categorize.change : t.categorize.action}
       </DialogTrigger>
       <DialogContent>
         <form action={formAction} className="flex flex-col gap-4">

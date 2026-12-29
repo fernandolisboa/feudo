@@ -292,3 +292,27 @@ describe("CategorizeTransactionDialog", () => {
     expect(patternInput.required).toBe(true);
   });
 });
+
+describe("CategorizeTransactionDialog's button", () => {
+  it("says Categorizar on a row with no category", () => {
+    render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+
+    expect(
+      screen.getByRole("button", { name: "Categorizar PIX ENVIADO CONDOMINIO" }).textContent,
+    ).toBe("Categorizar");
+  });
+
+  it("says Alterar on a row that already has one", () => {
+    render(
+      <CategorizeTransactionDialog
+        transaction={{ ...transaction, subcategoryValue: "product:housing.condo" }}
+        groups={groups}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Alterar a categoria de PIX ENVIADO CONDOMINIO" })
+        .textContent,
+    ).toBe("Alterar");
+  });
+});
