@@ -95,6 +95,26 @@ function totalsLine(totals: TransactionsPageProps["totals"]): string {
   return parts.join(" · ");
 }
 
+function categorizeAction(
+  route: TransactionsRouteBase,
+  beforeCategorizationWindow: boolean,
+): { href: string; label: string } {
+  if (!beforeCategorizationWindow) {
+    return { href: ROUTES.categorize, label: t.uncategorized.show };
+  }
+  return {
+    href: transactionsHref({
+      ...route,
+      page: 1,
+      uncategorizedOnly: true,
+      category: null,
+      kind: null,
+      search: null,
+    }),
+    label: t.uncategorized.showList,
+  };
+}
+
 function recordOnlyLine({ count, startLabel }: NonNullable<TransactionsPageProps["recordOnly"]>) {
   return interpolateAll(count === 1 ? t.totals.beforeStartOne : t.totals.beforeStartMany, {
     count: String(count),
@@ -121,6 +141,7 @@ export function TransactionsView({
   monthHasTransactions,
   uncategorized,
   totals,
+  scheduledCount,
   recordOnly,
   categoryGroups,
   transactions,
@@ -143,6 +164,7 @@ export function TransactionsView({
     pageSize,
   };
   const scopeLabel = periodLabel ?? monthLabel;
+  const categorize = categorizeAction(route, uncategorized.beforeCategorizationWindow);
   const emptyMessage =
     transactions.length === 0
       ? emptyStateMessage(
@@ -198,14 +220,21 @@ export function TransactionsView({
           data-tour="transactions.totals"
         >
           {recordOnly?.all ? null : <span className="block">{totalsLine(totals)}</span>}
+          {scheduledCount > 0 ? (
+            <span className="block">
+              {scheduledCount === 1
+                ? t.totals.scheduledOne
+                : interpolate(t.totals.scheduledMany, "{count}", String(scheduledCount))}
+            </span>
+          ) : null}
           {recordOnly ? <span className="block">{recordOnlyLine(recordOnly)}</span> : null}
         </p>
       ) : null}
       {uncategorized.count > 0 && !uncategorizedOnly ? (
         <Notice
           action={
-            <Button size="sm" render={<Link href={ROUTES.categorize} />}>
-              {t.uncategorized.show}
+            <Button size="sm" render={<Link href={categorize.href} />}>
+              {categorize.label}
             </Button>
           }
         >

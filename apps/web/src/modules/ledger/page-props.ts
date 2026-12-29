@@ -2,9 +2,13 @@ import {
   formatMoney,
   formatYearMonth,
   HOUSEHOLD_CURRENCY,
+  isScheduled,
   rulePatternFromDescription,
   shiftYearMonth,
+  splitScheduled,
+  startsBeforeCategorizationWindow,
   summarizeLedger,
+  summarizeScheduled,
   summarizeUncategorized,
   type CurrencyAmount,
   type InternalTransfer,
@@ -59,7 +63,11 @@ export type TransactionsPageProps = {
   selectedKind: Kind | null;
   searchQuery: string | null;
   monthHasTransactions: boolean;
-  uncategorized: UncategorizedSummaryView & { sinceLabel: string | null };
+  uncategorized: UncategorizedSummaryView & {
+    sinceLabel: string | null;
+    beforeCategorizationWindow: boolean;
+  };
+  scheduledCount: number;
   totals: TotalsView;
   recordOnly: RecordOnlyView | null;
   categoryGroups: SubcategoryOptionGroup[];
@@ -152,6 +160,7 @@ function toRowView(
   row: ResolvedLedgerRow,
   taxonomy: TaxonomyView,
   rowById: ReadonlyMap<string, LedgerTransactionRow>,
+  todayIso: string,
 ): TransactionRowView {
   const label = row.categorization ? taxonomy.labelOf(row.categorization.subcategory) : null;
   const amountLabel = transactionAmountLabel(row);
@@ -165,6 +174,7 @@ function toRowView(
   return {
     id: row.id,
     date: row.date,
+    scheduled: isScheduled(row.date, todayIso),
     description: row.description,
     amountCentavos: row.amountCentavos,
     type: row.type,
@@ -275,8 +285,9 @@ async function buildTransactionsPageProps(
         amount: { amountCentavos: row.amountCentavos, currency: row.currency },
       })),
   );
+  const { posted, scheduled } = splitScheduled(countedFilteredRows, todayIso);
   const totals = summarizeLedger(
-    countedFilteredRows.map((row) => ({
+    posted.map((row) => ({
       kind: row.kind,
       type: row.type,
       amount: { amountCentavos: row.amountCentavos, currency: row.currency },
@@ -318,7 +329,12 @@ async function buildTransactionsPageProps(
       count: summary.count,
       amountLabel: summary.totals.map(formatMoney).join(" + "),
       sinceLabel: startWithin(analysisStart, range ?? yearMonthDayRange(month)),
+      beforeCategorizationWindow: startsBeforeCategorizationWindow(
+        range?.from ?? yearMonthDayRange(month).from,
+        currentMonth,
+      ),
     },
+    scheduledCount: summarizeScheduled(scheduled).count,
     totals: {
       incomeLabel: amountsLabel(totals.income, totalsCurrency),
       spendingLabel: amountsLabel(totals.spending, totalsCurrency),
@@ -331,7 +347,7 @@ async function buildTransactionsPageProps(
     })),
     transactions: listed
       .slice(start, start + pageSize)
-      .map((row) => toRowView(row, taxonomy, rowById)),
+      .map((row) => toRowView(row, taxonomy, rowById, todayIso)),
     total,
     page,
     pageSize,

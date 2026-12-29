@@ -17,6 +17,7 @@ const ROW: TransactionsPageProps["transactions"][number] = {
   description: "COMPRA NO MERCADO",
   amountCentavos: -5000,
   type: "debit",
+  scheduled: false,
   currency: "BRL",
   accountName: "Conta corrente",
   institutionName: "Banco Fixture",
@@ -59,7 +60,13 @@ function buildProps(overrides: Partial<TransactionsPageProps> = {}): Transaction
     selectedKind: null,
     searchQuery: null,
     monthHasTransactions: true,
-    uncategorized: { count: 0, amountLabel: "R$ 0,00", sinceLabel: null },
+    uncategorized: {
+      count: 0,
+      amountLabel: "R$ 0,00",
+      sinceLabel: null,
+      beforeCategorizationWindow: false,
+    },
+    scheduledCount: 0,
     totals: { incomeLabel: "R$ 0,00", spendingLabel: "R$ 0,00", transferCount: 0 },
     recordOnly: null,
     categoryGroups: [],
@@ -77,7 +84,12 @@ describe("TransactionsView", () => {
     render(
       <TransactionsView
         {...buildProps({
-          uncategorized: { count: 2, amountLabel: "R$ 150,00", sinceLabel: null },
+          uncategorized: {
+            count: 2,
+            amountLabel: "R$ 150,00",
+            sinceLabel: null,
+            beforeCategorizationWindow: false,
+          },
           selectedAccountId: "acc-1",
           selectedKind: "income",
           searchQuery: "mercado",
@@ -99,7 +111,14 @@ describe("TransactionsView", () => {
   it("does not show the notice when there are no uncategorized rows", () => {
     render(
       <TransactionsView
-        {...buildProps({ uncategorized: { count: 0, amountLabel: "R$ 0,00", sinceLabel: null } })}
+        {...buildProps({
+          uncategorized: {
+            count: 0,
+            amountLabel: "R$ 0,00",
+            sinceLabel: null,
+            beforeCategorizationWindow: false,
+          },
+        })}
       />,
     );
 
@@ -110,7 +129,12 @@ describe("TransactionsView", () => {
     render(
       <TransactionsView
         {...buildProps({
-          uncategorized: { count: 2, amountLabel: "R$ 150,00", sinceLabel: null },
+          uncategorized: {
+            count: 2,
+            amountLabel: "R$ 150,00",
+            sinceLabel: null,
+            beforeCategorizationWindow: false,
+          },
           uncategorizedOnly: true,
         })}
       />,
@@ -537,11 +561,49 @@ describe("TransactionsView uncategorized notice in the period holding the analys
         {...buildProps({
           accounts: [{ id: "acc-1", name: "Conta corrente", institutionName: "Banco" }],
           monthLabel: "março de 2026",
-          uncategorized: { count, amountLabel: "R$ 1,00", sinceLabel: "10/03/2026" },
+          uncategorized: {
+            count,
+            amountLabel: "R$ 1,00",
+            sinceLabel: "10/03/2026",
+            beforeCategorizationWindow: false,
+          },
         })}
       />,
     );
 
     expect(screen.getByText(message, { exact: false })).not.toBeNull();
+  });
+});
+
+describe("TransactionsView and what guided categorization no longer reads", () => {
+  it("leads an old month to its uncategorized rows in the list", () => {
+    render(
+      <TransactionsView
+        {...buildProps({
+          month: "2026-01",
+          monthLabel: "janeiro de 2026",
+          selectedAccountId: "acc-1",
+          selectedKind: "income",
+          searchQuery: "mercado",
+          uncategorized: {
+            count: 2,
+            amountLabel: "R$ 150,00",
+            sinceLabel: null,
+            beforeCategorizationWindow: true,
+          },
+        })}
+      />,
+    );
+
+    const link = within(screen.getByRole("status")).getByRole("link", {
+      name: "Ver sem categoria",
+    });
+    expect(link.getAttribute("href")).toBe("/transacoes?mes=2026-01&conta=acc-1&categoria=sem");
+  });
+
+  it("says how many scheduled transactions the totals leave out", () => {
+    render(<TransactionsView {...buildProps({ accounts: oneAccount, scheduledCount: 2 })} />);
+
+    expect(screen.getByText("2 transações agendadas ainda não entram nos totais")).not.toBeNull();
   });
 });

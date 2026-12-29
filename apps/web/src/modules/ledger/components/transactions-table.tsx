@@ -1,5 +1,6 @@
 import { Link2 } from "lucide-react";
 
+import { Badge } from "@/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/tooltip";
 import { formatIsoDate } from "@/lib/format-date";
@@ -38,6 +39,7 @@ export type TransactionRowView = Pick<
   | "accountName"
   | "institutionName"
 > & {
+  scheduled: boolean;
   category: { label: string; categoryLabel: string; sourceLabel: string } | null;
   link: LinkedCounterpartView | null;
   categorize: CategorizableRow;
@@ -76,6 +78,9 @@ export function TransactionsTable({
             <TableCell card="title" className="font-medium">
               <div className="flex items-center gap-1.5">
                 <span>{transaction.description}</span>
+                {transaction.scheduled ? (
+                  <Badge variant="secondary">{t.table.scheduled}</Badge>
+                ) : null}
                 {transaction.link ? (
                   <Tooltip>
                     <TooltipTrigger

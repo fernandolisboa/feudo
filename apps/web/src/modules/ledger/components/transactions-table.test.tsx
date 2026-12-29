@@ -25,6 +25,7 @@ function buildRow(overrides: Partial<TransactionRowView> = {}): TransactionRowVi
     description: "COMPRA NO MERCADO",
     amountCentavos: -5000,
     type: "debit",
+    scheduled: false,
     currency: "BRL",
     accountName: "Conta corrente",
     institutionName: "Banco Fixture",
@@ -131,5 +132,16 @@ describe("TransactionsTable", () => {
     render(<TransactionsTable transactions={[row]} groups={[]} />);
 
     expect(screen.getByText("-R$ 49,90")).not.toBeNull();
+  });
+
+  it("tags a scheduled row, and no other", () => {
+    render(
+      <TransactionsTable
+        transactions={[buildRow({ scheduled: true }), buildRow({ id: "tx-2" })]}
+        groups={[]}
+      />,
+    );
+
+    expect(screen.getAllByText("Agendado")).toHaveLength(1);
   });
 });

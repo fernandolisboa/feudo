@@ -9,7 +9,11 @@ import {
   formatShortMonth,
   formatYearMonth,
   HOUSEHOLD_CURRENCY,
+  localDateOf,
   shiftYearMonth,
+  splitScheduled,
+  startsBeforeCategorizationWindow,
+  summarizeScheduled,
   summarizeUncategorized,
   yearMonthDayRange,
   yearMonthOf,
@@ -17,6 +21,7 @@ import {
   type CategorySpending,
   type MonthlyPoint,
   type MonthTotals,
+  type ScheduledSummary,
   type YearMonth,
 } from "@feudo/core";
 
@@ -28,7 +33,7 @@ import type { HouseholdScope, HouseholdSession } from "@/modules/households";
 import { DEFAULT_TIME_ZONE, getHouseholdSettings, householdScope } from "@/modules/households";
 import type { StatTileView } from "@/ui/stat-tile";
 
-import { readHouseholdDashboardLines } from "./dashboard-lines";
+import { readHouseholdDashboardLines, toDashboardLines } from "./dashboard-lines";
 import { createHouseholdLedgerRepository } from "./repository";
 import { t } from "./strings";
 import { overviewSearchParamsSchema, type OverviewSearchParams } from "./validation";
@@ -49,6 +54,12 @@ export type MonthlyBarPointView = {
   spendingCompactLabel: string;
 };
 
+export type ScheduledView = {
+  count: number;
+  outgoingLabel: string | null;
+  incomingLabel: string | null;
+};
+
 export type OverviewPageProps = {
   month: YearMonth;
   monthLabel: string;
@@ -63,7 +74,8 @@ export type OverviewPageProps = {
   incomeCentavos: number;
   spendingCentavos: number;
   savingsRateBasisPoints: number | null;
-  uncategorized: { count: number; amountLabel: string };
+  uncategorized: { count: number; amountLabel: string; beforeCategorizationWindow: boolean };
+  scheduled: ScheduledView;
   hasOtherCurrencyRows: boolean;
   tiles: {
     income: StatTileView;
@@ -184,6 +196,12 @@ function seriesPoints(series: readonly MonthlyPoint[]): MonthlyBarPointView[] {
   }));
 }
 
+function scheduledView({ count, outgoingCentavos, incomingCentavos }: ScheduledSummary) {
+  const label = (amountCentavos: number) =>
+    amountCentavos === 0 ? null : formatMoney({ amountCentavos, currency: HOUSEHOLD_CURRENCY });
+  return { count, outgoingLabel: label(outgoingCentavos), incomingLabel: label(incomingCentavos) };
+}
+
 function clampMonth(month: YearMonth, earliest: YearMonth | null, latest: YearMonth): YearMonth {
   const notBefore = earliest !== null && month < earliest ? earliest : month;
   return notBefore > latest ? latest : notBefore;
@@ -235,18 +253,26 @@ export async function buildOverviewPageProps(
   const earliestMonth = analysisStart === null ? null : firstCountedMonth(analysisStart);
   const month = clampMonth(params.mes ?? currentMonth, earliestMonth, currentMonth);
 
-  const { rows, lines } = await readHouseholdDashboardLines(db, scope, month, {
+  const { kinds, rows } = await readHouseholdDashboardLines(db, scope, month, {
     timeZone,
     analysisStart,
   });
-  const dashboard = buildLedgerDashboard({ month, lines, analysisStart });
+  const { posted, scheduled } = splitScheduled(rows, localDateOf(now, timeZone));
+  const dashboard = buildLedgerDashboard({
+    month,
+    lines: toDashboardLines(posted, kinds),
+    analysisStart,
+  });
 
   const monthDays = yearMonthDayRange(month);
   const monthRows = rows.filter((row) => row.date >= monthDays.from && row.date <= monthDays.to);
   // The uncategorized notice counts the same rows the tiles above it do: a
   // foreign-currency row is neither in nor out of these numbers, it simply
   // does not belong to them (ADR-0002), so it stays out of the count too.
-  const householdCurrencyMonthRows = monthRows.filter((row) => row.currency === HOUSEHOLD_CURRENCY);
+  const householdCurrencyMonthRows = posted.filter(
+    (row) =>
+      row.date >= monthDays.from && row.date <= monthDays.to && row.currency === HOUSEHOLD_CURRENCY,
+  );
   const hasOtherCurrencyRows = monthRows.some((row) => row.currency !== HOUSEHOLD_CURRENCY);
   const uncategorizedSummary = summarizeUncategorized(
     householdCurrencyMonthRows.map((row) => ({
@@ -273,7 +299,11 @@ export async function buildOverviewPageProps(
     uncategorized: {
       count: uncategorizedSummary.count,
       amountLabel: uncategorizedSummary.totals.map(formatMoney).join(" + "),
+      beforeCategorizationWindow: startsBeforeCategorizationWindow(monthDays.from, currentMonth),
     },
+    scheduled: scheduledView(
+      summarizeScheduled(scheduled.filter((row) => row.currency === HOUSEHOLD_CURRENCY)),
+    ),
     hasOtherCurrencyRows,
     tiles: {
       income: incomeTile(dashboard.totals),

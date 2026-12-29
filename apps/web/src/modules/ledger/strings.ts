@@ -241,6 +241,7 @@ const en = {
     account: "Account",
     amount: "Amount",
     category: "Category",
+    scheduled: "Scheduled",
   },
   empty: {
     noAccounts: "Connect a bank to see the household's transactions here.",
@@ -272,6 +273,7 @@ const en = {
     one: "1 transaction in {month} has no category yet ({amount}). It counts in no total until it gets one.",
     many: "{count} transactions in {month} have no category yet ({amount}). They count in no total until they get one.",
     show: "Categorize one by one",
+    showList: "See uncategorized",
   },
   uncategorizedSince: {
     one: "1 transaction from {scope}, counting from {date}, has no category yet ({amount}). It counts in no total until it gets one.",
@@ -288,6 +290,8 @@ const en = {
     transfersMany: "{count} transfer transactions left out of the totals",
     beforeStartOne: "1 transaction before {date} does not count in the totals",
     beforeStartMany: "{count} transactions before {date} do not count in the totals",
+    scheduledOne: "1 scheduled transaction does not count in the totals yet",
+    scheduledMany: "{count} scheduled transactions do not count in the totals yet",
   },
   spreadsheet: {
     trigger: "Export",
@@ -477,6 +481,17 @@ const en = {
     partialStart: "Counting from {date}.",
     otherCurrencyNotice:
       "Accounts in another currency stay out of these numbers; see them in Transactions.",
+    uncategorized: {
+      one: "1 transaction in {month} has no category yet ({amount}). It stays out of these numbers.",
+      many: "{count} transactions in {month} have no category yet ({amount}). They stay out of these numbers.",
+    },
+    scheduled: {
+      one: "1 transaction scheduled for the rest of the month ({amounts}). It does not count in these numbers yet.",
+      many: "{count} transactions scheduled for the rest of the month ({amounts}). They do not count in these numbers yet.",
+      outgoing: "{amount} going out",
+      incoming: "{amount} coming in",
+      and: "and",
+    },
     tiles: {
       income: "Income",
       spending: "Spending",
@@ -668,6 +683,7 @@ const ptBR = {
     account: "Conta",
     amount: "Valor",
     category: "Categoria",
+    scheduled: "Agendado",
   },
   empty: {
     noAccounts: "Conecte um banco para ver as transações da casa aqui.",
@@ -699,6 +715,7 @@ const ptBR = {
     one: "1 transação de {month} ainda está sem categoria ({amount}). Ela fica fora de todos os totais até ganhar uma.",
     many: "{count} transações de {month} ainda estão sem categoria ({amount}). Elas ficam fora de todos os totais até ganharem uma.",
     show: "Categorizar uma a uma",
+    showList: "Ver sem categoria",
   },
   uncategorizedSince: {
     one: "1 transação de {scope}, a partir de {date}, ainda está sem categoria ({amount}). Ela fica fora de todos os totais até ganhar uma.",
@@ -715,6 +732,8 @@ const ptBR = {
     transfersMany: "{count} transações de transferência ficaram fora dos totais",
     beforeStartOne: "1 transação antes de {date} não entra nos totais",
     beforeStartMany: "{count} transações antes de {date} não entram nos totais",
+    scheduledOne: "1 transação agendada ainda não entra nos totais",
+    scheduledMany: "{count} transações agendadas ainda não entram nos totais",
   },
   spreadsheet: {
     trigger: "Exportar",
@@ -904,6 +923,17 @@ const ptBR = {
     inProgressSuffix: "até agora",
     partialStart: "Contando a partir de {date}.",
     otherCurrencyNotice: "Contas em outra moeda ficam fora desses números; veja-as em Transações.",
+    uncategorized: {
+      one: "1 transação de {month} ainda está sem categoria ({amount}). Ela fica fora destes números.",
+      many: "{count} transações de {month} ainda estão sem categoria ({amount}). Elas ficam fora destes números.",
+    },
+    scheduled: {
+      one: "1 transação agendada até o fim do mês ({amounts}). Ela ainda não entra nestes números.",
+      many: "{count} transações agendadas até o fim do mês ({amounts}). Elas ainda não entram nestes números.",
+      outgoing: "{amount} de saída",
+      incoming: "{amount} de entrada",
+      and: "e",
+    },
     tiles: {
       income: "Renda",
       spending: "Gastos",
