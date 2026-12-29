@@ -268,13 +268,14 @@ const en = {
     unauthenticated: "Sign in again to continue.",
     consentRequired: "Accept the consent step again before connecting.",
     invalidCredentials: "Meu Pluggy did not accept these credentials.",
-    malformedItemId: "An Item ID has the format 8-4-4-4-12, with numbers and letters from a to f.",
+    malformedItemId:
+      "An Item ID has the format 8-4-4-4-12, using only numbers and letters from A to F.",
     itemNotFound: "No connection with this Item ID was found in your Meu Pluggy account.",
     alreadyConnected: "This connection is already in Feudo.",
     stillLoading:
       "Meu Pluggy is still reading the data of this Item ID. Try again in a few minutes.",
     differentAccounts:
-      "The accounts of this Item ID do not look like the ones in this connection. Check the Item ID or use Add connection.",
+      "The accounts of this Item ID are not the ones in this connection. If it is another bank, use Add connection. If it is the same bank, delete this connection before adding it again, so nothing counts twice.",
     reauthorizationRequired:
       "The authorization for this connection expired or was refused by the bank. Authorize again at meu.pluggy.ai; if the Item ID changes, use Replace Item ID under Your connections.",
     providerUnavailable: "Meu Pluggy did not answer. Try again in a few minutes.",
@@ -566,13 +567,13 @@ const ptBR = {
     unauthenticated: "Entre novamente para continuar.",
     consentRequired: "Aceite o passo de consentimento de novo antes de conectar.",
     invalidCredentials: "O Meu Pluggy não aceitou essas credenciais.",
-    malformedItemId: "O Item ID tem o formato 8-4-4-4-12, com números e letras de a a f.",
+    malformedItemId: "O Item ID tem o formato 8-4-4-4-12, só com números e letras de A até F.",
     itemNotFound: "Nenhuma conexão com esse Item ID foi encontrada na sua conta do Meu Pluggy.",
     alreadyConnected: "Essa conexão já está no Feudo.",
     stillLoading:
       "O Meu Pluggy ainda está lendo os dados desse Item ID. Tente de novo em alguns minutos.",
     differentAccounts:
-      "As contas desse Item ID não parecem ser as desta conexão. Confira o Item ID ou use Adicionar conexão.",
+      "As contas deste Item ID não são as desta conexão. Se for outro banco, use Adicionar conexão. Se for o mesmo banco, exclua esta conexão antes de adicionar de novo, para nada contar duas vezes.",
     reauthorizationRequired:
       "A autorização dessa conexão venceu ou foi recusada pelo banco. Reautorize em meu.pluggy.ai; se o Item ID mudar, use Trocar Item ID em Suas conexões.",
     providerUnavailable: "O Meu Pluggy não respondeu. Tente de novo em alguns minutos.",

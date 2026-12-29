@@ -60,7 +60,7 @@ const en = {
         },
         {
           title: "What the Item ID is",
-          body: "Inside the application, create a connection with the MeuPluggy connector (not your bank's) and sign in with your Meu Pluggy account. Each bank becomes one connection, and its Item ID, a code in the 8-4-4-4-12 format, is in the connection details. Connect the first bank with the wizard and the next ones with Add connection, which reuses your saved credentials. If a bank is authorized again and gets a new Item ID, use Replace Item ID on that connection instead of adding it again.",
+          body: "Inside the application, create a connection with the MeuPluggy connector (not your bank's) and sign in with your Meu Pluggy account. Each bank becomes one connection, and its Item ID, a code in the 8-4-4-4-12 format, is in the connection details. Connect the first bank with the wizard and the next ones with Add connection, which reuses your saved credentials. If you authorize a bank again and it gets another Item ID, use Replace Item ID on that connection instead of adding it again.",
         },
         {
           title: "Each person connects with their own CPF",
@@ -68,7 +68,7 @@ const en = {
         },
         {
           title: "Consent and attempt limit",
-          body: "Before the first connection, Feudo explains what it reads and asks for your authorization; each new connection asks for it again. You can make 5 connection attempts every 15 minutes, failed ones and added connections included. Past that, wait 15 minutes without trying: each attempt in the meantime restarts the wait.",
+          body: "Before the first connection, Feudo explains what it reads and asks for your authorization; each new connection asks for it again. You can make 5 connection attempts every 15 minutes, counting failed ones, added connections and Item ID replacements. Past that, wait 15 minutes without trying: each attempt in the meantime restarts the wait.",
         },
       ],
     },
@@ -353,7 +353,7 @@ const ptBR = {
         },
         {
           title: "O que é o Item ID",
-          body: "Dentro da aplicação, crie uma conexão com o conector MeuPluggy (não com o do seu banco) e entre com sua conta do Meu Pluggy. Cada banco vira uma conexão, e o Item ID dela, um código no formato 8-4-4-4-12, aparece nos detalhes. Conecte o primeiro banco pelo assistente e os seguintes em Adicionar conexão, que reaproveita as credenciais salvas. Se um banco for reautorizado e ganhar outro Item ID, use Trocar Item ID nessa conexão em vez de adicioná-la de novo.",
+          body: "Dentro da aplicação, crie uma conexão com o conector MeuPluggy (não com o do seu banco) e entre com sua conta do Meu Pluggy. Cada banco vira uma conexão, e o Item ID dela, um código no formato 8-4-4-4-12, aparece nos detalhes. Conecte o primeiro banco pelo assistente e os seguintes em Adicionar conexão, que reaproveita as credenciais salvas. Se você reautorizar um banco e ele ganhar outro Item ID, use Trocar Item ID nessa conexão em vez de adicioná-la de novo.",
         },
         {
           title: "Cada pessoa conecta com o próprio CPF",
@@ -361,7 +361,7 @@ const ptBR = {
         },
         {
           title: "Consentimento e limite de tentativas",
-          body: "Antes da primeira conexão, o Feudo explica o que vai ler e pede sua autorização; cada conexão nova pede a autorização de novo. Dá para fazer 5 tentativas de conexão a cada 15 minutos, contando as que falharam e as conexões adicionadas. Passou disso, espere 15 minutos sem tentar: cada tentativa nesse meio-tempo recomeça a espera.",
+          body: "Antes da primeira conexão, o Feudo explica o que vai ler e pede sua autorização; cada conexão nova pede a autorização de novo. Dá para fazer 5 tentativas de conexão a cada 15 minutos, contando as que falharam, as conexões adicionadas e as trocas de Item ID. Passou disso, espere 15 minutos sem tentar: cada tentativa nesse meio-tempo recomeça a espera.",
         },
       ],
     },
