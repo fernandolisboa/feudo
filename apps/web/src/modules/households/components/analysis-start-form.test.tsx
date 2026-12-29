@@ -22,7 +22,9 @@ function submittedEntries(): Record<string, string> {
 
 describe("AnalysisStartForm", () => {
   it("says every transaction counts when there is no start, with nothing to clear", () => {
-    render(<AnalysisStartForm analysisStart={null} todayIso="2026-05-01" canManage />);
+    render(
+      <AnalysisStartForm householdId="h-1" analysisStart={null} todayIso="2026-05-01" canManage />,
+    );
 
     const input = screen.getByLabelText<HTMLInputElement>("Contar a partir de");
     expect(input.value).toBe("");
@@ -35,7 +37,9 @@ describe("AnalysisStartForm", () => {
 
   it("submits the chosen date", async () => {
     actionMock.mockResolvedValue({ status: "success", message: "ok" });
-    render(<AnalysisStartForm analysisStart={null} todayIso="2026-05-01" canManage />);
+    render(
+      <AnalysisStartForm householdId="h-1" analysisStart={null} todayIso="2026-05-01" canManage />,
+    );
 
     fireEvent.change(screen.getByLabelText("Contar a partir de"), {
       target: { value: "2026-03-10" },
@@ -45,22 +49,40 @@ describe("AnalysisStartForm", () => {
     await waitFor(() => {
       expect(actionMock).toHaveBeenCalledOnce();
     });
-    expect(submittedEntries()).toEqual({ intent: "set", analysisStart: "2026-03-10" });
+    expect(submittedEntries()).toEqual({
+      householdId: "h-1",
+      intent: "set",
+      analysisStart: "2026-03-10",
+    });
   });
 
   it("clears the start with Contar tudo and shows the action's error", async () => {
     actionMock.mockResolvedValue({ status: "error", message: "Não deu." });
-    render(<AnalysisStartForm analysisStart="2026-03-10" todayIso="2026-05-01" canManage />);
+    render(
+      <AnalysisStartForm
+        householdId="h-1"
+        analysisStart="2026-03-10"
+        todayIso="2026-05-01"
+        canManage
+      />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Contar tudo" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe("Não deu.");
-    expect(submittedEntries()).toEqual({ intent: "clear" });
+    expect(submittedEntries()).toEqual({ householdId: "h-1", intent: "clear" });
   });
 
   it("keeps the chosen date after an error, so saving again sends it", async () => {
     actionMock.mockResolvedValue({ status: "error", message: "Não deu." });
-    render(<AnalysisStartForm analysisStart="2026-03-10" todayIso="2026-05-01" canManage />);
+    render(
+      <AnalysisStartForm
+        householdId="h-1"
+        analysisStart="2026-03-10"
+        todayIso="2026-05-01"
+        canManage
+      />,
+    );
     const input = screen.getByLabelText<HTMLInputElement>("Contar a partir de");
     fireEvent.change(input, { target: { value: "2026-04-02" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
@@ -76,7 +98,14 @@ describe("AnalysisStartForm", () => {
 
   it("announces a success and moves focus to the date after Contar tudo", async () => {
     actionMock.mockResolvedValue({ status: "success", message: "Salvo." });
-    render(<AnalysisStartForm analysisStart="2026-03-10" todayIso="2026-05-01" canManage />);
+    render(
+      <AnalysisStartForm
+        householdId="h-1"
+        analysisStart="2026-03-10"
+        todayIso="2026-05-01"
+        canManage
+      />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Contar tudo" }));
 
@@ -86,7 +115,12 @@ describe("AnalysisStartForm", () => {
 
   it("is read-only for a member", () => {
     render(
-      <AnalysisStartForm analysisStart="2026-03-10" todayIso="2026-05-01" canManage={false} />,
+      <AnalysisStartForm
+        householdId="h-1"
+        analysisStart="2026-03-10"
+        todayIso="2026-05-01"
+        canManage={false}
+      />,
     );
 
     expect(screen.getByText("Contando a partir de 10/03/2026")).not.toBeNull();

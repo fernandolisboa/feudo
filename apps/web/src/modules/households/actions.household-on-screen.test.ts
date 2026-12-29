@@ -1,0 +1,102 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  inviteMember: vi.fn(),
+  leaveHousehold: vi.fn(),
+  setAnalysisStart: vi.fn(),
+  redirect: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
+vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
+vi.mock("./require-household-session", () => ({
+  requireHouseholdSession: () =>
+    Promise.resolve({ userId: "user-1", householdId: "household-active" }),
+}));
+vi.mock("./membership", () => ({
+  inviteMember: mocks.inviteMember,
+  leaveHousehold: mocks.leaveHousehold,
+  getViewerRole: vi.fn().mockResolvedValue("owner"),
+  canManageHouseholdSettings: () => true,
+}));
+vi.mock("./analysis-start", () => ({ setAnalysisStart: mocks.setAnalysisStart }));
+
+import { inviteMemberAction, leaveHouseholdAction, updateAnalysisStartAction } from "./actions";
+import { t } from "./strings";
+
+const idle = { status: "idle" } as const;
+
+function form(entries: Record<string, string>): FormData {
+  const formData = new FormData();
+  for (const [key, value] of Object.entries(entries)) {
+    formData.set(key, value);
+  }
+  return formData;
+}
+
+const actions = [
+  {
+    name: "leaveHouseholdAction",
+    run: (householdId: string | undefined) => leaveHouseholdAction(householdId ?? ""),
+    service: mocks.leaveHousehold,
+  },
+  {
+    name: "inviteMemberAction",
+    run: (householdId: string | undefined) =>
+      inviteMemberAction(
+        idle,
+        form({
+          email: "nova@example.com",
+          role: "member",
+          ...(householdId === undefined ? {} : { householdId }),
+        }),
+      ),
+    service: mocks.inviteMember,
+  },
+  {
+    name: "updateAnalysisStartAction",
+    run: (householdId: string | undefined) =>
+      updateAnalysisStartAction(
+        idle,
+        form({
+          intent: "set",
+          analysisStart: "2026-03-10",
+          ...(householdId === undefined ? {} : { householdId }),
+        }),
+      ),
+    service: mocks.setAnalysisStart,
+  },
+];
+
+beforeEach(() => {
+  mocks.inviteMember.mockReset().mockResolvedValue({ status: "ok", invitationId: "i-1" });
+  mocks.leaveHousehold
+    .mockReset()
+    .mockResolvedValue({ status: "ok", householdDeletionRequested: false });
+  mocks.setAnalysisStart.mockReset().mockResolvedValue({ status: "ok" });
+});
+
+describe.each(actions)("$name", ({ run, service }) => {
+  it("does nothing when the screen's household is no longer the active one", async () => {
+    expect(await run("household-other")).toEqual({
+      status: "error",
+      message:
+        "Você trocou de casa em outra aba, então nada foi feito aqui. Recarregue a página e tente de novo.",
+    });
+    expect(service).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, "  "])("refuses a missing or blank household id (%j)", async (id) => {
+    expect(await run(id)).toEqual({ status: "error", message: t.errors.invalidInput });
+    expect(service).not.toHaveBeenCalled();
+  });
+
+  it("acts when the screen's household is the active one, scoped by the session", async () => {
+    await run("household-active");
+
+    expect(service).toHaveBeenCalledOnce();
+    expect(JSON.stringify(service.mock.calls[0])).toContain("household-active");
+  });
+});

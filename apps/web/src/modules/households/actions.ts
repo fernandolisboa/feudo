@@ -23,7 +23,7 @@ import {
 } from "./membership";
 import { setAnalysisStart } from "./analysis-start";
 import { requestHouseholdDeletion, restoreHousehold } from "./household-deletion";
-import { requireHouseholdSession } from "./require-household-session";
+import { requireHouseholdSession, type HouseholdSession } from "./require-household-session";
 import { createHousehold, switchHousehold } from "./service";
 import { householdScope } from "./scope";
 import { t } from "./strings";
@@ -43,6 +43,19 @@ import {
 function revalidateHouseholdSettings(): void {
   revalidatePath(ROUTES.settings);
   revalidatePath(ROUTES.privacy);
+}
+
+// The id the screen was rendered for is only compared: another tab may have
+// switched the active household since, and the scope stays the session's.
+function refuseStaleScreen(householdId: unknown, session: HouseholdSession): ActionState | null {
+  const parsed = householdIdFormSchema.safeParse({ householdId });
+  if (!parsed.success) {
+    return { status: "error", message: t.errors.invalidInput };
+  }
+  if (parsed.data.householdId !== session.householdId) {
+    return { status: "error", message: t.errors.householdChanged };
+  }
+  return null;
 }
 
 export async function createHouseholdAction(
@@ -111,6 +124,10 @@ export async function inviteMemberAction(
 
   const requestHeaders = await headers();
   const session = await requireHouseholdSession();
+  const refusal = refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
+  }
   const outcome = await inviteMember(parsed.data, session, getDb(), requestHeaders);
 
   switch (outcome.status) {
@@ -127,6 +144,8 @@ export async function inviteMemberAction(
       return { status: "error", message: t.errors.alreadyInvited };
     case "rate_limited":
       return { status: "error", message: t.errors.inviteRateLimited };
+    case "too_many_pending":
+      return { status: "error", message: t.errors.tooManyPendingInvites };
     case "failed":
       return { status: "error", message: t.errors.inviteFailed };
   }
@@ -208,7 +227,7 @@ export async function acceptInvitationAction(invitationId: string): Promise<Acti
   const requestHeaders = await headers();
   const session = await getCurrentSession();
   if (session) {
-    redirectIfTermsOutdated(session);
+    redirectIfTermsOutdated(session, `/convite/${encodeURIComponent(parsed.data.invitationId)}`);
   }
   const outcome = await acceptInvitation(parsed.data.invitationId, session, requestHeaders);
 
@@ -289,10 +308,14 @@ export async function updateMemberRoleAction(
   }
 }
 
-export async function leaveHouseholdAction(): Promise<ActionState> {
+export async function leaveHouseholdAction(householdId: string): Promise<ActionState> {
   const requestHeaders = await headers();
   const session = await requireHouseholdSession();
-  const outcome = await leaveHousehold(session, getDb(), requestHeaders);
+  const refusal = refuseStaleScreen(householdId, session);
+  if (refusal) {
+    return refusal;
+  }
+  const outcome = await leaveHousehold(session, getDb(), requestHeaders, new Date());
 
   switch (outcome.status) {
     case "ok":
@@ -335,17 +358,11 @@ export async function transferOwnershipAction(
   }
 }
 
-// The id the dialog was rendered for is only compared: another tab may have
-// switched the active household since.
 export async function requestHouseholdDeletionAction(householdId: string): Promise<ActionState> {
-  const parsed = householdIdFormSchema.safeParse({ householdId });
-  if (!parsed.success) {
-    return { status: "error", message: t.errors.invalidInput };
-  }
-
   const session = await requireHouseholdSession();
-  if (parsed.data.householdId !== session.householdId) {
-    return { status: "error", message: t.errors.householdChanged };
+  const refusal = refuseStaleScreen(householdId, session);
+  if (refusal) {
+    return refusal;
   }
   const outcome = await requestHouseholdDeletion(session, getDb(), new Date());
 
@@ -354,6 +371,7 @@ export async function requestHouseholdDeletionAction(householdId: string): Promi
       redirect(ROUTES.home);
     case "not_allowed":
       return { status: "error", message: t.errors.notAllowed };
+    case "has_other_members":
     case "failed":
       return { status: "error", message: t.errors.deleteHouseholdFailed };
   }
@@ -374,6 +392,8 @@ export async function restoreHouseholdAction(householdId: string): Promise<Actio
 
   switch (outcome.status) {
     case "ok":
+      // The restore already counts, whether or not the switch to it works.
+      await switchHousehold(parsed.data.householdId, await headers()).catch(() => undefined);
       redirect(ROUTES.home);
     case "not_found":
       return { status: "error", message: t.errors.householdNotFound };
@@ -395,6 +415,10 @@ export async function updateAnalysisStartAction(
   }
 
   const session = await requireHouseholdSession();
+  const refusal = refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
+  }
   const db = getDb();
   if (!canManageHouseholdSettings(await getViewerRole(session, db))) {
     return { status: "error", message: t.errors.notAllowed };

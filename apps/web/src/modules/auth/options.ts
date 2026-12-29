@@ -731,10 +731,8 @@ export function buildAuthOptions(
             }
             return Promise.resolve();
           },
-          // Second line of defense behind households.leaveHousehold's own
-          // last-member check: a raw call to /organization/delete must never
-          // erase a household that still has other members in it, even if
-          // that check is ever bypassed.
+          // A raw call to /organization/delete must never erase a household
+          // that still has other members in it.
           beforeDeleteOrganization: async ({ organization }) => {
             const [row] = await db
               .select({ total: count() })

@@ -38,8 +38,12 @@ import {
   transferOwnership,
   updateMemberRole,
 } from "./membership";
+import { purgeHouseholdsDueForDeletion, restoreHousehold } from "./household-deletion";
 import type { HouseholdSession } from "./require-household-session";
 import { createHousehold } from "./service";
+
+const NOW = new Date("2026-10-03T12:00:00.000Z");
+const DAY_MS = 86_400_000;
 
 process.env.BETTER_AUTH_SECRET ??= "integration-test-secret-integration-test-secret";
 process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
@@ -121,6 +125,14 @@ async function ownerMemberId(db: Database, householdId: string): Promise<string>
     throw new Error("owner member row not found in test setup");
   }
   return row.id;
+}
+
+async function memberCount(db: Database, householdId: string): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(member)
+    .where(eq(member.organizationId, householdId));
+  return row?.total ?? 0;
 }
 
 const SINGLE_OWNER_SQLSTATE = "23514";
@@ -490,10 +502,10 @@ describe("leaveHousehold (integration)", () => {
       const plainMember = await addMemberDirect(db, owner.householdId, "member");
       const memberSession = await householdSessionFor(plainMember.headers);
 
-      const outcome = await leaveHousehold(memberSession, db, plainMember.headers);
+      const outcome = await leaveHousehold(memberSession, db, plainMember.headers, NOW);
       expect(outcome.status).toBe("ok");
       if (outcome.status !== "ok") return;
-      expect(outcome.householdDeleted).toBe(false);
+      expect(outcome.householdDeletionRequested).toBe(false);
 
       const rows = await db
         .select({ id: member.id })
@@ -514,26 +526,116 @@ describe("leaveHousehold (integration)", () => {
       await addMemberDirect(db, owner.householdId, "member");
       const ownerSession = await householdSessionFor(owner.headers);
 
-      const outcome = await leaveHousehold(ownerSession, db, owner.headers);
+      const outcome = await leaveHousehold(ownerSession, db, owner.headers, NOW);
       expect(outcome.status).toBe("owner_must_transfer_first");
     });
   });
 
-  it("deletes the household when its last member (the owner) leaves", async () => {
+  it("leaves a household with a second member untouched", async () => {
     await withTestDb(async (db) => {
-      const owner = await createOwnerWithHousehold(db, "Owner", "last-member@example.com", "Casa");
+      const owner = await createOwnerWithHousehold(db, "Owner", "two-left@example.com", "Casa");
+      await addMemberDirect(db, owner.householdId, "admin");
       const ownerSession = await householdSessionFor(owner.headers);
 
-      const outcome = await leaveHousehold(ownerSession, db, owner.headers);
-      expect(outcome.status).toBe("ok");
-      if (outcome.status !== "ok") return;
-      expect(outcome.householdDeleted).toBe(true);
+      await leaveHousehold(ownerSession, db, owner.headers, NOW);
 
-      const rows = await db
-        .select({ id: organization.id })
+      const [row] = await db
+        .select({ deletionRequestedAt: organization.deletionRequestedAt })
         .from(organization)
         .where(eq(organization.id, owner.householdId));
-      expect(rows).toHaveLength(0);
+      expect(row).toEqual({ deletionRequestedAt: null });
+      expect(await memberCount(db, owner.householdId)).toBe(2);
+    });
+  });
+
+  it("puts the household of its last member through the 7-day deletion", async () => {
+    await withTestDb(async (db) => {
+      const owner = await createOwnerWithHousehold(db, "Owner", "last-member@example.com", "Casa");
+      const other = await createOwnerWithHousehold(db, "Other", "bystander@example.com", "Outra");
+      const ownerSession = await householdSessionFor(owner.headers);
+      await inviteMember(
+        { email: "late@example.com", role: "member" },
+        ownerSession,
+        db,
+        owner.headers,
+      );
+
+      const outcome = await leaveHousehold(ownerSession, db, owner.headers, NOW);
+
+      expect(outcome).toEqual({ status: "ok", householdDeletionRequested: true });
+      const rows = await db
+        .select({ id: organization.id, deletionRequestedAt: organization.deletionRequestedAt })
+        .from(organization);
+      expect(rows).toEqual(
+        expect.arrayContaining([
+          { id: owner.householdId, deletionRequestedAt: NOW },
+          { id: other.householdId, deletionRequestedAt: null },
+        ]),
+      );
+      expect(await db.select({ id: invitation.id }).from(invitation)).toEqual([]);
+      expect((await sessionFor(owner.headers))?.householdId).toBeNull();
+      expect((await sessionFor(other.headers))?.householdId).toBe(other.householdId);
+
+      expect(await purgeHouseholdsDueForDeletion(db, new Date(NOW.getTime() + 6 * DAY_MS))).toBe(0);
+      expect(await restoreHousehold(owner.householdId, ownerSession, db)).toEqual({
+        status: "ok",
+      });
+      expect(await memberCount(db, owner.householdId)).toBe(1);
+
+      await leaveHousehold(ownerSession, db, owner.headers, NOW);
+      expect(await purgeHouseholdsDueForDeletion(db, new Date(NOW.getTime() + 7 * DAY_MS))).toBe(1);
+      const remaining = await db.select({ id: organization.id }).from(organization);
+      expect(remaining).toEqual([{ id: other.householdId }]);
+    });
+  });
+
+  it("waits for a join in flight and counts it before deciding", async () => {
+    await withTestDb(async (db) => {
+      const owner = await createOwnerWithHousehold(db, "Owner", "join-race@example.com", "Casa");
+      const other = await createOwnerWithHousehold(db, "Other", "joiner@example.com", "Outra");
+      const ownerSession = await householdSessionFor(owner.headers);
+      const inserted = Promise.withResolvers<undefined>();
+      const release = Promise.withResolvers<undefined>();
+      const join = db.transaction(async (tx) => {
+        await tx.insert(member).values({
+          id: crypto.randomUUID(),
+          organizationId: owner.householdId,
+          userId: other.userId,
+          role: "member",
+          createdAt: new Date(),
+        });
+        inserted.resolve(undefined);
+        await release.promise;
+      });
+      await inserted.promise;
+
+      const leaving = leaveHousehold(ownerSession, db, owner.headers, NOW);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      release.resolve(undefined);
+      await join;
+
+      expect((await leaving).status).toBe("owner_must_transfer_first");
+      const [row] = await db
+        .select({ deletionRequestedAt: organization.deletionRequestedAt })
+        .from(organization)
+        .where(eq(organization.id, owner.householdId));
+      expect(row).toEqual({ deletionRequestedAt: null });
+    });
+  });
+});
+
+describe("the pending invitation ceiling (integration)", () => {
+  it("tells the inviter the household is at its limit", async () => {
+    await withTestDb(async (db) => {
+      const owner = await createOwnerWithHousehold(db, "Owner", "ten-invites@example.com", "Casa");
+      const session = await householdSessionFor(owner.headers);
+      const invite = (email: string) =>
+        inviteMember({ email, role: "member" }, session, db, owner.headers);
+      for (let index = 0; index < 10; index += 1) {
+        expect((await invite(`pending-${index.toString()}@example.com`)).status).toBe("ok");
+      }
+
+      expect(await invite("eleventh@example.com")).toEqual({ status: "too_many_pending" });
     });
   });
 });
@@ -955,15 +1057,15 @@ describe("zero-owner race (integration)", () => {
       expect(removeOutcome.status).toBe("ok");
 
       const formerOwnerSession = await householdSessionFor(owner.headers);
-      const leaveOutcome = await leaveHousehold(formerOwnerSession, db, owner.headers);
+      const leaveOutcome = await leaveHousehold(formerOwnerSession, db, owner.headers, NOW);
       expect(leaveOutcome.status).toBe("ok");
       if (leaveOutcome.status !== "ok") return;
-      expect(leaveOutcome.householdDeleted).toBe(false);
+      expect(leaveOutcome.householdDeletionRequested).toBe(false);
 
-      const lastLeaveOutcome = await leaveHousehold(newOwnerSession, db, admin.headers);
+      const lastLeaveOutcome = await leaveHousehold(newOwnerSession, db, admin.headers, NOW);
       expect(lastLeaveOutcome.status).toBe("ok");
       if (lastLeaveOutcome.status !== "ok") return;
-      expect(lastLeaveOutcome.householdDeleted).toBe(true);
+      expect(lastLeaveOutcome.householdDeletionRequested).toBe(true);
     });
   });
 });

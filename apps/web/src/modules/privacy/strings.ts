@@ -9,11 +9,7 @@ const en = {
   exportData: {
     sectionTitle: "Your data",
     description:
-      "Download a JSON file with your sign-up details, your sign-in sessions, the households you belong to, your bank connections, accounts, transactions, your own categorizations and marks, your access log and your tutorial preferences.",
-    scope:
-      "It never includes another member's data, your Meu Pluggy credentials or CPF codes, and it is limited to 3 downloads every 24 hours.",
-    recordedHere: "Each download shows up in Your recent access, on this screen.",
-    recordedInSettings: "Each download shows up in Your recent access, in Settings, under Privacy.",
+      "A JSON file with your sign-up details, households, connections, accounts, transactions and accesses. No other members' data, Meu Pluggy credentials or CPF. Up to 3 downloads every 24 hours.",
     privacyLink: "Privacy policy",
     action: "Download my data",
     limitReached: "You already downloaded your data 3 times in the last 24 hours. Try again later.",
@@ -21,10 +17,7 @@ const en = {
   arcaSummary: {
     sectionTitle: "Summary for Arca",
     description:
-      "Arca is a separate app for planning a move abroad. Download a JSON file to open there, with the balances of your accounts and investments in this household (each with its name and bank) and your average monthly income by type.",
-    scope:
-      "It leaves out transactions, descriptions, CPF numbers and other members' accounts. A joint account you connected goes in whole, including what someone else deposited. The limit is 10 downloads every 24 hours.",
-    recorded: "Each download shows up in Your recent access, on this screen.",
+      "A JSON file to open in Arca, a separate app for planning a move abroad. It carries the balances of your accounts and investments in this household, with name and bank, and your average monthly income by type. A joint account goes in whole, including what someone else deposited. Transactions, CPF and other members' accounts are left out. Up to 10 downloads every 24 hours.",
     action: "Download summary for Arca",
     limitReached:
       "You already downloaded the summary 10 times in the last 24 hours. Try again later.",
@@ -79,7 +72,7 @@ const en = {
   deleteAccount: {
     sectionTitle: "Delete your account",
     description:
-      "Your account is hidden and you are signed out of every device right away, and your Meu Pluggy credentials are destroyed at once. For 7 days you can still cancel by signing in again; after that your account, your bank connections and their transactions are erased from every household you belong to.",
+      "You are signed out of every device and your Meu Pluggy credentials are destroyed right away. For 7 days you can cancel by signing in again; after that your account, your connections and their transactions are erased from every household.",
     action: "Delete my account",
     dialog: {
       title: "Delete your account?",
@@ -154,12 +147,7 @@ const ptBR = {
   exportData: {
     sectionTitle: "Seus dados",
     description:
-      "Baixe um arquivo JSON com seu cadastro, suas sessões de acesso, as casas de que você participa, suas conexões bancárias, contas, transações, suas próprias categorizações e marcações, seu histórico de acessos e suas preferências de tutorial.",
-    scope:
-      "Ele nunca inclui dados de outro membro, suas credenciais do Meu Pluggy ou números de CPF, e é limitado a 3 downloads a cada 24 horas.",
-    recordedHere: "Cada download aparece em Seus acessos recentes, nesta tela.",
-    recordedInSettings:
-      "Cada download aparece em Seus acessos recentes, em Configurações, na parte Privacidade.",
+      "Um arquivo JSON com seu cadastro, suas casas, conexões, contas, transações e acessos. Sem dados de outros membros, credenciais do Meu Pluggy ou CPF. Até 3 downloads a cada 24 horas.",
     privacyLink: "Política de privacidade",
     action: "Baixar meus dados",
     limitReached:
@@ -168,10 +156,7 @@ const ptBR = {
   arcaSummary: {
     sectionTitle: "Resumo para o Arca",
     description:
-      "O Arca é um aplicativo separado, para planejar uma mudança de país. Baixe um arquivo JSON para abrir nele, com os saldos das suas contas e investimentos nesta casa (com o nome e o banco de cada um) e a média mensal da sua renda por tipo.",
-    scope:
-      "Ficam de fora as transações, as descrições, os números de CPF e as contas de outros membros. Uma conta conjunta que você conectou vai inteira, inclusive o que outra pessoa depositou. O limite é de 10 downloads a cada 24 horas.",
-    recorded: "Cada download aparece em Seus acessos recentes, nesta tela.",
+      "Um arquivo JSON para abrir no Arca, aplicativo separado para planejar uma mudança de país. Leva os saldos das suas contas e investimentos nesta casa, com nome e banco, e sua renda média mensal por tipo. Uma conta conjunta vai inteira, com o que outra pessoa depositou. Transações, CPF e contas de outros membros ficam de fora. Até 10 downloads a cada 24 horas.",
     action: "Baixar resumo para o Arca",
     limitReached:
       "Você já baixou o resumo 10 vezes nas últimas 24 horas. Tente de novo mais tarde.",
@@ -226,7 +211,7 @@ const ptBR = {
   deleteAccount: {
     sectionTitle: "Excluir seu cadastro",
     description:
-      "Seu cadastro fica oculto e você sai de todos os aparelhos na hora, e suas credenciais do Meu Pluggy são destruídas imediatamente. Durante 7 dias, você ainda pode cancelar entrando de novo; depois disso, seu cadastro, suas conexões bancárias e as transações delas são apagadas de todas as casas de que você participa.",
+      "Você sai de todos os aparelhos e suas credenciais do Meu Pluggy são destruídas na hora. Por 7 dias, dá para cancelar entrando de novo; depois disso, seu cadastro, suas conexões e as transações delas são apagados de todas as casas.",
     action: "Excluir meu cadastro",
     dialog: {
       title: "Excluir seu cadastro?",

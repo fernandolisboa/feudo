@@ -34,8 +34,16 @@ export type PeoplePageProps = {
   canManage: boolean;
   invitations: PendingInvitation[];
   timeZone: string;
+  householdId: string;
+  householdName: string;
+  restorableUntil: string;
+};
+
+export type AnalysisStartProps = {
+  householdId: string;
   analysisStart: string | null;
   todayIso: string;
+  canManage: boolean;
 };
 
 export type HouseholdDeletionProps = {
@@ -66,9 +74,28 @@ export async function getPeoplePageProps(session: HouseholdSession): Promise<Peo
     canManage,
     invitations,
     timeZone,
-    analysisStart: settings?.analysisStart ?? null,
-    todayIso: localDateOf(new Date(), timeZone),
+    householdId: session.householdId,
+    householdName: await householdName(db, session.householdId),
+    restorableUntil: restorableUntil(timeZone),
   };
+}
+
+export async function getAnalysisStartProps(
+  session: HouseholdSession,
+): Promise<AnalysisStartProps> {
+  const db = getDb();
+  const settings = await getHouseholdSettings(householdScope(session), db);
+  return {
+    householdId: session.householdId,
+    analysisStart: settings?.analysisStart ?? null,
+    todayIso: localDateOf(new Date(), settings?.timeZone ?? DEFAULT_TIME_ZONE),
+    canManage: canManageHouseholdSettings(await getViewerRole(session, db)),
+  };
+}
+
+// The last day a deletion requested now could still be undone.
+function restorableUntil(timeZone: string): string {
+  return formatShortDate(deletionPurgeAt(new Date()), timeZone);
 }
 
 // Only the owner may delete the household; everyone else gets nothing.
@@ -81,10 +108,7 @@ export async function getHouseholdDeletionProps(
   return {
     householdId: session.householdId,
     householdName: await householdName(db, session.householdId),
-    restorableUntil: formatShortDate(
-      deletionPurgeAt(new Date()),
-      settings?.timeZone ?? DEFAULT_TIME_ZONE,
-    ),
+    restorableUntil: restorableUntil(settings?.timeZone ?? DEFAULT_TIME_ZONE),
   };
 }
 
