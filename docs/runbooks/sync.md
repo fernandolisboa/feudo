@@ -99,8 +99,9 @@ attempts per 15 minutes per user.
   description up to 5 days apart. Accounts by id, by shared
   transactions, by product, name and dates, and identical investments in order of balance.
 - The item is refused when no account is proven by id or rows while stored rows exist, when an
-  open account with rows is unmatched and the new item has an unmatched account of its type, or
-  when an open account with rows is unmatched while a closed one of its type was matched. Otherwise
+  open account with rows is unmatched and the new item has an unmatched account of its type, when an unmatched closed account shares a paired transaction with an unclaimed account of its type (it would arrive as new and count those rows twice),
+  when, with no id kept and no stored row, an open account finds no pair or the new item brings an unmatched account that is not an investment, or when an open account with rows is unmatched while a closed one of its type was
+  matched. Otherwise
   an unmatched account closes and keeps its history, as in any sync.
 - An investment that cannot be told apart closes, and the new one arrives unmarked. Twin positions
   pair by balance, so a redemption that changes their order swaps their marks.

@@ -362,7 +362,13 @@ export function matchReconnectedItem(
     proven.size === 0 &&
     (stored.some((old) => !old.closed && !taken.has(old)) ||
       incoming.some((fresh) => !claimed.has(fresh) && fresh.type !== "investment"));
-  const refused = unprovenHistory || countedTwice || reopenedInstead || unprovenLeftover;
+  // A closed account left out whose rows the new item lists again under another
+  // account would count them twice.
+  const listedAgain = candidates
+    .filter(free)
+    .some((candidate) => candidate.stored.closed && candidate.transactions.length > 0);
+  const refused =
+    unprovenHistory || countedTwice || listedAgain || reopenedInstead || unprovenLeftover;
   if (taken.size === 0 || refused) {
     return { status: "different_accounts" };
   }

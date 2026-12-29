@@ -617,6 +617,26 @@ describe("matching accounts", () => {
     ).toEqual({ status: "different_accounts" });
   });
 
+  it.each([
+    ["refuses a closed card that would arrive again as a new one", 1, "different_accounts"],
+    ["reopens a closed card whose rows agree", 2, "ok"],
+  ])("%s", (_, listed, status) => {
+    const card = { type: "credit_card" as const, name: "Cartão" };
+    const checking = history();
+    const bought = [row("2026-01-05", 7000, "POSTO"), row("2026-01-09", 8000, "CINEMA")];
+
+    const result = matchReconnectedItem(
+      [stored("old", checking), stored("old-card", bought, { ...card, closed: true })],
+      [
+        account("new", renamed(checking)),
+        account("new-card", renamed(bought.slice(0, listed)), card),
+      ],
+      WINDOW_START,
+    );
+
+    expect(result.status).toBe(status);
+  });
+
   it("leaves out an open account with rows that the new item no longer lists", () => {
     const first = history();
 
