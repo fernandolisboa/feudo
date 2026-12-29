@@ -111,6 +111,9 @@ export type CandidateView = {
 
 export type BanksComparisonView = {
   headline: string;
+  banksHeadline: string;
+  criteriaHeadline: string;
+  emptyCandidates: string | null;
   canManage: boolean;
   weightsAreCustom: boolean;
   weights: CriterionWeightView[];
@@ -131,6 +134,7 @@ export type PageCandidateView = CandidateView & { cardCostLine: string | null };
 export type BanksPageProps = Pick<
   BanksComparisonView,
   | "headline"
+  | "emptyCandidates"
   | "accountTypeFilterSummary"
   | "hasAccounts"
   | "baselineNotice"
@@ -256,23 +260,29 @@ type AccountTypeStatusEntry = { status: AccountTypeStatus; conditionPtBr?: strin
 type AccountTypeStatusMap = Readonly<Record<AccountType, AccountTypeStatusEntry>>;
 
 // The reference account types with the household's own corrections already
-// applied (loadHouseholdBankComparison runs applyAccountTypeOverrides once,
-// before compareBanks), for the bank page and the short "what it offers"
-// line on the reviewed table; the condition chip always comes from the
-// reference data, since a correction carries no condition of its own.
+// applied, for the short "what it offers" line on the reviewed table. A
+// correction carries no condition, so the reference one is dropped with it.
 export function householdAccountTypes(
   institutionId: string,
   profiles: readonly ScorableBankProfile[],
+  overrides: readonly StoredAccountTypeOverride[],
 ): AccountTypeStatusMap | null {
   const reference = referenceProfileOf(institutionId);
   const corrected = profiles.find((profile) => profile.institutionId === institutionId);
   if (reference === undefined || corrected === undefined) return null;
+  const correctedTypes = new Set(
+    overrides
+      .filter((override) => override.institutionId === institutionId)
+      .map((override) => override.accountType),
+  );
   return Object.fromEntries(
     (Object.keys(reference.accountTypes) as AccountType[]).map((type) => [
       type,
       {
         status: corrected.accountTypes[type],
-        conditionPtBr: reference.accountTypes[type].conditionPtBr,
+        conditionPtBr: correctedTypes.has(type)
+          ? undefined
+          : reference.accountTypes[type].conditionPtBr,
       },
     ]),
   ) as AccountTypeStatusMap;
@@ -353,7 +363,9 @@ function reviewedRows(
       correctedTypes.get(score.institutionId),
     ),
     unmetLabel: unmetLabel(score.unmetRequirements),
-    offeredTypesLine: offeredAccountTypesLine(householdAccountTypes(score.institutionId, profiles)),
+    offeredTypesLine: offeredAccountTypesLine(
+      householdAccountTypes(score.institutionId, profiles, accountTypeOverrides),
+    ),
     score: score.score,
     scoreLabel: scoreLabel(score.score),
     review: reviewView(score.reviewedAt, today),
@@ -401,6 +413,34 @@ function candidateView(
   };
 }
 
+const HEAVIEST_CRITERIA_NAMED_MAX = 3;
+
+function criteriaHeadline(weights: readonly CriterionWeightView[]): string {
+  const heaviest = Math.max(...weights.map((weight) => weight.level));
+  const names = weights
+    .filter((weight) => weight.level === heaviest)
+    .map((weight) => weight.label.toLocaleLowerCase("pt-BR"));
+  return names.length > HEAVIEST_CRITERIA_NAMED_MAX
+    ? t.headline.criteriaEven
+    : interpolate(t.headline.heaviest, "{criteria}", joinWithAnd(names));
+}
+
+function banksHeadline(comparison: BankComparison, filter: AccountTypeFilter): string {
+  if (comparison.noneMeetsRequirements) return t.headline.noneMeetsRequirements;
+  const [best] = comparison.candidates;
+  return best === undefined
+    ? t.headline.noCandidate
+    : interpolateAll(t.headline.topScore, {
+        types: accountTypeRequirementsLabel(filter),
+        bank: institutionName(best.institutionId),
+      });
+}
+
+function emptyCandidates(comparison: BankComparison): string | null {
+  if (comparison.candidates.length > 0) return null;
+  return comparison.noneMeetsRequirements ? t.candidates.emptyNoneMeets : t.candidates.emptyNoScore;
+}
+
 // Everything the Bancos page renders. The ranking, the scores, every pro and
 // con and the card costs come from packages/core over the shipped profiles and
 // the household's own settings and figures (ADR-0006); this only turns them
@@ -421,7 +461,8 @@ export async function getBanksPageProps(
   });
   await recordFinancialDataAccess(session, "banks");
   const {
-    headline,
+    banksHeadline: headline,
+    emptyCandidates: noCandidatesNotice,
     accountTypeFilterSummary,
     hasAccounts,
     baselineNotice,
@@ -431,6 +472,7 @@ export async function getBanksPageProps(
   } = view;
   return {
     headline,
+    emptyCandidates: noCandidatesNotice,
     accountTypeFilterSummary,
     hasAccounts,
     baselineNotice,
@@ -454,7 +496,7 @@ export async function getCriteriaPageProps(
   const viewerRole = await getViewerRole(session, getDb());
   const loaded = await loadHouseholdBankComparison(householdScope(session), now);
   const {
-    headline,
+    criteriaHeadline: headline,
     canManage,
     weightsAreCustom,
     weights,
@@ -582,7 +624,11 @@ export function banksComparisonView(
     (score) => score.unmetRequirements.length === 0,
   ).length;
 
+  const weights = weightViews(stored.levels);
   return {
+    banksHeadline: banksHeadline(comparison, stored.options.accountTypeFilter),
+    criteriaHeadline: criteriaHeadline(weights),
+    emptyCandidates: emptyCandidates(comparison),
     headline: comparison.noneMeetsRequirements
       ? t.headline.noneMeetsRequirements
       : top
@@ -590,7 +636,7 @@ export function banksComparisonView(
         : t.headline.noCandidate,
     canManage,
     weightsAreCustom: stored.isCustom,
-    weights: weightViews(stored.levels),
+    weights,
     options: {
       candidateCount: stored.options.candidateCount,
       proConMinDifference: stored.options.proConMinDifference,
