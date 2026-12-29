@@ -223,7 +223,7 @@ function evaluate(
     exclusions.push(gross.status);
   } else if (rates.ipca12MonthPpm === null) {
     exclusions.push("market_data_unavailable");
-  } else if (taxBp !== null) {
+  } else if (taxBp !== null && position.currency === HOUSEHOLD_CURRENCY) {
     const netAnnualPpm = netAnnualYield(gross.annualPpm, taxBp);
     placementYield = {
       grossAnnualPpm: gross.annualPpm,

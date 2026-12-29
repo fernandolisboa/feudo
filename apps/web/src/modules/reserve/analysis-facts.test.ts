@@ -50,7 +50,7 @@ function props(overrides: Partial<ReservePageProps> = {}): ReservePageProps {
     hasAccounts: true,
     hasHistory: true,
     awaitingSinceLabel: null,
-    headline: "Sua meta é R$ 36.600,00.",
+    headline: "A meta de vocês é R$ 36.600,00.",
     tiles: {
       target: { label: "Meta da reserva", value: "R$ 36.600,00", meta: "6 meses de custo fixo" },
       averageFixedCost: {

@@ -34,6 +34,7 @@ import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { getDb, type Database } from "@/platform/db/client";
 import type { StatTileView } from "@/ui/stat-tile";
 import {
+  buildCoverageTile,
   buildCoverageView,
   buildPlacementViews,
   INSTITUTION_OPTIONS,
@@ -140,13 +141,6 @@ function currentReserveTile(coverage: ReserveCoverage, reserveCount: number): St
         ? t.tiles.currentReserveOne
         : interpolate(t.tiles.currentReserveCount, "{count}", String(reserveCount)),
   };
-}
-
-function coverageTile(view: ReserveCoverageView, reserveCount: number): StatTileView {
-  if (reserveCount === 0 || view.percentLabel === null) {
-    return { label: t.tiles.coverage, value: "—", meta: t.tiles.coverageMeta };
-  }
-  return { label: t.tiles.coverage, value: view.percentLabel, meta: view.monthsLabel };
 }
 
 function marketRates(indicators: LatestIndicators): ReserveMarketRates {
@@ -331,7 +325,7 @@ export async function buildReservePageProps(
       target: targetTile(target),
       averageFixedCost: averageFixedCostTile(target, detail.average.monthsUsed),
       currentReserve: currentReserveTile(coverage, reserveRows.length),
-      coverage: coverageTile(coverageView, reserveRows.length),
+      coverage: buildCoverageTile(coverageView, reserveRows.length),
     },
     coverage: reserveRows.length === 0 || target.targetCentavos <= 0 ? null : coverageView,
     monthlyFixedCosts,

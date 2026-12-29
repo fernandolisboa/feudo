@@ -13,6 +13,9 @@ import {
   GuidedCategorizationErrorBoundary,
   GuidedCategorizationView,
 } from "@/modules/ledger";
+import { pageMetadata } from "@/modules/shell";
+
+export const metadata = pageMetadata("categorize");
 
 // The category-suggestions Server Action's own budget (ADR-0014): kept equal
 // to CATEGORY_SUGGESTION_BUDGET_MS so a press always has the full window this

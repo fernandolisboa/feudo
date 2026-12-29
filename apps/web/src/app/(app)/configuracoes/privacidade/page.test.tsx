@@ -41,7 +41,7 @@ vi.mock("@/modules/privacy", async (importOriginal) => ({
   ),
 }));
 vi.mock("@/modules/shell", async (importOriginal) => ({
-  t: (await importOriginal<typeof import("@/modules/shell")>()).t,
+  ...(await importOriginal<typeof import("@/modules/shell")>()),
 }));
 
 import { resolveServerTree } from "@/lib/test/resolve-server-tree";

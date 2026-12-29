@@ -169,6 +169,10 @@ describe("rankReservePlacements", () => {
     });
   });
 
+  it("claims no yield for a foreign-currency position, which the IPCA says nothing about", () => {
+    expect(byId(excluded, "usd").yield).toBeNull();
+  });
+
   it("keeps every position exactly once", () => {
     expect(ranked.length + excluded.length).toBe(all.length);
   });

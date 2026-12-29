@@ -12,7 +12,7 @@ vi.mock("@/modules/notifications", () => ({
   PushNotificationsSection: () => <p>Notificações</p>,
 }));
 vi.mock("@/modules/shell", async (importOriginal) => ({
-  t: (await importOriginal<typeof import("@/modules/shell")>()).t,
+  ...(await importOriginal<typeof import("@/modules/shell")>()),
   getTourState: vi.fn().mockResolvedValue({ autoStart: true, seenVersions: {} }),
   TourPreferencesForm: () => <p>Mostrar tutoriais automaticamente</p>,
 }));

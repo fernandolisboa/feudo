@@ -10,7 +10,9 @@ import {
   t,
 } from "@/modules/analysis";
 import { requireHouseholdSession, type HouseholdSession } from "@/modules/households";
-import { t as shellT } from "@/modules/shell";
+import { t as shellT, pageMetadata } from "@/modules/shell";
+
+export const metadata = pageMetadata("ai");
 
 async function AiSettingsContent({ session }: { session: HouseholdSession }) {
   const aiSettings = await getAiSettingsSectionProps(session);

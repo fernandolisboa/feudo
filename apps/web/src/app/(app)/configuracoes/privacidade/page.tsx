@@ -29,7 +29,9 @@ import {
   PrivacySectionErrorBoundary,
   t,
 } from "@/modules/privacy";
-import { t as shellT } from "@/modules/shell";
+import { t as shellT, pageMetadata } from "@/modules/shell";
+
+export const metadata = pageMetadata("privacy");
 
 async function PendingHouseholdDeletionsContent({ session }: { session: HouseholdSession }) {
   const households = await getPendingHouseholdDeletions(session);

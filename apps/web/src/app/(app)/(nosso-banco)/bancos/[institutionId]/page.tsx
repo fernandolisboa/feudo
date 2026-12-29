@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
+import { institutionById } from "@feudo/core/reference-data";
+
 import {
   BankDetailView,
   BanksErrorBoundary,
@@ -8,8 +10,15 @@ import {
   hasBankProfile,
 } from "@/modules/banking-intel";
 import { requireHouseholdSession, type HouseholdSession } from "@/modules/households";
+import { pageMetadata, titleFor } from "@/modules/shell";
 
 import { PageSkeleton } from "@/ui/page-skeleton";
+
+export async function generateMetadata({ params }: { params: Promise<{ institutionId: string }> }) {
+  const { institutionId } = await params;
+  const institution = institutionById(institutionId);
+  return institution ? titleFor(institution.name) : pageMetadata("banks");
+}
 
 async function BankDetailContent({
   session,
