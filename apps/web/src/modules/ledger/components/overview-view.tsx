@@ -169,11 +169,16 @@ export function OverviewSummary({
         </p>
       ) : null}
 
-      <div className="bg-border mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border md:grid-cols-4">
-        <StatTile {...tiles.income} />
-        <StatTile {...tiles.spending} />
-        <StatTile {...tiles.savingsRate} />
-        <StatTile {...tiles.averageFixedCost} />
+      <div className="@container mb-8">
+        <div
+          data-testid="overview-tiles"
+          className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border @[44rem]:grid-cols-4"
+        >
+          <StatTile {...tiles.income} />
+          <StatTile {...tiles.spending} />
+          <StatTile {...tiles.savingsRate} />
+          <StatTile {...tiles.averageFixedCost} />
+        </div>
       </div>
 
       <div className="grid gap-8 md:grid-cols-[1fr_1.25fr]">

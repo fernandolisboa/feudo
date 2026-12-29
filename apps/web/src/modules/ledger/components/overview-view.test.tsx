@@ -279,3 +279,14 @@ describe("OverviewSummary notices", () => {
     ).not.toBeNull();
   });
 });
+
+describe("OverviewSummary tiles", () => {
+  it("goes to four columns by the width of its own box, not the screen's", () => {
+    render(<Overview {...buildProps()} />);
+
+    const grid = screen.getByTestId("overview-tiles");
+    expect(grid.parentElement?.classList).toContain("@container");
+    expect(grid.className).not.toMatch(/\bmd:grid-cols/);
+    expect(grid.className).toContain("@[44rem]:grid-cols-4");
+  });
+});
