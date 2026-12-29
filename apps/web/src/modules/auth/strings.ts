@@ -242,8 +242,8 @@ const ptBR = {
   },
   unconfirmedSignUpEmail: {
     subject: "Você já tem cadastro no Feudo",
-    text: "Alguém tentou criar um cadastro com este e-mail, que já tem um ainda não confirmado.\n\nPara confirmar e entrar, peça um link por e-mail: {magicLinkUrl}\nAo entrar por ele, a senha criada antes é removida; logo depois, você pode criar outra.\n\nSe não foi você, ignore este e-mail: nada mudou.",
-    html: '<p>Alguém tentou criar um cadastro com este e-mail, que já tem um ainda não confirmado.</p><p>Para confirmar e entrar, <a href="{magicLinkUrl}">peça um link por e-mail</a>. Ao entrar por ele, a senha criada antes é removida; logo depois, você pode criar outra.</p><p>Se não foi você, ignore este e-mail: nada mudou.</p>',
+    text: "Alguém tentou criar um cadastro com este e-mail. Já existe um, ainda não confirmado.\n\nPara confirmar e entrar, peça um link por e-mail: {magicLinkUrl}\nAo entrar por ele, a senha criada antes é removida; logo depois, você pode criar outra.\n\nSe não foi você, ignore este e-mail: nada mudou.",
+    html: '<p>Alguém tentou criar um cadastro com este e-mail. Já existe um, ainda não confirmado.</p><p>Para confirmar e entrar, <a href="{magicLinkUrl}">peça um link por e-mail</a>. Ao entrar por ele, a senha criada antes é removida; logo depois, você pode criar outra.</p><p>Se não foi você, ignore este e-mail: nada mudou.</p>',
   },
   magicLinkEmail: {
     passwordRemovalWarning:

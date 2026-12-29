@@ -42,7 +42,6 @@ export { SwitchAccountButton } from "./components/switch-account-button";
 export { SignUpForm } from "./components/sign-up-form";
 export { SignedInAs } from "./components/signed-in-as";
 export { sessionHasPasswordSignIn } from "./password-sign-in";
-export { PASSWORD_REMOVED_ROUTE } from "./magic-link-url";
 export { findLastFakeSentEmail } from "./email/fake-email-repository";
 export { isFakeEmailProvider, readAuthBaseUrl } from "./env";
 export { INVITATION_RATE_LIMITED_CODE } from "./invitations";

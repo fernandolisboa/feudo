@@ -476,8 +476,14 @@ export async function getInvitationPreview(
       return { status: "not_found" };
     }
     if (error instanceof APIError && error.status === "BAD_REQUEST") {
-      const householdName = await householdJoinedThrough(db, invitationId, session);
-      return householdName ? { status: "already_member", householdName } : { status: "not_found" };
+      try {
+        const householdName = await householdJoinedThrough(db, invitationId, session);
+        return householdName
+          ? { status: "already_member", householdName }
+          : { status: "not_found" };
+      } catch {
+        return { status: "failed" };
+      }
     }
     return { status: "failed" };
   }

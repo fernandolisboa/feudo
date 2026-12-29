@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentSessionMock = vi.hoisted(() => vi.fn());
@@ -33,7 +33,9 @@ const page = async (next: string) => AcceptTermsPage({ searchParams: Promise.res
 
 beforeEach(() => {
   getArcaConnectionViewMock.mockReset().mockResolvedValue(null);
-  getCurrentSessionMock.mockReset().mockResolvedValue({ termsVersion: "old", householdId: "h-1" });
+  getCurrentSessionMock
+    .mockReset()
+    .mockResolvedValue({ email: "ana@example.com", termsVersion: "old", householdId: "h-1" });
 });
 
 afterEach(cleanup);
@@ -65,5 +67,12 @@ describe("terms acceptance page", () => {
     getCurrentSessionMock.mockResolvedValue({ termsVersion: TERMS_VERSION });
 
     await expect(page("https://evil.example")).rejects.toThrow(/^NEXT_REDIRECT:\/$/);
+  });
+
+  it("says who is signed in and offers another account", async () => {
+    render(await page("/convite/abc"));
+
+    expect(screen.getByText("Você entrou como ana@example.com.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Trocar de conta" })).toBeDefined();
   });
 });

@@ -1,6 +1,6 @@
 import { sanitizeNextPath, withNextPath } from "./next-redirect";
 
-export const PASSWORD_REMOVED_ROUTE = "/entrar/senha-removida";
+const PASSWORD_REMOVED_ROUTE = "/entrar/senha-removida";
 
 export function offerNewPasswordAfter(magicLinkUrl: string): string {
   const url = new URL(magicLinkUrl);
