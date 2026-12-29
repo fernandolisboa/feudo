@@ -27,7 +27,7 @@ export type ReconnectedAccount = {
   transactions: readonly ReconnectedTransaction[];
 };
 
-// Its transactions are the live rows dated from the read's start on.
+// Its transactions are the live rows dated from the twelve-month window's start on.
 export type StoredReconnectedAccount = ReconnectedAccount & { closed: boolean };
 
 export type TransactionKeyPair = { storedKey: string; incomingKey: string };
@@ -44,6 +44,7 @@ export type ReconnectedItemMatch =
   { status: "different_accounts" } | { status: "ok"; accounts: ReconnectedAccountMatch[] };
 
 const EVIDENCE_AGREEMENT_PERCENT = 70;
+const ENOUGH_ROWS_ALONE = 3;
 
 type Row = ReconnectedTransaction;
 type Rule = (stored: Row, incoming: Row) => boolean;
@@ -114,7 +115,6 @@ function pairUniquely(stored: readonly Row[], incoming: readonly Row[], rule: Ru
   });
 }
 
-// One to one, each pass over what the previous ones left.
 function matchTransactions(stored: readonly Row[], incoming: readonly Row[]): TransactionKeyPair[] {
   const pairs: TransactionKeyPair[] = [];
   let olds = [...stored];
@@ -134,7 +134,8 @@ function matchTransactions(stored: readonly Row[], incoming: readonly Row[]): Tr
         (row) => `${dayKey(row)}|${foldDescription(row.description)}`,
         () => true,
       ),
-    () => pairInOrder(olds, news, dayKey, (before, after) => before === 1 && after === 1),
+    // As many on each side are interchangeable for money, whatever they say.
+    () => pairInOrder(olds, news, dayKey, (before, after) => before === after),
     () => pairUniquely(olds, news, redated),
   ];
   for (const pass of passes) {
@@ -164,8 +165,7 @@ function compare(stored: StoredReconnectedAccount, incoming: ReconnectedAccount)
   );
   const transactions = matchTransactions(stored.transactions, incoming.transactions);
   const matched = new Set(transactions.map((pair) => pair.storedKey));
-  // The first day of the new item can be partial.
-  const overlap = start === null ? [] : stored.transactions.filter((row) => row.date > start);
+  const overlap = start === null ? [] : stored.transactions.filter((row) => row.date >= start);
   return {
     stored,
     incoming,
@@ -197,16 +197,24 @@ function hasRows(account: StoredReconnectedAccount): boolean {
 }
 
 function provesItself(candidate: Candidate): boolean {
-  return holdsTransactions(candidate.stored) && candidate.overlap > 0 && agrees(candidate);
+  return (
+    holdsTransactions(candidate.stored) &&
+    candidate.overlap > 0 &&
+    agrees(candidate) &&
+    (candidate.transactions.length >= ENOUGH_ROWS_ALONE || sameAttributes(candidate))
+  );
 }
 
-// Either its transactions say it is another account, or the new item may still
-// be loading this one.
+// Either its transactions say it is another account, which takes more than a
+// row or two, or the new item may still be loading this one.
 function ruledOutByRows(candidate: Candidate): boolean {
   if (!hasRows(candidate.stored)) {
     return false;
   }
-  return candidate.incoming.transactions.length === 0 || !agrees(candidate);
+  return (
+    candidate.incoming.transactions.length === 0 ||
+    (candidate.overlap >= ENOUGH_ROWS_ALONE && !agrees(candidate))
+  );
 }
 
 function attributesOf(account: ReconnectedAccount): unknown[] {
@@ -215,6 +223,39 @@ function attributesOf(account: ReconnectedAccount): unknown[] {
 
 function sameAttributes({ stored, incoming }: Candidate): boolean {
   return JSON.stringify(attributesOf(stored)) === JSON.stringify(attributesOf(incoming));
+}
+
+// Positions nothing tells apart, as many on each side: whichever takes which,
+// the household holds the same, so they pair in order of balance.
+function pairTwinInvestments(candidates: readonly Candidate[]): Candidate[] {
+  const twins = candidates.filter(
+    (candidate) => candidate.stored.type === "investment" && !candidate.stored.closed,
+  );
+  const groups = groupBy(twins.filter(sameAttributes), ({ stored }) =>
+    JSON.stringify([stored.currency, ...attributesOf(stored)]),
+  );
+  return [...groups.values()].flatMap((group) => {
+    const byBalance = (a: ReconnectedAccount, b: ReconnectedAccount) =>
+      a.balanceCentavos - b.balanceCentavos;
+    const olds = [...new Set(group.map((candidate) => candidate.stored))].sort(byBalance);
+    const news = [...new Set(group.map((candidate) => candidate.incoming))].sort(byBalance);
+    if (olds.length !== news.length || group.length !== olds.length * news.length) {
+      return [];
+    }
+    return group.filter(
+      (candidate) => olds.indexOf(candidate.stored) === news.indexOf(candidate.incoming),
+    );
+  });
+}
+
+function reconcileFromOf({ stored, start, transactions }: Candidate, windowStart: string): string {
+  const matched = new Set(transactions.map((pair) => pair.storedKey));
+  const before = stored.transactions
+    .filter((row) => start !== null && row.date < start && !matched.has(row.key))
+    .map((row) => row.date)
+    .sort()
+    .at(-1);
+  return before === undefined ? windowStart : shiftIsoDate(before, 1);
 }
 
 function byStrength(a: Candidate, b: Candidate): number {
@@ -230,7 +271,7 @@ function byStrength(a: Candidate, b: Candidate): number {
 export function matchReconnectedItem(
   stored: readonly StoredReconnectedAccount[],
   incoming: readonly ReconnectedAccount[],
-  readSince: string,
+  windowStart: string,
 ): ReconnectedItemMatch {
   const candidates = stored
     .flatMap((old) => incoming.map((fresh) => compare(old, fresh)))
@@ -275,6 +316,8 @@ export function matchReconnectedItem(
       .forEach(take);
   }
 
+  pairTwinInvestments(candidates.filter(free)).forEach(take);
+
   const unprovenHistory = stored.some(hasRows) && proven.size === 0;
   const countedTwice = stored.some(
     (old) =>
@@ -283,7 +326,13 @@ export function matchReconnectedItem(
       hasRows(old) &&
       incoming.some((fresh) => !claimed.has(fresh) && fresh.type === old.type),
   );
-  if (taken.size === 0 || unprovenHistory || countedTwice) {
+  // With nothing but attributes to go by, the two items must be the same list,
+  // investments bought since apart.
+  const unprovenLeftover =
+    proven.size === 0 &&
+    (stored.some((old) => !old.closed && !taken.has(old)) ||
+      incoming.some((fresh) => !claimed.has(fresh) && fresh.type !== "investment"));
+  if (taken.size === 0 || unprovenHistory || countedTwice || unprovenLeftover) {
     return { status: "different_accounts" };
   }
 
@@ -296,7 +345,7 @@ export function matchReconnectedItem(
             {
               storedKey: old.key,
               incomingKey: match.incoming.key,
-              reconcileFrom: match.start === null ? readSince : shiftIsoDate(match.start, 1),
+              reconcileFrom: reconcileFromOf(match, windowStart),
               transactions: match.transactions,
               missing: match.missing,
             },

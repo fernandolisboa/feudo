@@ -3,12 +3,15 @@ import { describe, expect, it } from "vitest";
 
 import { internalTransferMark, transactionCategorization } from "@/modules/ledger/schema";
 import { householdScope } from "@/modules/households";
+import { reserveMark } from "@/modules/reserve/schema";
 import { silentNotifier } from "@/modules/notifications/test/fake-push-sender";
 import { encryptSecret, PROVIDER_CREDENTIALS_PURPOSE } from "@/platform/crypto";
 
 import {
+  ProviderListingTooLongError,
   ProviderUnavailableError,
   type DataProvider,
+  type NormalizedAccount,
   type NormalizedTransaction,
 } from "./provider/provider";
 import { createSyncUserRepository } from "./repository";
@@ -28,7 +31,10 @@ const NEXT_DAY = new Date("2026-09-23T06:00:00.000Z");
 
 type Item = {
   accountId: string;
+  accounts?: NormalizedAccount[];
+  investments?: NormalizedAccount[];
   posted: NormalizedTransaction[];
+  tooLongBefore?: string;
   needsReauthorization?: boolean;
   isUpdating?: boolean;
 };
@@ -107,13 +113,28 @@ function providerOf(state: Bank): DataProvider {
           listAccounts: async (itemId) => {
             await state.onListAccounts?.(itemId);
             const item = state.items[itemId];
-            return item
-              ? [seedAccount({ providerAccountId: item.accountId, providerItemId: itemId })]
-              : [];
+            if (!item) {
+              return [];
+            }
+            return (
+              item.accounts ?? [
+                seedAccount({ providerAccountId: item.accountId, providerItemId: itemId }),
+              ]
+            );
           },
-          listInvestmentPositions: () => Promise.resolve([]),
-          listTransactionsSince: ({ providerAccountId }, since) =>
-            Promise.resolve(posted(providerAccountId).filter((each) => each.date >= since)),
+          listInvestmentPositions: (itemId) =>
+            Promise.resolve(state.items[itemId]?.investments ?? []),
+          listTransactionsSince: ({ providerAccountId }, since) => {
+            const tooLong = Object.values(state.items).some(
+              (item) =>
+                item.tooLongBefore !== undefined &&
+                since < item.tooLongBefore &&
+                item.posted.some((each) => each.providerAccountId === providerAccountId),
+            );
+            return tooLong
+              ? Promise.reject(new ProviderListingTooLongError("/v2/transactions"))
+              : Promise.resolve(posted(providerAccountId).filter((each) => each.date >= since));
+          },
           listTransactionsCreatedSince: () => Promise.resolve([]),
           findTransactions: ({ providerAccountId }, ids) => {
             state.looked.push(...ids);
@@ -130,7 +151,12 @@ function depsOf(state: Bank): SyncDeps {
   return { provider: providerOf(state), encryptionKey: ENCRYPTION_KEY, notifier: silentNotifier };
 }
 
-async function seeded(db: Database, user: TwoUsers["userA"], itemId = OLD_ITEM): Promise<string> {
+async function seeded(
+  db: Database,
+  user: TwoUsers["userA"],
+  itemId = OLD_ITEM,
+  held: { accounts?: NormalizedAccount[]; transactions?: NormalizedTransaction[] } = {},
+): Promise<string> {
   await createSyncUserRepository(user.scope).saveCredential(db, {
     provider: "pluggy",
     ciphertext: encryptSecret(
@@ -146,8 +172,10 @@ async function seeded(db: Database, user: TwoUsers["userA"], itemId = OLD_ITEM):
     itemId,
     institutionName: "Itaú",
     syncedAt: LAST_SYNC,
-    accounts: [seedAccount({ providerAccountId: "old-acc", providerItemId: itemId })],
-    transactions: oldRows,
+    accounts: held.accounts ?? [
+      seedAccount({ providerAccountId: "old-acc", providerItemId: itemId }),
+    ],
+    transactions: held.transactions ?? oldRows,
   });
   return connectionId;
 }
@@ -198,6 +226,172 @@ function sync(db: Database, state: Bank, now: Date) {
   });
 }
 
+async function syncThenReadWide(db: Database, state: Bank, connectionId: string) {
+  expect(await sync(db, state, NEXT_DAY)).toMatchObject({ synced: 1 });
+  await db
+    .update(bankConnection)
+    .set({ wideReadAttemptedAt: null })
+    .where(eq(bankConnection.id, connectionId));
+  expect(await sync(db, state, NEXT_DAY)).toMatchObject({ synced: 1 });
+}
+
+const liveRowsOf = (rows: Awaited<ReturnType<typeof stored>>["rows"]) =>
+  rows
+    .filter((each) => each.removedAt === null)
+    .map((each) => each.providerTransactionId)
+    .sort();
+
+const checking = (id: string) => seedAccount({ providerAccountId: id });
+const card = (id: string) =>
+  seedAccount({ providerAccountId: id, type: "credit_card", name: "Cartão" });
+
+describe("what a replaced item leaves behind", () => {
+  it("inserts a row posted later with an earlier day than the card's first one", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, OLD_ITEM, {
+        accounts: [card("old-card")],
+        transactions: [],
+      });
+      const first = row("c-28", "new-card", "2026-09-21", "LOJA");
+      const state = bank({
+        [NEW_ITEM]: { accountId: "new-card", accounts: [card("new-card")], posted: [first] },
+      });
+      expect(await replace(db, state, userA, connectionId)).toEqual({ status: "ok" });
+      state.items[NEW_ITEM]?.posted.push(row("c-27", "new-card", "2026-09-20", "POSTO"));
+
+      await syncThenReadWide(db, state, connectionId);
+
+      expect(liveRowsOf((await stored(db, connectionId)).rows)).toEqual(["c-27", "c-28"]);
+    });
+  });
+
+  it("removes a card's single old row when its day is listed with another amount", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const purchase = (id: string, accountId: string, amountCentavos: number) =>
+        seedTransaction({
+          providerTransactionId: id,
+          providerAccountId: accountId,
+          date: "2026-09-20",
+          description: "HOTEL",
+          amountCentavos,
+        });
+      const connectionId = await seeded(db, userA, OLD_ITEM, {
+        accounts: [checking("old-acc"), card("old-card")],
+        transactions: [...oldRows, purchase("o-hotel", "old-card", -10_000)],
+      });
+      const state = bank({
+        [NEW_ITEM]: {
+          accountId: "new-acc",
+          accounts: [checking("new-acc"), card("new-card")],
+          posted: [...newRows, purchase("n-hotel", "new-card", -10_150)],
+        },
+      });
+      expect(await replace(db, state, userA, connectionId)).toEqual({ status: "ok" });
+
+      await syncThenReadWide(db, state, connectionId);
+
+      const live = liveRowsOf((await stored(db, connectionId)).rows);
+      expect(live.filter((id) => id.includes("hotel"))).toEqual(["n-hotel"]);
+    });
+  });
+
+  it("leaves no gap after a narrowed read of the new item", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const savings = (id: string) =>
+        seedAccount({ providerAccountId: id, type: "savings", name: "Poupança" });
+      const connectionId = await seeded(db, userA, OLD_ITEM, {
+        accounts: [checking("old-acc"), savings("old-save")],
+        transactions: [...oldRows, row("o-june", "old-save", "2026-06-10", "JUNHO")],
+      });
+      const state = bank({
+        [NEW_ITEM]: {
+          accountId: "new-acc",
+          accounts: [checking("new-acc"), savings("new-save")],
+          posted: [
+            ...newRows,
+            row("n-june", "new-save", "2026-06-10", "JUNHO"),
+            row("n-july", "new-save", "2026-07-10", "JULHO"),
+            row("n-sept", "new-save", "2026-09-10", "SETEMBRO"),
+          ],
+          tooLongBefore: "2026-08-01",
+        },
+      });
+      expect(await replace(db, state, userA, connectionId)).toEqual({ status: "ok" });
+      delete state.items[NEW_ITEM]?.tooLongBefore;
+
+      await syncThenReadWide(db, state, connectionId);
+
+      const live = liveRowsOf((await stored(db, connectionId)).rows);
+      expect(live.filter((id) => /june|july|sept/.test(id))).toEqual([
+        "n-july",
+        "n-sept",
+        "o-june",
+      ]);
+    });
+  });
+
+  it("does not double same-day same-amount rows whose descriptions were rewritten", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, OLD_ITEM, {
+        transactions: [
+          row("o-a", "old-acc", "2026-09-15", "AAA"),
+          row("o-b", "old-acc", "2026-09-15", "BBB"),
+        ],
+      });
+      const state = bank({
+        [NEW_ITEM]: {
+          accountId: "new-acc",
+          posted: [
+            row("n-a", "new-acc", "2026-09-15", "CCC"),
+            row("n-b", "new-acc", "2026-09-15", "DDD"),
+          ],
+        },
+      });
+      expect(await replace(db, state, userA, connectionId)).toEqual({ status: "ok" });
+
+      await syncThenReadWide(db, state, connectionId);
+
+      expect((await stored(db, connectionId)).rows).toHaveLength(2);
+    });
+  });
+
+  it("keeps the reserve mark of each of two identical positions whose balances moved", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      const position = (id: string, balanceCentavos: number) =>
+        seedAccount({ providerAccountId: id, type: "investment", name: "CDB", balanceCentavos });
+      const connectionId = await seeded(db, userA, OLD_ITEM, {
+        accounts: [checking("old-acc"), position("old-small", 100), position("old-big", 900)],
+      });
+      const before = await stored(db, connectionId);
+      const big = before.accounts.find((each) => each.providerAccountId === "old-big");
+      await db
+        .insert(reserveMark)
+        .values({ householdId: householdA, accountId: big?.id ?? "", isReserve: true });
+      const state = bank({
+        [NEW_ITEM]: {
+          accountId: "new-acc",
+          accounts: [checking("new-acc")],
+          investments: [position("new-big", 910), position("new-small", 110)],
+          posted: newRows,
+        },
+      });
+      expect(await replace(db, state, userA, connectionId)).toEqual({ status: "ok" });
+
+      await syncThenReadWide(db, state, connectionId);
+
+      const after = await stored(db, connectionId);
+      expect(after.accounts).toHaveLength(3);
+      expect(after.accounts.find((each) => each.id === big?.id)).toMatchObject({
+        providerAccountId: "new-big",
+        closedAt: null,
+      });
+      expect(await db.select({ id: reserveMark.accountId }).from(reserveMark)).toEqual([
+        { id: big?.id },
+      ]);
+    });
+  });
+});
+
 describe("replaceConnectionItem", () => {
   it("keeps every row, its category and mark, the label and the household under the new ids", async () => {
     await withTwoUsers(async ({ db, userA, householdA }) => {
@@ -234,7 +428,7 @@ describe("replaceConnectionItem", () => {
           householdId: householdA,
           label: "shared",
           sharedSince: "2026-01-01",
-          reconcileFrom: "2026-08-02",
+          reconcileFrom: "2026-07-16",
           closedAt: null,
         }),
       ]);

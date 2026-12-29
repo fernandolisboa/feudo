@@ -7,7 +7,7 @@ import {
   type ReconnectedTransaction,
 } from "./reconnected-item";
 
-const READ_SINCE = "2025-09-01";
+const WINDOW_START = "2025-09-01";
 
 const rowArbitrary = fc.record({
   type: fc.constantFrom("debit" as const, "credit" as const),
@@ -35,13 +35,6 @@ const accountsArbitrary = (rows: fc.Arbitrary<Omit<ReconnectedTransaction, "key"
 
 const anyAccounts = accountsArbitrary(fc.array(rowArbitrary, { maxLength: 12 }));
 
-// An account whose rows are all on one day has no overlap to prove itself by.
-const provableAccounts = accountsArbitrary(
-  fc
-    .array(rowArbitrary, { minLength: 2, maxLength: 12 })
-    .filter((rows) => new Set(rows.map((row) => row.date)).size > 1),
-);
-
 const underNewKeys = (accounts: ReconnectedAccount[]) =>
   accounts.map((account) => ({
     ...account,
@@ -59,7 +52,7 @@ describe("matchReconnectedItem properties", () => {
     fc.assert(
       fc.property(anyAccounts, anyAccounts, (before, after) => {
         const incoming = underNewKeys(after);
-        const result = matchReconnectedItem(open(before), incoming, READ_SINCE);
+        const result = matchReconnectedItem(open(before), incoming, WINDOW_START);
         if (result.status !== "ok") {
           return;
         }
@@ -70,7 +63,7 @@ describe("matchReconnectedItem properties", () => {
           const fresh = incoming.find((each) => each.key === match.incomingKey);
           const start = fresh?.transactions.map((row) => row.date).sort()[0];
           const overlap = (old?.transactions ?? []).filter(
-            (row) => start !== undefined && row.date > start,
+            (row) => start !== undefined && row.date >= start,
           );
           const paired = match.transactions.map((pair) => pair.storedKey);
           expect(unique(paired)).toBe(true);
@@ -80,6 +73,12 @@ describe("matchReconnectedItem properties", () => {
             expect(paired.includes(row.key) !== match.missing.includes(row.key)).toBe(true);
           }
           expect(match.missing.every((key) => overlap.some((row) => row.key === key))).toBe(true);
+          expect(match.reconcileFrom <= (start ?? WINDOW_START)).toBe(true);
+          for (const row of old?.transactions ?? []) {
+            if (start !== undefined && row.date < start && !paired.includes(row.key)) {
+              expect(row.date < match.reconcileFrom).toBe(true);
+            }
+          }
         }
       }),
     );
@@ -87,8 +86,8 @@ describe("matchReconnectedItem properties", () => {
 
   it("matches everything of an item against a copy of itself under new keys", () => {
     fc.assert(
-      fc.property(provableAccounts, (accounts) => {
-        const result = matchReconnectedItem(open(accounts), underNewKeys(accounts), READ_SINCE);
+      fc.property(anyAccounts, (accounts) => {
+        const result = matchReconnectedItem(open(accounts), underNewKeys(accounts), WINDOW_START);
 
         expect(result.status).toBe("ok");
         if (result.status !== "ok") {

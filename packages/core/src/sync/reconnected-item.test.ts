@@ -7,7 +7,7 @@ import {
   type StoredReconnectedAccount,
 } from "./reconnected-item";
 
-const READ_SINCE = "2025-09-01";
+const WINDOW_START = "2025-09-01";
 
 let sequence = 0;
 
@@ -85,7 +85,7 @@ function transactionPairs(before: ReconnectedTransaction[], after: ReconnectedTr
     matchReconnectedItem(
       [stored("old", [...anchors, ...before])],
       [account("new", [...renamed(anchors), ...after])],
-      READ_SINCE,
+      WINDOW_START,
     ),
   );
   return (only?.transactions ?? [])
@@ -121,11 +121,20 @@ describe("matching transactions of one account", () => {
     expect(transactionPairs([before], [after])).toEqual([[before.key, after.key]]);
   });
 
-  it("leaves two rewritten rows of the same day and amount unmatched", () => {
+  it("pairs rewritten rows of the same day and amount in order when both sides have as many", () => {
     const before = [row("2026-01-05", 100, "AAA"), row("2026-01-05", 100, "BBB")];
     const after = [row("2026-01-05", 100, "CCC"), row("2026-01-05", 100, "DDD")];
 
-    expect(transactionPairs(before, after)).toEqual([]);
+    expect(transactionPairs(before, after)).toEqual([
+      [before[0]?.key, after[0]?.key],
+      [before[1]?.key, after[1]?.key],
+    ]);
+  });
+
+  it("leaves rewritten rows of the same day and amount unmatched when the sides differ", () => {
+    const before = [row("2026-01-05", 100, "AAA"), row("2026-01-05", 100, "BBB")];
+
+    expect(transactionPairs(before, [row("2026-01-05", 100, "CCC")])).toEqual([]);
   });
 
   it.each([
@@ -157,22 +166,22 @@ describe("matching transactions of one account", () => {
 });
 
 describe("overlap, missing and reconcileFrom", () => {
-  it("counts only rows after the new item's first day as missing", () => {
+  it("counts every unmatched row from the new item's first day on as missing", () => {
     const early = row("2026-01-04", 10, "ANTES");
     const firstDay = row("2026-01-05", 20, "PRIMEIRO DIA");
-    const shared = history();
+    const shared = [...history(), row("2026-01-25", 500, "CINEMA")];
     const gone = row("2026-01-12", 30, "SUMIU");
 
     const [only] = matched(
       matchReconnectedItem(
         [stored("old", [early, firstDay, ...shared, gone])],
         [account("new", renamed(shared))],
-        READ_SINCE,
+        WINDOW_START,
       ),
     );
 
-    expect(only?.missing).toEqual([gone.key]);
-    expect(only?.reconcileFrom).toBe("2026-01-06");
+    expect(only?.missing).toEqual([firstDay.key, gone.key]);
+    expect(only?.reconcileFrom).toBe("2026-01-05");
   });
 
   it("leaves older rows alone when the bank returns fewer months than Feudo holds", () => {
@@ -183,18 +192,228 @@ describe("overlap, missing and reconcileFrom", () => {
       matchReconnectedItem(
         [stored("old", [...older, ...recent])],
         [account("new", renamed(recent))],
-        READ_SINCE,
+        WINDOW_START,
       ),
     );
 
     expect(only?.missing).toEqual([]);
     expect(only?.transactions).toHaveLength(4);
+    expect(only?.reconcileFrom).toBe("2025-12-02");
   });
 
-  it("reconciles from the read start when the new item has no transaction", () => {
-    const [only] = matched(matchReconnectedItem([stored("old")], [account("new")], READ_SINCE));
+  it("reconciles from the window start when nothing older than the new item is left over", () => {
+    const shared = history();
 
-    expect(only).toMatchObject({ reconcileFrom: READ_SINCE, missing: [], transactions: [] });
+    const [only] = matched(
+      matchReconnectedItem(
+        [stored("old", shared)],
+        [account("new", renamed(shared))],
+        WINDOW_START,
+      ),
+    );
+
+    expect(only?.reconcileFrom).toBe(WINDOW_START);
+  });
+
+  it("does not count a matched row dated before the new item's first day", () => {
+    const early = row("2026-01-03", 100, "PIX JOAO SILVA");
+    const shared = history();
+
+    const [only] = matched(
+      matchReconnectedItem(
+        [stored("old", [early, ...shared])],
+        [account("new", [...renamed(shared), row("2026-01-06", 100, "PIX JOAO SILVA")])],
+        WINDOW_START,
+      ),
+    );
+
+    expect(only?.transactions).toHaveLength(5);
+    expect(only?.reconcileFrom).toBe(WINDOW_START);
+  });
+
+  it("reconciles from the window start when neither side has a transaction", () => {
+    const [only] = matched(matchReconnectedItem([stored("old")], [account("new")], WINDOW_START));
+
+    expect(only).toMatchObject({ reconcileFrom: WINDOW_START, missing: [], transactions: [] });
+  });
+
+  it("keeps the window start for a card without rows whose new item lists a first purchase", () => {
+    const [only] = matched(
+      matchReconnectedItem(
+        [stored("old", [], { type: "credit_card" })],
+        [account("new", [row("2026-12-28")], { type: "credit_card" })],
+        WINDOW_START,
+      ),
+    );
+
+    expect(only).toMatchObject({ reconcileFrom: WINDOW_START, missing: [] });
+  });
+});
+
+describe("how much proves the item", () => {
+  const card = { type: "credit_card" as const, name: "Cartão" };
+
+  it("accepts one account whose single row comes back identical", () => {
+    const only = [row("2026-12-27")];
+
+    expect(
+      pairsOf(
+        matchReconnectedItem([stored("old", only)], [account("new", renamed(only))], WINDOW_START),
+      ),
+    ).toEqual([["old", "new"]]);
+  });
+
+  it("accepts a new item that lists only the newest of three days", () => {
+    const rows = [row("2026-12-01", 1), row("2026-12-10", 2), row("2026-12-27", 3)];
+
+    const [only] = matched(
+      matchReconnectedItem(
+        [stored("old", rows)],
+        [account("new", renamed(rows.slice(2)))],
+        WINDOW_START,
+      ),
+    );
+
+    expect(only).toMatchObject({ reconcileFrom: "2026-12-11", missing: [] });
+  });
+
+  it("asks for the same attributes when fewer than three rows matched", () => {
+    const rows = [row("2026-12-27", 1), row("2026-12-28", 2)];
+
+    expect(
+      matchReconnectedItem(
+        [stored("old", rows)],
+        [account("new", renamed(rows), { name: "Outra" })],
+        WINDOW_START,
+      ),
+    ).toEqual({ status: "different_accounts" });
+  });
+
+  it("does not ask for them when three rows matched", () => {
+    const rows = history().slice(0, 3);
+
+    expect(
+      matchReconnectedItem(
+        [stored("old", rows)],
+        [account("new", renamed(rows), { name: "Outra" })],
+        WINDOW_START,
+      ).status,
+    ).toBe("ok");
+  });
+
+  it("lets another account's proof carry a card whose only row changed amount", () => {
+    const checking = history();
+    const bought = row("2026-12-27", 10_000, "HOTEL");
+
+    const result = matchReconnectedItem(
+      [stored("old", checking), stored("old-card", [bought], card)],
+      [
+        account("new", renamed(checking)),
+        account("new-card", [row("2026-12-27", 10_150, "HOTEL")], card),
+      ],
+      WINDOW_START,
+    );
+
+    expect(matched(result)[1]).toMatchObject({ incomingKey: "new-card", missing: [bought.key] });
+  });
+
+  it("refuses one account whose only row differs, under the same name", () => {
+    expect(
+      matchReconnectedItem(
+        [stored("old", [row("2026-12-27", 100, "A")])],
+        [account("new", [row("2026-12-27", 200, "B")])],
+        WINDOW_START,
+      ),
+    ).toEqual({ status: "different_accounts" });
+  });
+
+  it("still refuses an account with one row whose new one lists nothing", () => {
+    const checking = history();
+
+    expect(
+      matchReconnectedItem(
+        [stored("old", checking), stored("old-card", [row("2026-12-27")], card)],
+        [account("new", renamed(checking)), account("new-card", [], card)],
+        WINDOW_START,
+      ),
+    ).toEqual({ status: "different_accounts" });
+  });
+
+  it("refuses another broker that holds one of the same positions", () => {
+    const investment = { type: "investment" as const, productType: "CDB" };
+
+    expect(
+      matchReconnectedItem(
+        [
+          stored("old-treasury", [], { ...investment, name: "Tesouro", balanceCentavos: 100 }),
+          stored("old-cdb", [], { ...investment, name: "CDB Banco X" }),
+        ],
+        [
+          account("new-treasury", [], { ...investment, name: "Tesouro", balanceCentavos: 900 }),
+          account("new-checking", [row("2026-12-27")]),
+          account("new-card", [row("2026-12-27")], card),
+        ],
+        WINDOW_START,
+      ),
+    ).toEqual({ status: "different_accounts" });
+  });
+
+  it("refuses without proof while an account that is not an investment is left over", () => {
+    expect(
+      matchReconnectedItem(
+        [stored("old")],
+        [account("new"), account("new-card", [], card)],
+        WINDOW_START,
+      ),
+    ).toEqual({ status: "different_accounts" });
+  });
+
+  it("takes an unproven item with a new investment beside it", () => {
+    expect(
+      pairsOf(
+        matchReconnectedItem(
+          [stored("old")],
+          [account("new"), account("new-cdb", [], { type: "investment", name: "CDB" })],
+          WINDOW_START,
+        ),
+      ),
+    ).toEqual([["old", "new"]]);
+  });
+});
+
+describe("identical investments", () => {
+  const cdb = { type: "investment" as const, name: "CDB", productType: "CDB" };
+  const held = () => [
+    stored("old-small", [], { ...cdb, balanceCentavos: 100 }),
+    stored("old-big", [], { ...cdb, balanceCentavos: 900 }),
+  ];
+
+  it("pairs as many as there are, in order of balance, when the balances moved", () => {
+    const result = matchReconnectedItem(
+      held(),
+      [
+        account("new-big", [], { ...cdb, balanceCentavos: 910 }),
+        account("new-small", [], { ...cdb, balanceCentavos: 110 }),
+      ],
+      WINDOW_START,
+    );
+
+    expect(pairsOf(result)).toEqual([
+      ["old-small", "new-small"],
+      ["old-big", "new-big"],
+    ]);
+  });
+
+  it("leaves them apart when the numbers differ", () => {
+    const checking = history();
+
+    const result = matchReconnectedItem(
+      [stored("old", checking), ...held()],
+      [account("new", renamed(checking)), account("new-cdb", [], { ...cdb, balanceCentavos: 500 })],
+      WINDOW_START,
+    );
+
+    expect(pairsOf(result)).toEqual([["old", "new"]]);
   });
 });
 
@@ -207,7 +426,7 @@ describe("matching accounts", () => {
     const result = matchReconnectedItem(
       [stored("old-1", first, card), stored("old-2", second, card)],
       [account("new-2", renamed(second), card), account("new-1", renamed(first), card)],
-      READ_SINCE,
+      WINDOW_START,
     );
 
     expect(pairsOf(result)).toEqual([
@@ -220,7 +439,7 @@ describe("matching accounts", () => {
     const other = [row("2026-01-05", 111, "A"), row("2026-01-15", 222, "B")];
 
     expect(
-      matchReconnectedItem([stored("old", history())], [account("new", other)], READ_SINCE),
+      matchReconnectedItem([stored("old", history())], [account("new", other)], WINDOW_START),
     ).toEqual({ status: "different_accounts" });
   });
 
@@ -229,7 +448,7 @@ describe("matching accounts", () => {
       matchReconnectedItem(
         [stored("old", [], { name: "Poupança" })],
         [account("new", [], { name: "Outra" })],
-        READ_SINCE,
+        WINDOW_START,
       ),
     ).toEqual({ status: "different_accounts" });
   });
@@ -245,8 +464,8 @@ describe("matching accounts", () => {
       ]),
     ];
 
-    expect(matchReconnectedItem([stored("old", rows)], keeping(7), READ_SINCE).status).toBe("ok");
-    expect(matchReconnectedItem([stored("old", rows)], keeping(6), READ_SINCE).status).toBe(
+    expect(matchReconnectedItem([stored("old", rows)], keeping(7), WINDOW_START).status).toBe("ok");
+    expect(matchReconnectedItem([stored("old", rows)], keeping(6), WINDOW_START).status).toBe(
       "different_accounts",
     );
   });
@@ -263,7 +482,7 @@ describe("matching accounts", () => {
         account("new-big", [], { ...cdb, balanceCentavos: 900 }),
         account("new-small", [], { ...cdb, balanceCentavos: 100 }),
       ],
-      READ_SINCE,
+      WINDOW_START,
     );
 
     expect(pairsOf(result)).toEqual([
@@ -278,7 +497,7 @@ describe("matching accounts", () => {
     const result = matchReconnectedItem(
       [stored("old", [], { ...cdb, balanceCentavos: 100 })],
       [account("new", [], { ...cdb, balanceCentavos: 150 })],
-      READ_SINCE,
+      WINDOW_START,
     );
 
     expect(pairsOf(result)).toEqual([["old", "new"]]);
@@ -296,7 +515,7 @@ describe("matching accounts", () => {
       matchReconnectedItem(
         [stored("old", [], { holderDocumentHash: "mine" })],
         [account("new", [], { holderDocumentHash: "mine", ...difference })],
-        READ_SINCE,
+        WINDOW_START,
       ).status,
     ).toBe("different_accounts");
   });
@@ -306,7 +525,7 @@ describe("matching accounts", () => {
       matchReconnectedItem(
         [stored("old", history()), stored("old-savings", [], { type: "savings" })],
         [account("new"), account("new-savings", [], { type: "savings" })],
-        READ_SINCE,
+        WINDOW_START,
       ),
     ).toEqual({ status: "different_accounts" });
   });
@@ -319,7 +538,7 @@ describe("matching accounts", () => {
       matchReconnectedItem(
         [stored("old-1", first), stored("old-2", second)],
         [account("new-1", renamed(first)), account("new-x", [], { name: "Outra" })],
-        READ_SINCE,
+        WINDOW_START,
       ),
     ).toEqual({ status: "different_accounts" });
   });
@@ -333,7 +552,7 @@ describe("matching accounts", () => {
         stored("old-closed", [row("2026-01-02", 5, "X")], { closed: true, name: "Antiga" }),
       ],
       [account("new-1", renamed(first)), account("new-2", [], { name: "Nova" })],
-      READ_SINCE,
+      WINDOW_START,
     );
 
     expect(pairsOf(result)).toEqual([["old-1", "new-1"]]);
@@ -343,7 +562,7 @@ describe("matching accounts", () => {
     const result = matchReconnectedItem(
       [stored("kept", [], { name: "Antes" })],
       [account("kept", [], { name: "Depois" })],
-      READ_SINCE,
+      WINDOW_START,
     );
 
     expect(pairsOf(result)).toEqual([["kept", "kept"]]);

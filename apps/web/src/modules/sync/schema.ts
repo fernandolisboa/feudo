@@ -179,8 +179,8 @@ export const bankAccount = pgTable(
     // First successful sync that no longer listed the account (#102); cleared
     // when it is listed again.
     closedAt: timestamp("closed_at", { withTimezone: true }),
-    // Rows dated before this keep ids of an item the connection no longer
-    // reads, so the provider not knowing them says nothing about them.
+    // Rows dated before this are the replaced item's: never asked about, never
+    // removed, and an unknown one the provider lists is not inserted.
     reconcileFrom: date("reconcile_from", { mode: "string" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },

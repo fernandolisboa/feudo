@@ -698,8 +698,7 @@ export function createSyncUserRepository(scope: UserScope) {
         accounts.map((account) => [account.providerAccountId, account]),
       );
       const unique = new Map<string, typeof bankTransaction.$inferInsert>();
-      // Dated before the first day of the item that replaced the one they were
-      // read from: stored there already, under the old item's ids.
+      // Before reconcile_from: the replaced item's rows.
       const beforeItem = new Set<string>();
       for (const transaction of transactions) {
         const account = accountByProvider.get(transaction.providerAccountId);
@@ -707,7 +706,7 @@ export function createSyncUserRepository(scope: UserScope) {
           continue;
         }
         const accountId = account.id;
-        if (account.reconcileFrom && transaction.date < shiftIsoDate(account.reconcileFrom, -1)) {
+        if (account.reconcileFrom && transaction.date < account.reconcileFrom) {
           beforeItem.add(`${accountId}:${transaction.providerTransactionId}`);
         }
         unique.set(`${accountId}:${transaction.providerTransactionId}`, {

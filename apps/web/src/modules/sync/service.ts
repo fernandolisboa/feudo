@@ -469,7 +469,7 @@ async function readNewItem(
   providerItemId: string,
   now: Date,
   connectionLabel: string,
-): Promise<{ snapshot: ConnectionSnapshot; since: string; narrowedSince: string | null }> {
+): Promise<{ snapshot: ConnectionSnapshot; narrowedSince: string | null }> {
   const read = async (since: string) => {
     const accounts = await listProviderAccounts(client, providerItemId);
     const plan = planReads(accounts, () => ({ kind: "backfill", since, createdSince: null }));
@@ -477,13 +477,13 @@ async function readNewItem(
   };
   const since = transactionsSince(now, null);
   try {
-    return { snapshot: await read(since), since, narrowedSince: null };
+    return { snapshot: await read(since), narrowedSince: null };
   } catch (error) {
     if (!(error instanceof ProviderListingTooLongError)) {
       throw error;
     }
     const narrowedSince = narrowedFirstSyncSince(now);
-    return { snapshot: await read(narrowedSince), since: narrowedSince, narrowedSince };
+    return { snapshot: await read(narrowedSince), narrowedSince };
   }
 }
 
@@ -786,13 +786,16 @@ export async function replaceConnectionItem(
     }
     throw error;
   }
-  const { snapshot, since, narrowedSince } = first;
+  const { snapshot, narrowedSince } = first;
 
   try {
     return await db.transaction(async (tx) => {
       await repository.lockConnectionItem(tx, connection.id, connection.providerItemId);
-      const held = await repository.listReconnectionAccounts(tx, connection.id, since);
-      const match = matchReconnectedItem(held, incomingAccounts(snapshot), since);
+      // The whole window even after a narrowed read: the rows it did not reach
+      // are what say where the replaced item's history ends.
+      const windowStart = transactionsSince(now, null);
+      const held = await repository.listReconnectionAccounts(tx, connection.id, windowStart);
+      const match = matchReconnectedItem(held, incomingAccounts(snapshot), windowStart);
       if (match.status !== "ok") {
         return { status: match.status };
       }
