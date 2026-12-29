@@ -1,9 +1,10 @@
-import { formatMoney, type TransactionLinkKind } from "@feudo/core";
+import type { TransactionLinkKind } from "@feudo/core";
 
 import { recordFinancialDataAccess } from "@/modules/audit";
 import { formatIsoDate } from "@/lib/format-date";
 import type { HouseholdSession } from "@/modules/households";
 
+import { transactionAmountLabel } from "./amount-label";
 import { computeLinkSuggestions } from "./link-suggestions";
 import { t } from "./strings";
 
@@ -46,10 +47,7 @@ export async function getLinkSuggestionsProps(
         creditTransactionId: link.creditTransactionId,
         kind: link.kind,
         dateLabel: formatIsoDate(debit.date),
-        amountLabel: formatMoney({
-          amountCentavos: Math.abs(debit.amountCentavos),
-          currency: debit.currency,
-        }),
+        amountLabel: transactionAmountLabel(debit),
         accountLabel: `${debit.institutionName} · ${debit.accountName}`,
         debitDescription: debit.description,
         creditDescription: credit.description,

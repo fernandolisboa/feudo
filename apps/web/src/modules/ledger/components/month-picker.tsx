@@ -51,7 +51,7 @@ export function MonthPicker({
           <Button
             variant="ghost"
             aria-label={interpolate(t.monthSwitcher.choose, "{month}", monthLabel)}
-            className="font-heading min-w-[12rem] text-[15px] font-normal"
+            className="font-heading text-[15px] font-normal md:min-w-[12rem]"
           />
         }
       >

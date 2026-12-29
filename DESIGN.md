@@ -33,7 +33,7 @@ shadows, one accent used sparingly, dense enough for a desktop that is open ever
   and, when needed, a right-aligned action or state (such as which weights apply). No caption that
   restates or explains the section, and no explainer paragraph under a headline: the tour and the
   guide carry the explanations.
-- **Data**: stat tiles in a 4-column hairline grid; bar lists for magnitudes; tables with an
+- **Data**: stat tiles in a hairline grid, 4 columns when the content is at least 44rem wide and 2 below; bar lists for magnitudes; tables with an
   uppercase 11px header row and 40px rows; notices as bordered panels with an icon and one action.
   Tables never scroll sideways: cells wrap to the full width, and a table narrower than 48rem turns
   each row into a bordered card (title, amount on the right, labelled lines, actions). Lists that
@@ -131,14 +131,14 @@ dark.
 ### Type scale (all themes, px)
 
 11 overline (uppercase, 0.08em tracking) · 12 meta · 13 secondary · body (per theme) · 15 inputs ·
-18 section title (display) · 22 mobile headline (display) · 26 stat value (display; 18 below 640px, so an amount fits a two-column grid at 360px) · 30 page
+18 section title (display) · 22 mobile headline (display) · 26 stat value (display; scales down to 14 with the tile's own width, so an amount fits any grid) · 30 page
 headline (display) · 34 onboarding headline (display). Numbers always `font-variant-numeric:
 tabular-nums`.
 
 ### Spacing and layout
 
 4px base: 4, 6, 8, 10, 12, 16, 24, 32, 40. Page padding 24px 32px (mobile 20px). Section gap 24px.
-Desktop content grid: 4 stat columns; two-column 1fr / 1.25fr for chart pairs. Hit targets ≥ 36px
+Desktop content grid: 4 stat columns by content width (>= 44rem); two-column 1fr / 1.25fr for chart pairs. Hit targets ≥ 36px
 desktop, ≥ 44px mobile.
 
 ### Motion
@@ -166,10 +166,10 @@ the weights and how the score is computed.
 shadcn/ui primitives (mandatory, restyled by tokens): Button, Input, Label, Select (household
 switcher, reserve multiple, time zone), Tabs (segmented control), Dialog, DropdownMenu (row
 actions), Popover, Tooltip, Toast, Sheet (mobile menu), Table, Badge (tags), Progress, Skeleton,
-Form controls.
+Collapsible (the phone's transaction filters), Form controls.
 
 Domain components (custom): AppShell, PageHeader, StatTile, SectionHeader, BarList,
-MonthlyBars (two-series SVG, legend + last-month labels), AccountsTable, Notice, MonthSwitcher (the label opens a
+MonthlyBars (two-series SVG at real text size; the legend carries the values of the month under hover, focus or tap, the last one by default, plus last-month labels), AccountsTable, Notice, MonthSwitcher (the label opens a
 year/month picker; months after the current one are disabled),
 StepRail (onboarding; deferred until onboarding is more than the one-step household-creation form
 in #10 — today's `/comecar` is a single Card, not a rail), ReserveCoverage (target, current,

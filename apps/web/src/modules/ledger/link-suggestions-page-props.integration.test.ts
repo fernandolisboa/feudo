@@ -46,7 +46,7 @@ describe("getLinkSuggestionsProps (integration)", () => {
           creditTransactionId: await transactionIdFor(db, "withdrawal"),
           kind: "funding",
           dateLabel: "10/09/2026",
-          amountLabel: formatMoney({ amountCentavos: 15000, currency: "BRL" }),
+          amountLabel: formatMoney({ amountCentavos: -15000, currency: "BRL" }),
           accountLabel: "Banco Fixture · Conta corrente",
           debitDescription: "PAGAMENTO FATURA CARTAO",
           creditDescription: "RESGATE RDB",

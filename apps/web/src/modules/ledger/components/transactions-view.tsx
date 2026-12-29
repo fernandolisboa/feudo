@@ -19,6 +19,7 @@ import { TransactionsFilterBar } from "./transactions-filter-bar";
 import { TransactionsPageSizeSelect } from "./transactions-page-size-select";
 import { TransactionsTable } from "./transactions-table";
 import { t } from "../strings";
+import { uncategorizedAction } from "../uncategorized-action";
 
 function scopeToken(isRange: boolean): "{month}" | "{period}" {
   return isRange ? "{period}" : "{month}";
@@ -121,6 +122,7 @@ export function TransactionsView({
   monthHasTransactions,
   uncategorized,
   totals,
+  scheduledCount,
   recordOnly,
   categoryGroups,
   transactions,
@@ -143,6 +145,7 @@ export function TransactionsView({
     pageSize,
   };
   const scopeLabel = periodLabel ?? monthLabel;
+  const categorize = uncategorizedAction(uncategorized.needsList, route);
   const emptyMessage =
     transactions.length === 0
       ? emptyStateMessage(
@@ -198,14 +201,21 @@ export function TransactionsView({
           data-tour="transactions.totals"
         >
           {recordOnly?.all ? null : <span className="block">{totalsLine(totals)}</span>}
+          {scheduledCount > 0 ? (
+            <span className="block">
+              {scheduledCount === 1
+                ? t.totals.scheduledOne
+                : interpolate(t.totals.scheduledMany, "{count}", String(scheduledCount))}
+            </span>
+          ) : null}
           {recordOnly ? <span className="block">{recordOnlyLine(recordOnly)}</span> : null}
         </p>
       ) : null}
       {uncategorized.count > 0 && !uncategorizedOnly ? (
         <Notice
           action={
-            <Button size="sm" render={<Link href={ROUTES.categorize} />}>
-              {t.uncategorized.show}
+            <Button size="sm" render={<Link href={categorize.href} />}>
+              {categorize.label}
             </Button>
           }
         >
