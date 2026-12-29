@@ -24,6 +24,7 @@ function buildRow(overrides: Partial<TransactionRowView> = {}): TransactionRowVi
     date: "2026-09-15",
     description: "COMPRA NO MERCADO",
     amountCentavos: -5000,
+    type: "debit",
     currency: "BRL",
     accountName: "Conta corrente",
     institutionName: "Banco Fixture",
@@ -122,5 +123,13 @@ describe("TransactionsTable", () => {
     render(<TransactionsTable transactions={[buildRow({ link: null })]} groups={[]} />);
 
     expect(screen.queryByLabelText(/vinculad/i)).toBeNull();
+  });
+
+  it("shows a card purchase, stored positive with type debit, with a minus sign", () => {
+    const row = buildRow({ amountCentavos: 4990, type: "debit" });
+
+    render(<TransactionsTable transactions={[row]} groups={[]} />);
+
+    expect(screen.getByText("-R$ 49,90")).not.toBeNull();
   });
 });

@@ -57,6 +57,7 @@ const transactionsProps: TransactionsPageProps = {
       date: "2026-09-15",
       description: "COMPRA NO MERCADO",
       amountCentavos: -5000,
+      type: "debit",
       currency: "BRL",
       accountName: "Conta corrente",
       institutionName: "Banco Fixture",

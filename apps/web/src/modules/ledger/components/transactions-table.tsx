@@ -1,10 +1,10 @@
-import { formatMoney } from "@feudo/core";
 import { Link2 } from "lucide-react";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/tooltip";
 import { formatIsoDate } from "@/lib/format-date";
 
+import { transactionAmountLabel } from "../amount-label";
 import type { LedgerTransactionRow } from "../repository";
 import type { LinkedCounterpartView } from "../page-props";
 import { t } from "../strings";
@@ -29,7 +29,14 @@ function cardMetaLine(transaction: TransactionRowView): string {
 
 export type TransactionRowView = Pick<
   LedgerTransactionRow,
-  "id" | "date" | "description" | "amountCentavos" | "currency" | "accountName" | "institutionName"
+  | "id"
+  | "date"
+  | "description"
+  | "amountCentavos"
+  | "type"
+  | "currency"
+  | "accountName"
+  | "institutionName"
 > & {
   category: { label: string; categoryLabel: string; sourceLabel: string } | null;
   link: LinkedCounterpartView | null;
@@ -107,10 +114,7 @@ export function TransactionsTable({
               card="aside"
               className="font-heading text-right whitespace-nowrap tabular-nums"
             >
-              {formatMoney({
-                amountCentavos: transaction.amountCentavos,
-                currency: transaction.currency,
-              })}
+              {transactionAmountLabel(transaction)}
             </TableCell>
             <TableCell
               card="actions"

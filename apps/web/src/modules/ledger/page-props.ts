@@ -22,6 +22,7 @@ import { interpolateAll } from "@/lib/interpolate";
 import type { HouseholdSession } from "@/modules/households";
 import type { PageSize } from "@/lib/page-size";
 
+import { transactionAmountLabel } from "./amount-label";
 import type { SubcategoryOptionGroup } from "./components/categorize-transaction-dialog";
 import type { TransactionRowView } from "./components/transactions-table";
 import type { LedgerAccount, LedgerTransactionRow } from "./repository";
@@ -132,10 +133,7 @@ function linkedCounterpartView(
   if (!counterpart) {
     return null;
   }
-  const amountLabel = formatMoney({
-    amountCentavos: counterpart.amountCentavos,
-    currency: counterpart.currency,
-  });
+  const amountLabel = transactionAmountLabel(counterpart);
   const dateLabel = formatIsoDate(counterpart.date);
   return {
     kind: row.link.kind,
@@ -156,7 +154,7 @@ function toRowView(
   rowById: ReadonlyMap<string, LedgerTransactionRow>,
 ): TransactionRowView {
   const label = row.categorization ? taxonomy.labelOf(row.categorization.subcategory) : null;
-  const amountLabel = formatMoney({ amountCentavos: row.amountCentavos, currency: row.currency });
+  const amountLabel = transactionAmountLabel(row);
   const sourceLabel = row.internalTransfer
     ? transferTooltip(row.internalTransfer, rowById)
     : row.categorization
@@ -169,6 +167,7 @@ function toRowView(
     date: row.date,
     description: row.description,
     amountCentavos: row.amountCentavos,
+    type: row.type,
     currency: row.currency,
     accountName: row.accountName,
     institutionName: row.institutionName,
