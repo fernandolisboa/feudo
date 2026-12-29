@@ -60,7 +60,7 @@ const en = {
         },
         {
           title: "What the Item ID is",
-          body: "Inside the application, create a connection with the MeuPluggy connector (not your bank's) and sign in with your Meu Pluggy account. Each bank becomes one connection, and its Item ID, a code in the 8-4-4-4-12 format, is in the connection details. Connect the first bank with the wizard and the next ones with Add connection, which reuses your saved credentials.",
+          body: "Inside the application, create a connection with the MeuPluggy connector (not your bank's) and sign in with your Meu Pluggy account. Each bank becomes one connection, and its Item ID, a code in the 8-4-4-4-12 format, is in the connection details. Connect the first bank with the wizard and the next ones with Add connection, which reuses your saved credentials. If a bank is authorized again and gets a new Item ID, use Replace Item ID on that connection instead of adding it again.",
         },
         {
           title: "Each person connects with their own CPF",
@@ -353,7 +353,7 @@ const ptBR = {
         },
         {
           title: "O que é o Item ID",
-          body: "Dentro da aplicação, crie uma conexão com o conector MeuPluggy (não com o do seu banco) e entre com sua conta do Meu Pluggy. Cada banco vira uma conexão, e o Item ID dela, um código no formato 8-4-4-4-12, aparece nos detalhes. Conecte o primeiro banco pelo assistente e os seguintes em Adicionar conexão, que reaproveita as credenciais salvas.",
+          body: "Dentro da aplicação, crie uma conexão com o conector MeuPluggy (não com o do seu banco) e entre com sua conta do Meu Pluggy. Cada banco vira uma conexão, e o Item ID dela, um código no formato 8-4-4-4-12, aparece nos detalhes. Conecte o primeiro banco pelo assistente e os seguintes em Adicionar conexão, que reaproveita as credenciais salvas. Se um banco for reautorizado e ganhar outro Item ID, use Trocar Item ID nessa conexão em vez de adicioná-la de novo.",
         },
         {
           title: "Cada pessoa conecta com o próprio CPF",

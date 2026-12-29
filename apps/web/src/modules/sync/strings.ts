@@ -174,7 +174,7 @@ const en = {
       invalid_credentials:
         "Meu Pluggy refused the credentials. The person who connected it needs to remove them and enter them again.",
       reauthorization_required:
-        "the authorization in Meu Pluggy expired or was refused by the bank. The person who connected it needs to authorize again at meu.pluggy.ai; if the Item ID changes, add the new connection and delete the old one, so nothing counts twice.",
+        "the authorization in Meu Pluggy expired or was refused by the bank. The person who connected it needs to authorize again at meu.pluggy.ai; if the Item ID changes, use Replace Item ID under Your connections.",
       provider_unavailable: "Meu Pluggy did not answer. Try again later.",
       listing_too_long: "Meu Pluggy returned too much data to read at once. Try again later.",
       timed_out: "the read did not fit in the time available. Try again.",
@@ -191,6 +191,7 @@ const en = {
     removeCredentialsAction: "Remove credentials",
     deleteAction: "Delete connection",
     renameAction: "Rename",
+    replaceItemAction: "Replace Item ID",
     moveAction: "Move",
     moveActionFor: "Move {account}",
     accountInHousehold: "In {household}",
@@ -231,6 +232,16 @@ const en = {
       cancel: "Cancel",
       renamed: "Connection renamed.",
     },
+    replaceItemDialog: {
+      title: "Replace the Item ID of {institution}",
+      description:
+        "Use this when the connection was made again in Meu Pluggy and got another Item ID. The accounts, the transactions and what you marked stay here.",
+      itemIdLabel: "New Item ID",
+      submit: "Replace and sync",
+      submitting: "Replacing…",
+      cancel: "Cancel",
+      replaced: "Item ID replaced.",
+    },
     moveDialog: {
       title: "Move {account} to another household",
       description:
@@ -260,8 +271,12 @@ const en = {
     malformedItemId: "An Item ID has the format 8-4-4-4-12, with numbers and letters from a to f.",
     itemNotFound: "No connection with this Item ID was found in your Meu Pluggy account.",
     alreadyConnected: "This connection is already in Feudo.",
+    stillLoading:
+      "Meu Pluggy is still reading the data of this Item ID. Try again in a few minutes.",
+    differentAccounts:
+      "The accounts of this Item ID do not look like the ones in this connection. Check the Item ID or use Add connection.",
     reauthorizationRequired:
-      "The authorization for this connection expired or was refused by the bank. Authorize again at meu.pluggy.ai; if the Item ID changes, add the new connection and delete the old one, so nothing counts twice.",
+      "The authorization for this connection expired or was refused by the bank. Authorize again at meu.pluggy.ai; if the Item ID changes, use Replace Item ID under Your connections.",
     providerUnavailable: "Meu Pluggy did not answer. Try again in a few minutes.",
     rateLimited:
       "Too many connection attempts. Wait 15 minutes before trying again: every attempt in the meantime restarts the wait.",
@@ -456,7 +471,7 @@ const ptBR = {
       invalid_credentials:
         "o Meu Pluggy recusou as credenciais. Quem conectou precisa removê-las e informá-las de novo.",
       reauthorization_required:
-        "a autorização no Meu Pluggy venceu ou foi recusada pelo banco. Quem conectou precisa reautorizar em meu.pluggy.ai; se o Item ID mudar, é preciso adicionar a conexão nova e excluir a antiga, para nada contar duas vezes.",
+        "a autorização no Meu Pluggy venceu ou foi recusada pelo banco. Quem conectou precisa reautorizar em meu.pluggy.ai; se o Item ID mudar, use Trocar Item ID em Suas conexões.",
       provider_unavailable: "o Meu Pluggy não respondeu. Tente de novo mais tarde.",
       listing_too_long:
         "o Meu Pluggy devolveu dados demais para ler de uma vez. Tente de novo mais tarde.",
@@ -474,6 +489,7 @@ const ptBR = {
     removeCredentialsAction: "Remover credenciais",
     deleteAction: "Excluir conexão",
     renameAction: "Renomear",
+    replaceItemAction: "Trocar Item ID",
     moveAction: "Mover",
     moveActionFor: "Mover {account}",
     accountInHousehold: "Em {household}",
@@ -514,6 +530,16 @@ const ptBR = {
       cancel: "Cancelar",
       renamed: "Conexão renomeada.",
     },
+    replaceItemDialog: {
+      title: "Trocar o Item ID de {institution}",
+      description:
+        "Use quando a conexão foi refeita no Meu Pluggy e ganhou outro Item ID. As contas, as transações e o que você marcou continuam aqui.",
+      itemIdLabel: "Novo Item ID",
+      submit: "Trocar e sincronizar",
+      submitting: "Trocando…",
+      cancel: "Cancelar",
+      replaced: "Item ID trocado.",
+    },
     moveDialog: {
       title: "Mover {account} para outra casa",
       description:
@@ -543,8 +569,12 @@ const ptBR = {
     malformedItemId: "O Item ID tem o formato 8-4-4-4-12, com números e letras de a a f.",
     itemNotFound: "Nenhuma conexão com esse Item ID foi encontrada na sua conta do Meu Pluggy.",
     alreadyConnected: "Essa conexão já está no Feudo.",
+    stillLoading:
+      "O Meu Pluggy ainda está lendo os dados desse Item ID. Tente de novo em alguns minutos.",
+    differentAccounts:
+      "As contas desse Item ID não parecem ser as desta conexão. Confira o Item ID ou use Adicionar conexão.",
     reauthorizationRequired:
-      "A autorização dessa conexão venceu ou foi recusada pelo banco. Reautorize em meu.pluggy.ai; se o Item ID mudar, adicione a conexão nova e exclua a antiga, para nada contar duas vezes.",
+      "A autorização dessa conexão venceu ou foi recusada pelo banco. Reautorize em meu.pluggy.ai; se o Item ID mudar, use Trocar Item ID em Suas conexões.",
     providerUnavailable: "O Meu Pluggy não respondeu. Tente de novo em alguns minutos.",
     rateLimited:
       "Muitas tentativas de conexão. Espere 15 minutos antes de tentar de novo: cada tentativa nesse meio-tempo recomeça a espera.",

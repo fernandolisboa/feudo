@@ -20,6 +20,9 @@ import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 
 import { deleteConnectionAction } from "../actions";
 import { t } from "../strings";
+import { catchRejectedRequest } from "./catch-rejected-request";
+
+const deleteConnection = catchRejectedRequest(deleteConnectionAction);
 
 export function DeleteConnectionDialog({
   connectionId,
@@ -29,7 +32,7 @@ export function DeleteConnectionDialog({
   institutionName: string;
 }) {
   const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
-  const [state, formAction, isPending] = useActionState(deleteConnectionAction, initialActionState);
+  const [state, formAction, isPending] = useActionState(deleteConnection, initialActionState);
   useHoldDialog(holdWhile, isPending);
 
   useCloseOnSuccess(state, setOpen);

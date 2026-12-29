@@ -11,6 +11,7 @@ const actions = vi.hoisted(() => ({
   relabelAccountAction: vi.fn(),
   removeCredentialsAction: vi.fn(),
   renameConnectionAction: vi.fn(),
+  replaceConnectionItemAction: vi.fn(),
 }));
 
 vi.mock("../actions", () => actions);
@@ -21,6 +22,7 @@ import { DeleteConnectionDialog } from "./delete-connection-dialog";
 import { MoveAccountDialog } from "./move-account-dialog";
 import { RemoveCredentialsDialog } from "./remove-credentials-dialog";
 import { RenameConnectionDialog } from "./rename-connection-dialog";
+import { ReplaceItemDialog } from "./replace-item-dialog";
 
 afterEach(() => {
   cleanup();
@@ -59,6 +61,20 @@ const cases = [
     submit: t.connections.renameDialog.submit,
     pending: t.connections.renameDialog.submitting,
     cancel: t.connections.renameDialog.cancel,
+  },
+  {
+    name: "replace Item ID",
+    element: <ReplaceItemDialog connectionId="conn-1" institutionName="Banco Exemplo" />,
+    action: actions.replaceConnectionItemAction,
+    open: async () => {
+      await press(t.connections.replaceItemAction);
+      fireEvent.change(screen.getByLabelText(t.connections.replaceItemDialog.itemIdLabel), {
+        target: { value: "11111111-2222-4333-8444-555555555555" },
+      });
+    },
+    submit: t.connections.replaceItemDialog.submit,
+    pending: t.connections.replaceItemDialog.submitting,
+    cancel: t.connections.replaceItemDialog.cancel,
   },
   {
     name: "delete connection",
@@ -141,6 +157,25 @@ describe("dialogs held while sending", () => {
       });
 
       expect(screen.getByRole("alert").textContent).toContain("Não deu.");
+    },
+  );
+});
+
+describe("dialogs whose request never arrives", () => {
+  const dropped = cases.filter(({ name }) =>
+    ["replace Item ID", "delete connection", "move account", "remove credentials"].includes(name),
+  );
+
+  it.each(dropped)(
+    "$name says the request did not go through",
+    async ({ element, action, open, submit }) => {
+      action.mockRejectedValue(new TypeError("Failed to fetch"));
+      render(element);
+      await open();
+      await press(submit);
+
+      expect(screen.getByRole("alert").textContent).toContain(t.errors.requestFailed);
+      expect(screen.getByRole("dialog")).toBeDefined();
     },
   );
 });

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const runHouseholdSyncNowMock = vi.hoisted(() => vi.fn());
 const connectProviderMock = vi.hoisted(() => vi.fn());
 const addConnectionMock = vi.hoisted(() => vi.fn());
+const replaceItemMock = vi.hoisted(() => vi.fn());
 const acceptConsentMock = vi.hoisted(() => vi.fn());
 const revalidatePathMock = vi.hoisted(() => vi.fn());
 const redirectMock = vi.hoisted(() => vi.fn());
@@ -24,6 +25,7 @@ vi.mock("./service", () => ({
   runHouseholdSyncNow: runHouseholdSyncNowMock,
   connectProvider: connectProviderMock,
   addConnection: addConnectionMock,
+  replaceConnectionItem: replaceItemMock,
   acceptConsent: acceptConsentMock,
   MANUAL_SYNCS_PER_DAY: 3,
 }));
@@ -34,6 +36,7 @@ import {
   acceptConsentAction,
   addConnectionAction,
   connectProviderAction,
+  replaceConnectionItemAction,
   syncNowAction,
 } from "./actions";
 import { t } from "./strings";
@@ -53,6 +56,7 @@ beforeEach(() => {
   runHouseholdSyncNowMock.mockReset();
   connectProviderMock.mockReset();
   addConnectionMock.mockReset();
+  replaceItemMock.mockReset();
   acceptConsentMock.mockReset();
   revalidatePathMock.mockClear();
   redirectMock.mockClear();
@@ -124,9 +128,13 @@ describe("an authorization that expired", () => {
     expect(await addConnectionAction(initialActionState, form())).toEqual(refused);
   });
 
-  it("tells the person to add the new connection and delete the old one", () => {
-    expect(t.errors.reauthorizationRequired).toContain("exclua a antiga");
-    expect(t.syncNotices.causes.reauthorization_required).toContain("excluir a antiga");
+  it("points the person to replacing the Item ID", () => {
+    for (const text of [
+      t.errors.reauthorizationRequired,
+      t.syncNotices.causes.reauthorization_required,
+    ]) {
+      expect(text).toContain("use Trocar Item ID em Suas conexões");
+    }
   });
 });
 
@@ -222,5 +230,61 @@ describe("an error about the Item ID", () => {
       status: "error",
       message: t.errors.rateLimited,
     });
+  });
+});
+
+describe("replaceConnectionItemAction", () => {
+  const itemId = "0d5c9f3e-1b7a-4c2e-9a10-3f6b2d8e4a51";
+  const form = (providerItemId = itemId) => screenForm({ connectionId: "conn-1", providerItemId });
+  const run = (formData = form()) => replaceConnectionItemAction(initialActionState, formData);
+
+  it("replaces the item and refreshes every screen showing its accounts", async () => {
+    replaceItemMock.mockResolvedValue({ status: "ok" });
+
+    expect(await run()).toEqual({
+      status: "success",
+      message: t.connections.replaceItemDialog.replaced,
+    });
+    expect(replaceItemMock.mock.calls[0]?.[0]).toEqual({
+      connectionId: "conn-1",
+      providerItemId: itemId,
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("names the field when the id is malformed", async () => {
+    expect(await run(form("not-an-item-id"))).toEqual({
+      status: "error",
+      message: t.errors.malformedItemId,
+      field: "providerItemId",
+    });
+    expect(replaceItemMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["item_not_found", t.errors.itemNotFound],
+    ["already_connected", t.errors.alreadyConnected],
+    ["reauthorization_required", t.errors.reauthorizationRequired],
+    ["still_loading", t.errors.stillLoading],
+    ["different_accounts", t.errors.differentAccounts],
+  ])("puts %s on the field", async (status, message) => {
+    replaceItemMock.mockResolvedValue({ status });
+
+    expect(await run()).toEqual({ status: "error", message, field: "providerItemId" });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["not_found", t.errors.connectionNotFound],
+    ["no_credentials", t.errors.noCredentials],
+    ["credentials_unreadable", t.errors.credentialsUnreadable],
+    ["rate_limited", t.errors.rateLimited],
+    ["invalid_credentials", t.errors.invalidCredentials],
+    ["provider_unavailable", t.errors.providerUnavailable],
+    ["failed", t.errors.connectFailed],
+  ])("keeps %s off the field", async (status, message) => {
+    replaceItemMock.mockResolvedValue({ status });
+
+    expect(await run()).toEqual({ status: "error", message });
   });
 });

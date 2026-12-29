@@ -23,6 +23,9 @@ import type { HouseholdSummary } from "@/modules/households";
 
 import { moveAccountAction } from "../actions";
 import { t } from "../strings";
+import { catchRejectedRequest } from "./catch-rejected-request";
+
+const moveAccount = catchRejectedRequest(moveAccountAction);
 
 export function MoveAccountDialog({
   accountId,
@@ -34,7 +37,7 @@ export function MoveAccountDialog({
   destinations: HouseholdSummary[];
 }) {
   const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
-  const [state, formAction, isPending] = useActionState(moveAccountAction, initialActionState);
+  const [state, formAction, isPending] = useActionState(moveAccount, initialActionState);
   useHoldDialog(holdWhile, isPending);
   const items = destinations.map((household) => ({ value: household.id, label: household.name }));
 

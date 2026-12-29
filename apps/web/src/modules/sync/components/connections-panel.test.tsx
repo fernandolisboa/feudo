@@ -10,6 +10,7 @@ vi.mock("../actions", () => ({
   moveAccountAction: vi.fn(),
   removeCredentialsAction: vi.fn(),
   renameConnectionAction: vi.fn(),
+  replaceConnectionItemAction: vi.fn(),
 }));
 
 import { ConnectionsPanel } from "./connections-panel";
@@ -129,5 +130,25 @@ describe("ConnectionsPanel deletion", () => {
     ]) {
       expect(text).toContain(phrase);
     }
+  });
+});
+
+describe("ConnectionsPanel Item ID replacement", () => {
+  it.each([true, false])("is offered only with saved credentials (%s)", (hasCredentials) => {
+    render(
+      <ConnectionsPanel
+        householdId="house-a"
+        connections={[connection]}
+        ownedAccounts={[]}
+        ownHouseholds={[]}
+        hasCredentials={hasCredentials}
+        credentialsSavedAt={hasCredentials ? new Date("2026-09-01T00:00:00Z") : null}
+        timeZone="America/Sao_Paulo"
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: t.connections.replaceItemAction }) !== null).toBe(
+      hasCredentials,
+    );
   });
 });

@@ -19,7 +19,7 @@ import { t } from "../strings";
 
 export function RemoveCredentialsDialog() {
   const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
-  const { errorMessage, isPending, run } = useActionInTransition(t.errors.connectFailed);
+  const { errorMessage, isPending, run } = useActionInTransition(t.errors.requestFailed);
   useHoldDialog(holdWhile, isPending);
 
   return (

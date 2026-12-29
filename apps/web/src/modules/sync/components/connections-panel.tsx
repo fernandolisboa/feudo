@@ -9,6 +9,7 @@ import { DeleteConnectionDialog } from "./delete-connection-dialog";
 import { MoveAccountDialog } from "./move-account-dialog";
 import { RemoveCredentialsDialog } from "./remove-credentials-dialog";
 import { RenameConnectionDialog } from "./rename-connection-dialog";
+import { ReplaceItemDialog } from "./replace-item-dialog";
 import { parseSyncFailure } from "../sync-status";
 import { t } from "../strings";
 
@@ -86,11 +87,17 @@ export function ConnectionsPanel({
                   ownHouseholds={ownHouseholds}
                 />
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 <RenameConnectionDialog
                   connectionId={connection.id}
                   institutionName={connection.institutionName}
                 />
+                {hasCredentials ? (
+                  <ReplaceItemDialog
+                    connectionId={connection.id}
+                    institutionName={connection.institutionName}
+                  />
+                ) : null}
                 <DeleteConnectionDialog
                   connectionId={connection.id}
                   institutionName={connection.institutionName}

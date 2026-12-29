@@ -23,6 +23,7 @@ import {
   relabelAccount,
   removeCredentials,
   renameConnection,
+  replaceConnectionItem,
   runHouseholdSyncNow,
   type HouseholdSyncOutcome,
   type SyncDeps,
@@ -35,6 +36,7 @@ import {
   moveAccountFormSchema,
   relabelAccountFormSchema,
   renameConnectionFormSchema,
+  replaceConnectionItemFormSchema,
 } from "./validation";
 
 function revalidateAccountPages(): void {
@@ -193,6 +195,56 @@ export async function addConnectionAction(
       return itemIdError(t.errors.alreadyConnected);
     case "reauthorization_required":
       return itemIdError(t.errors.reauthorizationRequired);
+    case "provider_unavailable":
+      return { status: "error", message: t.errors.providerUnavailable };
+    case "failed":
+      return { status: "error", message: t.errors.connectFailed };
+  }
+}
+
+export async function replaceConnectionItemAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<SyncFormState> {
+  const parsed = replaceConnectionItemFormSchema.safeParse({
+    connectionId: formData.get("connectionId"),
+    providerItemId: formData.get("providerItemId"),
+  });
+  if (!parsed.success) {
+    return invalidFormState(parsed.error.issues);
+  }
+
+  const deps = syncDepsOrMisconfigured();
+  if (isActionState(deps)) {
+    return deps;
+  }
+  const session = await requireHouseholdSession();
+  const outcome = await replaceConnectionItem(parsed.data, session, getDb(), deps);
+
+  switch (outcome.status) {
+    case "ok":
+      revalidatePath(ROUTES.home, "layout");
+      return { status: "success", message: t.connections.replaceItemDialog.replaced };
+    case "not_found":
+      return { status: "error", message: t.errors.connectionNotFound };
+    case "no_credentials":
+      return { status: "error", message: t.errors.noCredentials };
+    case "credentials_unreadable":
+      return { status: "error", message: t.errors.credentialsUnreadable };
+    case "rate_limited":
+      return { status: "error", message: t.errors.rateLimited };
+    case "invalid_credentials":
+      return { status: "error", message: t.errors.invalidCredentials };
+    case "item_not_found":
+      return itemIdError(t.errors.itemNotFound);
+    case "already_connected":
+      return itemIdError(t.errors.alreadyConnected);
+    case "reauthorization_required":
+      return itemIdError(t.errors.reauthorizationRequired);
+    case "still_loading":
+      return itemIdError(t.errors.stillLoading);
+    case "different_accounts":
+      return itemIdError(t.errors.differentAccounts);
     case "provider_unavailable":
       return { status: "error", message: t.errors.providerUnavailable };
     case "failed":
