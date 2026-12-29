@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { ROUTES } from "@/lib/routes";
 import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
+import { errorName } from "@/lib/error-name";
 import { getCurrentSession, redirectIfTermsOutdated } from "@/modules/auth";
 
 import {
@@ -377,6 +378,18 @@ export async function requestHouseholdDeletionAction(householdId: string): Promi
   }
 }
 
+// The restore already counts, whether or not the switch to it works.
+async function openRestoredHousehold(householdId: string): Promise<void> {
+  try {
+    const outcome = await switchHousehold(householdId, await headers());
+    if (outcome.status !== "ok") {
+      console.warn(`households: opening the restored household failed (${outcome.status})`);
+    }
+  } catch (error) {
+    console.warn(`households: opening the restored household failed (${errorName(error)})`);
+  }
+}
+
 export async function restoreHouseholdAction(householdId: string): Promise<ActionState> {
   const parsed = householdIdFormSchema.safeParse({ householdId });
   if (!parsed.success) {
@@ -392,8 +405,7 @@ export async function restoreHouseholdAction(householdId: string): Promise<Actio
 
   switch (outcome.status) {
     case "ok":
-      // The restore already counts, whether or not the switch to it works.
-      await switchHousehold(parsed.data.householdId, await headers()).catch(() => undefined);
+      await openRestoredHousehold(parsed.data.householdId);
       redirect(ROUTES.home);
     case "not_found":
       return { status: "error", message: t.errors.householdNotFound };

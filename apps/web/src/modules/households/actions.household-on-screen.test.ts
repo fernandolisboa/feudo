@@ -100,3 +100,19 @@ describe.each(actions)("$name", ({ run, service }) => {
     expect(JSON.stringify(service.mock.calls[0])).toContain("household-active");
   });
 });
+
+describe("inviteMemberAction at the pending invitation ceiling", () => {
+  it("tells the inviter to cancel one", async () => {
+    mocks.inviteMember.mockResolvedValue({ status: "too_many_pending" });
+
+    expect(
+      await inviteMemberAction(
+        idle,
+        form({ email: "nova@example.com", role: "member", householdId: "household-active" }),
+      ),
+    ).toEqual({
+      status: "error",
+      message: "Esta casa já chegou ao limite de convites pendentes. Cancele um para enviar outro.",
+    });
+  });
+});

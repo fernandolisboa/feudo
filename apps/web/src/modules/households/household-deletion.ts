@@ -36,9 +36,9 @@ class HasOtherMembersError extends Error {}
 // restore brings it back exactly as it was. The owner check reads the member
 // rows under the same lock transferOwnership takes, so a transfer racing
 // this request is serialised behind it. `onlyIfSoleMember` is the last
-// member leaving: the organization row is locked first because a member
-// insert key-share-locks it through its foreign key, so a join in flight is
-// waited for and then counted.
+// member leaving: a member insert key-share-locks the organization row through
+// its foreign key, so locking that row and counting again waits for an insert
+// in flight. Members are locked before it, the order every other path takes.
 export async function requestHouseholdDeletion(
   session: HouseholdSession,
   db: Database,
@@ -47,13 +47,6 @@ export async function requestHouseholdDeletion(
 ): Promise<RequestHouseholdDeletionOutcome> {
   try {
     await db.transaction(async (tx) => {
-      if (onlyIfSoleMember) {
-        await tx
-          .select({ id: organization.id })
-          .from(organization)
-          .where(eq(organization.id, session.householdId))
-          .for("update");
-      }
       const rows = await tx
         .select({ userId: member.userId, role: member.role })
         .from(member)
@@ -63,8 +56,15 @@ export async function requestHouseholdDeletion(
       if (!isOwner) {
         throw new NotOwnerError();
       }
-      if (onlyIfSoleMember && rows.length > 1) {
-        throw new HasOtherMembersError();
+      if (onlyIfSoleMember) {
+        await tx
+          .select({ id: organization.id })
+          .from(organization)
+          .where(eq(organization.id, session.householdId))
+          .for("update");
+        if ((await tx.$count(member, eq(member.organizationId, session.householdId))) > 1) {
+          throw new HasOtherMembersError();
+        }
       }
       await tx
         .update(organization)

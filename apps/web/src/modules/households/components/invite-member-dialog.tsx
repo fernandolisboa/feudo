@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { UserPlus } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -17,7 +17,7 @@ import {
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
-import { initialActionState, type ActionState } from "@/lib/action-state";
+import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
 
 import { inviteMemberAction } from "../actions";
@@ -38,12 +38,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
         {t.casa.inviteAction}
       </DialogTrigger>
       <DialogContent>
-        <InviteMemberForm
-          {...props}
-          onClose={() => {
-            setOpen(false);
-          }}
-        />
+        <InviteMemberForm {...props} onOpenChange={setOpen} />
       </DialogContent>
     </Dialog>
   );
@@ -54,18 +49,16 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
 function InviteMemberForm({
   householdId,
   householdName,
-  onClose,
-}: InviteMemberDialogProps & { onClose: () => void }) {
-  const [state, formAction, isPending] = useActionState(
-    async (previous: ActionState, formData: FormData) => {
-      const result = await inviteMemberAction(previous, formData);
-      if (result.status === "success") {
-        onClose();
-      }
-      return result;
-    },
-    initialActionState,
-  );
+  onOpenChange,
+}: InviteMemberDialogProps & { onOpenChange: (open: boolean) => void }) {
+  const [state, formAction, isPending] = useActionState(inviteMemberAction, initialActionState);
+  // An effect, so an invite sent before the dialog was closed and reopened
+  // does not close the new one.
+  useEffect(() => {
+    if (state.status === "success") {
+      onOpenChange(false);
+    }
+  }, [state, onOpenChange]);
   // Controlled: React resets an uncontrolled form after its action, even a
   // failed one.
   const [email, setEmail] = useState("");
@@ -126,7 +119,13 @@ function InviteMemberForm({
       </div>
 
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            onOpenChange(false);
+          }}
+        >
           {t.casa.inviteDialog.cancel}
         </Button>
         <Button type="submit" disabled={isPending}>

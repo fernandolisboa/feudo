@@ -130,9 +130,10 @@ and roll back otherwise. Demote runs before promote — that order never leaves 
 owner rows for the partial unique index below to reject. The index itself,
 `member_single_owner_uidx` on `member (organization_id) where role = 'owner'`, makes a second
 owner row impossible at the database level even if either hook is ever bypassed.
-`households.leaveHousehold`'s last-member path for an owner locks the `organization` row and then
-the same member rows before counting them, in the transaction that requests the deletion
-(2026-12-29), so a join in flight is counted.
+`households.leaveHousehold`'s last-member path for an owner locks the same member rows, then the
+`organization` row, and counts the members again, in the transaction that requests the deletion
+(2026-12-29), so a member insert in flight is counted. Members before organization is the order the
+sync, the explicit deletion and the account purge take too; the reverse would deadlock with them.
 
 A third line of defense lives in Postgres itself: `member_single_owner_trigger`
 (`drizzle/0007_single_owner_trigger.sql`), a `DEFERRABLE INITIALLY DEFERRED` constraint trigger on
@@ -262,9 +263,9 @@ and "the last member leaving requests the household's deletion"):
   (`owner_must_transfer_first`). An owner who is the household's only member requests the household
   deletion instead (`requestHouseholdDeletion` with `onlyIfSoleMember`, never
   `leaveOrganization`, which refuses the only owner): 7-day grace, restorable by the owner, then
-  purged. One transaction locks the `organization` row `for update`, then the member rows, then
-  counts; a member insert key-share-locks that row through its foreign key, so a join in flight is
-  waited for and counted. `MemberRowActions` offers the action to the owner only when they are the
+  purged. One transaction locks the member rows, then the `organization` row `for update`, then
+  counts the members again; a member insert key-share-locks that row through its foreign key, so one
+  in flight is waited for and counted. `MemberRowActions` offers the action to the owner only when they are the
   only member (`isSelf && (!isOwnerRow || isLastMember)`), and `LeaveHouseholdDialog` names the
   household and the last day it can be restored. A non-owner leaving calls `leaveOrganization` and
   then clears the user's other sessions' stale `activeOrganizationId` itself (see "Active household

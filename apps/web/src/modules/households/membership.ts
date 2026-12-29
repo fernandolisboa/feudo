@@ -672,6 +672,8 @@ export async function leaveHousehold(
       case "not_allowed":
       case "failed":
         return { status: "failed" };
+      default:
+        return deletion.status satisfies never;
     }
   }
 

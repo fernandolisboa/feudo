@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "../strings";
@@ -107,5 +107,34 @@ describe("InviteMemberDialog", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+  });
+
+  it("keeps a reopened dialog open when an earlier invite is confirmed late", async () => {
+    const first = Promise.withResolvers<{ status: "success"; message: string }>();
+    inviteMemberActionMock.mockReturnValue(first.promise);
+    render(dialog());
+    openDialog();
+    fireEvent.change(await screen.findByLabelText("E-mail"), {
+      target: { value: "primeira@example.com" },
+    });
+    submit();
+    await waitFor(() => {
+      expect(inviteMemberActionMock).toHaveBeenCalledTimes(1);
+    });
+    fireEvent.click(screen.getByRole("button", { name: t.casa.inviteDialog.cancel }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    openDialog();
+    fireEvent.change(await screen.findByLabelText("E-mail"), {
+      target: { value: "segunda@example.com" },
+    });
+
+    await act(async () => {
+      first.resolve({ status: "success", message: "ok" });
+      await first.promise;
+    });
+
+    expect(email().value).toBe("segunda@example.com");
   });
 });

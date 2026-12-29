@@ -93,7 +93,6 @@ export async function getAnalysisStartProps(
   };
 }
 
-// The last day a deletion requested now could still be undone.
 function restorableUntil(timeZone: string): string {
   return formatShortDate(deletionPurgeAt(new Date()), timeZone);
 }

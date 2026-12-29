@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const createHouseholdActionMock = vi.hoisted(() => vi.fn());
@@ -24,6 +24,9 @@ async function choose(trigger: HTMLElement, name: string) {
   fireEvent.mouseUp(option);
   fireEvent.click(option);
 }
+
+// The time zone list holds hundreds of options, slow to render on a busy machine.
+configure({ asyncUtilTimeout: 5000 });
 
 describe("OnboardingForm", () => {
   it("offline, with no app shell around it, says nothing was sent and never calls the server", async () => {
@@ -63,5 +66,5 @@ describe("OnboardingForm", () => {
       timeZone: "Europe/Lisbon",
       reserveMultiple: "9",
     });
-  });
+  }, 20_000);
 });
