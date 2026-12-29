@@ -249,3 +249,28 @@ describe("ConnectBankWizard household", () => {
     expect(sentHousehold(connectMock)).toBe("house-a");
   });
 });
+
+describe("ConnectBankWizard Item ID error", () => {
+  it("ties the message and the help to the field and moves focus there", async () => {
+    connectMock.mockResolvedValue({
+      status: "error",
+      message: "Não deu.",
+      field: "providerItemId",
+    });
+    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    await acceptConsent();
+    openForm();
+    typeCredentials();
+
+    fireEvent.click(screen.getByRole("button", { name: t.form.submit }));
+    const alert = await screen.findByRole("alert");
+
+    const input = screen.getByLabelText<HTMLInputElement>(t.form.itemIdLabel);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")).toBe(`${alert.id} providerItemId-help`);
+    expect(document.getElementById("providerItemId-help")?.textContent).toBe(t.form.itemIdHelp);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(input);
+    });
+  });
+});

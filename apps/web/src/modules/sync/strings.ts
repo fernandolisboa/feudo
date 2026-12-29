@@ -257,6 +257,7 @@ const en = {
     unauthenticated: "Sign in again to continue.",
     consentRequired: "Accept the consent step again before connecting.",
     invalidCredentials: "Meu Pluggy did not accept these credentials.",
+    malformedItemId: "An Item ID has the format 8-4-4-4-12, with numbers and letters from a to f.",
     itemNotFound: "No connection with this Item ID was found in your Meu Pluggy account.",
     alreadyConnected: "This connection is already in Feudo.",
     reauthorizationRequired:
@@ -539,6 +540,7 @@ const ptBR = {
     unauthenticated: "Entre novamente para continuar.",
     consentRequired: "Aceite o passo de consentimento de novo antes de conectar.",
     invalidCredentials: "O Meu Pluggy não aceitou essas credenciais.",
+    malformedItemId: "O Item ID tem o formato 8-4-4-4-12, com números e letras de a a f.",
     itemNotFound: "Nenhuma conexão com esse Item ID foi encontrada na sua conta do Meu Pluggy.",
     alreadyConnected: "Essa conexão já está no Feudo.",
     reauthorizationRequired:

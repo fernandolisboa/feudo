@@ -12,11 +12,13 @@ import { PageHeader } from "@/ui/page-header";
 import { initialActionState } from "@/lib/action-state";
 
 import { acceptConsentAction, connectProviderAction, type AcceptConsentState } from "../actions";
+import type { SyncFormState } from "../form-state";
 import { MEU_PLUGGY_URL, PLUGGY_DASHBOARD_URL, t } from "../strings";
 import { INSTITUTION_NAME_MAX_LENGTH, type ConnectProviderFormInput } from "../validation";
 import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentCheckbox } from "./consent-checkbox";
 import { ConsentTopics } from "./consent-topics";
+import { ItemIdField } from "./item-id-field";
 
 type Step =
   { kind: "consent" } | { kind: "guide"; consentId: string } | { kind: "form"; consentId: string };
@@ -129,7 +131,10 @@ function CredentialsStep({
   onChange: (values: ConnectionFormValues) => void;
   onBack: () => void;
 }) {
-  const [state, formAction, isPending] = useActionState(connectProvider, initialActionState);
+  const [state, formAction, isPending] = useActionState<SyncFormState, FormData>(
+    connectProvider,
+    initialActionState,
+  );
   // Controlled: React resets an uncontrolled form after its action, even a
   // failed one.
   const field = (name: keyof ConnectionFormValues) => ({
@@ -159,7 +164,7 @@ function CredentialsStep({
           </Link>
         </p>
 
-        {state.status === "error" ? (
+        {state.status === "error" && !state.field ? (
           <Alert variant="destructive">
             <AlertDescription>{state.message}</AlertDescription>
           </Alert>
@@ -179,17 +184,16 @@ function CredentialsStep({
             required
           />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="providerItemId">{t.form.itemIdLabel}</Label>
-          <Input
-            {...field("providerItemId")}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="00000000-0000-0000-0000-000000000000"
-            required
-          />
-          <p className="text-muted-foreground text-xs">{t.form.itemIdHelp}</p>
-        </div>
+        <ItemIdField
+          id="providerItemId"
+          label={t.form.itemIdLabel}
+          help={t.form.itemIdHelp}
+          value={values.providerItemId}
+          onChange={(providerItemId) => {
+            onChange({ ...values, providerItemId });
+          }}
+          error={state.status === "error" && state.field ? state : null}
+        />
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="institutionName">{t.form.institutionNameLabel}</Label>
           <Input

@@ -21,11 +21,13 @@ import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-
 import { initialActionState } from "@/lib/action-state";
 
 import { addConnectionAction } from "../actions";
+import type { SyncFormState } from "../form-state";
 import { t } from "../strings";
 import { INSTITUTION_NAME_MAX_LENGTH } from "../validation";
 import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentCheckbox } from "./consent-checkbox";
 import { ConsentTopics } from "./consent-topics";
+import { ItemIdField } from "./item-id-field";
 
 const addConnection = catchRejectedRequest(addConnectionAction);
 
@@ -55,7 +57,10 @@ function AddConnectionForm({
   onClose: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
-  const [state, formAction, isPending] = useActionState(addConnection, initialActionState);
+  const [state, formAction, isPending] = useActionState<SyncFormState, FormData>(
+    addConnection,
+    initialActionState,
+  );
   useHoldDialog(holdWhile, isPending);
   // An effect rather than useCloseOnSuccess, which would set the parent's state
   // while this child renders.
@@ -77,27 +82,19 @@ function AddConnectionForm({
         <DialogDescription>{t.connections.addDialog.description}</DialogDescription>
       </DialogHeader>
 
-      {state.status === "error" ? (
+      {state.status === "error" && !state.field ? (
         <Alert variant="destructive">
           <AlertDescription>{state.message}</AlertDescription>
         </Alert>
       ) : null}
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="add-connection-item-id">{t.connections.addDialog.itemIdLabel}</Label>
-        <Input
-          id="add-connection-item-id"
-          name="providerItemId"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="00000000-0000-0000-0000-000000000000"
-          required
-          value={providerItemId}
-          onChange={(event) => {
-            setProviderItemId(event.target.value);
-          }}
-        />
-      </div>
+      <ItemIdField
+        id="add-connection-item-id"
+        label={t.connections.addDialog.itemIdLabel}
+        value={providerItemId}
+        onChange={setProviderItemId}
+        error={state.status === "error" && state.field ? state : null}
+      />
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="add-connection-institution-name">{t.form.institutionNameLabel}</Label>

@@ -158,3 +158,36 @@ describe("AddConnectionDialog household", () => {
     expect(formData.get("householdId")).toBe("house-a");
   });
 });
+
+describe("AddConnectionDialog Item ID error", () => {
+  async function submitRefused(field?: "providerItemId") {
+    addMock.mockResolvedValue({ status: "error", message: "Não deu.", field });
+    await openDialog();
+    fireEvent.change(itemId(), { target: { value: ITEM_ID } });
+    fireEvent.click(consent());
+    fireEvent.click(screen.getByRole("button", { name: t.connections.addDialog.submit }));
+    return screen.findByRole("alert");
+  }
+
+  it("ties the message to the field and moves focus there", async () => {
+    render(<AddConnectionDialog householdId="house-a" />);
+
+    const alert = await submitRefused("providerItemId");
+
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(itemId().getAttribute("aria-invalid")).toBe("true");
+    expect(itemId().getAttribute("aria-describedby")).toBe(alert.id);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(itemId());
+    });
+  });
+
+  it("leaves the field alone for an error about something else", async () => {
+    render(<AddConnectionDialog householdId="house-a" />);
+
+    await submitRefused();
+
+    expect(itemId().getAttribute("aria-invalid")).toBeNull();
+    expect(itemId().getAttribute("aria-describedby")).toBeNull();
+  });
+});

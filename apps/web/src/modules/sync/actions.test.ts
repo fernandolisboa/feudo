@@ -96,7 +96,11 @@ describe("connectProviderAction", () => {
 });
 
 describe("an authorization that expired", () => {
-  const refused = { status: "error", message: t.errors.reauthorizationRequired };
+  const refused = {
+    status: "error",
+    message: t.errors.reauthorizationRequired,
+    field: "providerItemId",
+  };
   const form = () => {
     const formData = screenForm();
     formData.set("consentId", "consent-1");
@@ -164,4 +168,59 @@ describe("a screen rendered for another household", () => {
       expect(service).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("an error about the Item ID", () => {
+  const fields = {
+    consentId: "consent-1",
+    clientId: "client-id",
+    clientSecret: "client-secret",
+    providerItemId: "0d5c9f3e-1b7a-4c2e-9a10-3f6b2d8e4a51",
+    accepted: "on",
+  };
+  const actions = [
+    ["connectProviderAction", connectProviderAction, connectProviderMock],
+    ["addConnectionAction", addConnectionAction, addConnectionMock],
+  ] as const;
+
+  it.each(actions)(
+    "%s names the field when the id is malformed",
+    async (_name, action, service) => {
+      const state = await action(
+        initialActionState,
+        screenForm({ ...fields, providerItemId: "not-an-item-id" }),
+      );
+
+      expect(state).toEqual({
+        status: "error",
+        message: t.errors.malformedItemId,
+        field: "providerItemId",
+      });
+      expect(service).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(actions)("%s names the field when the id is refused", async (_name, action, service) => {
+    for (const [status, message] of [
+      ["item_not_found", t.errors.itemNotFound],
+      ["already_connected", t.errors.alreadyConnected],
+    ] as const) {
+      service.mockResolvedValue({ status });
+
+      expect(await action(initialActionState, screenForm(fields))).toEqual({
+        status: "error",
+        message,
+        field: "providerItemId",
+      });
+    }
+  });
+
+  it.each(actions)("%s keeps other errors off the field", async (_name, action, service) => {
+    service.mockResolvedValue({ status: "rate_limited" });
+
+    expect(await action(initialActionState, screenForm(fields))).toEqual({
+      status: "error",
+      message: t.errors.rateLimited,
+    });
+  });
 });
