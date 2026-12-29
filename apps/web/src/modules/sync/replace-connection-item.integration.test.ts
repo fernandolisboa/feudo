@@ -72,8 +72,8 @@ const newRows = [
 function bank(items: Record<string, Item> = {}): Bank {
   return {
     items: {
-      [OLD_ITEM]: { accountId: "old-acc", posted: oldRows },
-      [NEW_ITEM]: { accountId: "new-acc", posted: newRows },
+      [OLD_ITEM]: { accountId: "old-acc", posted: [...oldRows] },
+      [NEW_ITEM]: { accountId: "new-acc", posted: [...newRows] },
       ...items,
     },
     looked: [],
@@ -388,6 +388,42 @@ describe("what a replaced item leaves behind", () => {
       expect(await db.select({ id: reserveMark.accountId }).from(reserveMark)).toEqual([
         { id: big?.id },
       ]);
+    });
+  });
+});
+
+describe("going back to an earlier item", () => {
+  it("gives the live row the id a removed one held, keeping what was chosen on it", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA);
+      const state = bank();
+      await replace(db, state, userA, connectionId);
+      state.items[NEW_ITEM]?.posted.push(row("n-gone", "new-acc", "2026-08-20", "SUMIU"));
+      await db
+        .update(bankConnection)
+        .set({ wideReadAttemptedAt: null })
+        .where(eq(bankConnection.id, connectionId));
+      await sync(db, state, NEXT_DAY);
+      const chosen = (await stored(db, connectionId)).byProviderId.get("n-gone")?.id ?? "";
+      await db
+        .insert(transactionCategorization)
+        .values({ transactionId: chosen, productSubcategoryId: "housing.rent" });
+
+      expect(await replace(db, state, userA, connectionId, OLD_ITEM)).toEqual({ status: "ok" });
+
+      const after = await stored(db, connectionId);
+      const gone = after.rows.filter((each) => each.description === "SUMIU");
+      expect(gone.filter((each) => each.removedAt === null)).toEqual([
+        expect.objectContaining({ id: chosen, providerTransactionId: "o-gone" }),
+      ]);
+      expect(
+        gone.filter((each) => each.removedAt !== null).map((each) => each.providerTransactionId),
+      ).toEqual([`replaced:${gone.find((each) => each.removedAt !== null)?.id ?? ""}`]);
+      expect(
+        await db
+          .select({ id: transactionCategorization.transactionId })
+          .from(transactionCategorization),
+      ).toEqual([{ id: chosen }]);
     });
   });
 });

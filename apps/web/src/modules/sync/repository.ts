@@ -8,6 +8,7 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lt,
   lte,
@@ -955,6 +956,25 @@ export function createSyncUserRepository(scope: UserScope) {
           .set({ providerAccountId: match.incomingKey, reconcileFrom: match.reconcileFrom })
           .where(eq(bankAccount.id, accountId));
         const changed = match.transactions.filter((pair) => pair.storedKey !== pair.incomingKey);
+        // An id the account held before, coming back: the live row, which has
+        // what members chose, takes it from the removed one.
+        for (let start = 0; start < changed.length; start += TRANSACTION_UPSERT_CHUNK) {
+          await db
+            .update(bankTransaction)
+            .set({ providerTransactionId: sql`'replaced:' || ${bankTransaction.id}` })
+            .where(
+              and(
+                eq(bankTransaction.accountId, accountId),
+                isNotNull(bankTransaction.removedAt),
+                inArray(
+                  bankTransaction.providerTransactionId,
+                  changed
+                    .slice(start, start + TRANSACTION_UPSERT_CHUNK)
+                    .map((pair) => pair.incomingKey),
+                ),
+              ),
+            );
+        }
         for (let start = 0; start < changed.length; start += TRANSACTION_UPSERT_CHUNK) {
           const values = sql.join(
             changed
