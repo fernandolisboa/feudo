@@ -26,7 +26,7 @@ function wordsOf(folded: string): Set<string> {
   return new Set(folded.split(" ").filter((token) => token !== "" && !NUMERIC_TOKEN.test(token)));
 }
 
-function similarDescriptions(a: string, b: string): boolean {
+export function similarDescriptions(a: string, b: string): boolean {
   const foldedA = foldDescription(a);
   const foldedB = foldDescription(b);
   const wordsA = wordsOf(foldedA);

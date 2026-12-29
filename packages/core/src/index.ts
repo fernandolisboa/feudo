@@ -328,3 +328,13 @@ export {
   findReplacedTransactions,
   MAX_REPLACEMENT_DATE_GAP_DAYS,
 } from "./sync/replaced-transactions";
+
+export type {
+  ReconnectedAccount,
+  ReconnectedAccountMatch,
+  ReconnectedItemMatch,
+  ReconnectedTransaction,
+  StoredReconnectedAccount,
+  TransactionKeyPair,
+} from "./sync/reconnected-item";
+export { matchReconnectedItem } from "./sync/reconnected-item";

@@ -1,0 +1,307 @@
+import { foldDescription } from "../ledger/categories/description";
+import type { TransactionDirection } from "../ledger/categories/taxonomy";
+import type { LedgerAccountType } from "../ledger/transfers/resolve-ledger";
+import { shiftIsoDate } from "../ledger/year-month";
+
+import { MAX_REPLACEMENT_DATE_GAP_DAYS, similarDescriptions } from "./replaced-transactions";
+
+export type ReconnectedTransaction = {
+  key: string;
+  type: TransactionDirection;
+  amountCentavos: number;
+  currency: string;
+  date: string;
+  description: string;
+};
+
+export type ReconnectedAccount = {
+  key: string;
+  type: LedgerAccountType;
+  productType: string | null;
+  name: string;
+  currency: string;
+  balanceCentavos: number;
+  holderDocumentHash: string | null;
+  dueDate: string | null;
+  acquisitionDate: string | null;
+  transactions: readonly ReconnectedTransaction[];
+};
+
+// Its transactions are the live rows dated from the read's start on.
+export type StoredReconnectedAccount = ReconnectedAccount & { closed: boolean };
+
+export type TransactionKeyPair = { storedKey: string; incomingKey: string };
+
+export type ReconnectedAccountMatch = {
+  storedKey: string;
+  incomingKey: string;
+  reconcileFrom: string;
+  transactions: TransactionKeyPair[];
+  missing: string[];
+};
+
+export type ReconnectedItemMatch =
+  { status: "different_accounts" } | { status: "ok"; accounts: ReconnectedAccountMatch[] };
+
+const EVIDENCE_AGREEMENT_PERCENT = 70;
+
+type Row = ReconnectedTransaction;
+type Rule = (stored: Row, incoming: Row) => boolean;
+
+function moneyKey(row: Row): string {
+  return `${row.type}|${String(row.amountCentavos)}|${row.currency}`;
+}
+
+function dayKey(row: Row): string {
+  return `${moneyKey(row)}|${row.date}`;
+}
+
+function groupBy<Item>(items: readonly Item[], keyOf: (item: Item) => string): Map<string, Item[]> {
+  const groups = new Map<string, Item[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const group = groups.get(key);
+    if (group) {
+      group.push(item);
+    } else {
+      groups.set(key, [item]);
+    }
+  }
+  return groups;
+}
+
+function pairInOrder(
+  stored: readonly Row[],
+  incoming: readonly Row[],
+  keyOf: (row: Row) => string,
+  accepts: (stored: number, incoming: number) => boolean,
+): [Row, Row][] {
+  const groups = groupBy(incoming, keyOf);
+  return [...groupBy(stored, keyOf)].flatMap(([key, olds]) => {
+    const news = groups.get(key) ?? [];
+    if (!accepts(olds.length, news.length)) {
+      return [];
+    }
+    return olds.flatMap((old, index): [Row, Row][] => {
+      const fresh = news[index];
+      return fresh ? [[old, fresh]] : [];
+    });
+  });
+}
+
+const redated: Rule = (stored, incoming) =>
+  incoming.date >= shiftIsoDate(stored.date, -MAX_REPLACEMENT_DATE_GAP_DAYS) &&
+  incoming.date <= shiftIsoDate(stored.date, MAX_REPLACEMENT_DATE_GAP_DAYS) &&
+  similarDescriptions(stored.description, incoming.description);
+
+function pairUniquely(stored: readonly Row[], incoming: readonly Row[], rule: Rule): [Row, Row][] {
+  const groups = groupBy(incoming, moneyKey);
+  const claims = stored.map((old) => ({
+    old,
+    candidates: (groups.get(moneyKey(old)) ?? []).filter((fresh) => rule(old, fresh)),
+  }));
+  const claimants = new Map<Row, number>();
+  for (const { candidates } of claims) {
+    for (const candidate of candidates) {
+      claimants.set(candidate, (claimants.get(candidate) ?? 0) + 1);
+    }
+  }
+  return claims.flatMap(({ old, candidates }): [Row, Row][] => {
+    const [candidate, ...others] = candidates;
+    return candidate && others.length === 0 && claimants.get(candidate) === 1
+      ? [[old, candidate]]
+      : [];
+  });
+}
+
+// One to one, each pass over what the previous ones left.
+function matchTransactions(stored: readonly Row[], incoming: readonly Row[]): TransactionKeyPair[] {
+  const pairs: TransactionKeyPair[] = [];
+  let olds = [...stored];
+  let news = [...incoming];
+  const passes: (() => [Row, Row][])[] = [
+    () =>
+      pairInOrder(
+        olds,
+        news,
+        (row) => row.key,
+        () => true,
+      ),
+    () =>
+      pairInOrder(
+        olds,
+        news,
+        (row) => `${dayKey(row)}|${foldDescription(row.description)}`,
+        () => true,
+      ),
+    () => pairInOrder(olds, news, dayKey, (before, after) => before === 1 && after === 1),
+    () => pairUniquely(olds, news, redated),
+  ];
+  for (const pass of passes) {
+    const found = pass();
+    const takenOld = new Set(found.map(([old]) => old));
+    const takenNew = new Set(found.map(([, fresh]) => fresh));
+    olds = olds.filter((row) => !takenOld.has(row));
+    news = news.filter((row) => !takenNew.has(row));
+    pairs.push(...found.map(([old, fresh]) => ({ storedKey: old.key, incomingKey: fresh.key })));
+  }
+  return pairs;
+}
+
+type Candidate = {
+  stored: StoredReconnectedAccount;
+  incoming: ReconnectedAccount;
+  start: string | null;
+  transactions: TransactionKeyPair[];
+  missing: string[];
+  overlap: number;
+};
+
+function compare(stored: StoredReconnectedAccount, incoming: ReconnectedAccount): Candidate {
+  const start = incoming.transactions.reduce<string | null>(
+    (earliest, row) => (earliest === null || row.date < earliest ? row.date : earliest),
+    null,
+  );
+  const transactions = matchTransactions(stored.transactions, incoming.transactions);
+  const matched = new Set(transactions.map((pair) => pair.storedKey));
+  // The first day of the new item can be partial.
+  const overlap = start === null ? [] : stored.transactions.filter((row) => row.date > start);
+  return {
+    stored,
+    incoming,
+    start,
+    transactions,
+    missing: overlap.filter((row) => !matched.has(row.key)).map((row) => row.key),
+    overlap: overlap.length,
+  };
+}
+
+function compatible({ stored, incoming }: Candidate): boolean {
+  return (
+    stored.type === incoming.type &&
+    stored.currency === incoming.currency &&
+    (stored.holderDocumentHash === null ||
+      incoming.holderDocumentHash === null ||
+      stored.holderDocumentHash === incoming.holderDocumentHash)
+  );
+}
+
+function agrees({ overlap, missing }: Candidate): boolean {
+  return (overlap - missing.length) * 100 >= overlap * EVIDENCE_AGREEMENT_PERCENT;
+}
+
+const holdsTransactions = (account: ReconnectedAccount) => account.type !== "investment";
+
+function hasRows(account: StoredReconnectedAccount): boolean {
+  return holdsTransactions(account) && account.transactions.length > 0;
+}
+
+function provesItself(candidate: Candidate): boolean {
+  return holdsTransactions(candidate.stored) && candidate.overlap > 0 && agrees(candidate);
+}
+
+// Either its transactions say it is another account, or the new item may still
+// be loading this one.
+function ruledOutByRows(candidate: Candidate): boolean {
+  if (!hasRows(candidate.stored)) {
+    return false;
+  }
+  return candidate.incoming.transactions.length === 0 || !agrees(candidate);
+}
+
+function attributesOf(account: ReconnectedAccount): unknown[] {
+  return [account.productType, account.name, account.dueDate, account.acquisitionDate];
+}
+
+function sameAttributes({ stored, incoming }: Candidate): boolean {
+  return JSON.stringify(attributesOf(stored)) === JSON.stringify(attributesOf(incoming));
+}
+
+function byStrength(a: Candidate, b: Candidate): number {
+  return (
+    b.transactions.length - a.transactions.length ||
+    Number(sameAttributes(b)) - Number(sameAttributes(a)) ||
+    a.missing.length - b.missing.length
+  );
+}
+
+// Which account of the new item is each stored one. Accounts are only paired
+// one to one, and a doubt refuses the whole item rather than count money twice.
+export function matchReconnectedItem(
+  stored: readonly StoredReconnectedAccount[],
+  incoming: readonly ReconnectedAccount[],
+  readSince: string,
+): ReconnectedItemMatch {
+  const candidates = stored
+    .flatMap((old) => incoming.map((fresh) => compare(old, fresh)))
+    .filter(compatible);
+  const taken = new Map<StoredReconnectedAccount, Candidate>();
+  const claimed = new Set<ReconnectedAccount>();
+  const proven = new Set<Candidate>();
+  const free = (candidate: Candidate) =>
+    !taken.has(candidate.stored) && !claimed.has(candidate.incoming);
+  const take = (candidate: Candidate) => {
+    taken.set(candidate.stored, candidate);
+    claimed.add(candidate.incoming);
+  };
+  const takeAsProven = (candidate: Candidate) => {
+    if (free(candidate)) {
+      take(candidate);
+      proven.add(candidate);
+    }
+  };
+
+  candidates
+    .filter((candidate) => candidate.stored.key === candidate.incoming.key)
+    .forEach(takeAsProven);
+  candidates.filter(provesItself).sort(byStrength).forEach(takeAsProven);
+
+  for (const withBalance of [true, false]) {
+    const alike = candidates.filter(
+      (candidate) =>
+        free(candidate) &&
+        !ruledOutByRows(candidate) &&
+        sameAttributes(candidate) &&
+        (!withBalance || candidate.stored.balanceCentavos === candidate.incoming.balanceCentavos),
+    );
+    const perStored = groupBy(alike, (candidate) => candidate.stored.key);
+    const perIncoming = groupBy(alike, (candidate) => candidate.incoming.key);
+    alike
+      .filter(
+        (candidate) =>
+          perStored.get(candidate.stored.key)?.length === 1 &&
+          perIncoming.get(candidate.incoming.key)?.length === 1,
+      )
+      .forEach(take);
+  }
+
+  const unprovenHistory = stored.some(hasRows) && proven.size === 0;
+  const countedTwice = stored.some(
+    (old) =>
+      !taken.has(old) &&
+      !old.closed &&
+      hasRows(old) &&
+      incoming.some((fresh) => !claimed.has(fresh) && fresh.type === old.type),
+  );
+  if (taken.size === 0 || unprovenHistory || countedTwice) {
+    return { status: "different_accounts" };
+  }
+
+  return {
+    status: "ok",
+    accounts: stored.flatMap((old) => {
+      const match = taken.get(old);
+      return match
+        ? [
+            {
+              storedKey: old.key,
+              incomingKey: match.incoming.key,
+              reconcileFrom: match.start === null ? readSince : shiftIsoDate(match.start, 1),
+              transactions: match.transactions,
+              missing: match.missing,
+            },
+          ]
+        : [];
+    }),
+  };
+}
