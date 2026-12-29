@@ -96,6 +96,24 @@ function request(query: string, headers: Record<string, string> = {}): Request {
 }
 
 describe("handleTransactionsSpreadsheetRequest", () => {
+  it("marks the rows dated after the read's today as Agendado in the last column", async () => {
+    const injected = deps({
+      readFilteredTransactions: vi
+        .fn()
+        .mockResolvedValue(
+          filtered([ledgerRow({ date: "2026-10-20" }), ledgerRow({ id: "tx-2" })]),
+        ),
+    });
+
+    const response = await handleTransactionsSpreadsheetRequest(
+      request("formato=csv&mes=2026-10"),
+      injected,
+    );
+
+    const lines = (await response.text()).trimEnd().split("\r\n");
+    expect(lines.map((line) => line.split(";").at(-1))).toEqual(['"Situação"', '"Agendado"', '""']);
+  });
+
   it("refuses a cross-site request before reading or recording anything", async () => {
     const injected = deps();
 

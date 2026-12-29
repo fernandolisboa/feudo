@@ -12,6 +12,7 @@ import {
 import { buildTaxonomyView } from "./taxonomy-view";
 
 const TAXONOMY = buildTaxonomyView({ overrides: new Map(), householdSubcategories: new Map() });
+const TODAY = "2026-09-20";
 
 function ledgerRow(overrides: Partial<ResolvedLedgerRow> = {}): ResolvedLedgerRow {
   return {
@@ -51,6 +52,7 @@ function row(overrides: Partial<SpreadsheetRow> = {}): SpreadsheetRow {
     category: "Alimentação",
     subcategory: "Supermercado",
     kind: "Variável",
+    status: "",
     ...overrides,
   };
 }
@@ -67,6 +69,7 @@ describe("toSpreadsheetRows amount sign", () => {
         ledgerRow({ id: "tx-2", amountCentavos: -4990, type: "credit" }),
       ],
       TAXONOMY,
+      TODAY,
     );
 
     expect(rows.map((entry) => entry.amountCentavos)).toEqual([-4990, 4990]);
@@ -91,6 +94,7 @@ describe("toSpreadsheetRows", () => {
         }),
       ],
       TAXONOMY,
+      TODAY,
     );
 
     const label = TAXONOMY.labelOf(groceries.ref);
@@ -104,13 +108,28 @@ describe("toSpreadsheetRows", () => {
       category: label?.categoryLabel,
       subcategory: label?.label,
       kind: "Variável",
+      status: "",
     });
   });
 
   it("marks an uncategorized row as such and leaves subcategory and kind empty", () => {
-    const [mapped] = toSpreadsheetRows([ledgerRow()], TAXONOMY);
+    const [mapped] = toSpreadsheetRows([ledgerRow()], TAXONOMY, TODAY);
 
     expect(mapped).toMatchObject({ category: "Sem categoria", subcategory: "", kind: "" });
+  });
+
+  it("marks only a row dated after today as Agendado", () => {
+    const rows = toSpreadsheetRows(
+      [
+        ledgerRow({ date: "2026-09-19" }),
+        ledgerRow({ id: "tx-2", date: TODAY }),
+        ledgerRow({ id: "tx-3", date: "2026-09-21" }),
+      ],
+      TAXONOMY,
+      TODAY,
+    );
+
+    expect(rows.map((entry) => entry.status)).toEqual(["", "", "Agendado"]);
   });
 });
 
@@ -120,7 +139,7 @@ describe("toCsv", () => {
 
     expect(csv.startsWith("﻿")).toBe(true);
     expect(csvLines(csv)[0]).toBe(
-      '"Data";"Descrição";"Valor";"Moeda";"Conta";"Banco";"Categoria";"Subcategoria";"Tipo"',
+      '"Data";"Descrição";"Valor";"Moeda";"Conta";"Banco";"Categoria";"Subcategoria";"Tipo";"Situação"',
     );
   });
 
@@ -128,7 +147,7 @@ describe("toCsv", () => {
     const csv = toCsv([row()]);
 
     expect(csvLines(csv)[1]).toBe(
-      '15/09/2026;"MERCADO BOM PRECO";-1234,56;"BRL";"Conta corrente";"Nubank";"Alimentação";"Supermercado";"Variável"',
+      '15/09/2026;"MERCADO BOM PRECO";-1234,56;"BRL";"Conta corrente";"Nubank";"Alimentação";"Supermercado";"Variável";""',
     );
   });
 
@@ -216,6 +235,14 @@ describe("toXlsx", () => {
     expect(sheet).toContain("<v>46280</v>");
     expect(styles).toContain('formatCode="dd/mm/yyyy"');
     expect(styles).toContain('formatCode="#,##0.00"');
+  });
+
+  it("adds Situação as the last column, holding Agendado on a scheduled row", async () => {
+    const { sheet, sharedStrings } = await sheetFiles([row({ status: "Agendado" })]);
+
+    expect(`${sheet}${sharedStrings}`).toContain("Situação");
+    expect(`${sheet}${sharedStrings}`).toContain("Agendado");
+    expect(sheet).toContain('r="J2"');
   });
 
   it("stores text as text, so a description starting with = is never a formula", async () => {

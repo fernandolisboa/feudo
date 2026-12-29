@@ -527,6 +527,53 @@ describe("getTransactionsPageProps (integration)", () => {
     });
   });
 
+  it("counts scheduled rows without transfers, and a scheduled transfer among those left out of the totals", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        transactions: [
+          seedTransaction({
+            providerTransactionId: "posted-spending",
+            date: "2026-09-10",
+            description: "COMPRA NO MERCADO",
+            providerCategory: "Groceries",
+            type: "debit",
+            amountCentavos: -20000,
+          }),
+          seedTransaction({
+            providerTransactionId: "scheduled-spending",
+            date: "2026-09-30",
+            description: "PARCELA NO MERCADO",
+            providerCategory: "Groceries",
+            type: "debit",
+            amountCentavos: -5000,
+          }),
+          seedTransaction({
+            providerTransactionId: "scheduled-bill",
+            date: "2026-09-30",
+            description: "PAGAMENTO FATURA CARTAO",
+            providerCategory: null,
+            type: "debit",
+            amountCentavos: -40000,
+          }),
+        ],
+      });
+
+      const props = await getTransactionsPageProps(
+        userA.session,
+        { mes: "2026-09" },
+        new Date("2026-09-20T12:00:00.000Z"),
+      );
+
+      expect(props.scheduledCount).toBe(1);
+      expect(props.totals).toEqual({
+        incomeLabel: formatMoney({ amountCentavos: 0, currency: "BRL" }),
+        spendingLabel: formatMoney({ amountCentavos: 20000, currency: "BRL" }),
+        transferCount: 1,
+      });
+    });
+  });
+
   // transferCount counts kind-transfer transactions, not detected pairs
   // (design contract's #16 review round 3, item 2): a card-bill debit the
   // default rule catches is kind transfer even with no household account to

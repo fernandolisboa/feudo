@@ -314,6 +314,7 @@ const en = {
       category: "Category",
       subcategory: "Subcategory",
       kind: "Kind",
+      status: "Status",
     },
   },
   error: {
@@ -775,6 +776,7 @@ const ptBR = {
       category: "Categoria",
       subcategory: "Subcategoria",
       kind: "Tipo",
+      status: "Situação",
     },
   },
   error: {

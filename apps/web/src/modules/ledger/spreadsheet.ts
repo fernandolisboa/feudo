@@ -1,4 +1,4 @@
-import { signedAmountCentavos, type IsoDateRange, type YearMonth } from "@feudo/core";
+import { isScheduled, signedAmountCentavos, type IsoDateRange, type YearMonth } from "@feudo/core";
 import writeXlsxFile, { type Row } from "write-excel-file/node";
 
 import { formatIsoDate } from "@/lib/format-date";
@@ -21,6 +21,7 @@ export type SpreadsheetRow = {
   category: string;
   subcategory: string;
   kind: string;
+  status: string;
 };
 
 const COLUMNS = [
@@ -33,6 +34,7 @@ const COLUMNS = [
   { key: "category", width: 22 },
   { key: "subcategory", width: 26 },
   { key: "kind", width: 14 },
+  { key: "status", width: 12 },
 ] as const satisfies readonly { key: keyof typeof t.spreadsheet.columns; width: number }[];
 
 const HEADERS = COLUMNS.map((column) => t.spreadsheet.columns[column.key]);
@@ -45,6 +47,7 @@ export const SPREADSHEET_CONTENT_TYPES: Record<SpreadsheetFormat, string> = {
 export function toSpreadsheetRows(
   rows: readonly ResolvedLedgerRow[],
   taxonomy: TaxonomyView,
+  todayIso: string,
 ): SpreadsheetRow[] {
   return rows.map((row) => {
     const label = row.categorization ? taxonomy.labelOf(row.categorization.subcategory) : null;
@@ -58,6 +61,7 @@ export function toSpreadsheetRows(
       category: label?.categoryLabel ?? t.category.uncategorized,
       subcategory: label?.label ?? "",
       kind: row.kind ? t.kinds[row.kind] : "",
+      status: isScheduled(row.date, todayIso) ? t.table.scheduled : "",
     };
   });
 }
@@ -115,6 +119,7 @@ export function toCsv(rows: readonly SpreadsheetRow[]): string {
         csvText(row.category),
         csvText(row.subcategory),
         csvText(row.kind),
+        csvText(row.status),
       ].join(CSV_SEPARATOR),
     ),
   ];
@@ -145,6 +150,7 @@ export async function toXlsx(rows: readonly SpreadsheetRow[]): Promise<Buffer> {
     { value: row.category, type: String },
     { value: row.subcategory, type: String },
     { value: row.kind, type: String },
+    { value: row.status, type: String },
   ]);
   return writeXlsxFile([header, ...body], {
     sheet: t.spreadsheet.sheetName,

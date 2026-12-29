@@ -7,6 +7,7 @@ import {
   shiftYearMonth,
   splitScheduled,
   summarizeLedger,
+  summarizeScheduled,
   summarizeUncategorized,
   type CurrencyAmount,
   type InternalTransfer,
@@ -335,11 +336,11 @@ async function buildTransactionsPageProps(
         currencies: summary.totals.map((total) => total.currency),
       }),
     },
-    scheduledCount: scheduled.length,
+    scheduledCount: summarizeScheduled(scheduled).count,
     totals: {
       incomeLabel: amountsLabel(totals.income, totalsCurrency),
       spendingLabel: amountsLabel(totals.spending, totalsCurrency),
-      transferCount: totals.transferCount,
+      transferCount: countedFilteredRows.filter((row) => row.kind === "transfer").length,
     },
     recordOnly: recordOnlyView(filteredRows.length, countedFilteredRows.length, analysisStart),
     categoryGroups: taxonomy.categories.map((category) => ({

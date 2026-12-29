@@ -117,7 +117,7 @@ describe("a transaction dated after today in the household's time zone", () => {
     expect(props.uncategorized.count).toBe(0);
   });
 
-  it("is accounted for on Transações' totals line even when it is an internal transfer", async () => {
+  it("is counted among the transfers left out, not as scheduled, when it is an internal transfer", async () => {
     const transfer = ledgerRow({ id: "bill", date: "2026-10-20", kind: "transfer" });
     readHouseholdLedgerMock.mockResolvedValue({
       kinds: KINDS,
@@ -128,8 +128,8 @@ describe("a transaction dated after today in the household's time zone", () => {
 
     const props = await getTransactionsPageProps(SESSION, {}, NOW);
 
-    expect(props.scheduledCount).toBe(1);
-    expect(props.totals.transferCount).toBe(0);
+    expect(props.scheduledCount).toBe(0);
+    expect(props.totals.transferCount).toBe(1);
   });
 });
 

@@ -42,7 +42,11 @@ export async function getLinkSuggestionsProps(
     householdHasAccounts(getDb(), householdScope(session)),
   ]);
 
-  const items: LinkSuggestionRow[] = suggestions.flatMap((link): LinkSuggestionRow[] => {
+  const debitDate = (link: (typeof suggestions)[number]) =>
+    rowById.get(link.debitTransactionId)?.date ?? "";
+  const newestFirst = [...suggestions].sort((a, b) => debitDate(b).localeCompare(debitDate(a)));
+
+  const items: LinkSuggestionRow[] = newestFirst.flatMap((link): LinkSuggestionRow[] => {
     const debit = rowById.get(link.debitTransactionId);
     const credit = rowById.get(link.creditTransactionId);
     if (!debit || !credit) {

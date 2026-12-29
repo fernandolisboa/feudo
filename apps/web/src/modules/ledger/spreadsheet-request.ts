@@ -74,7 +74,7 @@ export async function handleTransactionsSpreadsheetRequest(
   const format = formatSchema.parse(url.searchParams.get("formato"));
 
   const read = await deps.readFilteredTransactions(session, searchParamsOf(url), deps.now());
-  const rows = toSpreadsheetRows(read.listed, buildTaxonomyView(read.kinds));
+  const rows = toSpreadsheetRows(read.listed, buildTaxonomyView(read.kinds), read.todayIso);
   const body = format === "xlsx" ? new Uint8Array(await toXlsx(rows)) : toCsv(rows);
   await deps.recordFinancialDataAccess(session, "transactions");
   const scope = read.range ? { range: read.range } : { month: read.month };
