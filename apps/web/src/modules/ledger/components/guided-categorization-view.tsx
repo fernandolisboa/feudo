@@ -22,6 +22,7 @@ import {
 } from "@/ui/select";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
+import { submitKeepingFields } from "@/lib/submit-keeping-fields";
 
 import { ROUTES } from "@/lib/routes";
 import {
@@ -117,7 +118,11 @@ function GuidedItem({
         </Alert>
       ) : null}
 
-      <form action={formAction} className="flex flex-col gap-4">
+      <form
+        action={formAction}
+        onSubmit={submitKeepingFields(formAction)}
+        className="flex flex-col gap-4"
+      >
         <input type="hidden" name="transactionId" value={item.id} />
         <input type="hidden" name="direction" value={item.type} />
 

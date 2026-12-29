@@ -1,14 +1,13 @@
-import { startTransition, useActionState, useEffect, useRef, type SubmitEvent } from "react";
+import { useActionState, useEffect, useRef } from "react";
 
 import { initialActionState, type ActionState } from "@/lib/action-state";
 import { refuseWhenOffline } from "@/lib/offline-writes";
+import { submitKeepingFields } from "@/lib/submit-keeping-fields";
 import { t } from "../strings";
 
 type FormAction = (state: ActionState, formData: FormData) => Promise<ActionState>;
 
-// React empties a form after its `action` runs, even when the answer is an
-// error. Submitting from onSubmit keeps what was typed; passwords are the one
-// thing still emptied.
+// Passwords are the one thing emptied after an error.
 export function useFormKeepingFields(action: FormAction) {
   const [state, dispatch, isPending] = useActionState(
     refuseWhenOffline(action, t.errors.offline),
@@ -27,13 +26,9 @@ export function useFormKeepingFields(action: FormAction) {
       });
   }, [state]);
 
-  function onSubmit(event: SubmitEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    startTransition(() => {
-      dispatch(formData);
-    });
-  }
-
-  return { state, isPending, formProps: { ref: formRef, action: dispatch, onSubmit } };
+  return {
+    state,
+    isPending,
+    formProps: { ref: formRef, action: dispatch, onSubmit: submitKeepingFields(dispatch) },
+  };
 }
