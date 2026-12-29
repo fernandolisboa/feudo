@@ -95,10 +95,15 @@ conexão". A swap does not count against the household's three manual syncs a da
 attempts per 15 minutes per user.
 
 - Matching (ADR-0005): transactions by id, by day, amount and description, by day and amount when
-  both sides have as many, then by similar description up to 5 days apart. Accounts by id, by shared
+  both sides have as many (a similar description on the same day going first), then by similar
+  description up to 5 days apart. Accounts by id, by shared
   transactions, by product, name and dates, and identical investments in order of balance.
-- An account with transactions that cannot be matched refuses the whole item. An investment that
-  cannot be told apart closes, and the new one arrives unmarked.
+- The item is refused when no account is proven by id or rows while stored rows exist, when an
+  open account with rows is unmatched and the new item has an unmatched account of its type, or
+  when an open account with rows is unmatched while a closed one of its type was matched. Otherwise
+  an unmatched account closes and keeps its history, as in any sync.
+- An investment that cannot be told apart closes, and the new one arrives unmarked. Twin positions
+  pair by balance, so a redemption that changes their order swaps their marks.
 - Unmatched stored rows from the new item's first day on are marked removed, without asking by id.
   Rows dated before `bank_account.reconcile_from` are the replaced item's: never asked about, never
   removed, and unknown ones the provider lists are not inserted.
@@ -106,14 +111,17 @@ attempts per 15 minutes per user.
 | outcome                    | meaning                                                            |
 | -------------------------- | ------------------------------------------------------------------ |
 | `ok`                       | ids swapped; accounts, rows and choices kept                       |
-| `different_accounts`       | the accounts are not this connection's; nothing written            |
+| `different_accounts`       | the accounts do not pass the rules above; nothing written          |
 | `still_loading`            | the item is `UPDATING`; try again in a few minutes                 |
 | `already_connected`        | the Item ID is on one of the user's connections, this one included |
 | `item_not_found`           | no such item for these credentials                                 |
 | `reauthorization_required` | the new item is itself `LOGIN_ERROR`                               |
 
 `not_found`, credential, rate-limit and provider outcomes are the ones adding a connection has. The
-refusal is deliberate when in doubt. For another bank the member uses "Adicionar conexão"; for the
+refusal is deliberate when in doubt, so some genuine items are refused too: the only account's
+stored rows are all older than the new item's first day; a sole account with one row whose name
+changed; an account with old rows whose new counterpart lists none; one or two stored rows in the
+listed days with one gone and not revised. For another bank the member uses "Adicionar conexão"; for the
 same bank they delete this connection first, so nothing counts twice.
 
 ## Providers (ADR-0005)

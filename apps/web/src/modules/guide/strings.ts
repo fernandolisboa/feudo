@@ -68,7 +68,7 @@ const en = {
         },
         {
           title: "Consent and attempt limit",
-          body: "Before the first connection, Feudo explains what it reads and asks for your authorization; each new connection asks for it again. You can make 5 connection attempts every 15 minutes, counting failed ones, added connections and Item ID replacements. Past that, wait 15 minutes without trying: each attempt in the meantime restarts the wait.",
+          body: "Before the first connection, Feudo explains what it reads and asks for your authorization; each new connection asks for it again, and so does replacing an Item ID. You can make 5 connection attempts every 15 minutes, counting failed ones, added connections and Item ID replacements. Past that, wait 15 minutes without trying: each attempt in the meantime restarts the wait.",
         },
       ],
     },
@@ -120,7 +120,7 @@ const en = {
         },
         {
           title: "When a sync fails",
-          body: "If Meu Pluggy was down, use Try again later, or let the next day's sync try on its own. If your credentials stopped working, remove them in Your connections and paste the new ones in Connect bank; if it then says the connection is already in Feudo, the new credentials were saved anyway. If your bank asks to be reconnected in Meu Pluggy, do it there: Feudo picks it up on the next sync.",
+          body: "If Meu Pluggy was down, use Try again later, or let the next day's sync try on its own. If your credentials stopped working, remove them in Your connections and paste the new ones in Connect bank; if it then says the connection is already in Feudo, the new credentials were saved anyway. If your bank asks to be reconnected in Meu Pluggy, do it there: Feudo picks it up on the next sync. If that changes the Item ID, use Replace Item ID on that connection, under Your connections.",
         },
       ],
     },
@@ -361,7 +361,7 @@ const ptBR = {
         },
         {
           title: "Consentimento e limite de tentativas",
-          body: "Antes da primeira conexão, o Feudo explica o que vai ler e pede sua autorização; cada conexão nova pede a autorização de novo. Dá para fazer 5 tentativas de conexão a cada 15 minutos, contando as que falharam, as conexões adicionadas e as trocas de Item ID. Passou disso, espere 15 minutos sem tentar: cada tentativa nesse meio-tempo recomeça a espera.",
+          body: "Antes da primeira conexão, o Feudo explica o que vai ler e pede sua autorização; cada conexão nova pede a autorização de novo, assim como trocar o Item ID. Dá para fazer 5 tentativas de conexão a cada 15 minutos, contando as que falharam, as conexões adicionadas e as trocas de Item ID. Passou disso, espere 15 minutos sem tentar: cada tentativa nesse meio-tempo recomeça a espera.",
         },
       ],
     },
@@ -413,7 +413,7 @@ const ptBR = {
         },
         {
           title: "Quando a sincronização falha",
-          body: "Se o Meu Pluggy estava fora do ar, use Tentar de novo mais tarde ou deixe a sincronização do dia seguinte tentar sozinha. Se suas credenciais pararam de funcionar, remova-as em Suas conexões e cole as novas em Conectar banco; se ele avisar que a conexão já está no Feudo, as credenciais novas foram salvas mesmo assim. Se o seu banco pedir uma nova conexão no Meu Pluggy, refaça por lá: o Feudo pega na próxima sincronização.",
+          body: "Se o Meu Pluggy estava fora do ar, use Tentar de novo mais tarde ou deixe a sincronização do dia seguinte tentar sozinha. Se suas credenciais pararam de funcionar, remova-as em Suas conexões e cole as novas em Conectar banco; se ele avisar que a conexão já está no Feudo, as credenciais novas foram salvas mesmo assim. Se o seu banco pedir uma nova conexão no Meu Pluggy, refaça por lá: o Feudo pega na próxima sincronização. Se com isso o Item ID mudar, use Trocar Item ID nessa conexão, em Suas conexões.",
         },
       ],
     },
