@@ -204,3 +204,9 @@ A bank lists some transactions before they happen (a card installment, a payment
 ## Amendment 2026-12-29: links of removed transactions
 
 2026-12-29: a link with a leg the provider removed (ADR-0005) is hidden and returns with the leg, unless confirming a new pair with the surviving leg replaced it.
+
+## Amendment 2026-12-29: what is never suggested, and what a member can turn down
+
+- A credit on a credit-card account never gets the "money coming in is income" suggestion, and an AI suggestion of kind income is dropped for it, since the model is not told the account type (ADR-0014). A credit whose description has one of the words ESTORNO, ESTORNADO, ESTORNADA, DEVOLUCAO, DEVOLVIDO, DEVOLVIDA, REEMBOLSO or REEMBOLSADO does not get the income suggestion on any account. The household's own history still decides first. This changes suggestions only, never a categorization or a number.
+- A transaction in a visible confirmed `offset` link cannot be categorized: the link outranks a manual choice, so the write is refused instead of stored with no effect.
+- A household can dismiss a fixed-cost suggestion for a subcategory (`fixed_suggestion_dismissal`, household-scoped, no author kept). It hides the suggestion and changes no kind.
