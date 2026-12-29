@@ -99,7 +99,7 @@ export function PendingInvitationsTable({
             >
               {formatShortDate(invitation.expiresAt, timeZone)}
             </TableCell>
-            <TableCell card="actions" className="text-right">
+            <TableCell card="footer" className="text-right">
               <div className="flex items-start justify-end gap-2">
                 {invitation.deliveryFailedAt ? (
                   <ResendInvitationButton invitationId={invitation.id} />

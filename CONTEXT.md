@@ -34,7 +34,7 @@ A person's authorization for Arca to read their Arca summary directly, without a
 _Avoid_: bank connection (that reads a bank), integration, sync, linked account
 
 **Transactions spreadsheet**:
-A member downloading, from Transações, exactly the rows the screen lists for its current month or De/Até period and filters (every page, not just the one shown) as an Excel (.xlsx) or CSV file: household day, description, amount as a signed number (money out negative), currency, account, bank, category, subcategory and kind. It holds nothing the screen does not already show that member, is generated on request and never stored, and is recorded as a financial-data access of kind transactions, after the read (ADR-0008). Unlike the data export, it covers the whole household's listed rows and has no quota.
+A member downloading, from Transações, exactly the rows the screen lists for its current month or De/Até period and filters (every page, not just the one shown) as an Excel (.xlsx) or CSV file: household day, description, amount as a signed number (money out negative), currency, account, bank, category, subcategory and kind, and a last column marking a scheduled transaction "Agendado". It holds nothing the screen does not already show that member, is generated on request and never stored, and is recorded as a financial-data access of kind transactions, after the read (ADR-0008). Unlike the data export, it covers the whole household's listed rows and has no quota.
 _Avoid_: report, data export (that is the LGPD JSON file)
 
 **Role**:
@@ -116,7 +116,7 @@ A single movement on an account, synced from the bank: a purchase, a payment, a 
 _Avoid_: entry, movement, record
 
 **Scheduled transaction**:
-A transaction dated after today in the household's time zone, such as a card installment or a payment the bank already lists. Visão geral leaves it out of the month's totals, category bars, chart and uncategorized notice and shows the count and the amounts going out and coming in apart (internal transfers not counted); Transações tags it "Agendado" and leaves it out of the month's totals line, which says how many, transfers included, and out of its uncategorized notice. Guided categorization and the pending counts in Transações' section row and on Nosso banco do include it, since it can be categorized ahead. It counts normally from its day on.
+A transaction dated after today in the household's time zone, such as a card installment or a payment the bank already lists. Visão geral leaves it out of the month's totals, category bars, chart and uncategorized notice and shows the count and the amounts going out and coming in apart (internal transfers not counted); Transações tags it "Agendado" and leaves it out of the month's income and spending and out of its uncategorized notice; its totals line says how many (internal transfers not counted, as on Visão geral, though only Visão geral limits it to household-currency rows), and a scheduled transfer counts among the transfers that line says were left out of the totals. Guided categorization and the pending counts in Transações' section row and on Nosso banco do include it, since it can be categorized ahead. It counts normally from its day on.
 _Avoid_: future entry, pending (that is a bank's own unsettled state)
 
 **Removed transaction**:

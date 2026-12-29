@@ -19,6 +19,7 @@ const themeColorSchemes = parseThemeColorSchemes(globalsCss);
 
 const MINIMUM_TEXT_CONTRAST = 4.5;
 const MINIMUM_CHART_CONTRAST = 3;
+const MINIMUM_FIELD_BORDER_CONTRAST = 3;
 
 const CSS_VAR_BY_TEXT_TOKEN = {
   ink: "--ink",
@@ -76,6 +77,13 @@ describe("theme token contrast (parsed from globals.css)", () => {
             expect(ratio).toBeGreaterThanOrEqual(MINIMUM_TEXT_CONTRAST);
           });
         }
+      }
+
+      for (const [surfaceToken, surfaceVar] of Object.entries(CSS_VAR_BY_SURFACE_TOKEN)) {
+        it(`--line-field meets ${MINIMUM_FIELD_BORDER_CONTRAST.toString()}:1 on --${surfaceToken}`, () => {
+          const ratio = contrastRatio(cssValue(theme, "--line-field"), cssValue(theme, surfaceVar));
+          expect(ratio).toBeGreaterThanOrEqual(MINIMUM_FIELD_BORDER_CONTRAST);
+        });
       }
 
       for (const [chartToken, chartVar] of Object.entries(CSS_VAR_BY_CHART_TOKEN)) {

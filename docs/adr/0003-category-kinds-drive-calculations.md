@@ -198,6 +198,7 @@ A household that started pooling its money on some day gets nothing true out of 
 A bank lists some transactions before they happen (a card installment, a payment set for later in the month), and counting them made a month "so far" include money that had not moved.
 
 - A row dated after today in the household's time zone is scheduled. It counts in no total of the current month (Visão geral's tiles, category bars and chart, Transações' totals line, the uncategorized notices) until its day.
+- The scheduled count leaves internal transfers out on both screens, and a scheduled transfer is counted only among the transfers left out of the totals.
 - The split is done by the caller with core's `splitScheduled`. `readHouseholdDashboardLines` still returns scheduled rows, because guided categorization, its counts and link suggestions offer them.
 - Averages and the reserve target are unaffected: they read closed months only, which hold no future day.
 

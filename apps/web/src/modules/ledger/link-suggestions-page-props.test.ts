@@ -35,3 +35,40 @@ describe("getLinkSuggestionsProps (ADR-0008)", () => {
     expect(recordFinancialDataAccessMock).toHaveBeenCalledExactlyOnceWith(SESSION, "transactions");
   });
 });
+
+describe("getLinkSuggestionsProps order", () => {
+  it("lists the newest debit first and keeps the core order between debits of one day", async () => {
+    const debit = (id: string, date: string) =>
+      [
+        id,
+        {
+          id,
+          date,
+          description: id,
+          amountCentavos: -1000,
+          currency: "BRL",
+          type: "debit",
+          accountType: "checking",
+          institutionName: "Banco Fixture",
+          accountName: "Conta corrente",
+        },
+      ] as const;
+    computeLinkSuggestionsMock.mockResolvedValue({
+      rowById: new Map([
+        debit("old", "2026-09-30"),
+        debit("new-b", "2026-10-02"),
+        debit("new-a", "2026-10-02"),
+        debit("credit", "2026-09-01"),
+      ]),
+      suggestions: ["old", "new-b", "new-a"].map((id) => ({
+        debitTransactionId: id,
+        creditTransactionId: "credit",
+        kind: "offset",
+      })),
+    });
+
+    const { items } = await getLinkSuggestionsProps(SESSION, NOW);
+
+    expect(items.map((item) => item.debitTransactionId)).toEqual(["new-b", "new-a", "old"]);
+  });
+});

@@ -35,6 +35,7 @@ describe("CategoriesView rules", () => {
   it("shows the amount a rule is bound to next to its text, and names it in the remove action", () => {
     render(
       <CategoriesView
+        householdId="household-1"
         categories={[]}
         suggestions={[]}
         rules={[rule({ id: "bound", amountLabel: "R$ 1.500,00" }), rule({ id: "any" })]}
@@ -62,6 +63,7 @@ describe("CategoriesView rules", () => {
   it("marks a rule too broad to be applied, and only that one", () => {
     render(
       <CategoriesView
+        householdId="household-1"
         categories={[]}
         suggestions={[]}
         rules={[
@@ -79,6 +81,7 @@ describe("CategoriesView fixed-cost suggestions", () => {
   it("offers to mark as fixed or to say it is not, naming the subcategory in both", () => {
     render(
       <CategoriesView
+        householdId="household-1"
         categories={[]}
         rules={[]}
         suggestions={[
@@ -97,6 +100,10 @@ describe("CategoriesView fixed-cost suggestions", () => {
     const form = dismiss.closest("form");
     if (!form) throw new Error("form missing");
     expect(new FormData(form).get("subcategory")).toBe("product:food.groceries");
+    expect(new FormData(form).get("householdId")).toBe("household-1");
+    const mark = screen.getByRole("button", { name: "Marcar Mercado como fixo" }).closest("form");
+    if (!mark) throw new Error("form missing");
+    expect(new FormData(mark).get("householdId")).toBe("household-1");
     expect(form.closest("li")?.className).toContain("flex-col");
     expect(form.closest("li")?.className).toContain("sm:flex-row");
     expect(form.parentElement?.className).toContain("-ml-2.5");

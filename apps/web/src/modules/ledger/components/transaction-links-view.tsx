@@ -149,8 +149,8 @@ export function TransactionLinksView({ items, pendingCount, hasAccounts }: LinkS
               <div className="text-muted-foreground">{item.creditDescription}</div>
             </TableCell>
             <TableCell label={t.links.table.kind}>{item.kindLabel}</TableCell>
-            <TableCell card="actions" className="text-right">
-              <div className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
+            <TableCell card="footer" className="text-right">
+              <div className="flex items-start justify-end gap-2 sm:items-center">
                 <FormActionButton
                   action={confirmLinkAction}
                   fields={{

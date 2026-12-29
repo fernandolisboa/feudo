@@ -6,16 +6,25 @@ const requireHouseholdSessionMock = vi.hoisted(() =>
 const confirmAllLinksMock = vi.hoisted(() => vi.fn());
 const dismissFixedSuggestionMock = vi.hoisted(() => vi.fn());
 const categorizeTransactionMock = vi.hoisted(() => vi.fn());
+const addSubcategoryMock = vi.hoisted(() => vi.fn());
+const changeSubcategoryKindMock = vi.hoisted(() => vi.fn());
 const revalidatePathMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
-vi.mock("@/modules/households", () => ({
+vi.mock("@/modules/households", async () => ({
+  refuseStaleScreen: (
+    await vi.importActual<typeof import("@/modules/households/stale-screen")>(
+      "@/modules/households/stale-screen",
+    )
+  ).refuseStaleScreen,
   requireHouseholdSession: requireHouseholdSessionMock,
   householdScope: (session: { householdId: string }) => ({ householdId: session.householdId }),
 }));
 vi.mock("./categorization-service", () => ({
+  addSubcategory: addSubcategoryMock,
   categorizeTransaction: categorizeTransactionMock,
+  changeSubcategoryKind: changeSubcategoryKindMock,
   dismissFixedSuggestion: dismissFixedSuggestionMock,
 }));
 vi.mock("./transaction-link-service", () => ({
@@ -26,7 +35,9 @@ vi.mock("./transaction-link-service", () => ({
 }));
 
 import {
+  addSubcategoryAction,
   categorizeTransactionAction,
+  changeSubcategoryKindAction,
   confirmAllLinksAction,
   dismissFixedSuggestionAction,
 } from "./actions";
@@ -164,7 +175,7 @@ describe("dismissFixedSuggestionAction", () => {
 
     const result = await dismissFixedSuggestionAction(
       { status: "idle" },
-      formDataWith({ subcategory: "product:food.groceries" }),
+      formDataWith({ subcategory: "product:food.groceries", householdId: "household-1" }),
     );
 
     expect(result.status).toBe("success");
@@ -188,5 +199,65 @@ describe("categorizeTransactionAction on a linked transaction", () => {
 
     expect(result).toEqual({ status: "error", message: t.errors.linked });
     expect(revalidatePathMock).toHaveBeenCalled();
+  });
+});
+
+const REFUSALS = {
+  householdChanged:
+    "Você trocou de casa em outra aba, então nada foi feito aqui. Recarregue a página e tente de novo.",
+  invalidInput: "Confira os dados informados e tente novamente.",
+};
+
+type ScreenWrite = {
+  name: string;
+  action: typeof addSubcategoryAction;
+  service: typeof addSubcategoryMock;
+  fields: Record<string, string>;
+};
+
+describe.each<ScreenWrite>([
+  {
+    name: "addSubcategoryAction",
+    action: addSubcategoryAction,
+    service: addSubcategoryMock,
+    fields: { categoryId: "shopping", name: "Presentes", kind: "variable" },
+  },
+  {
+    name: "changeSubcategoryKindAction",
+    action: changeSubcategoryKindAction,
+    service: changeSubcategoryKindMock,
+    fields: { subcategory: "product:food.groceries", kind: "fixed" },
+  },
+  {
+    name: "dismissFixedSuggestionAction",
+    action: dismissFixedSuggestionAction,
+    service: dismissFixedSuggestionMock,
+    fields: { subcategory: "product:food.groceries" },
+  },
+])("$name from a screen of another household", ({ action, service, fields }) => {
+  beforeEach(() => {
+    service.mockReset();
+    service.mockResolvedValue({ status: "ok" });
+  });
+
+  it.each([
+    ["another household's id", { householdId: "household-2" }, "householdChanged"],
+    ["no household id", {}, "invalidInput"],
+  ] as const)("refuses %s and writes nothing", async (_case, extra, message) => {
+    const result = await action({ status: "idle" }, formDataWith({ ...fields, ...extra }));
+
+    expect(result).toEqual({ status: "error", message: REFUSALS[message] });
+    expect(service).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it("writes when the screen is the active household's", async () => {
+    const result = await action(
+      { status: "idle" },
+      formDataWith({ ...fields, householdId: "household-1" }),
+    );
+
+    expect(result.status).toBe("success");
+    expect(service).toHaveBeenCalledOnce();
   });
 });

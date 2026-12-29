@@ -69,7 +69,7 @@ export function TransactionsFilterBar({
         </div>
       </form>
       <CollapsibleTrigger
-        className="border-border rounded-md border px-3 text-[13px] md:hidden"
+        className="border-line-field rounded-md border px-3 text-[13px] md:hidden"
         data-tour="transactions.account"
       >
         {collapsedFilterCount === 0

@@ -66,6 +66,7 @@ describe("getCategoriesPageProps (integration)", () => {
 
       const props = await getCategoriesPageProps(userA.session, NOW);
 
+      expect(props.householdId).toBe(userA.session.householdId);
       expect(props.rules.map((rule) => [rule.pattern, rule.amountLabel])).toEqual([
         ["JOAO SILVA", formatMoney({ amountCentavos: 150000, currency: "BRL" })],
         ["AMAZON US", formatMoney({ amountCentavos: 9900, currency: "USD" })],

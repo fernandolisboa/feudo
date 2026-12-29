@@ -31,7 +31,13 @@ const kindItems = KINDS.map((kind) => ({ value: kind, label: t.kinds[kind] }));
 
 type CategoryChoice = { categoryId: ProductCategoryId; label: string };
 
-export function AddSubcategoryDialog({ categories }: { categories: CategoryChoice[] }) {
+export function AddSubcategoryDialog({
+  householdId,
+  categories,
+}: {
+  householdId: string;
+  categories: CategoryChoice[];
+}) {
   const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
 
   return (
@@ -43,17 +49,24 @@ export function AddSubcategoryDialog({ categories }: { categories: CategoryChoic
         {t.categoriesPage.addAction}
       </DialogTrigger>
       <DialogContent>
-        <AddSubcategoryForm categories={categories} onOpenChange={setOpen} holdWhile={holdWhile} />
+        <AddSubcategoryForm
+          householdId={householdId}
+          categories={categories}
+          onOpenChange={setOpen}
+          holdWhile={holdWhile}
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
 function AddSubcategoryForm({
+  householdId,
   categories,
   onOpenChange,
   holdWhile,
 }: {
+  householdId: string;
   categories: CategoryChoice[];
   onOpenChange: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
@@ -74,6 +87,7 @@ function AddSubcategoryForm({
 
   return (
     <form onSubmit={submitKeepingFields(formAction)} className="flex flex-col gap-4">
+      <input type="hidden" name="householdId" value={householdId} />
       <DialogHeader>
         <DialogTitle>{t.categoriesPage.addDialog.title}</DialogTitle>
         <DialogDescription>{t.categoriesPage.addDialog.description}</DialogDescription>

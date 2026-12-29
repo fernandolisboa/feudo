@@ -51,11 +51,11 @@ export function MonthPicker({
           <Button
             variant="ghost"
             aria-label={interpolate(t.monthSwitcher.choose, "{month}", monthLabel)}
-            className="font-heading text-[15px] font-normal md:min-w-[12rem]"
+            className="font-heading min-w-0 shrink text-[15px] font-normal max-md:px-1 md:min-w-[12rem] md:shrink-0"
           />
         }
       >
-        {monthLabel}
+        <span className="truncate">{monthLabel}</span>
         <CalendarDays aria-hidden="true" className="text-muted-foreground size-3.5" />
       </PopoverTrigger>
       <PopoverContent

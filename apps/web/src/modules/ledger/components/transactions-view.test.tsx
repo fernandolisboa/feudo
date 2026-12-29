@@ -608,3 +608,19 @@ describe("TransactionsView and what guided categorization no longer reads", () =
     expect(screen.getByText("2 transações agendadas ainda não entram nos totais")).not.toBeNull();
   });
 });
+
+describe("TransactionsView header actions", () => {
+  it("keeps the month switcher and Exportar on one unwrapped row", () => {
+    render(<TransactionsView {...buildProps({ accounts: oneAccount, total: 2 })} />);
+
+    const trigger = screen.getByRole("button", { name: "Exportar 2 transações" });
+    const row = trigger.parentElement;
+    expect(
+      row?.contains(screen.getByRole("button", { name: "Escolher mês, setembro de 2026" })),
+    ).toBe(true);
+    expect(row?.className.split(" ")).toEqual(
+      expect.arrayContaining(["flex", "w-full", "justify-between", "md:w-auto"]),
+    );
+    expect(row?.className).not.toContain("flex-wrap");
+  });
+});
