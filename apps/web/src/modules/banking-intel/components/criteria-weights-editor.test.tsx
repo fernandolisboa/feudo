@@ -122,4 +122,26 @@ describe("CriteriaWeightsEditor", () => {
 
     expect(html).not.toContain("<script");
   });
+
+  it("gives keyboard focus back once a save that disabled the control ends", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    updateComparisonSettingsActionMock.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<CriteriaWeightsEditor weights={weights(4)} options={OPTIONS} weightsAreCustom />);
+    const slider = firstSlider();
+    fireEvent.focus(slider);
+    slider.focus();
+
+    fireEvent.change(slider, { target: { value: "4" } });
+    // jsdom keeps focus on a disabled control; a browser drops it to the body.
+    slider.blur();
+    finish({ status: "success", message: t.saved });
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(slider);
+    });
+  });
 });

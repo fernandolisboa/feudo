@@ -26,6 +26,7 @@ import { resetCriteriaWeightsAction, updateComparisonSettingsAction } from "../a
 import { levelLabel } from "../level-label";
 import type { ComparisonOptionsView, CriterionWeightView } from "../page-props";
 import { t } from "../strings";
+import { useKeepFocus } from "./use-keep-focus";
 
 type LevelValue = `${number}`;
 
@@ -127,13 +128,15 @@ export function CriteriaWeightsEditor({
   const state = draft ?? serverState;
   const shares = useMemo(() => criterionShares(effectiveLevels(state)), [state]);
 
+  const trackFocus = useKeepFocus(isPending);
+
   function save(next: EditorState) {
     setDraft(next);
     run(() => updateComparisonSettingsAction(initialActionState, toFormData(next)));
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" onFocus={trackFocus}>
       <ul className="divide-border flex flex-col divide-y border-y">
         {weights.map((entry) => {
           const level = state.levels[entry.criterion];

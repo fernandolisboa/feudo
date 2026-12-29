@@ -427,9 +427,7 @@ function criteriaHeadline(weights: readonly CriterionWeightView[]): string {
 
 function banksHeadline(comparison: BankComparison, filter: AccountTypeFilter): string {
   if (comparison.noneMeetsRequirements) return t.headline.noneMeetsRequirements;
-  const best = comparison.reviewed.find(
-    (score) => score.unmetRequirements.length === 0 && score.score !== null,
-  );
+  const [best] = comparison.candidates;
   return best === undefined
     ? t.headline.noCandidate
     : interpolateAll(t.headline.topScore, {

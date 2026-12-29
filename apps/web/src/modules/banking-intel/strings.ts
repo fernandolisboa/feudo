@@ -51,7 +51,7 @@ const en = {
     emptyNoneMeets:
       "No candidates: no reviewed bank passes the account-type filter. Set to optional in Criteria whatever you can do without.",
     emptyNoScore: "No candidates: no bank that passes the filter has a score with these weights.",
-    emptyAction: "Criteria",
+    emptyAction: "Adjust criteria",
   },
   reviewed: {
     title: "All reviewed banks",
@@ -341,7 +341,7 @@ const ptBR = {
     fees: { label: "Tarifas", help: "quanto custa manter a conta e movimentar dinheiro" },
     lockIn: {
       label: "Facilidade de sair",
-      help: "quão fácil é deixar o banco; 100 é o mais fácil",
+      help: "o quanto é fácil sair do banco; 100 é o mais fácil",
     },
     publicReviews: {
       label: "Avaliações de clientes",
@@ -376,7 +376,7 @@ const ptBR = {
     emptyNoneMeets:
       "Sem candidatos: nenhum banco avaliado passa no filtro de tipos de conta. Em Critérios, deixem como opcional o que puder faltar.",
     emptyNoScore: "Sem candidatos: nenhum banco que passa no filtro tem nota com esses pesos.",
-    emptyAction: "Critérios",
+    emptyAction: "Ajustar critérios",
   },
   reviewed: {
     title: "Todos os bancos avaliados",

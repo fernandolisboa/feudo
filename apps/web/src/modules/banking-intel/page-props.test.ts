@@ -17,8 +17,16 @@ const getHouseholdAccountTypeOverridesMock = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/ledger", () => ({ getHouseholdAverages: vi.fn() }));
 vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: vi.fn() }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
+vi.mock("./card-cost-view", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./card-cost-view")>()),
+  loadHouseholdFigures: vi.fn(),
+  buildCardCostView: vi.fn(),
+  cardCostLine: () => null,
+}));
 vi.mock("@/modules/households", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/households")>()),
+  getViewerRole: vi.fn().mockResolvedValue("owner"),
+  householdScope: () => ({ householdId: "household-1" }),
   getHouseholdSettings: getHouseholdSettingsMock,
 }));
 vi.mock("./service", () => ({
@@ -74,6 +82,9 @@ full.push(fullProfile("bank-a", "offered"), fullProfile("bank-b", "not-offered")
 import {
   accountTypeFilterSummary,
   banksComparisonView,
+  criterionLabel,
+  getBanksPageProps,
+  getCriteriaPageProps,
   loadHouseholdBankComparison,
 } from "./page-props";
 import { t } from "./strings";
@@ -371,5 +382,36 @@ describe("page headlines and corrected account types", () => {
     } finally {
       reference.accountTypes = original;
     }
+  });
+
+  it("sends each page its own headline", async () => {
+    getHouseholdCriteriaWeightsMock.mockResolvedValue(stored);
+    const session = {} as Parameters<typeof getBanksPageProps>[0];
+
+    const banks = await getBanksPageProps(session, options.now);
+    const criteria = await getCriteriaPageProps(session, options.now);
+
+    expect(banks.headline).toMatch(/^Maior nota/);
+    expect(criteria.headline).toMatch(/^O que mais pesa/);
+    expect(banks.emptyCandidates).toBeNull();
+  });
+
+  it("explains an empty candidate list", async () => {
+    getHouseholdCriteriaWeightsMock.mockResolvedValue({
+      ...stored,
+      options: {
+        ...DEFAULT_COMPARISON_SETTINGS,
+        accountTypeFilter: { ...DEFAULT_ACCOUNT_TYPE_FILTER, mei: "required" },
+      },
+    });
+
+    const view = await buildView({ householdId: "household-1" }, options);
+
+    expect(view.emptyCandidates).toBe(t.candidates.emptyNoneMeets);
+    expect(view.banksHeadline).toBe(t.headline.noneMeetsRequirements);
+  });
+
+  it("calls the criterion by the name that reads the right way round", () => {
+    expect(criterionLabel("lockIn")).toBe("Facilidade de sair");
   });
 });

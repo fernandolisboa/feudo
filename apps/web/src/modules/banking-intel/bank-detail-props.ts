@@ -55,7 +55,7 @@ import type { StoredAccountTypeOverride, StoredOverride } from "./validation";
 
 export type StatView = { label: string; value: string; meta: string | null };
 
-export type SourceView = { url: string; host: string; label: string };
+export type SourceView = { url: string; linkLabel: string; label: string };
 
 export type OverrideView = {
   scoreLabel: string;
@@ -156,16 +156,34 @@ function hostOf(url: string): string {
   return new URL(url).hostname.replace(/^www\./, "");
 }
 
-function sourceView(citation: Citation): SourceView {
-  return {
+// Every link in one list needs its own name: the site, then the page when the
+// site repeats, then a number when the page repeats too.
+export function sourceLinkLabels(urls: readonly string[]): string[] {
+  const hosts = urls.map(hostOf);
+  const named = urls.map((url, index) => {
+    const host = hosts[index] ?? "";
+    const page = new URL(url).pathname.split("/").filter(Boolean).at(-1);
+    const repeated = hosts.filter((other) => other === host).length > 1;
+    return repeated && page !== undefined ? `${host}/…/${page}` : host;
+  });
+  return named.map((name, index) => {
+    const total = named.filter((other) => other === name).length;
+    const ordinal = named.slice(0, index + 1).filter((other) => other === name).length;
+    return total > 1 ? `${name} (${String(ordinal)})` : name;
+  });
+}
+
+function sourceViews(citations: readonly Citation[]): SourceView[] {
+  const linkLabels = sourceLinkLabels(citations.map((citation) => citation.url));
+  return citations.map((citation, index) => ({
     url: citation.url,
-    host: hostOf(citation.url),
+    linkLabel: linkLabels[index] ?? "",
     label: `${citation.kind === "primary" ? t.detail.primary : t.detail.secondary} · ${interpolate(
       t.detail.checkedAt,
       "{date}",
       formatIsoDate(citation.checkedAt),
     )}`,
-  };
+  }));
 }
 
 function referenceScoreOf(entry: BankProfileCriterionEntry): number | null {
@@ -213,7 +231,7 @@ function pricingView(
       (note) => note !== undefined,
     ),
     summary: pricing.summaryPtBr,
-    sources: pricing.citations.map(sourceView),
+    sources: sourceViews(pricing.citations),
     review: reviewView(pricing.reviewedAt, today),
   };
 }
@@ -366,7 +384,7 @@ async function buildBankDetailPageProps(
         scoreLabel: override ? String(override.score) : referenceScoreLabel,
         referenceScoreLabel,
         summary: entry.summaryPtBr,
-        sources: (entry.citations ?? []).map(sourceView),
+        sources: sourceViews(entry.citations ?? []),
         review: reviewView(entry.reviewedAt, today),
         referenceReviewedAt: entry.reviewedAt,
         override: override ? overrideView(criterion, entry, override, timeZone) : null,
@@ -387,7 +405,7 @@ async function buildBankDetailPageProps(
         referenceStatusLabel,
         condition: override ? null : (entry.conditionPtBr ?? null),
         summary: entry.summaryPtBr,
-        sources: (entry.citations ?? []).map(sourceView),
+        sources: sourceViews(entry.citations ?? []),
         review: reviewView(entry.reviewedAt, today),
         referenceReviewedAt: entry.reviewedAt,
         override: override ? accountTypeOverrideView(type, entry, override, timeZone) : null,

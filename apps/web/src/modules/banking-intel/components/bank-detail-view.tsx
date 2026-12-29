@@ -27,17 +27,17 @@ import { WaiverList } from "./waiver-list";
 
 const LINK_CLASS = "text-brand hover:text-brand-hover underline underline-offset-4";
 
-function SourceList({ sources }: { sources: SourceView[] }) {
+function SourceList({ sources, subject }: { sources: SourceView[]; subject: string }) {
   if (sources.length === 0) return null;
-  const labels = sourceLinkLabels(sources);
   return (
     <Collapsible className="flex flex-col">
       <CollapsibleTrigger className="text-muted-foreground text-[11px] tracking-wide uppercase">
         {interpolate(t.detail.sourcesCount, "{count}", String(sources.length))}
+        <span className="sr-only">: {subject}</span>
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ul className="flex flex-col text-[13px]">
-          {sources.map((source, index) => (
+          {sources.map((source) => (
             <li key={source.url} className="flex flex-wrap items-center gap-x-2">
               <a
                 href={source.url}
@@ -45,7 +45,7 @@ function SourceList({ sources }: { sources: SourceView[] }) {
                 rel="noopener noreferrer"
                 className={`${LINK_CLASS} inline-flex min-h-11 items-center break-all md:min-h-9`}
               >
-                {labels[index]}
+                {source.linkLabel}
               </a>
               <span className="text-muted-foreground text-[12px] tabular-nums">{source.label}</span>
             </li>
@@ -54,14 +54,6 @@ function SourceList({ sources }: { sources: SourceView[] }) {
       </CollapsibleContent>
     </Collapsible>
   );
-}
-
-function sourceLinkLabels(sources: SourceView[]): string[] {
-  return sources.map(({ url, host }) => {
-    const page = new URL(url).pathname.split("/").filter(Boolean).at(-1);
-    const repeated = sources.filter((source) => source.host === host).length > 1;
-    return repeated && page !== undefined ? `${host}/…/${page}` : host;
-  });
 }
 
 function ReviewLine({ review }: { review: ReviewView }) {
@@ -109,7 +101,7 @@ function PricingSection({ pricing }: { pricing: CardPricingView }) {
           </p>
         ))}
         <p className="max-w-[68ch] text-[14px]">{pricing.summary}</p>
-        <SourceList sources={pricing.sources} />
+        <SourceList sources={pricing.sources} subject={t.cardCost.detailTitle} />
         <ReviewLine review={pricing.review} />
       </div>
     </section>
@@ -156,7 +148,7 @@ function CriterionBlock({
               href={override.sourceUrl}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className={`${LINK_CLASS} self-start text-[13px]`}
+              className={`${LINK_CLASS} inline-flex min-h-11 items-center self-start text-[13px] md:min-h-9`}
             >
               {t.detail.householdSource}
             </a>
@@ -184,7 +176,7 @@ function CriterionBlock({
         {item.summary}
       </p>
 
-      <SourceList sources={item.sources} />
+      <SourceList sources={item.sources} subject={item.label} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ReviewLine review={item.review} />
@@ -239,7 +231,7 @@ function AccountTypeBlock({
               href={override.sourceUrl}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className={`${LINK_CLASS} self-start text-[13px]`}
+              className={`${LINK_CLASS} inline-flex min-h-11 items-center self-start text-[13px] md:min-h-9`}
             >
               {t.detail.householdSource}
             </a>
@@ -267,7 +259,7 @@ function AccountTypeBlock({
         {item.summary}
       </p>
 
-      <SourceList sources={item.sources} />
+      <SourceList sources={item.sources} subject={item.label} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ReviewLine review={item.review} />
