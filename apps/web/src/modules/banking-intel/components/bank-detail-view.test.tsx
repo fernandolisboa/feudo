@@ -292,6 +292,48 @@ describe("BankDetailView disclosures", () => {
   });
 
   it.each([
+    ["undone", null, () => t.detail.undo, "useReference"],
+    ["replaced by the reference", "outdated", () => t.detail.useReference, "useReference"],
+    ["kept over a newer review", "outdated", () => t.detail.keepOwn, "keepOwn"],
+  ] as const)(
+    "resolves a criterion correction and hands focus to its row when it is %s",
+    async (_case, hint, buttonName, decision) => {
+      const override = {
+        scoreLabel: "40",
+        summary: "A casa deu 40.",
+        sourceUrl: null,
+        outdatedHint: hint === null ? null : "O Feudo revisou Tarifas.",
+      };
+      const shown = (value: CriterionDetailView["override"]) =>
+        buildProps({ criteria: [{ ...FEES, override: value }], accountTypes: [] });
+      const { rerender } = render(<BankDetailView {...shown(override)} />);
+      if (hint === null) open("Tarifas");
+
+      const button = screen.getByRole("button", { name: buttonName() });
+      button.focus();
+      fireEvent.click(button);
+
+      await waitFor(() => {
+        expect(resolveCriterionOverrideActionMock).toHaveBeenCalledWith(
+          "h-1",
+          "nubank",
+          "fees",
+          decision,
+          "2026-09-09",
+        );
+      });
+      rerender(
+        <BankDetailView
+          {...shown(decision === "keepOwn" ? { ...override, outdatedHint: null } : null)}
+        />,
+      );
+      await waitFor(() => {
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Tarifas/ }));
+      });
+    },
+  );
+
+  it.each([
     ["undone", CURRENT_JOINT, () => t.accountTypes.undo],
     ["kept over a newer review", JOINT, () => t.detail.keepOwn],
   ])("hands focus to the block's row when a correction is %s", async (_case, joint, buttonName) => {

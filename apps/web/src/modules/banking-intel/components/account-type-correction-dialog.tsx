@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 
 import type { AccountType } from "@feudo/core";
 
@@ -19,6 +19,7 @@ import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 import { Textarea } from "@/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/ui/toggle-group";
+import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 import { initialActionState } from "@/lib/action-state";
 import { interpolateAll } from "@/lib/interpolate";
 import { submitKeepingFields } from "@/lib/submit-keeping-fields";
@@ -101,11 +102,7 @@ function AccountTypeCorrectionForm({
 
   useHoldDialog(holdWhile, isPending);
 
-  useEffect(() => {
-    if (state.status === "success") {
-      onOpenChange(false);
-    }
-  }, [state, onOpenChange]);
+  useCloseOnSuccess(state, onOpenChange);
 
   return (
     <form onSubmit={submitKeepingFields(formAction)} className="flex flex-col gap-4">

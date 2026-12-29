@@ -2,6 +2,9 @@ const en = {
   overline: "Our bank",
   headline: {
     candidate: "{bank} is the bank with a joint account that best fits the household's weights.",
+    candidateTied:
+      "{banks} tie among the banks with a joint account that best fit the household's weights.",
+    candidateTiedCount: "{count} banks with a joint account tie on the household's weights.",
     noCandidate: "No bank with a joint account has a score with these weights.",
     noneMeetsRequirements: "No bank has the account types you marked.",
     topScore: "Highest score among banks with {types}: {bank}.",
@@ -323,6 +326,9 @@ const ptBR = {
   overline: "Nosso banco",
   headline: {
     candidate: "{bank} é o banco com conta conjunta que mais combina com os pesos da casa.",
+    candidateTied:
+      "{banks} empatam entre os bancos com conta conjunta que mais combinam com os pesos da casa.",
+    candidateTiedCount: "{count} bancos com conta conjunta empatam nos pesos da casa.",
     noCandidate: "Nenhum banco com conta conjunta tem nota com esses pesos.",
     noneMeetsRequirements: "Nenhum banco tem os tipos de conta que vocês marcaram.",
     topScore: "Maior nota entre os que têm {types}: {bank}.",

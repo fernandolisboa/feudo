@@ -8,6 +8,8 @@ import {
   DEFAULT_COMPARISON_SETTINGS,
   rankBankProfiles,
   resolveComparisonSettings,
+  topScoreLeaders,
+  type BankScore,
   type ComparisonSettings,
   type ScorableBankProfile,
   type ScorableCriterionEntry,
@@ -567,3 +569,27 @@ function nulls(): Scores {
     publicReviews: null,
   };
 }
+
+describe("topScoreLeaders", () => {
+  const bank = (institutionId: string, score: number | null, meets = true): BankScore => ({
+    institutionId,
+    score,
+    reviewedAt: REVIEWED,
+    missingEvidence: [],
+    unmetRequirements: meets ? [] : ["joint"],
+  });
+  const ids = (reviewed: readonly BankScore[]) =>
+    topScoreLeaders(reviewed).map((score) => score.institutionId);
+
+  it("returns every bank that meets the requirements on the highest score, in order", () => {
+    expect(ids([bank("a", 80), bank("b", 80), bank("c", 79), bank("d", 90, false)])).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("returns nobody when no bank that meets them has a score", () => {
+    expect(ids([bank("a", null), bank("b", 90, false)])).toEqual([]);
+    expect(ids([])).toEqual([]);
+  });
+});

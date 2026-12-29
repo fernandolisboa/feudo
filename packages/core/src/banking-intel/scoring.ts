@@ -344,3 +344,14 @@ export function compareBanks(input: {
     noneMeetsRequirements: ranked.every((score) => score.unmetRequirements.length > 0),
   };
 }
+
+// The banks a headline has to name together: every one that meets the
+// requirements and shows the highest score, which is the rounded one.
+export function topScoreLeaders(reviewed: readonly BankScore[]): BankScore[] {
+  const eligible = reviewed.filter((score) => score.unmetRequirements.length === 0);
+  const top = eligible.reduce<number | null>(
+    (best, { score }) => (score !== null && (best === null || score > best) ? score : best),
+    null,
+  );
+  return top === null ? [] : eligible.filter((score) => score.score === top);
+}

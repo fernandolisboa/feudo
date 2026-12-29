@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
 import { useHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
@@ -64,11 +65,7 @@ function TransferOwnershipForm({
 
   useHoldDialog(holdWhile, isPending);
 
-  useEffect(() => {
-    if (state.status === "success") {
-      onOpenChange(false);
-    }
-  }, [state, onOpenChange]);
+  useCloseOnSuccess(state, onOpenChange);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">

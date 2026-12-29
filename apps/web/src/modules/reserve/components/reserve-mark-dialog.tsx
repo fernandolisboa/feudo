@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -16,6 +16,7 @@ import {
 import { Label } from "@/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { Switch } from "@/ui/switch";
+import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
 import { submitKeepingFields } from "@/lib/submit-keeping-fields";
@@ -103,11 +104,7 @@ function ReserveMarkForm({
 
   useHoldDialog(holdWhile, isPending);
 
-  useEffect(() => {
-    if (state.status === "success") {
-      onOpenChange(false);
-    }
-  }, [state, onOpenChange]);
+  useCloseOnSuccess(state, onOpenChange);
 
   return (
     <form onSubmit={submitKeepingFields(formAction)} className="flex flex-col gap-4">

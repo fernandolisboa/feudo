@@ -262,7 +262,7 @@ describe("reserve accounts in foreign currency", () => {
     );
 
     expect(views.positions[0]?.advice).toEqual({
-      label: "está na reserva, mas em moeda estrangeira não entra na soma",
+      label: "está na reserva, mas não entra na soma por estar em moeda estrangeira",
       tone: "warning",
     });
   });
@@ -274,7 +274,10 @@ describe("reserve accounts in foreign currency", () => {
       buildCurrentReserveTile(nothing, { counted: 0, marked: 1 }),
       buildCoverageTile(view, { counted: 0, marked: 1 }),
     ]) {
-      expect(tile).toMatchObject({ value: "—", meta: t.tiles.foreignOnly });
+      expect(tile).toMatchObject({
+        value: "—",
+        meta: "As contas marcadas estão em moeda estrangeira e não entram na soma.",
+      });
     }
     expect(buildCurrentReserveTile(nothing, { counted: 0, marked: 0 }).meta).toBe(
       t.tiles.currentReserveMeta,

@@ -436,7 +436,12 @@ describe("page headlines and corrected account types", () => {
       expect(three.banksHeadline).toBe(
         "Empate na maior nota entre os que têm conta conjunta: bank-a, bank-b e bank-c.",
       );
-      expect(two.headline).toContain("bank-a");
+      expect(two.headline).toBe(
+        "bank-a e bank-b empatam entre os bancos com conta conjunta que mais combinam com os pesos da casa.",
+      );
+      expect(three.headline).toBe(
+        "bank-a, bank-b e bank-c empatam entre os bancos com conta conjunta que mais combinam com os pesos da casa.",
+      );
     });
 
     it("counts them past three", async () => {
@@ -445,6 +450,7 @@ describe("page headlines and corrected account types", () => {
       expect(view.banksHeadline).toBe(
         "4 bancos empatam na maior nota entre os que têm conta conjunta.",
       );
+      expect(view.headline).toBe("4 bancos com conta conjunta empatam nos pesos da casa.");
     });
   });
 

@@ -1,20 +1,14 @@
-import { useState } from "react";
+import { useEffect } from "react";
 
 import type { ActionState } from "./action-state";
 
-// Shared by dialogs that keep their open state beside a useActionState-backed
-// <form>: a successful submit should close the dialog so the updated list
-// behind it is the confirmation, not a message painted inside a dialog that
-// revalidatePath is about to remount anyway. Comparing against the previous
-// render's state (not a status check alone) makes this run exactly once per
-// new state, the same way a useEffect keyed on state would, without the
-// extra render a useEffect costs here.
+// Closes the dialog when its form's action succeeds. An effect, because a form
+// inside DialogContent must not set its parent's state while rendering.
+// `onOpenChange` must be stable, or each render would close the dialog again.
 export function useCloseOnSuccess(state: ActionState, onOpenChange: (open: boolean) => void): void {
-  const [lastHandledState, setLastHandledState] = useState(state);
-  if (state !== lastHandledState) {
-    setLastHandledState(state);
+  useEffect(() => {
     if (state.status === "success") {
       onOpenChange(false);
     }
-  }
+  }, [state, onOpenChange]);
 }

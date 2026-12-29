@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 
 import type { BankProfileCriterion } from "@feudo/core";
 
@@ -18,6 +18,7 @@ import {
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 import { Textarea } from "@/ui/textarea";
+import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 import { initialActionState } from "@/lib/action-state";
 import { interpolateAll } from "@/lib/interpolate";
 import { submitKeepingFields } from "@/lib/submit-keeping-fields";
@@ -99,11 +100,7 @@ function CriterionOverrideForm({
 
   useHoldDialog(holdWhile, isPending);
 
-  useEffect(() => {
-    if (state.status === "success") {
-      onOpenChange(false);
-    }
-  }, [state, onOpenChange]);
+  useCloseOnSuccess(state, onOpenChange);
 
   return (
     <form onSubmit={submitKeepingFields(formAction)} className="flex flex-col gap-4">

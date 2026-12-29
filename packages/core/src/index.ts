@@ -234,6 +234,7 @@ export {
   PRO_CON_MIN_DIFFERENCE_MIN,
   PRO_CON_MIN_DIFFERENCE_STEP,
   resolveComparisonSettings,
+  topScoreLeaders,
 } from "./banking-intel/scoring";
 export type { CardWaiver, HouseholdBankCost, WaiverStatus } from "./banking-intel/household-cost";
 export { bankCostForHousehold } from "./banking-intel/household-cost";

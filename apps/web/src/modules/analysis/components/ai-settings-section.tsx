@@ -237,6 +237,7 @@ export function AiSettingsSection(props: AiSettingsSectionProps) {
   return (
     <form
       ref={formRef}
+      action={formAction}
       onSubmit={submitKeepingFields(formAction)}
       className="flex max-w-prose flex-col gap-4"
     >

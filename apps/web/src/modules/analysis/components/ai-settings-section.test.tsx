@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../actions", () => ({
@@ -205,6 +206,26 @@ describe("AiSettingsSection remove key dialog after a failure", () => {
 });
 
 describe("AiSettingsSection form", () => {
+  // A form with no action in server HTML is a native GET before hydration,
+  // which would put the key in the URL.
+  it("never reaches the server HTML without an action", () => {
+    const markup = renderToString(<AiSettingsSection {...props()} />);
+    const form = /<form[^>]*>/.exec(markup)?.[0];
+
+    expect(form).toContain("action=");
+  });
+
+  it("sends one save per submit", async () => {
+    vi.mocked(saveAiSettingsAction).mockResolvedValue({ status: "error", message: "Não deu." });
+    render(<AiSettingsSection {...props()} />);
+    typeKey();
+
+    fireEvent.click(screen.getByRole("button", { name: t.aiSettings.save }));
+    await screen.findByText("Não deu.");
+
+    expect(saveAiSettingsAction).toHaveBeenCalledTimes(1);
+  });
+
   function typeKey() {
     const key = screen.getByLabelText<HTMLInputElement>(t.aiSettings.keyLabel);
     fireEvent.change(key, { target: { value: "sk-ant-typed" } });
