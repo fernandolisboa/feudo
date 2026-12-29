@@ -26,6 +26,7 @@ import { resetCriteriaWeightsAction, updateComparisonSettingsAction } from "../a
 import { levelLabel } from "../level-label";
 import type { ComparisonOptionsView, CriterionWeightView } from "../page-props";
 import { t } from "../strings";
+import { useKeepFocus } from "./use-keep-focus";
 
 type LevelValue = `${number}`;
 
@@ -127,13 +128,15 @@ export function CriteriaWeightsEditor({
   const state = draft ?? serverState;
   const shares = useMemo(() => criterionShares(effectiveLevels(state)), [state]);
 
+  const trackFocus = useKeepFocus(isPending);
+
   function save(next: EditorState) {
     setDraft(next);
     run(() => updateComparisonSettingsAction(initialActionState, toFormData(next)));
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" onFocus={trackFocus}>
       <ul className="divide-border flex flex-col divide-y border-y">
         {weights.map((entry) => {
           const level = state.levels[entry.criterion];
@@ -229,7 +232,7 @@ function ComparisonOptionsEditor({
           {t.options.candidateCount}: {candidateCount}
         </span>
         <Slider
-          aria-label={t.options.candidateCount}
+          thumbLabel={t.options.candidateCount}
           min={CANDIDATE_COUNT_MIN}
           max={CANDIDATE_COUNT_MAX}
           step={1}
@@ -248,7 +251,7 @@ function ComparisonOptionsEditor({
           {t.options.proConMinDifference}: {proConMinDifference} {t.options.pointsSuffix}
         </span>
         <Slider
-          aria-label={t.options.proConMinDifference}
+          thumbLabel={t.options.proConMinDifference}
           min={PRO_CON_MIN_DIFFERENCE_MIN}
           max={PRO_CON_MIN_DIFFERENCE_MAX}
           step={PRO_CON_MIN_DIFFERENCE_STEP}

@@ -2,8 +2,10 @@ import {
   formatMoney,
   formatYearMonth,
   HOUSEHOLD_CURRENCY,
+  isScheduled,
   rulePatternFromDescription,
   shiftYearMonth,
+  splitScheduled,
   summarizeLedger,
   summarizeUncategorized,
   type CurrencyAmount,
@@ -22,6 +24,7 @@ import { interpolateAll } from "@/lib/interpolate";
 import type { HouseholdSession } from "@/modules/households";
 import type { PageSize } from "@/lib/page-size";
 
+import { transactionAmountLabel } from "./amount-label";
 import type { SubcategoryOptionGroup } from "./components/categorize-transaction-dialog";
 import type { TransactionRowView } from "./components/transactions-table";
 import type { LedgerAccount, LedgerTransactionRow } from "./repository";
@@ -31,6 +34,7 @@ import { encodeSubcategoryRef } from "./subcategory-ref";
 import { t } from "./strings";
 import { buildTaxonomyView, type TaxonomyView } from "./taxonomy-view";
 import { readFilteredTransactions } from "./transactions-read";
+import { needsUncategorizedList } from "./uncategorized-action";
 import type { TransactionsSearchParams } from "./validation";
 
 export type UncategorizedSummaryView = { count: number; amountLabel: string };
@@ -58,7 +62,11 @@ export type TransactionsPageProps = {
   selectedKind: Kind | null;
   searchQuery: string | null;
   monthHasTransactions: boolean;
-  uncategorized: UncategorizedSummaryView & { sinceLabel: string | null };
+  uncategorized: UncategorizedSummaryView & {
+    sinceLabel: string | null;
+    needsList: boolean;
+  };
+  scheduledCount: number;
   totals: TotalsView;
   recordOnly: RecordOnlyView | null;
   categoryGroups: SubcategoryOptionGroup[];
@@ -132,10 +140,7 @@ function linkedCounterpartView(
   if (!counterpart) {
     return null;
   }
-  const amountLabel = formatMoney({
-    amountCentavos: counterpart.amountCentavos,
-    currency: counterpart.currency,
-  });
+  const amountLabel = transactionAmountLabel(counterpart);
   const dateLabel = formatIsoDate(counterpart.date);
   return {
     kind: row.link.kind,
@@ -154,9 +159,10 @@ function toRowView(
   row: ResolvedLedgerRow,
   taxonomy: TaxonomyView,
   rowById: ReadonlyMap<string, LedgerTransactionRow>,
+  todayIso: string,
 ): TransactionRowView {
   const label = row.categorization ? taxonomy.labelOf(row.categorization.subcategory) : null;
-  const amountLabel = formatMoney({ amountCentavos: row.amountCentavos, currency: row.currency });
+  const amountLabel = transactionAmountLabel(row);
   const sourceLabel = row.internalTransfer
     ? transferTooltip(row.internalTransfer, rowById)
     : row.categorization
@@ -167,8 +173,10 @@ function toRowView(
   return {
     id: row.id,
     date: row.date,
+    scheduled: isScheduled(row.date, todayIso),
     description: row.description,
     amountCentavos: row.amountCentavos,
+    type: row.type,
     currency: row.currency,
     accountName: row.accountName,
     institutionName: row.institutionName,
@@ -191,6 +199,7 @@ function toRowView(
           : row.categorization && label
             ? encodeSubcategoryRef(row.categorization.subcategory)
             : null,
+      isCategorized: row.categorization !== null,
       isManual: row.manual !== null,
       isInternalTransfer: row.internalTransfer !== null,
       hasTransferMark: row.transferMark !== null,
@@ -269,15 +278,16 @@ async function buildTransactionsPageProps(
   const countedFilteredRows = filteredRows.filter((row) => row.counted);
 
   const summary = summarizeUncategorized(
-    monthRows
-      .filter((row) => row.counted)
+    splitScheduled(monthRows, todayIso)
+      .posted.filter((row) => row.counted)
       .map((row) => ({
         categorization: row.categorization,
         amount: { amountCentavos: row.amountCentavos, currency: row.currency },
       })),
   );
+  const { posted, scheduled } = splitScheduled(countedFilteredRows, todayIso);
   const totals = summarizeLedger(
-    countedFilteredRows.map((row) => ({
+    posted.map((row) => ({
       kind: row.kind,
       type: row.type,
       amount: { amountCentavos: row.amountCentavos, currency: row.currency },
@@ -319,7 +329,13 @@ async function buildTransactionsPageProps(
       count: summary.count,
       amountLabel: summary.totals.map(formatMoney).join(" + "),
       sinceLabel: startWithin(analysisStart, range ?? yearMonthDayRange(month)),
+      needsList: needsUncategorizedList({
+        scopeStart: range?.from ?? yearMonthDayRange(month).from,
+        currentMonth,
+        currencies: summary.totals.map((total) => total.currency),
+      }),
     },
+    scheduledCount: scheduled.length,
     totals: {
       incomeLabel: amountsLabel(totals.income, totalsCurrency),
       spendingLabel: amountsLabel(totals.spending, totalsCurrency),
@@ -332,7 +348,7 @@ async function buildTransactionsPageProps(
     })),
     transactions: listed
       .slice(start, start + pageSize)
-      .map((row) => toRowView(row, taxonomy, rowById)),
+      .map((row) => toRowView(row, taxonomy, rowById, todayIso)),
     total,
     page,
     pageSize,

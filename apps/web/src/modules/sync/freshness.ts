@@ -36,20 +36,28 @@ export function describeFreshness(syncedAt: Date, now: Date, timeZone: string): 
   };
 }
 
-// Stale is a fact about the connection's last successful read, not the
-// account's own stamp: an account the provider stops listing (a fully
-// redeemed position) keeps its old stamp forever, and no sync could ever
-// clear a warning keyed on it. A connection that never synced falls back to
-// the account's stamp. A closed account has nothing left to refresh.
+export function displayedAsOf(account: { syncedAt: Date; providerUpdatedAt: Date | null }): Date {
+  return account.providerUpdatedAt ?? account.syncedAt;
+}
+
+// Stale is a fact about when the provider last read the bank, else about the
+// connection's last successful read, not the account's own stamp: an account
+// the provider stops listing keeps its old stamp forever, and no sync could
+// ever clear a warning keyed on it. A closed account has nothing to refresh.
 export function isStale(
-  account: { syncedAt: Date; closedAt: Date | null; connectionSyncedAt: Date | null },
+  account: {
+    syncedAt: Date;
+    closedAt: Date | null;
+    connectionSyncedAt: Date | null;
+    providerUpdatedAt: Date | null;
+  },
   now: Date,
 ): boolean {
   if (account.closedAt !== null) {
     return false;
   }
-  const lastRead = account.connectionSyncedAt ?? account.syncedAt;
-  return now.getTime() - lastRead.getTime() > STALE_AFTER_MS;
+  const asOf = account.providerUpdatedAt ?? account.connectionSyncedAt ?? account.syncedAt;
+  return now.getTime() - asOf.getTime() > STALE_AFTER_MS;
 }
 
 export function closedLabel(closedAt: Date, timeZone: string): string {

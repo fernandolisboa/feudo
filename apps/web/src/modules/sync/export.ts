@@ -53,6 +53,7 @@ export async function getSyncExportData(session: CurrentSession) {
           createdAt: bankConnection.createdAt,
           lastSyncedAt: bankConnection.lastSyncedAt,
           lastSyncAttemptedAt: bankConnection.lastSyncAttemptedAt,
+          providerUpdatedAt: bankConnection.providerUpdatedAt,
           lastSyncError: bankConnection.lastSyncError,
           consentId: bankConnection.consentId,
         })
@@ -96,6 +97,7 @@ export async function getSyncExportData(session: CurrentSession) {
           type: bankTransaction.type,
           counterpartType: bankTransaction.counterpartType,
           syncedAt: bankTransaction.syncedAt,
+          removedAt: bankTransaction.removedAt,
         })
         .from(bankTransaction)
         .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))

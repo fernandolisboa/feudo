@@ -58,7 +58,10 @@ export type ProviderConnection = {
   institutionName: string;
   institutionProviderId: string;
   lastUpdatedAt: Date | null;
+  needsReauthorization: boolean;
 };
+
+export type TransactionsAccount = Pick<NormalizedAccount, "providerAccountId" | "currency">;
 
 export class ProviderUnavailableError extends Error {
   readonly status: number | undefined;
@@ -121,7 +124,7 @@ export function endpointCollection(endpoint: string): string {
 
 export type DescribeConnectionOutcome = Outcome<{ connection: ProviderConnection }, "not_found">;
 
-// One authenticated session against the provider, for the three reads
+// One authenticated session against the provider, for the reads
 // ADR-0005 names plus the "which institution is this item" read the wizard
 // needs before it creates a connection. Reading is all Feudo does: the
 // provider owns when a connection is re-read from the bank (ADR-0005).
@@ -137,8 +140,16 @@ export interface ProviderClient {
   listAccounts(providerItemId: string): Promise<NormalizedAccount[]>;
   listInvestmentPositions(providerItemId: string): Promise<NormalizedAccount[]>;
   listTransactionsSince(
-    providerAccountId: string,
+    account: TransactionsAccount,
     sinceISODate: string,
+  ): Promise<NormalizedTransaction[]>;
+  listTransactionsCreatedSince(
+    account: TransactionsAccount,
+    since: Date,
+  ): Promise<NormalizedTransaction[]>;
+  findTransactions(
+    account: TransactionsAccount,
+    providerTransactionIds: string[],
   ): Promise<NormalizedTransaction[]>;
 }
 

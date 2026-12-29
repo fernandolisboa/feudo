@@ -382,6 +382,18 @@ response: requesting a link still can't be used to test which emails are registe
 never becomes an unauthenticated mailer for a stranger's inbox (quota, deliverability reputation).
 `requestMagicLink` (`service.ts`) then reports the same generic `{ status: "ok" }` either way.
 
+When that unconfirmed user has a password, the emailed link says it will be removed and its
+`callbackURL` is rewritten to `/entrar/senha-removida`, which offers a reset link to create a new
+one (`magic-link-url.ts`). The page redirects away for anyone who still has a password.
+
+## Sign-up with an email that already has one
+
+The response is the same as for a new sign-up (`requireEmailVerification`), and
+`emailAndPassword.onExistingUserSignUp` emails the address: a confirmed one is pointed at sign-in
+and password reset, an unconfirmed one at the email link. An unconfirmed address is never sent a new
+confirmation link from here, since that would confirm the password chosen by whoever signed up
+first. The send counts against the recipient's hourly email quota.
+
 ## Password reset
 
 `emailAndPassword.sendResetPassword` and `revokeSessionsOnPasswordReset: true` in `options.ts`

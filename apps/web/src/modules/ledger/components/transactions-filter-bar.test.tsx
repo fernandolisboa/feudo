@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { transactionsRouteParams } from "../href";
@@ -161,5 +161,103 @@ describe("TransactionsFilterBar", () => {
 
     const from = screen.getByLabelText(t.period.from);
     expect(from.getAttribute("required")).not.toBeNull();
+  });
+});
+
+describe("TransactionsFilterBar under 768px", () => {
+  function renderBar(overrides: Parameters<typeof route>[0] = {}) {
+    render(
+      <TransactionsFilterBar
+        route={route(overrides)}
+        accounts={accounts}
+        categoryFilterOptions={[{ id: "housing", label: t.categories.housing }]}
+        todayIso={TODAY_ISO}
+      />,
+    );
+  }
+
+  function panelOf(element: HTMLElement) {
+    return element.closest('[data-slot="collapsible-content"]');
+  }
+
+  it("keeps search outside and the other filters behind a closed Filtros button", () => {
+    renderBar();
+
+    const toggle = screen.getByRole("button", { name: "Filtros" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.className).toContain("md:hidden");
+    expect(panelOf(screen.getByRole("searchbox"))).toBeNull();
+    for (const filter of [
+      screen.getByRole("combobox", { name: t.accountFilter.label }),
+      screen.getByRole("combobox", { name: t.kindFilter.label }),
+      screen.getByRole("combobox", { name: t.categoryFilter.label }),
+      screen.getByRole("form", { name: t.period.label }),
+    ]) {
+      expect(panelOf(filter)?.className).toContain("max-md:data-closed:hidden");
+    }
+  });
+
+  it("leaves them in the row from 768px up, open or not", () => {
+    renderBar();
+
+    const panel = panelOf(screen.getByRole("form", { name: t.period.label }));
+    expect(panel?.className).toContain("md:contents");
+    expect(panel?.hasAttribute("hidden")).toBe(false);
+    expect(panel?.hasAttribute("data-closed")).toBe(true);
+  });
+
+  it("opens on the button", () => {
+    renderBar();
+
+    const toggle = screen.getByRole("button", { name: "Filtros" });
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(
+      panelOf(screen.getByRole("form", { name: t.period.label }))?.hasAttribute("data-closed"),
+    ).toBe(false);
+  });
+
+  it("counts the active filters on the button, search apart since it stays on screen", () => {
+    renderBar({
+      accountId: "acc-1",
+      uncategorizedOnly: true,
+      kind: "fixed",
+      range: { from: "2026-07-06", to: "2026-10-17" },
+      search: "mercado",
+    });
+
+    expect(screen.getByRole("button", { name: "Filtros (4)" })).not.toBeNull();
+  });
+});
+
+// Measured at 360px: two date fields or two selects side by side cut their
+// values, and the longer placeholder did not fit beside the Filtros button.
+describe("TransactionsFilterBar fits a 360px phone", () => {
+  function renderBar() {
+    render(
+      <TransactionsFilterBar
+        route={route()}
+        accounts={accounts}
+        categoryFilterOptions={[]}
+        todayIso={TODAY_ISO}
+      />,
+    );
+  }
+
+  it("gives each date field and each select its own line under 768px", () => {
+    renderBar();
+
+    const form = screen.getByRole("form", { name: t.period.label });
+    expect(form.className.split(" ")).toContain("grid-cols-[auto_minmax(0,1fr)]");
+    const kind = screen.getByRole("combobox", { name: t.kindFilter.label });
+    const panel = kind.closest('[data-slot="collapsible-content"]');
+    expect(panel?.querySelector('[class*="grid-cols-2"]')).toBeNull();
+  });
+
+  it("uses a placeholder short enough for the space beside the button", () => {
+    renderBar();
+
+    expect(screen.getByRole("searchbox").getAttribute("placeholder")).toBe("Buscar");
   });
 });

@@ -3,15 +3,18 @@ import { Landmark } from "lucide-react";
 import { formatBasisPointsPercent } from "@feudo/core";
 
 import { Button } from "@/ui/button";
+import { Notice } from "@/ui/notice";
 import { PageHeader } from "@/ui/page-header";
 import { SectionHeader } from "@/ui/section-header";
 import { StatTile } from "@/ui/stat-tile";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 
 import { ROUTES } from "@/lib/routes";
+import { DEFAULT_TRANSACTIONS_PAGE_SIZE } from "../href";
 import { overviewHref } from "../overview-href";
 import type { OverviewPageProps } from "../overview-page-props";
 import { t } from "../strings";
+import { uncategorizedAction } from "../uncategorized-action";
 import { BarList } from "./bar-list";
 import { MonthlyBars } from "./monthly-bars";
 import { MonthSwitcher } from "./month-switcher";
@@ -70,7 +73,63 @@ function headline({
   );
 }
 
+function UncategorizedNotice({
+  month,
+  monthLabel,
+  uncategorized,
+}: Pick<OverviewPageProps, "month" | "monthLabel" | "uncategorized">) {
+  const action = uncategorizedAction(uncategorized.needsList, {
+    month,
+    range: null,
+    accountId: null,
+    uncategorizedOnly: false,
+    category: null,
+    kind: null,
+    search: null,
+    pageSize: DEFAULT_TRANSACTIONS_PAGE_SIZE,
+  });
+  const copy =
+    uncategorized.count === 1 ? t.overview.uncategorized.one : t.overview.uncategorized.many;
+  return (
+    <Notice
+      action={
+        <Button size="sm" render={<Link href={action.href} />}>
+          {action.label}
+        </Button>
+      }
+    >
+      {interpolateAll(copy, {
+        count: String(uncategorized.count),
+        month: monthLabel,
+        amount: uncategorized.amountLabel,
+      })}
+    </Notice>
+  );
+}
+
+function scheduledLine({ count, outgoingLabel, incomingLabel }: OverviewPageProps["scheduled"]) {
+  const amounts = [
+    outgoingLabel === null
+      ? null
+      : interpolate(t.overview.scheduled.outgoing, "{amount}", outgoingLabel),
+    incomingLabel === null
+      ? null
+      : interpolate(t.overview.scheduled.incoming, "{amount}", incomingLabel),
+  ]
+    .filter((part) => part !== null)
+    .join(` ${t.overview.scheduled.and} `);
+  const copy = count === 1 ? t.overview.scheduled.one : t.overview.scheduled.many;
+  return interpolateAll(copy, {
+    count: String(count),
+    amounts: amounts === "" ? "" : ` (${amounts})`,
+  });
+}
+
 export function OverviewSummary({
+  month,
+  monthLabel,
+  uncategorized,
+  scheduled,
   hasAccounts,
   hasOtherCurrencyRows,
   tiles,
@@ -100,12 +159,25 @@ export function OverviewSummary({
       {hasOtherCurrencyRows ? (
         <p className="text-muted-foreground mb-4 text-[13px]">{t.overview.otherCurrencyNotice}</p>
       ) : null}
+      {uncategorized.count > 0 ? (
+        <UncategorizedNotice month={month} monthLabel={monthLabel} uncategorized={uncategorized} />
+      ) : null}
+      {scheduled.count > 0 ? (
+        <p className="text-muted-foreground mb-4 text-[13px] tabular-nums">
+          {scheduledLine(scheduled)}
+        </p>
+      ) : null}
 
-      <div className="bg-border mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border md:grid-cols-4">
-        <StatTile {...tiles.income} />
-        <StatTile {...tiles.spending} />
-        <StatTile {...tiles.savingsRate} />
-        <StatTile {...tiles.averageFixedCost} />
+      <div className="@container mb-8">
+        <div
+          data-testid="overview-tiles"
+          className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border @[44rem]:grid-cols-4"
+        >
+          <StatTile {...tiles.income} />
+          <StatTile {...tiles.spending} />
+          <StatTile {...tiles.savingsRate} />
+          <StatTile {...tiles.averageFixedCost} />
+        </div>
       </div>
 
       <div className="grid gap-8 md:grid-cols-[1fr_1.25fr]">
@@ -119,7 +191,7 @@ export function OverviewSummary({
         </section>
         <section>
           <SectionHeader title={t.overview.chart.title} />
-          <MonthlyBars points={series} />
+          <MonthlyBars key={month} points={series} />
         </section>
       </div>
     </>

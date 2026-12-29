@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import {
@@ -9,6 +10,8 @@ import {
   t,
 } from "@/modules/auth";
 import { ROUTES } from "@/lib/routes";
+
+export const metadata: Metadata = { title: `${t.signUp.title} · Feudo` };
 
 export default async function SignUpPage({
   searchParams,

@@ -30,6 +30,7 @@ const transaction: CategorizableRow = {
   amountLabel: "R$ 100,00",
   type: "debit",
   subcategoryValue: null,
+  isCategorized: false,
   isManual: false,
   isInternalTransfer: false,
   hasTransferMark: false,
@@ -291,4 +292,39 @@ describe("CategorizeTransactionDialog", () => {
     expect(patternInput.value).toBe("");
     expect(patternInput.required).toBe(true);
   });
+});
+
+describe("CategorizeTransactionDialog's button", () => {
+  it("says Categorizar on a row with no category", () => {
+    render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+
+    expect(
+      screen.getByRole("button", { name: "Categorizar PIX ENVIADO CONDOMINIO" }).textContent,
+    ).toBe("Categorizar");
+  });
+
+  it("says Alterar on a row that already has one", () => {
+    render(
+      <CategorizeTransactionDialog
+        transaction={{ ...transaction, isCategorized: true }}
+        groups={groups}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Alterar a categoria de PIX ENVIADO CONDOMINIO" })
+        .textContent,
+    ).toBe("Alterar");
+  });
+});
+
+it("does not call a row categorized just because the dialog prefills a choice", () => {
+  render(
+    <CategorizeTransactionDialog
+      transaction={{ ...transaction, subcategoryValue: "product:housing.condo" }}
+      groups={groups}
+    />,
+  );
+
+  expect(screen.getByRole("button", { name: "Categorizar PIX ENVIADO CONDOMINIO" })).not.toBeNull();
 });

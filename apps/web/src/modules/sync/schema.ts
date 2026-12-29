@@ -121,6 +121,10 @@ export const bankConnection = pgTable(
     // a row notifies the connection's owner once (ADR-0012).
     consecutiveSyncFailures: integer("consecutive_sync_failures").notNull().default(0),
     firstSyncSince: date("first_sync_since", { mode: "string" }),
+    // When the provider itself last read the bank, which is what the data is as of.
+    providerUpdatedAt: timestamp("provider_updated_at", { withTimezone: true }),
+    // Set only by an operator (docs/runbooks/sync.md); the next sync reads from it once.
+    rereadSince: date("reread_since", { mode: "string" }),
     defaultHouseholdId: text("default_household_id").references(() => organization.id, {
       onDelete: "set null",
     }),
@@ -232,6 +236,8 @@ export const bankTransaction = pgTable(
     counterpartType: counterpartTypeEnum("counterpart_type"),
     counterpartDocumentHash: text("counterpart_document_hash"),
     syncedAt: timestamp("synced_at", { withTimezone: true }).notNull(),
+    // The provider no longer has it. Never deleted: it can come back under the same id.
+    removedAt: timestamp("removed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [

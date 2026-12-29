@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 
+import { withNextPath } from "../next-redirect";
 import { resolveResetPasswordFlowState } from "../reset-password-flow-state";
 import { t } from "../strings";
 import { ResetPasswordForm } from "./reset-password-form";
@@ -43,7 +44,7 @@ function wasInProgressOnServer(): boolean {
   return false;
 }
 
-export function ResetPasswordFlow({ token }: { token?: string }) {
+export function ResetPasswordFlow({ token, next }: { token?: string; next?: string | null }) {
   // sessionStorage doesn't exist during SSR, so the server (and the first
   // client render, before hydration) always sees `wasInProgressOnServer` —
   // matching what the page rendered — and only the post-hydration client
@@ -78,7 +79,7 @@ export function ResetPasswordFlow({ token }: { token?: string }) {
   }, [state]);
 
   if (state === "form" && token) {
-    return <ResetPasswordForm token={token} />;
+    return <ResetPasswordForm token={token} next={next} />;
   }
 
   const message =
@@ -91,7 +92,7 @@ export function ResetPasswordFlow({ token }: { token?: string }) {
       </p>
       <p className="mt-4 text-sm">
         <Link
-          href="/esqueci-a-senha"
+          href={withNextPath("/esqueci-a-senha", next)}
           className="text-brand hover:text-brand-hover underline underline-offset-4"
         >
           {t.resetPassword.requestNewLink}

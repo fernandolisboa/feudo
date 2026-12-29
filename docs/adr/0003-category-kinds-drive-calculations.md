@@ -192,3 +192,15 @@ A household that started pooling its money on some day gets nothing true out of 
 - Core receives `analysisStart` as a required input. The average fixed cost leaves out, rather than counting as gaps, every month not complete since the start; a monthly series keeps the partial start month.
 - Transactions before the start stay listed, searchable, categorizable and exportable. Categorization suggestions may learn from them, since naming a payee is not a financial calculation.
 - `reserve_target_record.analysis_start` keeps the start each recorded average was computed with. A previous record with another start counts as no previous record, so changing the start never notifies by itself, the same principle as the reserve multiple.
+
+## Amendment 2026-12-29: scheduled rows count from their day
+
+A bank lists some transactions before they happen (a card installment, a payment set for later in the month), and counting them made a month "so far" include money that had not moved.
+
+- A row dated after today in the household's time zone is scheduled. It counts in no total of the current month (Visão geral's tiles, category bars and chart, Transações' totals line, the uncategorized notices) until its day.
+- The split is done by the caller with core's `splitScheduled`. `readHouseholdDashboardLines` still returns scheduled rows, because guided categorization, its counts and link suggestions offer them.
+- Averages and the reserve target are unaffected: they read closed months only, which hold no future day.
+
+## Amendment 2026-12-29: links of removed transactions
+
+2026-12-29: a link with a leg the provider removed (ADR-0005) is hidden and returns with the leg, unless confirming a new pair with the surviving leg replaced it.

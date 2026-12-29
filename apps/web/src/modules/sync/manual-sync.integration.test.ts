@@ -17,12 +17,15 @@ import {
 } from "./repository";
 import { bankConnection, manualSyncTrigger } from "./schema";
 import { getManualSyncQuota, syncHouseholdNow, type SyncDeps } from "./service";
+import { describingAnyItem } from "./test/describing-any-item";
 import { seedAccount, seedSyncedConnection } from "./test/seed-synced-connection";
 import { joinHousehold, withTwoUsers, type SeededUser } from "./test/with-two-users";
 
 const ENCRYPTION_KEY = "integration-test-encryption-key-with-32-chars";
 const deps: SyncDeps = {
-  provider: createFakeProvider(createDocumentHasher("integration-test-document-hash-key-32ch!")),
+  provider: describingAnyItem(
+    createFakeProvider(createDocumentHasher("integration-test-document-hash-key-32ch!")),
+  ),
   encryptionKey: ENCRYPTION_KEY,
   notifier: silentNotifier,
 };

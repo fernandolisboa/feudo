@@ -55,6 +55,20 @@ test("transactions synced on connect, by month, account, search, category and ki
     "-R$ 212,30",
   );
 
+  // On a phone the filters wait behind "Filtros", so the list starts on the
+  // first screen.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const accountFilter = page.getByRole("combobox", { name: "Conta" });
+  await expect(accountFilter).toBeHidden();
+  const firstRow = await page.locator("[data-slot=table-body] tr").first().boundingBox();
+  const tabBar = await page.locator(".app-shell-tabbar").boundingBox();
+  expect(firstRow?.y ?? Infinity).toBeLessThan(tabBar?.y ?? 0);
+  await page.getByRole("button", { name: "Filtros" }).click();
+  await expect(accountFilter).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByRole("button", { name: "Filtros" })).toBeHidden();
+  await expect(accountFilter).toBeVisible();
+
   const search = page.getByRole("searchbox", { name: "Buscar transações" });
   await search.fill("condomínio");
   await search.press("Enter");
