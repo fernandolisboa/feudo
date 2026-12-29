@@ -38,3 +38,24 @@ describe("Transações' header actions on a phone", () => {
     expect(screen.getByText("Exportar").className).toContain("max-xl:sr-only");
   });
 });
+
+describe("Transações' month button on the narrowest phone", () => {
+  it("trims its padding and truncates the label before it pushes Exportar to another line", () => {
+    render(
+      <MonthSwitcher
+        month="2026-09"
+        monthLabel="setembro de 2026"
+        latestMonth="2026-09"
+        monthHref="/transacoes?mes=2026-09"
+        previousHref={null}
+        nextHref={null}
+      />,
+    );
+
+    const month = screen.getByRole("button", { name: "Escolher mês, setembro de 2026" });
+    expect(month.className.split(" ")).toEqual(
+      expect.arrayContaining(["min-w-0", "shrink", "max-md:px-1"]),
+    );
+    expect(screen.getByText("setembro de 2026").className).toContain("truncate");
+  });
+});

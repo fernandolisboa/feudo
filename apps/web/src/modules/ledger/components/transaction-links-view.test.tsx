@@ -48,6 +48,17 @@ describe("TransactionLinksView", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
+  it("puts Vincular and Não é vínculo side by side in the card's footer", () => {
+    render(<TransactionLinksView hasAccounts items={[suggestion()]} pendingCount={1} />);
+
+    const [confirm] = screen.getAllByRole("button", { name: /Vincular|não é vínculo/i });
+    const cell = confirm?.closest("td");
+    expect(cell?.dataset.card).toBe("footer");
+    const buttons = cell?.firstElementChild?.className.split(" ") ?? [];
+    expect(buttons).toContain("justify-end");
+    expect(buttons).not.toContain("flex-col");
+  });
+
   it("titles the header with the pending count", () => {
     const items = [suggestion()];
     render(<TransactionLinksView hasAccounts items={items} pendingCount={1} />);

@@ -113,7 +113,7 @@ export function AccountsTable({
                 </span>
               ) : null}
             </TableCell>
-            <TableCell card="actions" className="text-right">
+            <TableCell card="menu" className="text-right">
               {account.connectedByUserId === viewerUserId ? (
                 <AccountRowActions
                   accountId={account.id}

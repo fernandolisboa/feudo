@@ -67,7 +67,7 @@ export function MembersTable({
             >
               {formatShortDate(member.joinedAt, timeZone)}
             </TableCell>
-            <TableCell card="actions" className="text-right">
+            <TableCell card="menu" className="text-right">
               <MemberRowActions
                 member={member}
                 currentUserId={currentUserId}

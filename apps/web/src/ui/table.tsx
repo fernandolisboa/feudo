@@ -89,7 +89,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 
 // A stacked cell without a card role becomes a line led by its label; "hidden"
 // is for a cell the title already repeats.
-export type TableCellCard = "title" | "aside" | "actions" | "hidden";
+export type TableCellCard = "title" | "aside" | "actions" | "menu" | "footer" | "hidden";
 
 function TableCell({
   className,

@@ -27,7 +27,7 @@ export function MonthSwitcher({
   tourTarget?: string;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-1" data-tour={tourTarget}>
+    <div className="flex min-w-0 items-center md:shrink-0 md:gap-1" data-tour={tourTarget}>
       {previousHref ? (
         <Button
           variant="ghost"

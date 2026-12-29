@@ -36,7 +36,9 @@ shadows, one accent used sparingly, dense enough for a desktop that is open ever
 - **Data**: stat tiles in a hairline grid, 4 columns when the content is at least 44rem wide and 2 below; bar lists for magnitudes; tables with an
   uppercase 11px header row and 40px rows; notices as bordered panels with an icon and one action.
   Tables never scroll sideways: cells wrap to the full width, and a table narrower than 48rem turns
-  each row into a bordered card (title, amount on the right, labelled lines, actions). Lists that
+  each row into a bordered card (title, amount on the right, labelled lines, actions). A "⋯" menu sits
+  in the top right corner on the title's line, a text button under the amount, and paired buttons side
+  by side on a full-width last line, aligned right. Lists that
   grow with use are paginated with numbered pages (`‹ 1 … 4 5 6 … 9 ›`: first, last and the
   current page's neighbours; fewer numbers under 640px, 44px targets) and a rows-per-page choice
   (transactions 20, accounts and reserve positions 10, rules 20, link suggestions 20).
@@ -47,7 +49,8 @@ shadows, one accent used sparingly, dense enough for a desktop that is open ever
 ## Tokens
 
 Themes are CSS variable sets selected by `data-theme` on `<html>`, stored per user. Values are
-sRGB hex; text tokens meet 4.5:1 on both `bg` and `surface`, chart fills meet 3:1 on `bg`.
+sRGB hex; text tokens meet 4.5:1 on both `bg` and `surface`, field borders meet 3:1 on both, chart
+fills meet 3:1 on `bg`.
 
 ### Caderno (default)
 
@@ -58,6 +61,7 @@ sRGB hex; text tokens meet 4.5:1 on both `bg` and `surface`, chart fills meet 3:
 | `--surface-2`    | `#ece5d8`                                            | selected nav, tags, skeletons                     |
 | `--line`         | `#d9d0c2`                                            | section rules, borders                            |
 | `--line-soft`    | `#e6dfd3`                                            | table row rules, chart grid                       |
+| `--line-field`   | `#958367`                                            | form field borders, unchecked switch (3:1)        |
 | `--ink`          | `#2a2622`                                            | primary text, primary button                      |
 | `--muted`        | `#6f675d`                                            | secondary text, axis labels                       |
 | `--accent`       | `#4f6f52`                                            | links, actions                                    |
@@ -79,7 +83,7 @@ sRGB hex; text tokens meet 4.5:1 on both `bg` and `surface`, chart fills meet 3:
 ### Painel
 
 `--bg #f3f4f6` · `--surface #ffffff` · `--surface-2 #eef4fc` · `--line #dde0e6` · `--line-soft
-#eceef2` · `--ink #16181d` · `--muted #5c6370` · `--accent #1f5fae` · `--accent-hover #174a8a` ·
+#eceef2` · `--line-field #858d9c` · `--ink #16181d` · `--muted #5c6370` · `--accent #1f5fae` · `--accent-hover #174a8a` ·
 `--accent-soft #eef4fc` · `--chart-1 #2a78d6` · `--chart-2 #c96a2a` · `--warning #7a5f18` ·
 `--danger #b3261e` · display `"IBM Plex Sans"` · body `"IBM Plex Sans"` · `--font-mono "IBM Plex Mono"` for numerals
 · radius 6px · elevation: 1px border cards · density: body 13px, row 36px · light.
@@ -87,7 +91,7 @@ sRGB hex; text tokens meet 4.5:1 on both `bg` and `surface`, chart fills meet 3:
 ### Sala
 
 `--bg #f8f6f2` · `--surface #ffffff` · `--surface-2 #eeeae3` · `--line #e4dfd6` · `--line-soft
-#eeeae3` · `--ink #26231f` · `--muted #6b665f` · `--accent #2a7268` · `--accent-hover #23615a` ·
+#eeeae3` · `--line-field #98886b` · `--ink #26231f` · `--muted #6b665f` · `--accent #2a7268` · `--accent-hover #23615a` ·
 `--accent-soft #e3f1ee` · `--chart-1 #12907e` · `--chart-2 #c96a2a` · `--warning #7a5f18` ·
 `--danger #a33a2e` · display and body `"Figtree"` · radius 16px (pills 999px) · elevation: soft
 shadow `0 1px 2px rgba(38,35,31,.06), 0 8px 24px -16px rgba(38,35,31,.18)` · density: body 15px,
@@ -96,7 +100,7 @@ row 44px · light.
 ### Varanda
 
 Plants, tile blue and terracotta. `--bg #edf2ec` · `--surface #f8faf6` · `--surface-2 #e0e8de` ·
-`--line #cbd7c8` · `--line-soft #dfe7dc` · `--ink #1f2a24` · `--muted #55635a` · `--accent
+`--line #cbd7c8` · `--line-soft #dfe7dc` · `--line-field #7a8b76` · `--ink #1f2a24` · `--muted #55635a` · `--accent
 #1d6584` · `--accent-hover #164f68` · `--accent-soft #dcebf1` · `--chart-1 #2b74a6` · `--chart-2
 #c25f30` · `--warning #6f5410` · `--danger #a3302a` · display `"Fraunces"` · body `"Nunito Sans"`
 · radius 12px · elevation: soft shadow `0 1px 2px rgba(31,42,36,.05), 0 6px 20px -14px
@@ -105,7 +109,7 @@ rgba(31,42,36,.2)` · density: body 15px, row 44px · light.
 ### Nítido
 
 High contrast and larger type. `--bg #ffffff` · `--surface #ffffff` · `--surface-2 #ebebeb` ·
-`--line #767676` · `--line-soft #c4c4c4` · `--ink #000000` · `--muted #3b3b3b` · `--accent
+`--line #767676` · `--line-soft #c4c4c4` · `--line-field #767676` · `--ink #000000` · `--muted #3b3b3b` · `--accent
 #0047b3` · `--accent-hover #00327d` · `--accent-soft #e3ecfb` · `--chart-1 #00703c` · `--chart-2
 #6a2fb0` · `--warning #614700` · `--danger #b00020` · display and body `"Lexend"` · radius 4px ·
 elevation none · density: body 16px, row 48px · light.
@@ -113,7 +117,7 @@ elevation none · density: body 16px, row 48px · light.
 ### Lamparina
 
 Caderno at night: the same type, warm dark paper, amber light. `--bg #1c1916` · `--surface
-#24201b` · `--surface-2 #302a23` · `--line #3f372e` · `--line-soft #2e2923` · `--ink #eee6d8` ·
+#24201b` · `--surface-2 #302a23` · `--line #3f372e` · `--line-soft #2e2923` · `--line-field #7c6c5b` · `--ink #eee6d8` ·
 `--muted #b3a898` · `--accent #e6ac5c` · `--accent-hover #f0c283` · `--accent-soft #3a2e1f` ·
 `--chart-1 #6dbb85` · `--chart-2 #a99bf0` · `--warning #d8c372` · `--danger #f2907f` · display
 `"Source Serif 4"` · body `"Source Sans 3"` · radius 6px · elevation none · density: body 14px,
@@ -122,7 +126,7 @@ row 40px · dark.
 ### Cofre
 
 Cool, precise dark. `--bg #10151b` · `--surface #161c24` · `--surface-2 #1f2731` · `--line
-#2b3542` · `--line-soft #202833` · `--ink #e4e9ef` · `--muted #98a4b1` · `--accent #4cc490` ·
+#2b3542` · `--line-soft #202833` · `--line-field #5b6d83` · `--ink #e4e9ef` · `--muted #98a4b1` · `--accent #4cc490` ·
 `--accent-hover #74d6aa` · `--accent-soft #15302a` · `--chart-1 #5aa8f0` · `--chart-2 #d6a85a` ·
 `--warning #e3c25e` · `--danger #ff8d82` · display and body `"Manrope"` · `--font-mono "IBM Plex
 Mono"` for numerals · radius 8px · elevation: 1px border cards · density: body 13px, row 36px ·

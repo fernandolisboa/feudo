@@ -155,7 +155,7 @@ describe("AccountsTable pages and cards", () => {
       "Conectada por",
       "Atualização",
       "aside",
-      "actions",
+      "menu",
     ]);
     expect(cells[0]?.textContent).toBe("Conta correnteItaú · Conta corrente");
   });

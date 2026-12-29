@@ -163,8 +163,9 @@ export function TransactionsView({
       <PageHeader
         overline={`${t.overline} · ${scopeLabel}`}
         title={headline(total, scopeLabel, isRange, uncategorizedOnly, hasOtherFilters)}
+        actionsClassName="max-md:w-full"
         actions={
-          <>
+          <div className="flex w-full min-w-0 items-center justify-between gap-2 md:w-auto">
             {range ? (
               <PeriodSwitcher
                 tourTarget="transactions.month"
@@ -185,7 +186,7 @@ export function TransactionsView({
               />
             )}
             {total > 0 ? <SpreadsheetMenu view={route} total={total} /> : null}
-          </>
+          </div>
         }
       />
       {accounts.length > 0 ? (

@@ -1,5 +1,7 @@
 import { AuthShell } from "@/modules/auth";
-import { NotFoundView, t } from "@/modules/shell";
+import { NotFoundView, t, titleFor } from "@/modules/shell";
+
+export const metadata = titleFor(t.notFound.title);
 
 export default function NotFound() {
   return (
