@@ -21,7 +21,15 @@ async function callCronRoute(): Promise<Response> {
   );
 }
 
-const RESULT = { ok: true, disabled: false, succeeded: 1, failed: 0, skipped: 2, unreached: 0 };
+const RESULT = {
+  ok: true,
+  disabled: false,
+  succeeded: 1,
+  failed: 0,
+  turnedAway: 0,
+  skipped: 2,
+  unreached: 0,
+};
 
 describe("GET /api/cron/analysis", () => {
   beforeEach(() => {

@@ -1,18 +1,4 @@
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gte,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  notInArray,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, lt, sql } from "drizzle-orm";
 
 import type { AnalysisInput, AnalysisOutput } from "@feudo/core";
 
@@ -21,7 +7,8 @@ import { householdIsNotPendingDeletion, type HouseholdScope } from "@/modules/ho
 import { bankAccount } from "@/modules/sync/schema";
 
 import type { Database, DatabaseOrTransaction } from "@/platform/db/client";
-import { ACCOUNT_FAILURES, type AccountFailureCap } from "./ai-client";
+import { countsAgainstQuotas, type AccountFailureCap } from "./account-failure-cap";
+import { ACCOUNT_FAILURES } from "./ai-client";
 import { householdAnalysis } from "./schema";
 
 export type AnalysisKind = (typeof householdAnalysis.kind.enumValues)[number];
@@ -73,11 +60,6 @@ const succeeded = and(
   isNotNull(householdAnalysis.output),
 );
 
-const countsAgainstQuotas = or(
-  isNull(householdAnalysis.failureReason),
-  notInArray(householdAnalysis.failureReason, [...ACCOUNT_FAILURES]),
-);
-
 export class AnalysisRepositoryInvariantError extends Error {
   constructor(message: string) {
     super(message);
@@ -103,7 +85,7 @@ export function createAnalysisRepository(scope: HouseholdScope) {
           inHousehold,
           eq(householdAnalysis.kind, "on_demand"),
           eq(householdAnalysis.localDay, localDay),
-          countsAgainstQuotas,
+          countsAgainstQuotas(householdAnalysis.failureReason),
         ),
       );
     return row?.total ?? 0;
@@ -284,7 +266,7 @@ export function createAnalysisRepository(scope: HouseholdScope) {
               eq(householdAnalysis.kind, "monthly"),
               eq(householdAnalysis.period, input.row.period),
               eq(householdAnalysis.status, "failed"),
-              countsAgainstQuotas,
+              countsAgainstQuotas(householdAnalysis.failureReason),
             ),
           );
         if ((failures?.total ?? 0) >= input.maxFailures) {

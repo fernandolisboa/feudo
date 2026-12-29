@@ -157,6 +157,19 @@ describe("getBankChoicePageProps states, in order", () => {
     ).toEqual(FIXTURE_CHOICE_OUTPUT.bankChoice?.citedKeys);
   });
 
+  it("marks the choice stale once the household connects another bank", async () => {
+    mocks.latest.mockResolvedValue(storedRow());
+    mocks.context.mockResolvedValue(
+      context({
+        banksInUse: [...(FIXTURE_CHOICE_INPUT.banksInUse ?? []), { id: "nubank", name: "Nubank" }],
+      }),
+    );
+
+    const props = await getBankChoicePageProps(SESSION, NOW);
+
+    expect(props.state).toMatchObject({ status: "ready", stale: [t.choice.stale.inUse] });
+  });
+
   it("writes Caixa's headline with its article", async () => {
     const choice = FIXTURE_CHOICE_OUTPUT.bankChoice;
     mocks.latest.mockResolvedValue(

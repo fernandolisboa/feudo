@@ -106,8 +106,8 @@ const en = {
     noCredit:
       "The household's Anthropic account is out of credit or reached its spend limit. No reading was spent. Sort it out in the Anthropic account and try again.",
     keyCooldown:
-      "Anthropic turned the household's key or account away several times in the last hour. Check it and try again later.",
-    settingsLink: "Check the key in Settings",
+      "Anthropic turned the household's key or account away several times in the last hour. Check the key and the account and try again later.",
+    settingsLink: "Go to Settings > AI",
   },
   errors: {
     failed: "Could not reach the server. Check your connection and try again.",
@@ -312,8 +312,8 @@ const ptBR = {
     noCredit:
       "A conta da Anthropic da casa está sem crédito ou chegou ao limite de gastos. Nenhuma leitura foi gasta. Resolva isso na conta da Anthropic e tente de novo.",
     keyCooldown:
-      "A Anthropic recusou a chave ou a conta da casa várias vezes na última hora. Confira e tente de novo mais tarde.",
-    settingsLink: "Conferir a chave em Configurações",
+      "A Anthropic recusou a chave ou a conta da casa várias vezes na última hora. Confira a chave e a conta e tente de novo mais tarde.",
+    settingsLink: "Ir para Configurações > IA",
   },
   errors: {
     failed: "Não deu para falar com o servidor. Confira sua conexão e tente de novo.",

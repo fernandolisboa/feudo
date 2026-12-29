@@ -71,7 +71,6 @@ export type AnalysisDetailView = ReadingBase & {
   reading: string[];
   banks: string[];
   bankChoice: BankChoiceDetailView | null;
-  // The bank this reading chose no longer meets what the household requires.
   bankDropped: boolean;
 };
 
@@ -208,16 +207,22 @@ export function analysisDetailView(
   };
 }
 
-// The newest reading is read as today's answer, so it says so when Nosso
-// banco has already stopped showing its bank. An earlier one is history.
+// The reading Nosso banco relies on is read as today's answer, so it says so
+// when its bank has stopped being an option. The others are history. The
+// stored reading still shows when the live comparison cannot be built.
 async function withBankDropped(
   session: HouseholdSession,
   view: AnalysisDetailView,
-  chosen: string,
+  chosenBankId: string,
   now: Date,
 ): Promise<AnalysisDetailView> {
-  const { options } = await getBankChoiceContext(householdScope(session), now);
-  return { ...view, bankDropped: !options.some((option) => option.id === chosen) };
+  try {
+    const { options } = await getBankChoiceContext(householdScope(session), now);
+    return { ...view, bankDropped: !options.some((option) => option.id === chosenBankId) };
+  } catch (error) {
+    console.warn(`analysis: could not check the chosen bank (${errorName(error)})`);
+    return view;
+  }
 }
 
 export function historyItem(
@@ -272,7 +277,7 @@ export async function quotaState(
 // The Análises screen: the reading asked for in the address (the household's
 // own, or the newest when the id is not one of its readings), the readings
 // before it and the "Gerar nova leitura" quota. Null when the analysis is
-// turned off. Only reads what was stored: no page view calls the model.
+// turned off. No page view calls the model.
 export async function getAnalysesPageProps(
   session: HouseholdSession,
   requestedId: unknown,
@@ -294,11 +299,12 @@ export async function getAnalysesPageProps(
   const stored = requestedView ?? (latest === null ? null : analysisDetailView(latest, timeZone));
   const latestId = history[0]?.id ?? null;
   const isLatest = requestedView === null || requestedView.id === latestId;
-  const row = requestedView === null ? latest : requested;
-  const chosen = isLatest && row !== null ? parseStored(row)?.output.bankChoice?.bank : undefined;
+  const basis = stored === null ? null : await repository.latestSucceededWithChoice(db);
+  const chosenBankId =
+    basis !== null && basis.id === stored?.id ? parseStored(basis)?.output.bankChoice?.bank : null;
   const reading =
-    stored !== null && chosen !== undefined
-      ? await withBankDropped(session, stored, chosen, now)
+    stored !== null && chosenBankId
+      ? await withBankDropped(session, stored, chosenBankId, now)
       : stored;
   await recordFinancialDataAccess(session, "analyses");
   return {

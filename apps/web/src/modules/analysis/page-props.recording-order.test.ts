@@ -6,6 +6,8 @@ const isAnalysisEnabledMock = vi.hoisted(() => vi.fn());
 
 const latestSucceededMock = vi.hoisted(() => vi.fn());
 const getBankChoiceContextMock = vi.hoisted(() => vi.fn());
+const latestSucceededWithChoiceMock = vi.hoisted(() => vi.fn());
+const findSucceededMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/modules/banking-intel", () => ({
   bankHref: (id: string) => `/bancos/${id}`,
@@ -25,9 +27,10 @@ vi.mock("./service", () => ({
 }));
 vi.mock("./repository", () => ({
   createAnalysisRepository: () => ({
-    findSucceeded: () => Promise.resolve(null),
+    findSucceeded: findSucceededMock,
     listSucceeded: listSucceededMock,
     latestSucceeded: latestSucceededMock,
+    latestSucceededWithChoice: latestSucceededWithChoiceMock,
     countOnDemandOn: () => Promise.resolve(0),
     hasRunningSince: () => Promise.resolve(false),
   }),
@@ -51,7 +54,9 @@ function resetAll() {
   recordFinancialDataAccessMock.mockReset().mockResolvedValue(undefined);
   listSucceededMock.mockReset().mockResolvedValue([]);
   latestSucceededMock.mockReset().mockResolvedValue(null);
+  findSucceededMock.mockReset().mockResolvedValue(null);
   getBankChoiceContextMock.mockReset();
+  latestSucceededWithChoiceMock.mockReset().mockResolvedValue(null);
 }
 
 const CHOSEN = {
@@ -72,11 +77,37 @@ describe("getAnalysesPageProps on a bank that stopped being an option", () => {
   ])("%s", async (_, options, dropped) => {
     resetAll();
     latestSucceededMock.mockResolvedValue(CHOSEN);
+    latestSucceededWithChoiceMock.mockResolvedValue(CHOSEN);
     getBankChoiceContextMock.mockResolvedValue({ options });
 
     const props = await getAnalysesPageProps(SESSION, undefined);
 
     expect(props?.reading?.bankDropped).toBe(dropped);
+  });
+
+  it("marks the reading Nosso banco still relies on, past a newer one with no choice", async () => {
+    resetAll();
+    const older = { ...CHOSEN, id: "00000000-0000-4000-8000-000000000001" };
+    const newer = { ...CHOSEN, id: "00000000-0000-4000-8000-000000000002" };
+    findSucceededMock.mockResolvedValue(older);
+    latestSucceededWithChoiceMock.mockResolvedValue(older);
+    listSucceededMock.mockResolvedValue([newer, older]);
+    getBankChoiceContextMock.mockResolvedValue({ options: [] });
+
+    const props = await getAnalysesPageProps(SESSION, older.id);
+
+    expect(props?.reading?.bankDropped).toBe(true);
+  });
+
+  it("still shows the stored reading when the bank check fails", async () => {
+    resetAll();
+    latestSucceededMock.mockResolvedValue(CHOSEN);
+    latestSucceededWithChoiceMock.mockResolvedValue(CHOSEN);
+    getBankChoiceContextMock.mockRejectedValue(new Error("comparison unavailable"));
+
+    const props = await getAnalysesPageProps(SESSION, undefined);
+
+    expect(props?.reading).toMatchObject({ id: CHOSEN.id, bankDropped: false });
   });
 });
 

@@ -12,8 +12,8 @@ import { recordFinancialDataAccess } from "@/modules/audit";
 
 import { errorName } from "@/lib/error-name";
 import { getDb, type Database } from "@/platform/db/client";
+import { accountFailureCap } from "./account-failure-cap";
 import {
-  accountFailureCap,
   isAccountFailure,
   MIN_ATTEMPT_MS,
   type AccountFailure,
@@ -125,7 +125,7 @@ export async function requestCategorySuggestions(
   if (resolved === null) {
     return { status: "disabled" };
   }
-  const { client, family: familyOf } = resolved;
+  const { client, family: familyOf, settingsSavedAt } = resolved;
   const repository = createCategorySuggestionsRepository(scope);
   const localDay = await householdLocalDay(db, scope, options.now);
   const staleBefore = new Date(options.now.getTime() - RUN_STALE_MS);
@@ -139,7 +139,7 @@ export async function requestCategorySuggestions(
   if ((await repository.countRunsOn(db, localDay)) >= CATEGORY_SUGGESTION_RUNS_PER_DAY) {
     return { status: "quota_exhausted" };
   }
-  const cap = accountFailureCap(options.now);
+  const cap = accountFailureCap(options.now, settingsSavedAt);
   if ((await repository.countAccountFailuresSince(db, cap.since)) >= cap.limit) {
     return { status: "key_cooldown" };
   }

@@ -1,4 +1,4 @@
-import { and, count, eq, gte, inArray, lt, sql, isNull, notInArray, or } from "drizzle-orm";
+import { and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 
 import { isProductSubcategoryId, type SubcategoryRef } from "@feudo/core";
 
@@ -7,7 +7,8 @@ import type { HouseholdScope } from "@/modules/households";
 import { bankAccount, bankTransaction } from "@/modules/sync/schema";
 
 import type { Database, DatabaseOrTransaction } from "@/platform/db/client";
-import { ACCOUNT_FAILURES, type AccountFailureCap } from "./ai-client";
+import { countsAgainstQuotas, type AccountFailureCap } from "./account-failure-cap";
+import { ACCOUNT_FAILURES } from "./ai-client";
 import { categoryAiSuggestion, categorySuggestionRun } from "./schema";
 
 export type NewCategorySuggestionRun = {
@@ -83,10 +84,7 @@ export function createCategorySuggestionsRepository(scope: HouseholdScope) {
         and(
           inHousehold,
           eq(categorySuggestionRun.localDay, localDay),
-          or(
-            isNull(categorySuggestionRun.failureReason),
-            notInArray(categorySuggestionRun.failureReason, [...ACCOUNT_FAILURES]),
-          ),
+          countsAgainstQuotas(categorySuggestionRun.failureReason),
         ),
       );
     return row?.total ?? 0;

@@ -21,7 +21,8 @@ import {
 
 import type { Database } from "@/platform/db/client";
 import { saveAiSettings } from "./ai-settings";
-import { accountFailureCap, PINNED_MODEL_IDS, type AiClient, type AiFailure } from "./ai-client";
+import { accountFailureCap } from "./account-failure-cap";
+import { PINNED_MODEL_IDS, type AiClient, type AiFailure } from "./ai-client";
 import { createFakeAiClient } from "./fake-client";
 import { HOUSEHOLD_HOURLY_LIMIT } from "./key-verification-attempts";
 import { CURRENT_ANALYST_PROMPT } from "./prompts";
@@ -119,7 +120,7 @@ function reservation(localDay: string) {
     },
     limit: 3,
     staleBefore: new Date(Date.now() - RUNNING_STALE_MS),
-    accountFailures: accountFailureCap(new Date()),
+    accountFailures: accountFailureCap(new Date(), null),
   };
 }
 
@@ -449,6 +450,7 @@ describe("runMonthlyAnalysis (integration)", () => {
         disabled: false,
         succeeded: 2,
         failed: 0,
+        turnedAway: 0,
         skipped: 0,
         unreached: 0,
       });
@@ -495,7 +497,9 @@ describe("runMonthlyAnalysis (integration)", () => {
       await seedLedger(db, userA, householdA);
       for (let run = 0; run < 3; run += 1) {
         expect(await runMonthlyAnalysis(db, failingDeps("no_credit"), options())).toMatchObject({
-          failed: 1,
+          ok: true,
+          failed: 0,
+          turnedAway: 1,
         });
       }
 
@@ -692,6 +696,33 @@ describe("the household's own Anthropic key (integration)", () => {
       await registerKey(db, userA, "sk-ant-household-a");
 
       expect(await isAnalysisEnabled(userA.session, env)).toBe(true);
+    });
+  });
+});
+
+describe("the pause after refused calls (integration)", () => {
+  it("lifts once the household saves its key settings again", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await seedLedger(db, userA, householdA);
+      await registerKey(db, userA, "sk-ant-household-a");
+      const provider = recordingAnthropicProvider();
+      const refusing = anthropicDeps({
+        ...provider,
+        clientFor: () => ({
+          ...createFakeAiClient(),
+          complete: () => Promise.resolve({ status: "key_rejected", model: null, usage: null }),
+        }),
+      });
+      const press = (deps: AnalysisDeps) =>
+        requestOnDemandAnalysis(userA.session, db, deps, options());
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        expect(await press(refusing)).toEqual({ status: "key_rejected" });
+      }
+      expect(await press(refusing)).toEqual({ status: "key_cooldown" });
+
+      await registerKey(db, userA, "sk-ant-household-a-new");
+
+      expect(await press(anthropicDeps(provider))).toEqual({ status: "ok" });
     });
   });
 });

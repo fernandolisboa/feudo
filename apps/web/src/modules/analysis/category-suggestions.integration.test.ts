@@ -13,7 +13,8 @@ import {
 import { joinHousehold, withTwoUsers, type SeededUser } from "@/modules/sync/test/with-two-users";
 
 import type { Database } from "@/platform/db/client";
-import { accountFailureCap, type AiClient } from "./ai-client";
+import { accountFailureCap } from "./account-failure-cap";
+import { type AiClient } from "./ai-client";
 import {
   CATEGORY_SUGGESTION_RUNS_PER_DAY,
   readAiCategorySuggestions,
@@ -229,7 +230,7 @@ describe("category_suggestion_run isolation (integration)", () => {
         },
         limit: CATEGORY_SUGGESTION_RUNS_PER_DAY,
         staleBefore: new Date(0),
-        accountFailures: accountFailureCap(new Date()),
+        accountFailures: accountFailureCap(new Date(), null),
       });
       expect(reserved.status).toBe("reserved");
 
@@ -284,7 +285,7 @@ describe("category-suggestions run completion races (integration)", () => {
         },
         limit: CATEGORY_SUGGESTION_RUNS_PER_DAY,
         staleBefore: new Date(0),
-        accountFailures: accountFailureCap(new Date()),
+        accountFailures: accountFailureCap(new Date(), null),
       });
       if (reserved.status !== "reserved") {
         throw new Error("reserveRun did not reserve a fresh run");
@@ -337,7 +338,7 @@ describe("category-suggestions concurrency and quota (integration)", () => {
         },
         limit: CATEGORY_SUGGESTION_RUNS_PER_DAY,
         staleBefore: new Date(0),
-        accountFailures: accountFailureCap(new Date()),
+        accountFailures: accountFailureCap(new Date(), null),
       });
       expect(reserved.status).toBe("reserved");
 
