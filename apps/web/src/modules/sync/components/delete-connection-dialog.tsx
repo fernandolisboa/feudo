@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/ui/dialog";
+import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
 import { useCloseOnSuccess } from "@/lib/use-close-on-success";
@@ -27,13 +28,14 @@ export function DeleteConnectionDialog({
   connectionId: string;
   institutionName: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
   const [state, formAction, isPending] = useActionState(deleteConnectionAction, initialActionState);
+  useHoldDialog(holdWhile, isPending);
 
   useCloseOnSuccess(state, setOpen);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>
         {t.connections.deleteAction}
       </DialogTrigger>
@@ -61,6 +63,7 @@ export function DeleteConnectionDialog({
             <Button
               type="button"
               variant="outline"
+              disabled={isPending}
               onClick={() => {
                 setOpen(false);
               }}
@@ -68,7 +71,9 @@ export function DeleteConnectionDialog({
               {t.connections.deleteDialog.cancel}
             </Button>
             <Button type="submit" variant="destructive" disabled={isPending}>
-              {t.connections.deleteDialog.confirm}
+              {isPending
+                ? t.connections.deleteDialog.submitting
+                : t.connections.deleteDialog.confirm}
             </Button>
           </DialogFooter>
         </form>

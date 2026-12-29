@@ -17,6 +17,7 @@ import {
 } from "@/ui/dialog";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
+import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 
 import { addConnectionAction } from "../actions";
@@ -29,15 +30,15 @@ import { ConsentTopics } from "./consent-topics";
 const addConnection = catchRejectedRequest(addConnectionAction);
 
 export function AddConnectionDialog({ householdId }: { householdId: string }) {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger render={<Button type="button" variant="outline" />}>
         <Plus className="size-4" />
         {t.connections.addAction}
       </DialogTrigger>
       <DialogContent>
-        <AddConnectionForm householdId={householdId} onOpenChange={setOpen} />
+        <AddConnectionForm householdId={householdId} onClose={setOpen} holdWhile={holdWhile} />
       </DialogContent>
     </Dialog>
   );
@@ -47,19 +48,22 @@ export function AddConnectionDialog({ householdId }: { householdId: string }) {
 // the last error.
 function AddConnectionForm({
   householdId,
-  onOpenChange,
+  onClose,
+  holdWhile,
 }: {
   householdId: string;
-  onOpenChange: (open: boolean) => void;
+  onClose: (open: boolean) => void;
+  holdWhile: (isPending: boolean) => void;
 }) {
   const [state, formAction, isPending] = useActionState(addConnection, initialActionState);
+  useHoldDialog(holdWhile, isPending);
   // An effect rather than useCloseOnSuccess, which would set the parent's state
   // while this child renders.
   useEffect(() => {
     if (state.status === "success") {
-      onOpenChange(false);
+      onClose(false);
     }
-  }, [state, onOpenChange]);
+  }, [state, onClose]);
   // Controlled: React resets an uncontrolled form after its action, even a
   // failed one.
   const [providerItemId, setProviderItemId] = useState("");
@@ -130,14 +134,15 @@ function AddConnectionForm({
         <Button
           type="button"
           variant="outline"
+          disabled={isPending}
           onClick={() => {
-            onOpenChange(false);
+            onClose(false);
           }}
         >
           {t.connections.addDialog.cancel}
         </Button>
         <Button type="submit" disabled={isPending}>
-          {t.connections.addDialog.submit}
+          {isPending ? t.connections.addDialog.submitting : t.connections.addDialog.submit}
         </Button>
       </DialogFooter>
     </form>

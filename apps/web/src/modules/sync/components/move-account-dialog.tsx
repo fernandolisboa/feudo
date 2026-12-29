@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -15,6 +15,7 @@ import {
 } from "@/ui/dialog";
 import { Label } from "@/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
+import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
 import { useCloseOnSuccess } from "@/lib/use-close-on-success";
@@ -32,14 +33,15 @@ export function MoveAccountDialog({
   accountName: string;
   destinations: HouseholdSummary[];
 }) {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
   const [state, formAction, isPending] = useActionState(moveAccountAction, initialActionState);
+  useHoldDialog(holdWhile, isPending);
   const items = destinations.map((household) => ({ value: household.id, label: household.name }));
 
   useCloseOnSuccess(state, setOpen);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
         render={
           <Button
@@ -87,6 +89,7 @@ export function MoveAccountDialog({
             <Button
               type="button"
               variant="outline"
+              disabled={isPending}
               onClick={() => {
                 setOpen(false);
               }}
@@ -94,7 +97,7 @@ export function MoveAccountDialog({
               {t.connections.moveDialog.cancel}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {t.connections.moveDialog.submit}
+              {isPending ? t.connections.moveDialog.submitting : t.connections.moveDialog.submit}
             </Button>
           </DialogFooter>
         </form>
