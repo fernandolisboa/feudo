@@ -188,7 +188,7 @@ The first person in an environment cannot be invited (an invitation needs an exi
 and inviter), so with the registration mode at `invite` nobody can ever sign up. The procedure
 is: set the mode to `open` (the `registration_mode` Global Config item, see "Registration modes"
 above; the `REGISTRATION_MODE` env var plus a redeploy where no store is configured), sign up at
-`/registrar`, open the verification link, sign in, create the household at `/comecar`, invite the
+`/registrar`, open the verification link and type the password there, create the household at `/comecar`, invite the
 rest of the household from `/configuracoes`, then set the mode back to `invite`. Invitees who already signed up while the mode was `open` find the pending invitation
 on `/comecar`'s "Tenho um convite" tab, without needing the invitation email.
 
@@ -204,9 +204,9 @@ the route refuses every request when it is unset.
 
 ## Running the E2E test
 
-`apps/web/e2e/registration.spec.ts` drives a full sign-up → verify → sign-in → sign-out flow
-through a real browser, reading the verification link from the test-only route above.
-`apps/web/e2e/magic-link.spec.ts` signs up and verifies the same way, then requests and follows a
+`apps/web/e2e/registration.spec.ts` drives a full sign-up → confirm with the password → sign-out
+flow through a real browser, reading the verification link from the test-only route above.
+`apps/web/e2e/magic-link.spec.ts` signs up and confirms the same way, signs out, then requests and follows a
 magic link from `/entrar/link-magico` instead of signing in with the password. `pnpm test` stays
 unit-only; E2E runs in its own `e2e` CI job (`.github/workflows/ci.yml`), which:
 
@@ -386,13 +386,43 @@ When that unconfirmed user has a password, the emailed link says it will be remo
 `callbackURL` is rewritten to `/entrar/senha-removida`, which offers a reset link to create a new
 one (`magic-link-url.ts`). The page redirects away for anyone who still has a password.
 
+## Confirming an email
+
+Confirming an email takes the sign-up's own password. Holding the link is not enough, and opening it
+changes nothing.
+
+- `sendVerificationEmail` (`options.ts`) links to `/verificar-email/confirmar?token=…[&next=…]`,
+  Feudo's own page, built by `verification-link-url.ts`. Sign-up and resend send the same link. The
+  email says the page asks for the password created at sign-up, how long the link lasts, and that
+  whoever did not create the sign-up can ignore it.
+- A `GET /api/auth/verify-email` over HTTP never runs Better Auth's endpoint: `hooks.before`
+  redirects it to that page with the token and the accepted `next`, so links already sent keep
+  working. Only server-side `auth.api.verifyEmail`, which carries no request, reaches it.
+- The page reads the email from the signed token (`confirmation-token.ts`), never from the address
+  bar or the form. A token that is invalid, expired or meant for an email change goes to
+  `/verificar-email?link=expirado`, which offers a new link. Someone already signed in as that email
+  is sent on.
+- `confirmEmail` (`service.ts`) signs in with that email and the typed password through
+  `/sign-in/email`, so the database rate limiter applies. Only Better Auth's `EMAIL_NOT_VERIFIED`
+  refusal, given after the password matched, leads to `verifyEmail` and a second sign-in; a
+  confirmation therefore spends two of the three sign-ins an IP has per 10 s. If the second one
+  fails, `/entrar?confirmado=1` says the email is confirmed.
+- The page also offers a magic link to the same email, for whoever does not remember the password or
+  did not create the sign-up. That removes the unconfirmed sign-up's password ("Magic link never
+  signs up" above).
+- Signing in with the right password before confirming offers to resend the email on the sign-in
+  screen itself.
+
 ## Sign-up with an email that already has one
 
 The response is the same as for a new sign-up (`requireEmailVerification`), and
 `emailAndPassword.onExistingUserSignUp` emails the address: a confirmed one is pointed at sign-in
 and password reset, an unconfirmed one at the email link. An unconfirmed address is never sent a new
-confirmation link from here, since that would confirm the password chosen by whoever signed up
-first. The send counts against the recipient's hourly email quota.
+confirmation link from here: confirming takes the password of the sign-up that already exists, which
+whoever is signing up again may not have, while the email link gets in without it. When the sign-up
+came from an invite, every link in that email carries its `next`, read from the request's
+`callbackURL`; an unreadable one is left out and the email still goes out. The send counts against
+the recipient's hourly email quota.
 
 ## Password reset
 
@@ -539,9 +569,10 @@ that needs it today — and never a client-supplied absolute or protocol-relativ
 redirect). `/convite/[id]`'s signed-out prompt builds its "Entrar"/"Criar cadastro" links with
 `next` set to its own path; both forms carry it through as a hidden field, `signInAction` redirects
 there on success instead of `/`, and `signUpAction` both appends it to the `/verificar-email`
-redirect and to the email verification link's own `callbackURL` (`/entrar?next=...`) so clicking
-that link also lands back on the invite. `ResendVerificationForm` carries the same `next` through a
-resend. A `next` that fails validation is treated as absent, never surfaced as an error.
+redirect and to the sign-up's `callbackURL` (`/entrar?next=...`), from which the confirmation link
+takes it (`nextFromCallbackUrl`), so confirming also lands back on the invite.
+`ResendVerificationForm` carries the same `next` through a resend. A `next` that fails validation is
+treated as absent, never surfaced as an error.
 
 ## Connected apps (Arca)
 
