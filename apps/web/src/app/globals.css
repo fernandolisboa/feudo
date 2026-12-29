@@ -799,7 +799,7 @@
 
   [data-stack] [data-card="footer"] {
     grid-column: 1 / -1;
-    margin-right: -10px;
+    margin: -4px -10px -6px 0;
   }
 
   [data-stack]
