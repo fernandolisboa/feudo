@@ -66,7 +66,7 @@ describe("ReplaceItemDialog", () => {
 
   it.each([
     ["Casa A", "Se vierem contas novas, elas entram em Casa A."],
-    [null, "Se vierem contas novas, elas ficam sem casa até você mover."],
+    [null, "Se vierem contas novas, elas ficam sem casa até você movê-las."],
   ])("says where new accounts go when the default household is %s", async (name, sentence) => {
     render(dialog(name));
 

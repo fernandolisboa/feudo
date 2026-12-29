@@ -79,7 +79,7 @@ function ReplaceItemForm({
     <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="connectionId" value={connectionId} />
       <DialogHeader>
-        <DialogTitle>
+        <DialogTitle className="leading-tight">
           {interpolate(t.connections.replaceItemDialog.title, "{institution}", institutionName)}
         </DialogTitle>
         <DialogDescription render={<div />} className="flex flex-col gap-2">

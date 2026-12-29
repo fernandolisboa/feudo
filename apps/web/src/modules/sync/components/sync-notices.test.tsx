@@ -93,7 +93,7 @@ describe("SyncNotices", () => {
     renderNotices([account({ lastSyncError: "reauthorization_required" })]);
 
     expect(screen.getByRole("status").textContent).toContain(
-      "a autorização no Meu Pluggy venceu ou foi recusada pelo banco. Quem conectou precisa reautorizar em meu.pluggy.ai; se o Item ID mudar, use Trocar Item ID em Suas conexões.",
+      "a autorização no Meu Pluggy venceu ou foi recusada pelo banco. Quem conectou precisa reautorizar em meu.pluggy.ai; se o Item ID mudar, essa pessoa precisa usar Trocar Item ID em Suas conexões.",
     );
   });
 });

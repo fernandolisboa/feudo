@@ -72,7 +72,10 @@ type ProviderRefusal =
   | "provider_unavailable"
   | "failed";
 
-function providerRefusalState(status: ProviderRefusal): SyncFormState {
+function providerRefusalState(
+  status: ProviderRefusal,
+  reauthorizationMessage: string = t.errors.reauthorizationRequiredPasteHere,
+): SyncFormState {
   switch (status) {
     case "rate_limited":
       return { status: "error", message: t.errors.rateLimited };
@@ -83,7 +86,7 @@ function providerRefusalState(status: ProviderRefusal): SyncFormState {
     case "already_connected":
       return itemIdError(t.errors.alreadyConnected);
     case "reauthorization_required":
-      return itemIdError(t.errors.reauthorizationRequired);
+      return itemIdError(reauthorizationMessage);
     case "provider_unavailable":
       return { status: "error", message: t.errors.providerUnavailable };
     case "failed":
@@ -214,7 +217,7 @@ export async function addConnectionAction(
     case "reauthorization_required":
     case "provider_unavailable":
     case "failed":
-      return providerRefusalState(outcome.status);
+      return providerRefusalState(outcome.status, t.errors.reauthorizationRequired);
   }
 }
 

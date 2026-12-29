@@ -100,11 +100,11 @@ describe("connectProviderAction", () => {
 });
 
 describe("an authorization that expired", () => {
-  const refused = {
+  const refused = (message: string) => ({
     status: "error",
-    message: t.errors.reauthorizationRequired,
+    message,
     field: "providerItemId",
-  };
+  });
   const form = () => {
     const formData = screenForm();
     formData.set("consentId", "consent-1");
@@ -118,23 +118,25 @@ describe("an authorization that expired", () => {
   it("is explained when connecting, and nothing is revalidated", async () => {
     connectProviderMock.mockResolvedValue({ status: "reauthorization_required" });
 
-    expect(await connectProviderAction(initialActionState, form())).toEqual(refused);
+    expect(await connectProviderAction(initialActionState, form())).toEqual(
+      refused(t.errors.reauthorizationRequiredPasteHere),
+    );
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it("is explained when adding a connection", async () => {
     addConnectionMock.mockResolvedValue({ status: "reauthorization_required" });
 
-    expect(await addConnectionAction(initialActionState, form())).toEqual(refused);
+    expect(await addConnectionAction(initialActionState, form())).toEqual(
+      refused(t.errors.reauthorizationRequired),
+    );
   });
 
   it("points the person to replacing the Item ID", () => {
-    for (const text of [
-      t.errors.reauthorizationRequired,
-      t.syncNotices.causes.reauthorization_required,
-    ]) {
-      expect(text).toContain("use Trocar Item ID em Suas conexões");
-    }
+    expect(t.errors.reauthorizationRequired).toContain("use Trocar Item ID em Suas conexões");
+    expect(t.syncNotices.causes.reauthorization_required).toContain(
+      "essa pessoa precisa usar Trocar Item ID em Suas conexões",
+    );
   });
 });
 
@@ -273,7 +275,7 @@ describe("replaceConnectionItemAction", () => {
   it.each([
     ["item_not_found", t.errors.itemNotFound],
     ["already_connected", t.errors.alreadyConnected],
-    ["reauthorization_required", t.errors.reauthorizationRequired],
+    ["reauthorization_required", t.errors.reauthorizationRequiredPasteHere],
     ["still_loading", t.errors.stillLoading],
     ["different_accounts", t.errors.differentAccounts],
   ])("puts %s on the field", async (status, message) => {
