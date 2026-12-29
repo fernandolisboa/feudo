@@ -15,10 +15,12 @@ import { updateAnalysisStartAction } from "../actions";
 import { t } from "../strings";
 
 export function AnalysisStartForm({
+  householdId,
   analysisStart,
   todayIso,
   canManage,
 }: {
+  householdId: string;
   analysisStart: string | null;
   todayIso: string;
   canManage: boolean;
@@ -49,6 +51,7 @@ export function AnalysisStartForm({
       return;
     }
     const formData = new FormData();
+    formData.set("householdId", householdId);
     formData.set("intent", "clear");
     startTransition(() => {
       formAction(formData);
@@ -59,6 +62,7 @@ export function AnalysisStartForm({
   return (
     <div className="flex flex-col gap-2">
       <form action={formAction} className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="householdId" value={householdId} />
         <input type="hidden" name="intent" value="set" />
         <Label htmlFor="analysis-start" className="text-muted-foreground font-normal">
           {strings.label}

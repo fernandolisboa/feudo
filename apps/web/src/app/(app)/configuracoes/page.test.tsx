@@ -10,7 +10,6 @@ vi.mock("@/modules/households", async (importOriginal) => ({
     .PeopleErrorBoundary,
   requireHouseholdSession: vi.fn().mockResolvedValue({ userId: "user-1", householdId: "h-1" }),
   getPeoplePageProps: getPeoplePagePropsMock,
-  AnalysisStartForm: () => <p>data dos cálculos</p>,
   InviteMemberDialog: () => <button type="button">Convidar</button>,
   MembersTable: () => <p>Ana e Bia</p>,
   PendingInvitationsTable: () => <p>convite pendente</p>,
@@ -29,8 +28,9 @@ const PROPS = {
   canManage: true,
   invitations: [],
   timeZone: "America/Sao_Paulo",
-  analysisStart: null,
-  todayIso: "2026-05-01",
+  householdId: "h-1",
+  householdName: "Casa",
+  restorableUntil: "10/10/2026",
 };
 
 async function renderPage() {
@@ -46,14 +46,13 @@ afterEach(() => {
 });
 
 describe("Pessoas page", () => {
-  it("shows members, the calculation start and pending invites under Configurações", async () => {
+  it("shows members and pending invites under Configurações", async () => {
     await renderPage();
 
     expect(screen.getByText("Configurações")).not.toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Quem divide a casa");
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Membros",
-      "Início dos cálculos",
       "Convites pendentes",
     ]);
     expect(screen.getByText("Ana e Bia")).not.toBeNull();

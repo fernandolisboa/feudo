@@ -3,26 +3,25 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { ROUTES } from "@/lib/routes";
+import { PRIVACY_POLICY_ROUTE } from "@/modules/auth";
 
-import { t } from "../strings";
 import { ExportDataSection } from "./export-data-section";
 
 afterEach(() => {
   cleanup();
 });
 
+const COPY =
+  "Um arquivo JSON com seu cadastro, suas casas, conexões, contas, transações e acessos. Sem dados de outros membros, credenciais do Meu Pluggy ou CPF. Até 3 downloads a cada 24 horas. Política de privacidade";
+
 describe("ExportDataSection", () => {
-  it("points at this screen on Privacidade, where the accesses are listed", () => {
-    const { container } = render(<ExportDataSection limitReached={false} from={ROUTES.privacy} />);
+  it.each([ROUTES.privacy, "/aceitar-termos" as const])(
+    "says in one short paragraph what goes in the file, on %s",
+    (from) => {
+      const { container } = render(<ExportDataSection limitReached={false} from={from} />);
 
-    expect(container.textContent).toContain(t.exportData.recordedHere);
-    expect(container.textContent).not.toContain(t.exportData.recordedInSettings);
-  });
-
-  it("says where to find the accesses on the terms screen", () => {
-    const { container } = render(<ExportDataSection limitReached={false} from="/aceitar-termos" />);
-
-    expect(container.textContent).toContain(t.exportData.recordedInSettings);
-    expect(container.textContent).not.toContain(t.exportData.recordedHere);
-  });
+      expect(container.querySelector("p")?.textContent).toBe(COPY);
+      expect(container.querySelector("p a")?.getAttribute("href")).toBe(PRIVACY_POLICY_ROUTE);
+    },
+  );
 });
