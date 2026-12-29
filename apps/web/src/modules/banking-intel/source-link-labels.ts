@@ -47,7 +47,8 @@ function truncated(name: string): string {
   if (name.length <= NAME_MAX) return name;
   const cut = name.slice(0, NAME_MAX + 1);
   const space = cut.lastIndexOf(" ");
-  return `${cut.slice(0, space > 0 ? space : NAME_MAX)}…`;
+  const kept = cut.slice(0, space > 0 ? space : NAME_MAX).replace(DANGLING_CONNECTOR, "");
+  return `${kept}…`;
 }
 
 function words(text: string): string {
@@ -72,13 +73,14 @@ function readable(segment: string): string {
 }
 
 function dateName(segments: readonly string[]): string {
-  const date = /(^|\/)(\d{4})\/(\d{2})\/(\d{2})$/.exec(segments.join("/"));
+  const date = /(^|\/)(\d{4})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])$/.exec(segments.join("/"));
   return date === null ? "" : `${date[4] ?? ""}/${date[3] ?? ""}/${date[2] ?? ""}`;
 }
 
 // A section word, or a short name the path continues past with a content id, is
 // told apart by that id, or else by the nearest more telling segment before it.
 function told(name: string, segments: readonly string[], index: number): string {
+  if (name === "") return name;
   const ids = segments.map((segment) => segment.replace(EXTENSION, "")).filter(isContentId);
   const followed = segments
     .slice(index + 1)
@@ -87,7 +89,7 @@ function told(name: string, segments: readonly string[], index: number): string 
   if (!isSection && !(followed && name.split(" ").length <= 2)) return name;
   const id = ids.at(-1);
   if (id !== undefined) return `${name} ${id}`;
-  const earlier = segments.slice(0, index).filter(isNamed).map(readable);
+  const earlier = segments.slice(0, index).filter(isNamed).map(readable).filter(Boolean);
   const before =
     earlier.findLast((part) => !SECTION_WORDS.has(part.toLowerCase())) ?? earlier.at(-1);
   return before === undefined ? name : `${before} ${name}`;

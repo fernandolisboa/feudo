@@ -93,6 +93,25 @@ describe("sourceLinkLabels", () => {
     expect(label(url)).toBe(expected);
   });
 
+  it.each([
+    ["https://a.b/%F0%9F%98%80/pix", "a.b · pix"],
+    ["https://a.b/%F0%9F%98%80/123456", "a.b"],
+    ["https://a.b/2026/13/01", "a.b"],
+    ["https://a.b/2026/00/10", "a.b"],
+    ["https://a.b/2026/12/32", "a.b"],
+    ["https://a.b/2026/12/00", "a.b"],
+    ["https://a.b/2026/12/31", "a.b · 31/12/2026"],
+  ])("names %s without stray spaces or impossible dates", (url, expected) => {
+    expect(label(url)).toBe(expected);
+  });
+
+  it.each(["e", "de"])("does not end a cut name on a dangling %s", (connector) => {
+    const words = `${"palavra-".repeat(6)}${"x".repeat(connector === "e" ? 9 : 8)}`;
+    const name = label(`https://banco.com.br/${words}-${connector}-continuacao`);
+
+    expect(name).toBe(`banco.com.br · ${words.replaceAll("-", " ")}…`);
+  });
+
   it("keeps a malformed encoding instead of failing", () => {
     expect(label("https://banco.com.br/taxa-100%-do-cdi%C3")).toBe(
       "banco.com.br · taxa 100% do cdi%C3",
