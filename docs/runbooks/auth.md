@@ -53,7 +53,10 @@ Because of this, `signUp`, `signIn`, `resendVerification` and `signOut` never ca
 `getAuth().api.*` directly — `auth.api.*` calls skip Better Auth's router-level rate limiter
 entirely (it only runs in `onRequest`, which `auth.handler()` executes and `dispatchAuthEndpoint`
 does not). Instead they build a `Request` and call `getAuth().handler(request)`, forwarding the
-caller's headers so IP-based rate limiting sees the real request. The limiter reads the client address from `x-real-ip`, then `x-forwarded-for` (`advanced.ipAddress.ipAddressHeaders` in `options.ts`): Vercel sets both to the client and overwrites anything the client sent, and naming them keeps one bucket per client instead of Better Auth's shared fallback bucket when no single address can be read.
+caller's headers so IP-based rate limiting sees the real request. The one exception is
+`confirmEmail`'s `getAuth().api.verifyEmail`: over HTTP that endpoint only redirects to the
+confirmation page, so confirming has to be a server-side call. It runs only after `signIn`, which
+goes through the handler and its limiter, has accepted the password. The limiter reads the client address from `x-real-ip`, then `x-forwarded-for` (`advanced.ipAddress.ipAddressHeaders` in `options.ts`): Vercel sets both to the client and overwrites anything the client sent, and naming them keeps one bucket per client instead of Better Auth's shared fallback bucket when no single address can be read.
 
 `nextCookies()` (the plugin in `options.ts`) only bridges `Set-Cookie` back onto Next's `cookies()`
 for `auth.api.*` calls; it flags `auth.handler()`'s own dispatch as router-driven and skips it. So
@@ -400,8 +403,9 @@ changes nothing.
   working. Only server-side `auth.api.verifyEmail`, which carries no request, reaches it.
 - The page reads the email from the signed token (`confirmation-token.ts`), never from the address
   bar or the form. A token that is invalid, expired or meant for an email change goes to
-  `/verificar-email?link=expirado`, which offers a new link. Someone already signed in as that email
-  is sent on.
+  `/verificar-email?link=expirado`, which offers a new link; so does a token whose user id and email
+  no longer match a sign-up (`confirmation.ts`). Someone already signed in as that email is sent on,
+  and a sign-up already confirmed goes to `/entrar?confirmado=1` instead of the form.
 - `confirmEmail` (`service.ts`) signs in with that email and the typed password through
   `/sign-in/email`, so the database rate limiter applies. Only Better Auth's `EMAIL_NOT_VERIFIED`
   refusal, given after the password matched, leads to `verifyEmail` and a second sign-in; a
@@ -557,9 +561,10 @@ of being read by `String.prototype.replaceAll` as one of those special replaceme
 Verification and reset emails no longer interpolate the account holder's name. For verification
 that name is attacker-chosen: sign-up accepts any `name` alongside any email, so an attacker could
 land their own text in a stranger's inbox before that stranger ever proves they own the address.
-Reset email's `name` came from the DB instead, but the two templates now share the same minimal
-shape (link + expiry only), which is one fewer field to keep escaped and one fewer thing the
-recipient's name has to appear correct for.
+Reset email's `name` came from the DB instead; dropping it leaves that template with link and expiry
+only, one fewer field to keep escaped and one fewer thing the recipient's name has to appear correct
+for. The verification email also carries no name; besides link and expiry it says the page asks for
+the sign-up's password and that whoever did not create the sign-up can ignore it.
 
 ## Post-sign-in redirect (`next`)
 
