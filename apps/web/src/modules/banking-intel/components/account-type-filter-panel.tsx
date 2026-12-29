@@ -10,6 +10,7 @@ import { useActionInTransition } from "@/lib/use-action-in-transition";
 
 import { updateAccountTypeFilterAction } from "../actions";
 import { t } from "../strings";
+import { useKeepFocus } from "./use-keep-focus";
 import { accountTypeFilterFormEntries } from "../validation";
 
 type FilterRowKey = keyof AccountTypeFilter;
@@ -74,13 +75,15 @@ export function AccountTypeFilterPanel({ filter }: { filter: AccountTypeFilter }
 
   const state = draft ?? filter;
 
+  const trackFocus = useKeepFocus(isPending);
+
   function save(next: AccountTypeFilter) {
     setDraft(next);
     run(() => updateAccountTypeFilterAction(initialActionState, toFormData(next)));
   }
 
   return (
-    <section className="mb-6">
+    <section className="mb-6" onFocus={trackFocus}>
       <SectionHeader title={t.accountTypes.panelTitle} />
       <ul className="divide-border flex flex-col divide-y border-y">
         {ROWS.map((row) => (

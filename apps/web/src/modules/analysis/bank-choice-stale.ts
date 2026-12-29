@@ -35,6 +35,12 @@ function storedStartDate(facts: Map<string, string>): string | undefined {
   return SHOWN_DATE.exec(facts.get(ANALYSIS_START_KEY) ?? "")?.[0];
 }
 
+// The weights fact spells out each criterion's name, so a renamed criterion
+// would read as a changed weight in every reading stored before the rename.
+function comparable(key: string, value: string | undefined): string | undefined {
+  return key === "banks.weights" ? value?.replace("Aprisionamento", "Facilidade de sair") : value;
+}
+
 function sameSet(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((entry) => right.includes(entry));
 }
@@ -48,7 +54,9 @@ export function bankChoiceStaleReasons(
   const then = values(reading.facts);
   const now = values(current.facts);
   const changed = (matches: (key: string) => boolean): boolean =>
-    [...now.keys()].some((key) => matches(key) && then.has(key) && then.get(key) !== now.get(key));
+    [...now.keys()].some(
+      (key) => matches(key) && then.has(key) && comparable(key, then.get(key)) !== now.get(key),
+    );
   const reasons: [boolean, string][] = [
     [reading.month < current.month, t.choice.stale.month],
     [!sameSet(reading.optionIds, current.optionIds), t.choice.stale.options],

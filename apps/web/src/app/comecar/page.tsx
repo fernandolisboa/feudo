@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ui/tabs";
@@ -6,6 +7,7 @@ import {
   getCurrentSession,
   redirectIfAccountDeletionPending,
   redirectIfTermsOutdated,
+  SignedInAs,
 } from "@/modules/auth";
 import {
   OnboardingForm,
@@ -17,6 +19,8 @@ import {
   t,
 } from "@/modules/households";
 import { DeleteAccountSection, getDeleteAccountSectionProps } from "@/modules/privacy";
+
+export const metadata: Metadata = { title: `${t.onboarding.title} · Feudo` };
 
 export default async function OnboardingPage() {
   const session = await getCurrentSession();
@@ -65,6 +69,9 @@ export default async function OnboardingPage() {
           </div>
         </section>
       ) : null}
+      <div className="w-full max-w-sm px-6">
+        <SignedInAs email={session.email} />
+      </div>
       <DeleteAccountSection {...deleteAccount} compact />
     </main>
   );

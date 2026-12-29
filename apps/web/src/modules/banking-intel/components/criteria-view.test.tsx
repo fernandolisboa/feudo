@@ -60,7 +60,7 @@ const WEIGHTS: CriterionWeightView[] = [
   },
   {
     criterion: "lockIn",
-    label: "Aprisionamento",
+    label: "Facilidade de sair",
     help: "sair",
     level: 4,
     levelLabel: "Alto",

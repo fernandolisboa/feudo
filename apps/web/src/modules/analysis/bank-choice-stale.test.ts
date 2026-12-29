@@ -130,3 +130,25 @@ describe("bankChoiceStaleReasons on the calculation start", () => {
     expect(bankChoiceStaleReasons(old, current("2026-04-15"))).toEqual([]);
   });
 });
+
+describe("readings stored before the criterion was renamed", () => {
+  const weights = (value: string) => ({
+    month: "2026-10",
+    optionIds: [],
+    facts: [{ key: "banks.weights", label: "Pesos", value }],
+    analysisStart: null,
+  });
+  const old = weights("Aprisionamento Alto (20%); Tarifas Alto (20%)");
+
+  it("does not read the rename as a change of weights", () => {
+    expect(
+      bankChoiceStaleReasons(old, weights("Facilidade de sair Alto (20%); Tarifas Alto (20%)")),
+    ).toEqual([]);
+  });
+
+  it("still reports a real change of weights", () => {
+    expect(
+      bankChoiceStaleReasons(old, weights("Facilidade de sair Baixo (10%); Tarifas Alto (20%)")),
+    ).toEqual([t.choice.stale.weights]);
+  });
+});

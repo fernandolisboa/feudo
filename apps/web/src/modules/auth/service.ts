@@ -267,10 +267,11 @@ export async function requestMagicLink(
 export async function requestPasswordReset(
   email: string,
   requestHeaders: Headers,
+  next?: string | null,
 ): Promise<RequestEmailFlowOutcome> {
   return requestEmailFlow(
     "/request-password-reset",
-    { email, redirectTo: "/redefinir-senha" },
+    { email, redirectTo: withNextPath("/redefinir-senha", next) },
     requestHeaders,
   );
 }
