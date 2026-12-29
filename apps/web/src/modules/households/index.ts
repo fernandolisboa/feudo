@@ -36,6 +36,7 @@ export { getHouseholdSettings, updateReserveMultiple } from "./repository";
 export type { HouseholdSession } from "./require-household-session";
 export type { HouseholdSummary } from "./service";
 export { listHouseholds } from "./service";
+export { refuseStaleScreen } from "./stale-screen";
 export {
   requireHouseholdSession,
   requireHouseholdSessionForDataRights,
