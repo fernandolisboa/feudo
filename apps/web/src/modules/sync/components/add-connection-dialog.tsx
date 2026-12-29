@@ -28,7 +28,7 @@ import { ConsentTopics } from "./consent-topics";
 
 const addConnection = catchRejectedRequest(addConnectionAction);
 
-export function AddConnectionDialog() {
+export function AddConnectionDialog({ householdId }: { householdId: string }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -37,7 +37,7 @@ export function AddConnectionDialog() {
         {t.connections.addAction}
       </DialogTrigger>
       <DialogContent>
-        <AddConnectionForm onOpenChange={setOpen} />
+        <AddConnectionForm householdId={householdId} onOpenChange={setOpen} />
       </DialogContent>
     </Dialog>
   );
@@ -45,7 +45,13 @@ export function AddConnectionDialog() {
 
 // Lives inside DialogContent, so closing the dialog discards what was typed and
 // the last error.
-function AddConnectionForm({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+function AddConnectionForm({
+  householdId,
+  onOpenChange,
+}: {
+  householdId: string;
+  onOpenChange: (open: boolean) => void;
+}) {
   const [state, formAction, isPending] = useActionState(addConnection, initialActionState);
   // An effect rather than useCloseOnSuccess, which would set the parent's state
   // while this child renders.
@@ -61,6 +67,7 @@ function AddConnectionForm({ onOpenChange }: { onOpenChange: (open: boolean) => 
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="householdId" value={householdId} />
       <DialogHeader>
         <DialogTitle>{t.connections.addDialog.title}</DialogTitle>
         <DialogDescription>{t.connections.addDialog.description}</DialogDescription>

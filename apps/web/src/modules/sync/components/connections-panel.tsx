@@ -13,6 +13,7 @@ import { parseSyncFailure } from "../sync-status";
 import { t } from "../strings";
 
 export function ConnectionsPanel({
+  householdId,
   connections,
   ownedAccounts,
   ownHouseholds,
@@ -20,6 +21,7 @@ export function ConnectionsPanel({
   credentialsSavedAt,
   timeZone,
 }: {
+  householdId: string;
   connections: ConnectionSummary[];
   ownedAccounts: OwnedAccount[];
   ownHouseholds: HouseholdSummary[];
@@ -42,7 +44,7 @@ export function ConnectionsPanel({
         </p>
         {hasCredentials ? (
           <div className="flex flex-wrap items-center gap-2">
-            <AddConnectionDialog />
+            <AddConnectionDialog householdId={householdId} />
             <RemoveCredentialsDialog />
           </div>
         ) : null}

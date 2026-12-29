@@ -47,7 +47,7 @@ async function fillAndFail() {
 
 describe("AddConnectionDialog", () => {
   it("sends the optional bank name as institutionName", async () => {
-    render(<AddConnectionDialog />);
+    render(<AddConnectionDialog householdId="house-a" />);
 
     fireEvent.click(screen.getByRole("button", { name: t.connections.addAction }));
 
@@ -57,7 +57,7 @@ describe("AddConnectionDialog", () => {
   });
 
   it("keeps the Item ID, bank name and consent after an error", async () => {
-    render(<AddConnectionDialog />);
+    render(<AddConnectionDialog householdId="house-a" />);
     await fillAndFail();
 
     expect(itemId().value).toBe(ITEM_ID);
@@ -75,7 +75,7 @@ describe("AddConnectionDialog", () => {
   });
 
   it("discards what was typed and the last error when closed", async () => {
-    render(<AddConnectionDialog />);
+    render(<AddConnectionDialog householdId="house-a" />);
     await fillAndFail();
 
     fireEvent.click(screen.getByRole("button", { name: t.connections.addDialog.cancel }));
@@ -92,7 +92,7 @@ describe("AddConnectionDialog", () => {
 
   it("closes once the connection is added", async () => {
     addMock.mockResolvedValue({ status: "success", message: "Conexão adicionada." });
-    render(<AddConnectionDialog />);
+    render(<AddConnectionDialog householdId="house-a" />);
     await openDialog();
     fireEvent.change(itemId(), { target: { value: ITEM_ID } });
     fireEvent.click(consent());
@@ -105,7 +105,7 @@ describe("AddConnectionDialog", () => {
   });
 
   it("keeps what was typed when the request itself fails", async () => {
-    render(<AddConnectionDialog />);
+    render(<AddConnectionDialog householdId="house-a" />);
     await openDialog();
     addMock.mockRejectedValue(new TypeError("Failed to fetch"));
     fireEvent.change(itemId(), { target: { value: ITEM_ID } });
@@ -119,7 +119,7 @@ describe("AddConnectionDialog", () => {
   });
 
   it("offers the consent text above the checkbox, closed until asked for", async () => {
-    render(<AddConnectionDialog />);
+    render(<AddConnectionDialog householdId="house-a" />);
     await openDialog();
     const trigger = screen.getByRole("button", { name: "Ler o texto de consentimento" });
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
@@ -146,5 +146,15 @@ describe("AddConnectionDialog", () => {
       screen.getByText(`Versão do texto de consentimento: ${CONSENT_SCOPE_VERSION}`),
     ).toBeDefined();
     expect(addMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("AddConnectionDialog household", () => {
+  it("sends the household on screen", async () => {
+    render(<AddConnectionDialog householdId="house-a" />);
+    await fillAndFail();
+
+    const formData = (addMock.mock.calls[0] as [unknown, FormData])[1];
+    expect(formData.get("householdId")).toBe("house-a");
   });
 });

@@ -34,7 +34,13 @@ const connectProvider = catchRejectedRequest(connectProviderAction);
 
 const initialConsentState: AcceptConsentState = initialActionState;
 
-function ConsentStep({ onAccepted }: { onAccepted: (consentId: string) => void }) {
+function ConsentStep({
+  householdId,
+  onAccepted,
+}: {
+  householdId: string;
+  onAccepted: (consentId: string) => void;
+}) {
   const [state, formAction, isPending] = useActionState(acceptConsentAction, initialConsentState);
 
   useEffect(() => {
@@ -45,6 +51,7 @@ function ConsentStep({ onAccepted }: { onAccepted: (consentId: string) => void }
 
   return (
     <form action={formAction}>
+      <input type="hidden" name="householdId" value={householdId} />
       <PageHeader overline={t.consent.overline} title={t.consent.title} />
       <div className="flex flex-col gap-4">
         <ConsentTopics headingLevel="h2" />
@@ -108,12 +115,14 @@ function GuideStep({ onBack, onContinue }: { onBack: () => void; onContinue: () 
 }
 
 function CredentialsStep({
+  householdId,
   consentId,
   guideHref,
   values,
   onChange,
   onBack,
 }: {
+  householdId: string;
   consentId: string;
   guideHref: string;
   values: ConnectionFormValues;
@@ -134,6 +143,7 @@ function CredentialsStep({
 
   return (
     <form action={formAction}>
+      <input type="hidden" name="householdId" value={householdId} />
       <input type="hidden" name="consentId" value={consentId} />
       <PageHeader overline={t.form.overline} title={t.form.title} />
       <div className="flex flex-col gap-4">
@@ -203,7 +213,13 @@ function CredentialsStep({
   );
 }
 
-export function ConnectBankWizard({ guideHref }: { guideHref: string }) {
+export function ConnectBankWizard({
+  householdId,
+  guideHref,
+}: {
+  householdId: string;
+  guideHref: string;
+}) {
   const [step, setStep] = useState<Step>({ kind: "consent" });
   // Kept here so Back does not lose them. Memory only: the secret must never
   // reach browser storage.
@@ -232,6 +248,7 @@ export function ConnectBankWizard({ guideHref }: { guideHref: string }) {
       case "consent":
         return (
           <ConsentStep
+            householdId={householdId}
             onAccepted={(consentId) => {
               setStep({ kind: "guide", consentId });
             }}
@@ -251,6 +268,7 @@ export function ConnectBankWizard({ guideHref }: { guideHref: string }) {
       case "form":
         return (
           <CredentialsStep
+            householdId={householdId}
             consentId={step.consentId}
             guideHref={guideHref}
             values={formValues}

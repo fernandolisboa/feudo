@@ -8,7 +8,7 @@ import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
 import { errorName } from "@/lib/error-name";
 import { interpolate } from "@/lib/interpolate";
-import { requireHouseholdSession } from "@/modules/households";
+import { refuseStaleScreen, requireHouseholdSession } from "@/modules/households";
 
 import { InvalidDataProviderError, MissingSecretError } from "./env";
 import {
@@ -60,6 +60,10 @@ export async function acceptConsentAction(
     return { status: "error", message: t.errors.invalidInput };
   }
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) {
+    return stale;
+  }
   const outcome = await acceptConsent(session, getDb());
 
   switch (outcome.status) {
@@ -105,6 +109,10 @@ export async function connectProviderAction(
     return deps;
   }
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) {
+    return stale;
+  }
   const outcome = await connectProvider(parsed.data, session, getDb(), deps);
 
   switch (outcome.status) {
@@ -147,6 +155,10 @@ export async function addConnectionAction(
     return deps;
   }
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) {
+    return stale;
+  }
   const outcome = await addConnection(parsed.data, session, getDb(), deps);
 
   switch (outcome.status) {
@@ -296,12 +308,19 @@ export async function moveAccountAction(
   }
 }
 
-export async function syncNowAction(): Promise<ActionState> {
+export async function syncNowAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const deps = syncDepsOrMisconfigured();
   if (isActionState(deps)) {
     return deps;
   }
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) {
+    return stale;
+  }
   let outcome: HouseholdSyncOutcome;
   try {
     outcome = await runHouseholdSyncNow(session, getDb(), deps);

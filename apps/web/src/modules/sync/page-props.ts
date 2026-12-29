@@ -22,6 +22,7 @@ import { userScope } from "./scope";
 import { getManualSyncQuota, type ManualSyncQuota } from "./service";
 
 export type AccountsSectionProps = {
+  householdId: string;
   domesticAccounts: HouseholdAccount[];
   foreignAccounts: HouseholdAccount[];
   connections: ConnectionSummary[];
@@ -65,6 +66,7 @@ export async function getAccountsSectionProps(
   // HOUSEHOLD_CURRENCY lives in packages/core/src/money (ADR-0002) so core's
   // own dashboard reads the same constant.
   return {
+    householdId: session.householdId,
     domesticAccounts: accounts.filter((account) => account.currency === HOUSEHOLD_CURRENCY),
     foreignAccounts: accounts.filter((account) => account.currency !== HOUSEHOLD_CURRENCY),
     connections,
