@@ -6,8 +6,9 @@ import { signUpVerifyAndSignIn, uniqueEmail } from "./support/auth";
 // and this item id resolves to the "Banco Fixture" fixtures
 // (src/modules/sync/provider/fake-fixtures.ts).
 const FAKE_ITEM_BANCO_FIXTURE = "0f1e2d3c-4b5a-4a6b-8c7d-8e9f0a1b2c3d";
+const FAKE_ITEM_BANCO_RECONNECTED = "9f8e7d6c-5b4a-4938-8271-605f4e3d2c1b";
 
-test("consent, wizard, synced accounts, relabel and credential removal", async ({
+test("consent, wizard, synced accounts, relabel, Item ID swap and credential removal", async ({
   page,
   request,
   baseURL,
@@ -88,6 +89,15 @@ test("consent, wizard, synced accounts, relabel and credential removal", async (
   await page.getByLabel("Nome do banco").fill("Banco E2E Renomeado");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Banco E2E Renomeado").first()).toBeVisible();
+
+  const headline = await page.getByRole("heading", { level: 1 }).innerText();
+  await page.getByRole("button", { name: "Trocar Item ID" }).click();
+  await page.getByLabel("Novo Item ID").fill(FAKE_ITEM_BANCO_RECONNECTED);
+  await page.getByRole("button", { name: "Trocar e sincronizar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(headline);
+  await expect(contaCorrente).toHaveCount(1);
+  await expect(contaCorrente).toContainText("Conta conjunta");
 
   await page.getByRole("button", { name: "Remover credenciais" }).click();
   await page.getByRole("button", { name: "Remover", exact: true }).click();

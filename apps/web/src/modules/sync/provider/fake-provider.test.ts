@@ -1,8 +1,10 @@
+import { matchReconnectedItem, type ReconnectedAccount } from "@feudo/core";
 import { describe, expect, it } from "vitest";
 
 import { createDocumentHasher } from "../document-hash";
 import {
   FAKE_INVALID_CLIENT_SECRET,
+  FAKE_ITEM_BANCO_RECONNECTED,
   FAKE_ITEM_BANCO_FIXTURE,
   FAKE_ITEM_CORRETORA_FIXTURE,
   FAKE_ITEM_RESERVA_FIXTURE,
@@ -134,6 +136,48 @@ describe("createFakeProvider", () => {
 
     expect(() => outcome.client.listAccounts(FAKE_ITEM_BANCO_FIXTURE)).toThrow(
       ProviderReadAbortedError,
+    );
+  });
+});
+
+describe("the reconnected Banco Fixture", () => {
+  async function read(itemId: string): Promise<ReconnectedAccount[]> {
+    const fake = await client();
+    const accounts = [
+      ...(await fake.listAccounts(itemId)),
+      ...(await fake.listInvestmentPositions(itemId)),
+    ];
+    return Promise.all(
+      accounts.map(async (account) => ({
+        ...account,
+        key: account.providerAccountId,
+        transactions: (await fake.listTransactionsSince(account, "2000-01-01")).map((row) => ({
+          ...row,
+          key: row.providerTransactionId,
+        })),
+      })),
+    );
+  }
+
+  it("is the same accounts and transactions, every one under a new id", async () => {
+    const before = await read(FAKE_ITEM_BANCO_FIXTURE);
+    const after = await read(FAKE_ITEM_BANCO_RECONNECTED);
+    const ids = (accounts: ReconnectedAccount[]) =>
+      accounts.flatMap((each) => [each.key, ...each.transactions.map((row) => row.key)]);
+
+    expect(ids(after).filter((id) => ids(before).includes(id))).toEqual([]);
+    const result = matchReconnectedItem(
+      before.map((account) => ({ ...account, closed: false })),
+      after,
+      "2000-01-01",
+    );
+    if (result.status !== "ok") {
+      throw new Error("expected a match");
+    }
+    expect(result.accounts).toHaveLength(before.length);
+    expect(result.accounts.flatMap((each) => each.missing)).toEqual([]);
+    expect(result.accounts.flatMap((each) => each.transactions)).toHaveLength(
+      before.flatMap((each) => each.transactions).length,
     );
   });
 });
