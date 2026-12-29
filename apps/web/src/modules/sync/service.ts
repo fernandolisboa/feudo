@@ -10,7 +10,13 @@ import {
 } from "@/modules/households";
 import { carryTransactionAnnotations } from "@/modules/ledger";
 import { createNotifierFromEnv, type Notifier } from "@/modules/notifications";
-import { findReplacedTransactions, localDateOf, shiftIsoDate } from "@feudo/core";
+import {
+  findReplacedTransactions,
+  localDateOf,
+  matchReconnectedItem,
+  shiftIsoDate,
+  type ReconnectedAccount,
+} from "@feudo/core";
 
 import { errorName } from "@/lib/error-name";
 import type { Outcome, SimpleOutcome } from "@/lib/outcome";
@@ -43,6 +49,7 @@ import {
 } from "./provider/provider";
 import { getDataProvider } from "./provider/select";
 import {
+  ConnectionItemChangedError,
   ConnectionNotOwnedError,
   createHouseholdAccountsRepository,
   createManualSyncQuotaRepository,
@@ -69,6 +76,7 @@ import type {
   MoveAccountFormInput,
   RelabelAccountFormInput,
   RenameConnectionFormInput,
+  ReplaceConnectionItemFormInput,
 } from "./validation";
 
 export type SyncDeps = {
@@ -344,6 +352,7 @@ async function reconcileTransactions(
   connectionId: string,
   reads: AccountRead[],
   now: Date,
+  itemReplacedAt: Date | null,
 ): Promise<Removals> {
   const removedSince = new Date(now.getTime() - REMOVED_RECHECK_DAYS * 24 * 60 * 60 * 1000);
   const result: Removals = { found: [], removals: [] };
@@ -376,7 +385,7 @@ async function reconcileTransactions(
       db,
       connectionId,
       providerAccountId,
-      removedSince,
+      { since: removedSince, itemReplacedAt },
     );
     const returned = await findByIdOrWarn(
       client,
@@ -395,7 +404,7 @@ async function reconcileTransactions(
 async function carryToReplacements(
   repository: SyncUserRepository,
   db: DatabaseOrTransaction,
-  connection: ConnectionToSync,
+  connection: Pick<ConnectionToSync, "id" | "userId">,
   now: Date,
 ): Promise<void> {
   const removedSince = new Date(now.getTime() - REMOVED_RECHECK_DAYS * 24 * 60 * 60 * 1000);
@@ -414,6 +423,68 @@ async function carryToReplacements(
     (pair) => removedNow.has(pair.removedId) || arrivedNow.has(pair.replacementId),
   );
   await carryTransactionAnnotations(db, { userId: connection.userId }, pairs);
+}
+
+// What a successful read of a connection stores, inside the caller's
+// transaction and after it locked the connection.
+async function writeSnapshot(
+  repository: SyncUserRepository,
+  db: DatabaseOrTransaction,
+  connection: Pick<ConnectionToSync, "id" | "userId">,
+  snapshot: ConnectionSnapshot,
+  removed: Removals,
+  read: { now: Date; providerUpdatedAt: Date | null },
+): Promise<void> {
+  const { now } = read;
+  await repository.upsertAccounts(db, connection.id, snapshot.accounts, { syncedAt: now });
+  await repository.closeUnlistedAccounts(
+    db,
+    connection.id,
+    snapshot.accounts.map((account) => account.providerAccountId),
+    { closedAt: now },
+  );
+  await repository.upsertTransactions(
+    db,
+    connection.id,
+    [...snapshot.transactions, ...removed.found],
+    { syncedAt: now },
+  );
+  await repository.markTransactionsRemoved(db, connection.id, removed.removals, {
+    removedAt: now,
+  });
+  await carryToReplacements(repository, db, connection, now);
+  await repository.markSynced(db, connection.id, {
+    syncedAt: now,
+    error: null,
+    providerUpdatedAt: read.providerUpdatedAt,
+  });
+}
+
+// The first read of an item. A listing too long to page through on the usual
+// twelve-month window is retried once, narrowed to the previous month (#84):
+// without this, an item with a very long history could never be connected at
+// all. The caller persists the narrowed date so the daily job starts there too.
+async function readNewItem(
+  client: ProviderClient,
+  providerItemId: string,
+  now: Date,
+  connectionLabel: string,
+): Promise<{ snapshot: ConnectionSnapshot; since: string; narrowedSince: string | null }> {
+  const read = async (since: string) => {
+    const accounts = await listProviderAccounts(client, providerItemId);
+    const plan = planReads(accounts, () => ({ kind: "backfill", since, createdSince: null }));
+    return readTransactions(client, accounts, plan, connectionLabel);
+  };
+  const since = transactionsSince(now, null);
+  try {
+    return { snapshot: await read(since), since, narrowedSince: null };
+  } catch (error) {
+    if (!(error instanceof ProviderListingTooLongError)) {
+      throw error;
+    }
+    const narrowedSince = narrowedFirstSyncSince(now);
+    return { snapshot: await read(narrowedSince), since: narrowedSince, narrowedSince };
+  }
 }
 
 // Every provider read happens before the first write, and the writes share
@@ -438,8 +509,7 @@ async function establishConnection(
 
   const syncedAt = new Date();
   let described;
-  let snapshot;
-  let narrowedSince: string | null = null;
+  let first;
   try {
     described = await client.describeConnection(input.providerItemId);
     if (described.status === "not_found") {
@@ -448,33 +518,14 @@ async function establishConnection(
     if (described.connection.needsReauthorization) {
       return { status: "reauthorization_required" };
     }
-    const read = async (since: string) => {
-      const accounts = await listProviderAccounts(client, input.providerItemId);
-      const plan = planReads(accounts, () => ({ kind: "backfill", since, createdSince: null }));
-      return readTransactions(client, accounts, plan, "being added");
-    };
-    try {
-      snapshot = await read(transactionsSince(syncedAt, null));
-    } catch (error) {
-      // A listing too long to page through on the usual twelve-month window
-      // is retried once, narrowed to the previous month (#84): without this,
-      // an item with a very long transaction history could never be
-      // connected at all. The narrowed date is persisted below so the daily
-      // job's own first sync starts there too, rather than retrying twelve
-      // months and hitting the same wall on its own first run.
-      if (error instanceof ProviderListingTooLongError) {
-        narrowedSince = narrowedFirstSyncSince(syncedAt);
-        snapshot = await read(narrowedSince);
-      } else {
-        throw error;
-      }
-    }
+    first = await readNewItem(client, input.providerItemId, syncedAt, "being added");
   } catch (error) {
     if (isProviderFailure(error)) {
       return { status: "provider_unavailable" };
     }
     throw error;
   }
+  const { snapshot, narrowedSince } = first;
 
   const institution = described.connection;
   try {
@@ -646,6 +697,142 @@ export async function addConnection(
     household: householdScope(session),
     institutionName: input.institutionName,
   });
+}
+
+export type ReplaceConnectionItemOutcome = SimpleOutcome<
+  | "ok"
+  | "not_found"
+  | "no_credentials"
+  | "credentials_unreadable"
+  | "rate_limited"
+  | "invalid_credentials"
+  | "already_connected"
+  | "item_not_found"
+  | "reauthorization_required"
+  | "still_loading"
+  | "different_accounts"
+  | "provider_unavailable"
+  | "failed"
+>;
+
+function incomingAccounts(snapshot: ConnectionSnapshot): ReconnectedAccount[] {
+  const accounts = new Map(snapshot.accounts.map((each) => [each.providerAccountId, each]));
+  const rows = new Map(snapshot.transactions.map((each) => [each.providerTransactionId, each]));
+  return [...accounts.values()].map((account) => ({
+    ...account,
+    key: account.providerAccountId,
+    transactions: [...rows.values()]
+      .filter((row) => row.providerAccountId === account.providerAccountId)
+      .map((row) => ({ ...row, key: row.providerTransactionId })),
+  }));
+}
+
+// A Meu Pluggy authorization granted again can come back as another item, with
+// new account and transaction ids. The connection takes it and keeps its rows,
+// and with them everything members chose; its consent stands, being the same
+// person, bank and scope (ADR-0005). An item whose accounts do not look like
+// these changes nothing.
+export async function replaceConnectionItem(
+  input: ReplaceConnectionItemFormInput,
+  session: CurrentSession,
+  db: Database,
+  deps: SyncDeps,
+  now: Date = new Date(),
+): Promise<ReplaceConnectionItemOutcome> {
+  const repository = createSyncUserRepository(userScope(session));
+  const connection = await repository.findConnection(db, input.connectionId);
+  if (!connection) {
+    return { status: "not_found" };
+  }
+  const stored = await loadStoredCredentials(repository, db, deps.encryptionKey, session.userId);
+  if (stored.status !== "ok") {
+    return { status: stored.status };
+  }
+  if (!(await reserveAuthAttempt(repository, db))) {
+    return { status: "rate_limited" };
+  }
+  const authenticated = await openProviderSession(deps.provider, stored.credentials);
+  if (authenticated.status !== "ok") {
+    return { status: authenticated.status };
+  }
+  const { client } = authenticated;
+  const { providerItemId } = input;
+  const findByNewItem = () => repository.findConnectionByItem(db, PROVIDER_KIND, providerItemId);
+  if (await findByNewItem()) {
+    return { status: "already_connected" };
+  }
+
+  let institution: ProviderConnection;
+  let first;
+  try {
+    const described = await client.describeConnection(providerItemId);
+    if (described.status === "not_found") {
+      return { status: "item_not_found" };
+    }
+    institution = described.connection;
+    if (institution.needsReauthorization) {
+      return { status: "reauthorization_required" };
+    }
+    if (institution.isUpdating) {
+      return { status: "still_loading" };
+    }
+    first = await readNewItem(client, providerItemId, now, connection.id);
+  } catch (error) {
+    if (isProviderFailure(error)) {
+      console.warn(
+        `sync: reading a new item for connection ${connection.id} failed (${providerFailureDetail(error)})`,
+      );
+      return { status: "provider_unavailable" };
+    }
+    throw error;
+  }
+  const { snapshot, since, narrowedSince } = first;
+
+  try {
+    return await db.transaction(async (tx) => {
+      await repository.lockConnectionItem(tx, connection.id, connection.providerItemId);
+      const held = await repository.listReconnectionAccounts(tx, connection.id, since);
+      const match = matchReconnectedItem(held, incomingAccounts(snapshot), since);
+      if (match.status !== "ok") {
+        return { status: match.status };
+      }
+      await repository.replaceItem(tx, connection.id, {
+        providerItemId,
+        institutionProviderId: institution.institutionProviderId,
+        replacedAt: now,
+      });
+      await repository.adoptProviderIds(tx, connection.id, match.accounts);
+      if (narrowedSince) {
+        await repository.narrowFirstSync(tx, connection.id, narrowedSince);
+      }
+      const removals = match.accounts
+        .filter((account) => account.missing.length > 0)
+        .map((account) => ({
+          providerAccountId: account.incomingKey,
+          providerTransactionIds: account.missing,
+        }));
+      await writeSnapshot(
+        repository,
+        tx,
+        { id: connection.id, userId: session.userId },
+        snapshot,
+        { found: [], removals },
+        { now, providerUpdatedAt: institution.lastUpdatedAt },
+      );
+      return { status: "ok" };
+    });
+  } catch (error) {
+    if (error instanceof ConnectionNotOwnedError) {
+      return { status: "not_found" };
+    }
+    if (await findByNewItem()) {
+      return { status: "already_connected" };
+    }
+    console.warn(
+      `sync: replacing the item of connection ${connection.id} failed (${errorName(error)})`,
+    );
+    return { status: "failed" };
+  }
 }
 
 export type RemoveCredentialsOutcome = SimpleOutcome<"ok" | "not_found" | "failed">;
@@ -898,6 +1085,7 @@ async function syncConnection(
       connection.id,
       snapshot.reads,
       now,
+      connection.itemReplacedAt,
     );
   } catch (error) {
     if (error instanceof ConnectionNotOwnedError) {
@@ -909,7 +1097,12 @@ async function syncConnection(
         `sync: reading connection ${connection.id} was aborted by the run deadline (${status})`,
       );
       if (mayNarrow() && shouldNarrowFirstSync(status, connection.lastSyncError)) {
-        await repository.narrowFirstSync(db, connection.id, narrowedFirstSyncSince(now));
+        await repository.narrowFirstSync(
+          db,
+          connection.id,
+          narrowedFirstSyncSince(now),
+          connection.providerItemId,
+        );
       }
       // A re-read too big to finish would otherwise replace the daily read forever.
       if (rereadSince !== null && status === "too_slow") {
@@ -922,7 +1115,12 @@ async function syncConnection(
         `sync: connection ${connection.id}'s ${endpointCollection(error.endpoint)} listing exceeded the page cap`,
       );
       if (mayNarrow() && shouldNarrowFirstSync("listing_too_long", connection.lastSyncError)) {
-        await repository.narrowFirstSync(db, connection.id, narrowedFirstSyncSince(now));
+        await repository.narrowFirstSync(
+          db,
+          connection.id,
+          narrowedFirstSyncSince(now),
+          connection.providerItemId,
+        );
       }
       if (rereadSince !== null) {
         await repository.clearRereadSince(db, connection.id, rereadSince);
@@ -940,26 +1138,9 @@ async function syncConnection(
 
   try {
     await db.transaction(async (tx) => {
-      await repository.upsertAccounts(tx, connection.id, snapshot.accounts, { syncedAt: now });
-      await repository.closeUnlistedAccounts(
-        tx,
-        connection.id,
-        snapshot.accounts.map((account) => account.providerAccountId),
-        { closedAt: now },
-      );
-      await repository.upsertTransactions(
-        tx,
-        connection.id,
-        [...snapshot.transactions, ...removed.found],
-        { syncedAt: now },
-      );
-      await repository.markTransactionsRemoved(tx, connection.id, removed.removals, {
-        removedAt: now,
-      });
-      await carryToReplacements(repository, tx, connection, now);
-      await repository.markSynced(tx, connection.id, {
-        syncedAt: now,
-        error: null,
+      await repository.lockConnectionItem(tx, connection.id, connection.providerItemId);
+      await writeSnapshot(repository, tx, connection, snapshot, removed, {
+        now,
         providerUpdatedAt: described.lastUpdatedAt,
       });
       if (rereadSince !== null) {
@@ -968,7 +1149,7 @@ async function syncConnection(
     });
     return { status: "ok" };
   } catch (error) {
-    if (error instanceof ConnectionNotOwnedError) {
+    if (error instanceof ConnectionNotOwnedError || error instanceof ConnectionItemChangedError) {
       throw error;
     }
     console.warn(`sync: writing a connection's snapshot failed (${errorName(error)})`);
@@ -1121,13 +1302,16 @@ async function syncConnections(
           db,
           connection.id,
           outcome.status,
+          connection.providerItemId,
         );
         failed += 1;
         await notifyIfRepeatedFailure(db, deps, connection, consecutiveFailures, outcome.status);
       }
     } catch (error) {
-      if (error instanceof ConnectionNotOwnedError) {
-        console.warn(`sync: connection ${connection.id} was deleted mid-run`);
+      if (error instanceof ConnectionNotOwnedError || error instanceof ConnectionItemChangedError) {
+        console.warn(
+          `sync: connection ${connection.id} was deleted or had its item replaced mid-run`,
+        );
         gone += 1;
       } else {
         // Anything else — a transient DB error on either write above, a bug
@@ -1145,6 +1329,7 @@ async function syncConnections(
             db,
             connection.id,
             "failed",
+            connection.providerItemId,
           );
           await notifyIfRepeatedFailure(db, deps, connection, consecutiveFailures, "failed");
         } catch {

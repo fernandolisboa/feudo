@@ -70,12 +70,14 @@ function hashOrNull(hasher: DocumentHasher, document: string | null | undefined)
 }
 
 export function normalizeItem(item: PluggyItem): ProviderConnection {
+  const status = item.status.trim().toUpperCase();
   return {
     providerItemId: item.id,
     institutionName: item.connector.name,
     institutionProviderId: String(item.connector.id),
     lastUpdatedAt: instantOrNull(item.lastUpdatedAt),
-    needsReauthorization: item.status.trim().toUpperCase() === "LOGIN_ERROR",
+    needsReauthorization: status === "LOGIN_ERROR",
+    isUpdating: status === "UPDATING",
   };
 }
 

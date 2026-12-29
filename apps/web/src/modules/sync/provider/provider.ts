@@ -60,6 +60,8 @@ export type ProviderConnection = {
   institutionProviderId: string;
   lastUpdatedAt: Date | null;
   needsReauthorization: boolean;
+  // The provider is still reading the bank: what it lists now can be partial.
+  isUpdating: boolean;
 };
 
 export type TransactionsAccount = Pick<NormalizedAccount, "providerAccountId" | "currency">;

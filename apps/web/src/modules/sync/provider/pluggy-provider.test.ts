@@ -158,6 +158,7 @@ describe("createPluggyProvider", () => {
         institutionProviderId: "601",
         lastUpdatedAt: new Date("2026-09-18T09:10:00.000Z"),
         needsReauthorization: false,
+        isUpdating: false,
       },
     });
     await expect(client.describeConnection("missing")).resolves.toEqual({ status: "not_found" });

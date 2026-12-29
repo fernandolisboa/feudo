@@ -95,6 +95,7 @@ function providerOf(state: Bank): DataProvider {
                       institutionProviderId: "601",
                       lastUpdatedAt: state.lastUpdatedAt,
                       needsReauthorization: state.needsReauthorization,
+                      isUpdating: false,
                     },
                   },
             ),
@@ -697,8 +698,27 @@ describe("removed transactions", () => {
         repository.listLiveTransactionIds(db, other, "acc-1", { since: "2026-09-01", around: [] }),
       ).rejects.toThrow(ConnectionNotOwnedError);
       await expect(
-        repository.listRemovedTransactionIds(db, other, "acc-1", CONNECTED_AT),
+        repository.listRemovedTransactionIds(db, other, "acc-1", {
+          since: CONNECTED_AT,
+          itemReplacedAt: null,
+        }),
       ).rejects.toThrow(ConnectionNotOwnedError);
+      await expect(repository.lockConnectionItem(db, other, ITEM)).rejects.toThrow(
+        ConnectionNotOwnedError,
+      );
+      await expect(repository.listReconnectionAccounts(db, other, "2026-01-01")).rejects.toThrow(
+        ConnectionNotOwnedError,
+      );
+      await expect(
+        repository.replaceItem(db, other, {
+          providerItemId: "mine",
+          institutionProviderId: "1",
+          replacedAt: NOW,
+        }),
+      ).rejects.toThrow(ConnectionNotOwnedError);
+      await expect(repository.adoptProviderIds(db, other, [])).rejects.toThrow(
+        ConnectionNotOwnedError,
+      );
       await expect(repository.clearRereadSince(db, other, "2026-03-01")).rejects.toThrow(
         ConnectionNotOwnedError,
       );

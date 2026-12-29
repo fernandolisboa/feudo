@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   exists,
+  gt,
   gte,
   inArray,
   isNull,
@@ -20,7 +21,9 @@ import {
 import {
   MAX_REPLACEMENT_DATE_GAP_DAYS,
   shiftIsoDate,
+  type ReconnectedAccountMatch,
   type ReplaceableTransaction,
+  type StoredReconnectedAccount,
 } from "@feudo/core";
 
 import { member, organization, user } from "@/modules/auth/schema";
@@ -120,6 +123,14 @@ export class ConnectionNotOwnedError extends Error {
   constructor(connectionId: string) {
     super(`Connection ${connectionId} does not belong to the scoped user.`);
     this.name = "ConnectionNotOwnedError";
+  }
+}
+
+// The connection now reads another item than the one the caller read it from.
+export class ConnectionItemChangedError extends Error {
+  constructor(connectionId: string) {
+    super(`Connection ${connectionId} no longer reads that item.`);
+    this.name = "ConnectionItemChangedError";
   }
 }
 
@@ -543,14 +554,20 @@ export function createSyncUserRepository(scope: UserScope) {
       db: Database,
       connectionId: string,
       providerAccountId: string,
-      removedSince: Date,
+      removed: { since: Date; itemReplacedAt: Date | null },
     ): Promise<string[]> {
       await requireOwnedConnection(db, connectionId);
       return selectTransactionIds(
         db,
         connectionId,
         providerAccountId,
-        gte(bankTransaction.removedAt, removedSince),
+        and(
+          gte(bankTransaction.removedAt, removed.since),
+          // Removed by then, a row carries the replaced item's id.
+          removed.itemReplacedAt
+            ? gt(bankTransaction.removedAt, removed.itemReplacedAt)
+            : undefined,
+        ),
       )
         .orderBy(desc(bankTransaction.removedAt))
         .limit(REMOVED_RECHECK_LIMIT)
@@ -670,17 +687,28 @@ export function createSyncUserRepository(scope: UserScope) {
     ): Promise<number> {
       await requireOwnedConnection(db, connectionId);
       const accounts = await db
-        .select({ id: bankAccount.id, providerAccountId: bankAccount.providerAccountId })
+        .select({
+          id: bankAccount.id,
+          providerAccountId: bankAccount.providerAccountId,
+          reconcileFrom: bankAccount.reconcileFrom,
+        })
         .from(bankAccount)
         .where(eq(bankAccount.connectionId, connectionId));
-      const accountIdByProvider = new Map(
-        accounts.map((account) => [account.providerAccountId, account.id]),
+      const accountByProvider = new Map(
+        accounts.map((account) => [account.providerAccountId, account]),
       );
       const unique = new Map<string, typeof bankTransaction.$inferInsert>();
+      // Dated before the first day of the item that replaced the one they were
+      // read from: stored there already, under the old item's ids.
+      const beforeItem = new Set<string>();
       for (const transaction of transactions) {
-        const accountId = accountIdByProvider.get(transaction.providerAccountId);
-        if (!accountId) {
+        const account = accountByProvider.get(transaction.providerAccountId);
+        if (!account) {
           continue;
+        }
+        const accountId = account.id;
+        if (account.reconcileFrom && transaction.date < shiftIsoDate(account.reconcileFrom, -1)) {
+          beforeItem.add(`${accountId}:${transaction.providerTransactionId}`);
         }
         unique.set(`${accountId}:${transaction.providerTransactionId}`, {
           accountId,
@@ -698,6 +726,31 @@ export function createSyncUserRepository(scope: UserScope) {
           // Never updated: with synced_at, when the provider first and last returned the row.
           createdAt: options.syncedAt,
         });
+      }
+      const unknown = [...beforeItem].flatMap((key) => unique.get(key) ?? []);
+      for (let start = 0; start < unknown.length; start += TRANSACTION_UPSERT_CHUNK) {
+        const chunk = unknown.slice(start, start + TRANSACTION_UPSERT_CHUNK);
+        const stored = await db
+          .select({
+            accountId: bankTransaction.accountId,
+            providerTransactionId: bankTransaction.providerTransactionId,
+          })
+          .from(bankTransaction)
+          .where(
+            and(
+              inArray(bankTransaction.accountId, [...new Set(chunk.map((row) => row.accountId))]),
+              inArray(
+                bankTransaction.providerTransactionId,
+                chunk.map((row) => row.providerTransactionId),
+              ),
+            ),
+          );
+        for (const row of stored) {
+          beforeItem.delete(`${row.accountId}:${row.providerTransactionId}`);
+        }
+      }
+      for (const key of beforeItem) {
+        unique.delete(key);
       }
       const rows = [...unique.values()];
       for (let start = 0; start < rows.length; start += TRANSACTION_UPSERT_CHUNK) {
@@ -751,25 +804,177 @@ export function createSyncUserRepository(scope: UserScope) {
       accountId: string,
       destination: HouseholdScope,
     ): Promise<MoveAccountResult> {
-      const ownedConnections = db
-        .select({ id: bankConnection.id })
-        .from(bankConnection)
-        .where(eq(bankConnection.userId, scope.userId));
-      const [moved] = await db
-        .update(bankAccount)
-        .set({ householdId: destination.householdId })
+      // The connection first, the order a sync locks them in.
+      const [connection] = await db
+        .update(bankConnection)
+        .set({ defaultHouseholdId: destination.householdId })
         .where(
-          and(eq(bankAccount.id, accountId), inArray(bankAccount.connectionId, ownedConnections)),
+          and(
+            eq(bankConnection.userId, scope.userId),
+            inArray(
+              bankConnection.id,
+              db
+                .select({ id: bankAccount.connectionId })
+                .from(bankAccount)
+                .where(eq(bankAccount.id, accountId)),
+            ),
+          ),
         )
-        .returning({ connectionId: bankAccount.connectionId });
-      if (!moved) {
+        .returning({ id: bankConnection.id });
+      if (!connection) {
         return "not_found";
       }
       await db
-        .update(bankConnection)
-        .set({ defaultHouseholdId: destination.householdId })
-        .where(eq(bankConnection.id, moved.connectionId));
+        .update(bankAccount)
+        .set({ householdId: destination.householdId })
+        .where(and(eq(bankAccount.id, accountId), eq(bankAccount.connectionId, connection.id)));
       return "ok";
+    },
+
+    // Taken first by every write of what was read from an item, so a sync and a
+    // replacement of the item never interleave. The member row is share-locked
+    // before it, the order a leave takes them in (member_departure_trigger).
+    async lockConnectionItem(
+      db: Database,
+      connectionId: string,
+      providerItemId: string,
+    ): Promise<void> {
+      const owned = and(
+        eq(bankConnection.id, connectionId),
+        eq(bankConnection.userId, scope.userId),
+      );
+      const [current] = await db
+        .select({ defaultHouseholdId: bankConnection.defaultHouseholdId })
+        .from(bankConnection)
+        .where(owned);
+      if (current?.defaultHouseholdId) {
+        await lockMembershipScope(db, scope.userId, current.defaultHouseholdId);
+      }
+      const [locked] = await db
+        .select({ providerItemId: bankConnection.providerItemId })
+        .from(bankConnection)
+        .where(owned)
+        .for("update");
+      if (!locked) {
+        throw new ConnectionNotOwnedError(connectionId);
+      }
+      if (locked.providerItemId !== providerItemId) {
+        throw new ConnectionItemChangedError(connectionId);
+      }
+    },
+
+    // Every account of the connection, each with its live rows dated from
+    // `since` on: what a new item's read is matched against.
+    async listReconnectionAccounts(
+      db: Database,
+      connectionId: string,
+      since: string,
+    ): Promise<StoredReconnectedAccount[]> {
+      await requireOwnedConnection(db, connectionId);
+      const accounts = await db
+        .select()
+        .from(bankAccount)
+        .where(eq(bankAccount.connectionId, connectionId))
+        .orderBy(asc(bankAccount.createdAt), asc(bankAccount.providerAccountId));
+      const rows = await db
+        .select({
+          accountId: bankTransaction.accountId,
+          key: bankTransaction.providerTransactionId,
+          type: bankTransaction.type,
+          amountCentavos: bankTransaction.amountCentavos,
+          currency: bankTransaction.currency,
+          date: bankTransaction.date,
+          description: bankTransaction.description,
+        })
+        .from(bankTransaction)
+        .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
+        .where(
+          and(
+            eq(bankAccount.connectionId, connectionId),
+            isNull(bankTransaction.removedAt),
+            gte(bankTransaction.date, since),
+          ),
+        )
+        .orderBy(asc(bankTransaction.date), asc(bankTransaction.providerTransactionId));
+      return accounts.map((account) => ({
+        key: account.providerAccountId,
+        type: account.type,
+        productType: account.productType,
+        name: account.name,
+        currency: account.currency,
+        balanceCentavos: account.balanceCentavos,
+        holderDocumentHash: account.holderDocumentHash,
+        dueDate: account.dueDate,
+        acquisitionDate: account.acquisitionDate,
+        closed: account.closedAt !== null,
+        transactions: rows.filter((row) => row.accountId === account.id),
+      }));
+    },
+
+    async replaceItem(
+      db: Database,
+      connectionId: string,
+      item: { providerItemId: string; institutionProviderId: string; replacedAt: Date },
+    ): Promise<void> {
+      await requireOwnedConnection(db, connectionId);
+      await db
+        .update(bankConnection)
+        .set({
+          providerItemId: item.providerItemId,
+          institutionProviderId: item.institutionProviderId,
+          itemReplacedAt: item.replacedAt,
+          wideReadAttemptedAt: item.replacedAt,
+          rereadSince: null,
+        })
+        .where(eq(bankConnection.id, connectionId));
+    },
+
+    // Gives matched accounts and transactions the new item's ids, so the next
+    // write finds the rows that are already there. An id another row of the
+    // account holds is left to that row.
+    async adoptProviderIds(
+      db: Database,
+      connectionId: string,
+      matches: readonly ReconnectedAccountMatch[],
+    ): Promise<void> {
+      await requireOwnedConnection(db, connectionId);
+      const accounts = await db
+        .select({ id: bankAccount.id, providerAccountId: bankAccount.providerAccountId })
+        .from(bankAccount)
+        .where(eq(bankAccount.connectionId, connectionId));
+      const accountIds = new Map(
+        accounts.map((account) => [account.providerAccountId, account.id]),
+      );
+      // In the order member_departure_trigger locks them.
+      for (const match of [...matches].sort((a, b) => (a.storedKey < b.storedKey ? -1 : 1))) {
+        const accountId = accountIds.get(match.storedKey);
+        if (!accountId) {
+          continue;
+        }
+        await db
+          .update(bankAccount)
+          .set({ providerAccountId: match.incomingKey, reconcileFrom: match.reconcileFrom })
+          .where(eq(bankAccount.id, accountId));
+        const changed = match.transactions.filter((pair) => pair.storedKey !== pair.incomingKey);
+        for (let start = 0; start < changed.length; start += TRANSACTION_UPSERT_CHUNK) {
+          const values = sql.join(
+            changed
+              .slice(start, start + TRANSACTION_UPSERT_CHUNK)
+              .map((pair) => sql`(${pair.storedKey}, ${pair.incomingKey})`),
+            sql`, `,
+          );
+          await db.execute(sql`
+            update bank_transaction as target set provider_transaction_id = given.new_id
+            from (values ${values}) as given(old_id, new_id)
+            where target.account_id = ${accountId}
+              and target.provider_transaction_id = given.old_id
+              and not exists (
+                select 1 from bank_transaction taken
+                where taken.account_id = ${accountId}
+                  and taken.provider_transaction_id = given.new_id
+              )`);
+        }
+      }
     },
 
     // Returns how many attempts in a row have now failed (ADR-0012).
@@ -777,6 +982,7 @@ export function createSyncUserRepository(scope: UserScope) {
       db: Database,
       connectionId: string,
       error: ConnectionSyncFailure,
+      readFromItemId?: string,
     ): Promise<number> {
       await requireOwnedConnection(db, connectionId);
       const [row] = await db
@@ -785,8 +991,16 @@ export function createSyncUserRepository(scope: UserScope) {
           lastSyncError: error,
           consecutiveSyncFailures: sql`${bankConnection.consecutiveSyncFailures} + 1`,
         })
-        .where(eq(bankConnection.id, connectionId))
+        .where(
+          and(
+            eq(bankConnection.id, connectionId),
+            readFromItemId ? eq(bankConnection.providerItemId, readFromItemId) : undefined,
+          ),
+        )
         .returning({ consecutiveSyncFailures: bankConnection.consecutiveSyncFailures });
+      if (!row && readFromItemId) {
+        throw new ConnectionItemChangedError(connectionId);
+      }
       return row?.consecutiveSyncFailures ?? 0;
     },
 
@@ -823,7 +1037,12 @@ export function createSyncUserRepository(scope: UserScope) {
     // shouldNarrowFirstSync). It only ever moves later: an old date would
     // otherwise leave a new, very large account failing forever. Nothing
     // clears it, and it is read only for accounts with no rows yet.
-    async narrowFirstSync(db: Database, connectionId: string, since: string): Promise<void> {
+    async narrowFirstSync(
+      db: Database,
+      connectionId: string,
+      since: string,
+      readFromItemId?: string,
+    ): Promise<void> {
       await requireOwnedConnection(db, connectionId);
       await db
         .update(bankConnection)
@@ -831,6 +1050,7 @@ export function createSyncUserRepository(scope: UserScope) {
         .where(
           and(
             eq(bankConnection.id, connectionId),
+            readFromItemId ? eq(bankConnection.providerItemId, readFromItemId) : undefined,
             or(isNull(bankConnection.firstSyncSince), lt(bankConnection.firstSyncSince, since)),
           ),
         );

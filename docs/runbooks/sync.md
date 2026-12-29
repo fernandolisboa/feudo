@@ -84,6 +84,25 @@ concurrent submit of the same Item ID is reported as already connected.
   the same reason the wizard offers the field: a MeuPluggy connection's own name is never the bank.
   Only `bank_connection.institution_name` changes; nothing is sent to Meu Pluggy.
 
+## Replacing the Item ID (ADR-0005)
+
+"Trocar Item ID", in "Suas conexões", for an authorization that came back as another item
+(`replaceConnectionItem`, user-scoped). Same per-user rate limit as adding a connection. Every read
+happens first; one transaction then locks the connection, matches the new item against the stored
+accounts and rows from the first-sync window, swaps the ids and writes the read as a sync would.
+
+| outcome                    | meaning                                                            |
+| -------------------------- | ------------------------------------------------------------------ |
+| `ok`                       | ids swapped; accounts, rows and choices kept                       |
+| `different_accounts`       | the accounts do not look like this connection's; nothing written   |
+| `still_loading`            | the item is `UPDATING`; try again in a few minutes                 |
+| `already_connected`        | the Item ID is on one of the user's connections, this one included |
+| `item_not_found`           | no such item for these credentials                                 |
+| `reauthorization_required` | the new item is itself `LOGIN_ERROR`                               |
+
+`not_found`, credential, rate-limit and provider outcomes are the ones adding a connection has. The
+refusal is deliberate when in doubt: the member can still add the new connection instead.
+
 ## Providers (ADR-0005)
 
 `DataProvider` (`provider/provider.ts`) has one method, `authenticate(credentials)`, returning a
@@ -160,12 +179,14 @@ An international purchase arrives in its original currency; when Pluggy sends
 ### Re-reading further back
 
 `bank_connection.reread_since` is null unless an operator sets it. It only moves the next sync's
-`dateFrom` earlier (the earlier of that date and the account's normal window); the created-since read
-and the backfill of an account with no rows happen as usual, so a date later than the normal window
-changes nothing and leaves no gap. Removals are reconciled over the whole window, and the column is
-cleared in the same transaction. `listing_too_long` or `too_slow` clear it too, so the daily read
-goes back to normal (pick a later date and ask again); other failures leave it for the next run. A
-failed re-read never narrows a first sync.
+`dateFrom` earlier (the earlier of that date and the account's normal window, the backfill of an
+account with no rows included); the created-since read happens as usual, so a date later than the
+normal window changes nothing and leaves no gap. Removals are reconciled over the whole window, and
+the column is cleared in the same transaction. `listing_too_long` or `too_slow` clear it too, so the
+daily read goes back to normal (pick a later date and ask again); other failures leave it for the
+next run. A failed re-read never narrows a first sync. On a connection whose item was replaced it
+never touches rows before `reconcile_from`: none is looked up or removed, and nothing dated before
+the new item's first day is inserted.
 
 It rewrites stored transactions, so it needs the owner's yes. It is the one operator write to
 production outside migrations (`database.md`).
@@ -184,7 +205,8 @@ The cron route's response is `{ ok, steps: { connections: { ok, synced, failed, 
   `bank_connection.last_sync_error` names why (`provider_unavailable`, `listing_too_long`,
   `too_slow`, `timed_out`, `invalid_credentials`, `reauthorization_required`, `no_credentials`,
   `credentials_unreadable`, `failed`).
-- `gone`: the connection was deleted (by its owner, through the app) while this run was reading it;
+- `gone`: the connection was deleted, or its Item ID replaced (by its owner, through the app), while
+  this run was reading it;
   nothing was recorded for it, nothing to act on. Recording a failure and counting a connection as
   `failed` happen in that order, so a delete racing the failure write is counted `gone`, never both.
 - `unreached`: the run's deadline (`runConnectionsSyncStep`'s `budgetMs`, from the route's own
@@ -193,7 +215,7 @@ The cron route's response is `{ ok, steps: { connections: { ok, synced, failed, 
   near the front (see below).
 - `ok` is true unless at least one connection was attempted and every attempted one failed — a run
   that only found deleted or unreached connections is not an incident.
-- An error other than `ConnectionNotOwnedError` raised while a connection is being attempted (a
+- An error other than `ConnectionNotOwnedError` or `ConnectionItemChangedError` raised while a connection is being attempted (a
   transient database failure, a bug in a provider implementation) is caught for that connection
   alone: counted `failed` and logged (`console.warn`) with the error's name and the connection's id
   only, nothing else. The run moves on to the next connection instead of the whole step coming back

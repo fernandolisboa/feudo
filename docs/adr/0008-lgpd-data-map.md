@@ -123,3 +123,4 @@ A person can authorize Arca to read the summary above directly (ADR-0016, #190).
 ## Amendment 2026-12-29: the consent text in topics
 
 - The bank-connection consent text is shown in topics with headings, its sentences unchanged; the stored text includes the headings, so the consent scope version is `2026-12-29`. Nobody is asked again.
+- Replacing a connection's Item ID (amended 2026-12-29, ADR-0005) keeps the connection's consent: the same person authorizes the same bank for the same scope, so no new row is recorded.
