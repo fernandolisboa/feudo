@@ -162,6 +162,29 @@ describe("dialogs held while sending", () => {
   );
 });
 
+describe("a dialog opened again after a refusal", () => {
+  const refusable = cases.filter(({ name }) =>
+    ["delete connection", "move account", "remove credentials"].includes(name),
+  );
+
+  it.each(refusable)(
+    "$name does not show the old error",
+    async ({ element, action, open, submit, cancel }) => {
+      action.mockResolvedValue({ status: "error", message: "Não deu." });
+      render(element);
+      await open();
+      await press(submit);
+      expect(screen.getByRole("alert").textContent).toContain("Não deu.");
+
+      await press(cancel);
+      await open();
+
+      expect(screen.getByRole("dialog")).toBeDefined();
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
+});
+
 describe("dialogs whose request never arrives", () => {
   const dropped = cases.filter(({ name }) =>
     ["replace Item ID", "delete connection", "move account", "remove credentials"].includes(name),

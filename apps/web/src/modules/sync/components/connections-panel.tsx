@@ -45,7 +45,7 @@ export function ConnectionsPanel({
         </p>
         {hasCredentials ? (
           <div className="flex flex-wrap items-center gap-2">
-            <AddConnectionDialog householdId={householdId} />
+            <AddConnectionDialog key={householdId} householdId={householdId} />
             <RemoveCredentialsDialog />
           </div>
         ) : null}

@@ -54,6 +54,7 @@ export async function getSyncExportData(session: CurrentSession) {
           lastSyncedAt: bankConnection.lastSyncedAt,
           lastSyncAttemptedAt: bankConnection.lastSyncAttemptedAt,
           providerUpdatedAt: bankConnection.providerUpdatedAt,
+          itemReplacedAt: bankConnection.itemReplacedAt,
           lastSyncError: bankConnection.lastSyncError,
           consentId: bankConnection.consentId,
         })

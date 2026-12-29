@@ -160,6 +160,15 @@ describe("buildPlacementViews", () => {
     });
   });
 
+  it("adds a CDI position's fixed spread to its yield", () => {
+    const yieldOf = (spreadPpm: number | null) =>
+      buildPlacementViews([{ ...CDB, ratePpm: 1_000_000, spreadPpm }], RATES, TODAY).ranking.top[0]
+        ?.netYieldLabel;
+
+    expect(yieldOf(null)).toBe("12,3% a.a. depois do IR");
+    expect(yieldOf(50_000)).toBe("17% a.a. depois do IR");
+  });
+
   it("labels the worst bracket when the acquisition date is unknown", () => {
     const views = buildPlacementViews([{ ...CDB, acquisitionDate: null }], RATES, TODAY);
     expect(views.positions[0]?.taxLabel).toBe("22,5%, data de aplicação desconhecida");

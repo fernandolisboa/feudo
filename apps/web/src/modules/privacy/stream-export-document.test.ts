@@ -71,6 +71,7 @@ const BASE_DOCUMENT: ExportDocument = {
       lastSyncedAt: "2026-01-02T00:00:00.000Z",
       lastSyncAttemptedAt: "2026-01-02T00:00:00.000Z",
       providerUpdatedAt: null,
+      itemReplacedAt: null,
       lastSyncError: null,
       consentId: "consent-1",
     },

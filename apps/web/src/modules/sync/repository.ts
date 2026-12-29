@@ -575,8 +575,6 @@ export function createSyncUserRepository(scope: UserScope) {
         .then(providerIdsOf);
     },
 
-    // The lately removed rows of a connection, and the live ones that could be
-    // any of them under a new id.
     async listReplacementCandidates(
       db: Database,
       connectionId: string,
@@ -863,8 +861,6 @@ export function createSyncUserRepository(scope: UserScope) {
       }
     },
 
-    // Every account of the connection, each with its live rows dated from
-    // `since` on: what a new item's read is matched against.
     async listReconnectionAccounts(
       db: Database,
       connectionId: string,
@@ -1013,7 +1009,7 @@ export function createSyncUserRepository(scope: UserScope) {
       db: Database,
       connectionId: string,
       error: ConnectionSyncFailure,
-      readFromItemId?: string,
+      readFromItemId: string,
     ): Promise<number> {
       await requireOwnedConnection(db, connectionId);
       const [row] = await db
@@ -1025,14 +1021,14 @@ export function createSyncUserRepository(scope: UserScope) {
         .where(
           and(
             eq(bankConnection.id, connectionId),
-            readFromItemId ? eq(bankConnection.providerItemId, readFromItemId) : undefined,
+            eq(bankConnection.providerItemId, readFromItemId),
           ),
         )
         .returning({ consecutiveSyncFailures: bankConnection.consecutiveSyncFailures });
-      if (!row && readFromItemId) {
+      if (!row) {
         throw new ConnectionItemChangedError(connectionId);
       }
-      return row?.consecutiveSyncFailures ?? 0;
+      return row.consecutiveSyncFailures;
     },
 
     async recordWideReadAttempt(

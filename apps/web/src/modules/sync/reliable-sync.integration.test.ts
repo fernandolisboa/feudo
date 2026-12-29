@@ -294,6 +294,25 @@ describe("late postings", () => {
     });
   });
 
+  it("does not narrow from a weekly wide read, which the next run does not repeat", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
+      await db
+        .update(bankConnection)
+        .set({ wideReadAttemptedAt: null })
+        .where(eq(bankConnection.id, connectionId));
+      const state = bank({
+        accountIds: ["acc-1", "acc-new"],
+        posted: [tx("known", "2026-09-19")],
+        failSince: new Map([["acc-new", new ProviderListingTooLongError("transactions")]]),
+      });
+
+      await run(db, state);
+
+      expect((await connectionRow(db, connectionId)).firstSyncSince).toBeNull();
+    });
+  });
+
   it("does not narrow when every account was reading incrementally", async () => {
     await withTwoUsers(async ({ db, userA }) => {
       const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
@@ -982,6 +1001,28 @@ describe("the weekly wide read", () => {
 
       await run(db, bank({ needsReauthorization: true }));
       expect((await connectionRow(db, connectionId)).wideReadAttemptedAt).toBeNull();
+    });
+  });
+
+  it("leaves one live row when an old one is recreated under a date weeks away", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [
+        tx("original", "2026-07-24"),
+        tx("recent", "2026-09-19"),
+      ]);
+      await setConnection(db, connectionId, { wideReadAttemptedAt: null });
+      const state = bank({
+        posted: [tx("recreated", "2026-08-14"), tx("recent", "2026-09-19")],
+      });
+
+      await run(db, state);
+
+      const rows = await rowsOf(db, connectionId);
+      expect(rows.get("original")?.removedAt).toEqual(NOW);
+      expect(
+        [...rows.values()].filter((row) => row.removedAt === null).map((row) => row.date),
+      ).toEqual(expect.arrayContaining(["2026-08-14", "2026-09-19"]));
+      expect([...rows.values()].filter((row) => row.removedAt === null)).toHaveLength(2);
     });
   });
 

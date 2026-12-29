@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -16,7 +16,6 @@ import {
 import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
-import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 
 import { deleteConnectionAction } from "../actions";
 import { t } from "../strings";
@@ -24,18 +23,10 @@ import { catchRejectedRequest } from "./catch-rejected-request";
 
 const deleteConnection = catchRejectedRequest(deleteConnectionAction);
 
-export function DeleteConnectionDialog({
-  connectionId,
-  institutionName,
-}: {
-  connectionId: string;
-  institutionName: string;
-}) {
-  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
-  const [state, formAction, isPending] = useActionState(deleteConnection, initialActionState);
-  useHoldDialog(holdWhile, isPending);
+type DeleteConnectionDialogProps = { connectionId: string; institutionName: string };
 
-  useCloseOnSuccess(state, setOpen);
+export function DeleteConnectionDialog(props: DeleteConnectionDialogProps) {
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -43,44 +34,67 @@ export function DeleteConnectionDialog({
         {t.connections.deleteAction}
       </DialogTrigger>
       <DialogContent>
-        <form action={formAction} className="flex flex-col gap-4">
-          <input type="hidden" name="connectionId" value={connectionId} />
-          <DialogHeader>
-            <DialogTitle>
-              {interpolate(t.connections.deleteDialog.title, "{institution}", institutionName)}
-            </DialogTitle>
-            <DialogDescription render={<div />} className="flex flex-col gap-2">
-              {t.connections.deleteDialog.description.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-            </DialogDescription>
-          </DialogHeader>
-
-          {state.status === "error" ? (
-            <Alert variant="destructive">
-              <AlertDescription>{state.message}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPending}
-              onClick={() => {
-                setOpen(false);
-              }}
-            >
-              {t.connections.deleteDialog.cancel}
-            </Button>
-            <Button type="submit" variant="destructive" disabled={isPending}>
-              {isPending
-                ? t.connections.deleteDialog.submitting
-                : t.connections.deleteDialog.confirm}
-            </Button>
-          </DialogFooter>
-        </form>
+        <DeleteConnectionForm {...props} onClose={setOpen} holdWhile={holdWhile} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Lives inside DialogContent, so closing the dialog discards the last error.
+function DeleteConnectionForm({
+  connectionId,
+  institutionName,
+  onClose,
+  holdWhile,
+}: DeleteConnectionDialogProps & {
+  onClose: (open: boolean) => void;
+  holdWhile: (isPending: boolean) => void;
+}) {
+  const [state, formAction, isPending] = useActionState(deleteConnection, initialActionState);
+  useHoldDialog(holdWhile, isPending);
+  // An effect rather than useCloseOnSuccess, which would set the parent's state
+  // while this child renders.
+  useEffect(() => {
+    if (state.status === "success") {
+      onClose(false);
+    }
+  }, [state, onClose]);
+
+  return (
+    <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="connectionId" value={connectionId} />
+      <DialogHeader>
+        <DialogTitle>
+          {interpolate(t.connections.deleteDialog.title, "{institution}", institutionName)}
+        </DialogTitle>
+        <DialogDescription render={<div />} className="flex flex-col gap-2">
+          {t.connections.deleteDialog.description.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </DialogDescription>
+      </DialogHeader>
+
+      {state.status === "error" ? (
+        <Alert variant="destructive">
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isPending}
+          onClick={() => {
+            onClose(false);
+          }}
+        >
+          {t.connections.deleteDialog.cancel}
+        </Button>
+        <Button type="submit" variant="destructive" disabled={isPending}>
+          {isPending ? t.connections.deleteDialog.submitting : t.connections.deleteDialog.confirm}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

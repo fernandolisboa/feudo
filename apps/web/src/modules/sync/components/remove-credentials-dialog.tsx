@@ -19,8 +19,6 @@ import { t } from "../strings";
 
 export function RemoveCredentialsDialog() {
   const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
-  const { errorMessage, isPending, run } = useActionInTransition(t.errors.requestFailed);
-  useHoldDialog(holdWhile, isPending);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -28,48 +26,66 @@ export function RemoveCredentialsDialog() {
         {t.connections.removeCredentialsAction}
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t.connections.removeCredentialsDialog.title}</DialogTitle>
-          <DialogDescription>{t.connections.removeCredentialsDialog.description}</DialogDescription>
-        </DialogHeader>
-
-        {errorMessage ? (
-          <Alert variant="destructive">
-            <AlertDescription>{errorMessage}</AlertDescription>
-          </Alert>
-        ) : null}
-
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isPending}
-            onClick={() => {
-              setOpen(false);
-            }}
-          >
-            {t.connections.removeCredentialsDialog.cancel}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={isPending}
-            onClick={() => {
-              run(async () => {
-                const result = await removeCredentialsAction();
-                if (result.status === "success") {
-                  setOpen(false);
-                }
-                return result;
-              });
-            }}
-          >
-            {isPending
-              ? t.connections.removeCredentialsDialog.submitting
-              : t.connections.removeCredentialsDialog.confirm}
-          </Button>
-        </DialogFooter>
+        <RemoveCredentialsConfirmation onClose={setOpen} holdWhile={holdWhile} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Lives inside DialogContent, so closing the dialog discards the last error.
+function RemoveCredentialsConfirmation({
+  onClose,
+  holdWhile,
+}: {
+  onClose: (open: boolean) => void;
+  holdWhile: (isPending: boolean) => void;
+}) {
+  const { errorMessage, isPending, run } = useActionInTransition(t.errors.requestFailed);
+  useHoldDialog(holdWhile, isPending);
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t.connections.removeCredentialsDialog.title}</DialogTitle>
+        <DialogDescription>{t.connections.removeCredentialsDialog.description}</DialogDescription>
+      </DialogHeader>
+
+      {errorMessage ? (
+        <Alert variant="destructive">
+          <AlertDescription>{errorMessage}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isPending}
+          onClick={() => {
+            onClose(false);
+          }}
+        >
+          {t.connections.removeCredentialsDialog.cancel}
+        </Button>
+        <Button
+          type="button"
+          variant="destructive"
+          disabled={isPending}
+          onClick={() => {
+            run(async () => {
+              const result = await removeCredentialsAction();
+              if (result.status === "success") {
+                onClose(false);
+              }
+              return result;
+            });
+          }}
+        >
+          {isPending
+            ? t.connections.removeCredentialsDialog.submitting
+            : t.connections.removeCredentialsDialog.confirm}
+        </Button>
+      </DialogFooter>
+    </>
   );
 }

@@ -63,6 +63,34 @@ function invalidFormState(issues: { path: PropertyKey[] }[]): SyncFormState {
     : { status: "error", message: t.errors.invalidInput };
 }
 
+type ProviderRefusal =
+  | "rate_limited"
+  | "invalid_credentials"
+  | "item_not_found"
+  | "already_connected"
+  | "reauthorization_required"
+  | "provider_unavailable"
+  | "failed";
+
+function providerRefusalState(status: ProviderRefusal): SyncFormState {
+  switch (status) {
+    case "rate_limited":
+      return { status: "error", message: t.errors.rateLimited };
+    case "invalid_credentials":
+      return { status: "error", message: t.errors.invalidCredentials };
+    case "item_not_found":
+      return itemIdError(t.errors.itemNotFound);
+    case "already_connected":
+      return itemIdError(t.errors.alreadyConnected);
+    case "reauthorization_required":
+      return itemIdError(t.errors.reauthorizationRequired);
+    case "provider_unavailable":
+      return { status: "error", message: t.errors.providerUnavailable };
+    case "failed":
+      return { status: "error", message: t.errors.connectFailed };
+  }
+}
+
 export type AcceptConsentState = ActionState | { status: "accepted"; consentId: string };
 
 export async function acceptConsentAction(
@@ -135,19 +163,13 @@ export async function connectProviderAction(
     case "consent_required":
       return { status: "error", message: t.errors.consentRequired };
     case "rate_limited":
-      return { status: "error", message: t.errors.rateLimited };
     case "invalid_credentials":
-      return { status: "error", message: t.errors.invalidCredentials };
     case "item_not_found":
-      return itemIdError(t.errors.itemNotFound);
     case "already_connected":
-      return itemIdError(t.errors.alreadyConnected);
     case "reauthorization_required":
-      return itemIdError(t.errors.reauthorizationRequired);
     case "provider_unavailable":
-      return { status: "error", message: t.errors.providerUnavailable };
     case "failed":
-      return { status: "error", message: t.errors.connectFailed };
+      return providerRefusalState(outcome.status);
   }
 }
 
@@ -186,19 +208,13 @@ export async function addConnectionAction(
     case "credentials_unreadable":
       return { status: "error", message: t.errors.credentialsUnreadable };
     case "rate_limited":
-      return { status: "error", message: t.errors.rateLimited };
     case "invalid_credentials":
-      return { status: "error", message: t.errors.invalidCredentials };
     case "item_not_found":
-      return itemIdError(t.errors.itemNotFound);
     case "already_connected":
-      return itemIdError(t.errors.alreadyConnected);
     case "reauthorization_required":
-      return itemIdError(t.errors.reauthorizationRequired);
     case "provider_unavailable":
-      return { status: "error", message: t.errors.providerUnavailable };
     case "failed":
-      return { status: "error", message: t.errors.connectFailed };
+      return providerRefusalState(outcome.status);
   }
 }
 
@@ -234,24 +250,18 @@ export async function replaceConnectionItemAction(
       return { status: "error", message: t.errors.noCredentials };
     case "credentials_unreadable":
       return { status: "error", message: t.errors.credentialsUnreadable };
-    case "rate_limited":
-      return { status: "error", message: t.errors.rateLimited };
-    case "invalid_credentials":
-      return { status: "error", message: t.errors.invalidCredentials };
-    case "item_not_found":
-      return itemIdError(t.errors.itemNotFound);
-    case "already_connected":
-      return itemIdError(t.errors.alreadyConnected);
-    case "reauthorization_required":
-      return itemIdError(t.errors.reauthorizationRequired);
     case "still_loading":
       return itemIdError(t.errors.stillLoading);
     case "different_accounts":
       return itemIdError(t.errors.differentAccounts);
+    case "rate_limited":
+    case "invalid_credentials":
+    case "item_not_found":
+    case "already_connected":
+    case "reauthorization_required":
     case "provider_unavailable":
-      return { status: "error", message: t.errors.providerUnavailable };
     case "failed":
-      return { status: "error", message: t.errors.connectFailed };
+      return providerRefusalState(outcome.status);
   }
 }
 

@@ -116,9 +116,9 @@ describe("sync user-scoped repository isolation (integration)", () => {
       await expect(
         repositoryB.closeUnlistedAccounts(db, connectionId, [], { closedAt: new Date() }),
       ).rejects.toThrow(ConnectionNotOwnedError);
-      await expect(repositoryB.recordSyncFailure(db, connectionId, "failed")).rejects.toThrow(
-        ConnectionNotOwnedError,
-      );
+      await expect(
+        repositoryB.recordSyncFailure(db, connectionId, "failed", ITEM_ID),
+      ).rejects.toThrow(ConnectionNotOwnedError);
       await expect(repositoryB.recordSyncAttempt(db, connectionId, new Date())).rejects.toThrow(
         ConnectionNotOwnedError,
       );

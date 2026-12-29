@@ -193,7 +193,7 @@ async function findUsableConsent(
 }
 
 // Server Actions never pass through Better Auth's limiter (auth/options.ts),
-// so the two entry points that reach the provider keep their own per-user
+// so the three entry points that reach the provider keep their own per-user
 // ceiling: enough for a person mistyping a secret, not for a script turning
 // Feudo into a credential-testing proxy against Pluggy.
 export const AUTH_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
@@ -319,6 +319,10 @@ type Removals = {
 
 const REMOVED_RECHECK_DAYS = 60;
 
+function removedRecheckSince(now: Date): Date {
+  return new Date(now.getTime() - REMOVED_RECHECK_DAYS * 24 * 60 * 60 * 1000);
+}
+
 // A provider failure of one lookup only skips that step, for that account.
 async function findByIdOrWarn(
   client: ProviderClient,
@@ -354,7 +358,7 @@ async function reconcileTransactions(
   now: Date,
   itemReplacedAt: Date | null,
 ): Promise<Removals> {
-  const removedSince = new Date(now.getTime() - REMOVED_RECHECK_DAYS * 24 * 60 * 60 * 1000);
+  const removedSince = removedRecheckSince(now);
   const result: Removals = { found: [], removals: [] };
   for (const { account, since, ids, createdNearWindowStart } of reads) {
     const { providerAccountId } = account;
@@ -407,7 +411,7 @@ async function carryToReplacements(
   connection: Pick<ConnectionToSync, "id" | "userId">,
   now: Date,
 ): Promise<void> {
-  const removedSince = new Date(now.getTime() - REMOVED_RECHECK_DAYS * 24 * 60 * 60 * 1000);
+  const removedSince = removedRecheckSince(now);
   const { removed, live } = await repository.listReplacementCandidates(
     db,
     connection.id,
@@ -1048,7 +1052,9 @@ async function syncConnection(
   let removed: Removals;
   let described: ProviderConnection;
   let readsBackfill = false;
-  const mayNarrow = () => rereadSince === null && readsBackfill;
+  let wideRead = false;
+  // A re-read or a wide read is not repeated by the next run, which can narrow.
+  const mayNarrow = () => rereadSince === null && !wideRead && readsBackfill;
   try {
     const history = await repository.listAccountsWithHistory(db, connection.id);
     readsBackfill = history.size === 0;
@@ -1060,7 +1066,7 @@ async function syncConnection(
     if (described.needsReauthorization) {
       return { status: "reauthorization_required" };
     }
-    const wideRead =
+    wideRead =
       connection.lastSyncedAt !== null &&
       history.size > 0 &&
       isWideReadDue(now, connection.wideReadAttemptedAt);
