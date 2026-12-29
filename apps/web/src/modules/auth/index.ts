@@ -1,4 +1,5 @@
 export {
+  confirmEmailAction,
   requestMagicLinkAction,
   requestPasswordResetAction,
   resendVerificationAction,
@@ -28,6 +29,10 @@ export {
 } from "./connected-apps/connection";
 export { AcceptTermsForm } from "./components/accept-terms-form";
 export { AuthShell } from "./components/auth-shell";
+export { ConfirmEmailForm } from "./components/confirm-email-form";
+export { EmailLinkInsteadForm } from "./components/email-link-instead-form";
+export { readConfirmation } from "./confirmation";
+export { confirmedSignInPath, expiredConfirmationPath } from "./verification-link-url";
 export { ClearOfflineCopies } from "./components/clear-offline-copies";
 export { CreatePasswordForm } from "./components/create-password-form";
 export { ForgotPasswordForm } from "./components/forgot-password-form";

@@ -21,7 +21,11 @@ export function sanitizeNextPath(value: string | null | undefined): string | nul
 }
 
 export function withNextPath(path: string, next: string | null | undefined): string {
-  return next ? `${path}?next=${encodeURIComponent(next)}` : path;
+  if (!next) {
+    return path;
+  }
+  const separator = path.includes("?") ? "&" : "?";
+  return `${path}${separator}next=${encodeURIComponent(next)}`;
 }
 
 // FormData.get returns FormDataEntryValue (string | File | null); a hidden

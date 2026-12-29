@@ -31,7 +31,7 @@ import { guardConnectedAppRequest } from "./connected-apps/guards";
 import { connectedAppsProvider } from "./connected-apps/provider";
 import { getEmailSender } from "./email/select";
 import { reserveEmailQuota } from "./email-quota";
-import { readAuthBaseUrl } from "./env";
+import { readAuthBaseUrl, readAuthSecret } from "./env";
 import { hasPendingInvitation, INVITATION_RATE_LIMITED_CODE } from "./invitations";
 import { offerNewPasswordAfter } from "./magic-link-url";
 import { hasPasswordSignIn } from "./password-sign-in";
@@ -45,6 +45,7 @@ import {
   RESET_PASSWORD_EXPIRES_IN_SECONDS,
   VERIFICATION_EXPIRES_IN_SECONDS,
 } from "./token-expiry";
+import { confirmationPageUrl, nextFromCallbackUrl, readSignUpNext } from "./verification-link-url";
 
 // A household is a small pool of people, not an org chart: 20 households per
 // user is already generous headroom and keeps a compromised account from
@@ -340,7 +341,7 @@ export function buildAuthOptions(
 
   return {
     database: drizzleAdapter(db, { provider: "pg" }),
-    secret: env.BETTER_AUTH_SECRET,
+    secret: readAuthSecret(env),
     baseURL,
     trustedOrigins: [baseURL],
     // The OAuth provider answers discovery before any hook runs (ADR-0016).
@@ -393,9 +394,10 @@ export function buildAuthOptions(
         }
         return Promise.resolve();
       },
-      onExistingUserSignUp: async ({ user }) => {
+      onExistingUserSignUp: async ({ user }, request) => {
         try {
-          const email = buildExistingSignUpEmail(baseURL, user.emailVerified);
+          const next = await readSignUpNext(request);
+          const email = buildExistingSignUpEmail(baseURL, user.emailVerified, next);
           if (await reserveEmailQuota(db, user.id, "auth")) {
             await emailSender.send({ to: user.email, ...email });
           }
@@ -453,8 +455,12 @@ export function buildAuthOptions(
       sendOnSignUp: true,
       autoSignInAfterVerification: false,
       expiresIn: VERIFICATION_EXPIRES_IN_SECONDS,
-      sendVerificationEmail: async ({ user, url }) => {
-        const email = buildVerificationEmail(url);
+      sendVerificationEmail: async ({ user, url, token }) => {
+        const next = nextFromCallbackUrl(new URL(url).searchParams.get("callbackURL"));
+        const email = buildVerificationEmail(
+          confirmationPageUrl(baseURL, token, next),
+          describeExpiryPtBR(VERIFICATION_EXPIRES_IN_SECONDS),
+        );
         if (!(await reserveEmailQuota(db, user.id, "auth"))) {
           return;
         }
@@ -500,6 +506,19 @@ export function buildAuthOptions(
         markTimingFloorRequestStart(ctx.path, ctx.context);
         // Ahead of every other check: its session read must be the first one.
         await guardConnectedAppRequest(ctx, db, env);
+
+        // Opening a link confirms nothing: confirming an email takes the
+        // sign-up's own password, on our page. Only server-side calls, which
+        // carry no request, reach the endpoint.
+        if (ctx.path === "/verify-email" && ctx.request) {
+          throw ctx.redirect(
+            confirmationPageUrl(
+              baseURL,
+              readQueryStringField(ctx.query, "token") ?? "",
+              nextFromCallbackUrl(readQueryStringField(ctx.query, "callbackURL")),
+            ),
+          );
+        }
 
         if (isBlockedWhileDeletionPending(ctx.path)) {
           const rawSession = await getSessionFromCtx(ctx);
