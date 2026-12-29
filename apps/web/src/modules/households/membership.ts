@@ -1,5 +1,5 @@
 import { APIError } from "better-auth/api";
-import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
 
 import {
   clearActiveHouseholdOnSessions,
@@ -390,10 +390,34 @@ export async function acceptInvitation(
 }
 
 export type InvitationPreview = { householdName: string; role: InvitableRole };
-export type InvitationPreviewOutcome = Outcome<
-  InvitationPreview,
-  "unauthenticated" | "not_found" | "wrong_email" | "failed"
->;
+export type InvitationPreviewOutcome =
+  | Outcome<InvitationPreview, "unauthenticated" | "not_found" | "wrong_email" | "failed">
+  | { status: "already_member"; householdName: string };
+
+// Scoped to the session on both ends: the invite was sent to this email and
+// this user is in the household it names.
+async function householdJoinedThrough(
+  db: Database,
+  invitationId: string,
+  session: CurrentSession,
+): Promise<string | undefined> {
+  const [row] = await db
+    .select({ householdName: organization.name })
+    .from(invitationTable)
+    .innerJoin(organization, eq(invitationTable.organizationId, organization.id))
+    .innerJoin(member, eq(member.organizationId, organization.id))
+    .where(
+      and(
+        eq(invitationTable.id, invitationId),
+        eq(invitationTable.status, "accepted"),
+        eq(invitationTable.email, session.email.toLowerCase()),
+        eq(member.userId, session.userId),
+        isNull(organization.deletionRequestedAt),
+      ),
+    )
+    .limit(1);
+  return row?.householdName;
+}
 
 async function invitationPreviewFromDb(
   db: Database,
@@ -452,7 +476,14 @@ export async function getInvitationPreview(
       return { status: "not_found" };
     }
     if (error instanceof APIError && error.status === "BAD_REQUEST") {
-      return { status: "not_found" };
+      try {
+        const householdName = await householdJoinedThrough(db, invitationId, session);
+        return householdName
+          ? { status: "already_member", householdName }
+          : { status: "not_found" };
+      } catch {
+        return { status: "failed" };
+      }
     }
     return { status: "failed" };
   }
