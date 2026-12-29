@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -10,6 +11,8 @@ import {
   t,
 } from "@/modules/auth";
 import { ROUTES } from "@/lib/routes";
+
+export const metadata: Metadata = { title: `${t.magicLink.title} · Feudo` };
 
 export default async function MagicLinkPage({
   searchParams,
