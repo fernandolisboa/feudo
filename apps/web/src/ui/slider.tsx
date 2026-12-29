@@ -10,8 +10,9 @@ function Slider<Value extends number | readonly number[] = number>({
   value,
   min = 0,
   max = 100,
+  thumbLabel,
   ...props
-}: SliderPrimitive.Root.Props<Value>) {
+}: SliderPrimitive.Root.Props<Value> & { thumbLabel: string }) {
   // A plain number (the common single-thumb case) renders one thumb; only an
   // explicit array of values renders one thumb per value.
   const resolvedValue = value ?? defaultValue;
@@ -25,7 +26,8 @@ function Slider<Value extends number | readonly number[] = number>({
       value={value}
       min={min}
       max={max}
-      thumbAlignment="edge"
+      // "edge" alone emits an inline pre-hydration script the CSP blocks.
+      thumbAlignment="edge-client-only"
       {...props}
     >
       <SliderPrimitive.Control className="relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col">
@@ -42,6 +44,7 @@ function Slider<Value extends number | readonly number[] = number>({
           <SliderPrimitive.Thumb
             data-slot="slider-thumb"
             key={index}
+            getAriaLabel={() => thumbLabel}
             className="border-ring ring-ring/50 relative block size-3 shrink-0 rounded-full border bg-white transition-[color,box-shadow] select-none after:absolute after:-inset-4 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
           />
         ))}
