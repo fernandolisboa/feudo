@@ -68,7 +68,8 @@ Three facts about Pluggy change what a read means. A posting new at the provider
 - A stored row inside the dated window that no read returns, and that is not found by id, is stamped `bank_transaction.removed_at` and hidden from every reader but the data export; it is never deleted. A live row near (7 days either side) a newly created row dated before the window is looked up too, which catches a replacement under a new id, and rows removed in the last 60 days are asked for again so one that returns outside the windows is noticed. A failed lookup removes nothing. Confirming a new link for the surviving leg of a hidden link replaces it, since a transaction is in at most one link.
 - Freshness is the item's `lastUpdatedAt` (`bank_connection.provider_updated_at`), not when Feudo read the snapshot.
 - `bank_connection.reread_since`, set only by an operator, moves one sync's dated window earlier.
-- This supersedes the 2026-09-24 amendment on `first_sync_since`: it is read for any account with no rows, bounded by twelve months, rather than until the connection has a transaction, and narrowing applies when an account was reading the backfill window.
+- This supersedes the 2026-09-24 amendment on `first_sync_since`: it is read for any account with no rows, bounded by twelve months, rather than until the connection has a transaction, and narrowing applies when an account was reading the backfill window. It is also no longer set only once: a later date replaces an earlier one, never the reverse, so an old narrowing cannot leave a new, very large account failing `listing_too_long` forever.
+- The lookups by id are two steps per account, each skipped alone on a provider failure: confirming missing rows, then rechecking the 200 most recently removed ones.
 - An international purchase is stored in the account's currency when Pluggy gives `amountInAccountCurrency`.
 - Only IPCA rates are `inflation_linked`; IGP indexes are `other`.
 

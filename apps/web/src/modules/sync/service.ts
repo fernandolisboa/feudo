@@ -211,13 +211,15 @@ type ConnectionFailure =
 
 type EstablishedConnection = { connectionId: string; accountsCount: number };
 
+const REPLACEMENT_DATE_SPREAD_DAYS = 7;
+
 type AccountPlan = { account: TransactionsAccount; window: ReadWindow };
 
 type AccountRead = {
   account: TransactionsAccount;
   since: string;
   ids: Set<string>;
-  createdBeforeWindow: string[];
+  createdNearWindowStart: string[];
 };
 
 type ConnectionSnapshot = {
@@ -292,7 +294,9 @@ async function readTransactions(
       account,
       since: window.since,
       ids: new Set(rows.map((row) => row.providerTransactionId)),
-      createdBeforeWindow: created.map((row) => row.date).filter((date) => date < window.since),
+      createdNearWindowStart: created
+        .map((row) => row.date)
+        .filter((date) => date < shiftIsoDate(window.since, REPLACEMENT_DATE_SPREAD_DAYS)),
     });
   }
   return { accounts, transactions, reads };
@@ -303,15 +307,34 @@ type Removals = {
   removals: { providerAccountId: string; providerTransactionIds: string[] }[];
 };
 
-const REPLACEMENT_DATE_SPREAD_DAYS = 7;
 const REMOVED_RECHECK_DAYS = 60;
+
+// A provider failure of one lookup only skips that step, for that account.
+async function findByIdOrWarn(
+  client: ProviderClient,
+  account: TransactionsAccount,
+  ids: string[],
+  failureMessage: string,
+): Promise<NormalizedTransaction[] | null> {
+  if (ids.length === 0) {
+    return [];
+  }
+  try {
+    return await client.findTransactions(account, ids);
+  } catch (error) {
+    if (!isProviderFailure(error)) {
+      throw error;
+    }
+    console.warn(`${failureMessage} (${providerFailureDetail(error)})`);
+    return null;
+  }
+}
 
 // A stored row that neither read returned is asked for by id when it should
 // have been there: dated inside the window, or near a newly created row dated
-// before it (the provider replaces a changed transaction under a new id).
-// Found, it was only redated; not found, the provider removed it. Rows removed
-// lately are asked for too, since an id can come back. A failed lookup changes
-// nothing for that account this run.
+// around its start (the provider replaces a changed transaction under a new
+// id). Found, it was only redated; not found, the provider removed it. Rows
+// removed lately are then asked for too, since an id can come back.
 async function reconcileTransactions(
   client: ProviderClient,
   repository: SyncUserRepository,
@@ -322,44 +345,44 @@ async function reconcileTransactions(
 ): Promise<Removals> {
   const removedSince = new Date(now.getTime() - REMOVED_RECHECK_DAYS * 24 * 60 * 60 * 1000);
   const result: Removals = { found: [], removals: [] };
-  for (const { account, since, ids, createdBeforeWindow } of reads) {
+  for (const { account, since, ids, createdNearWindowStart } of reads) {
     const { providerAccountId } = account;
     const live = await repository.listLiveTransactionIds(db, connectionId, providerAccountId, {
       since,
-      around: [...new Set(createdBeforeWindow)].map((date) => ({
+      around: [...new Set(createdNearWindowStart)].map((date) => ({
         from: shiftIsoDate(date, -REPLACEMENT_DATE_SPREAD_DAYS),
         to: shiftIsoDate(date, REPLACEMENT_DATE_SPREAD_DAYS),
       })),
     });
+    const missing = live.filter((id) => !ids.has(id));
+    const confirmed = await findByIdOrWarn(
+      client,
+      account,
+      missing,
+      `sync: confirming removed transactions of one account of connection ${connectionId} failed, none marked`,
+    );
+    if (confirmed) {
+      result.found.push(...confirmed);
+      const foundIds = new Set(confirmed.map((row) => row.providerTransactionId));
+      const gone = missing.filter((id) => !foundIds.has(id));
+      if (gone.length > 0) {
+        result.removals.push({ providerAccountId, providerTransactionIds: gone });
+      }
+    }
+
     const removed = await repository.listRemovedTransactionIds(
       db,
       connectionId,
       providerAccountId,
       removedSince,
     );
-    const missing = live.filter((id) => !ids.has(id));
-    const asked = [...missing, ...removed.filter((id) => !ids.has(id))];
-    if (asked.length === 0) {
-      continue;
-    }
-    let found: NormalizedTransaction[];
-    try {
-      found = await client.findTransactions(account, asked);
-    } catch (error) {
-      if (!isProviderFailure(error)) {
-        throw error;
-      }
-      console.warn(
-        `sync: confirming removed transactions of one account of connection ${connectionId} failed, none marked (${providerFailureDetail(error)})`,
-      );
-      continue;
-    }
-    result.found.push(...found);
-    const foundIds = new Set(found.map((row) => row.providerTransactionId));
-    const gone = missing.filter((id) => !foundIds.has(id));
-    if (gone.length > 0) {
-      result.removals.push({ providerAccountId, providerTransactionIds: gone });
-    }
+    const returned = await findByIdOrWarn(
+      client,
+      account,
+      removed.filter((id) => !ids.has(id)),
+      `sync: rechecking removed transactions of one account of connection ${connectionId} failed, none restored`,
+    );
+    result.found.push(...(returned ?? []));
   }
   return result;
 }

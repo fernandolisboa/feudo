@@ -46,6 +46,7 @@ type Bank = {
   calls: Call[];
   failSince: Map<string, Error>;
   failFind: Error | null;
+  failFindOf: string | null;
   failCreated: Error | null;
   onListAccounts: (() => Promise<void>) | null;
 };
@@ -61,6 +62,7 @@ function bank(overrides: Partial<Bank> = {}): Bank {
     calls: [],
     failSince: new Map(),
     failFind: null,
+    failFindOf: null,
     failCreated: null,
     onListAccounts: null,
     ...overrides,
@@ -127,6 +129,9 @@ function providerOf(state: Bank): DataProvider {
             state.calls.push({ read: "find", account: providerAccountId, ids });
             if (state.failFind) {
               return Promise.reject(state.failFind);
+            }
+            if (state.failFindOf !== null && ids.includes(state.failFindOf)) {
+              return Promise.reject(new ProviderUnavailableError("down", 502));
             }
             return Promise.resolve(
               state.posted.filter(
@@ -353,6 +358,39 @@ describe("a created-since listing that is too long", () => {
   });
 });
 
+describe("an old narrowing date", () => {
+  it("gives way to a later one, so a new very large account can still be read", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
+      await db
+        .update(bankConnection)
+        .set({ firstSyncSince: "2025-11-01" })
+        .where(eq(bankConnection.id, connectionId));
+      const state = bank({
+        accountIds: ["acc-1", "acc-new"],
+        posted: [tx("known", "2026-09-19")],
+        failSince: new Map([["acc-new", new ProviderListingTooLongError("transactions")]]),
+      });
+
+      await run(db, state);
+
+      expect((await connectionRow(db, connectionId)).firstSyncSince).toBe("2026-08-01");
+    });
+  });
+
+  it("is never moved back to an earlier one", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, []);
+      const repository = createSyncUserRepository(userA.scope);
+      await repository.narrowFirstSync(db, connectionId, "2026-08-01");
+
+      await repository.narrowFirstSync(db, connectionId, "2026-06-01");
+
+      expect((await connectionRow(db, connectionId)).firstSyncSince).toBe("2026-08-01");
+    });
+  });
+});
+
 describe("an account whose rows were all removed", () => {
   it("still reads incrementally", async () => {
     await withTwoUsers(async ({ db, userA }) => {
@@ -513,6 +551,68 @@ describe("removed transactions", () => {
 
       const asked = state.calls.flatMap((call) => (call.read === "find" ? call.ids : []));
       expect(asked.sort()).toEqual(["week-after", "week-before"]);
+    });
+  });
+
+  it("catches a pending row dated before the window that settled under a new id inside it", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("pending", "2026-09-11")]);
+      const settled = tx("settled", "2026-09-14");
+
+      await run(db, bank({ posted: [settled], created: [settled] }));
+
+      const rows = await rowsOf(db, connectionId);
+      expect(rows.get("pending")?.removedAt).toEqual(NOW);
+      expect(rows.get("settled")?.removedAt).toBeNull();
+    });
+  });
+
+  it("marks new removals even when rechecking the removed rows fails", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [
+        tx("earlier", "2026-09-19"),
+        tx("gone", "2026-09-18"),
+      ]);
+      const earlier = new Date("2026-09-01T06:00:00.000Z");
+      await db
+        .update(bankTransaction)
+        .set({ removedAt: earlier })
+        .where(eq(bankTransaction.providerTransactionId, "earlier"));
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      const result = await run(db, bank({ failFindOf: "earlier" }));
+
+      expect(result).toMatchObject({ synced: 1, failed: 0 });
+      const rows = await rowsOf(db, connectionId);
+      expect(rows.get("gone")?.removedAt).toEqual(NOW);
+      expect(rows.get("earlier")?.removedAt).toEqual(earlier);
+      expect(warn.mock.calls.flat()).toEqual([
+        `sync: rechecking removed transactions of one account of connection ${connectionId} failed, none restored (ProviderUnavailableError status=502)`,
+      ]);
+      warn.mockRestore();
+    });
+  });
+
+  it("rechecks only the 200 most recently removed rows of an account", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const ids = Array.from({ length: 201 }, (_, index) => `removed-${String(index)}`);
+      await seeded(
+        db,
+        userA,
+        ids.map((id) => tx(id, "2026-09-19")),
+      );
+      await db.update(bankTransaction).set({ removedAt: new Date("2026-09-10T06:00:00.000Z") });
+      await db
+        .update(bankTransaction)
+        .set({ removedAt: new Date("2026-09-01T06:00:00.000Z") })
+        .where(eq(bankTransaction.providerTransactionId, "removed-7"));
+      const state = bank();
+
+      await run(db, state);
+
+      const asked = state.calls.flatMap((call) => (call.read === "find" ? call.ids : []));
+      expect(asked).toHaveLength(200);
+      expect(asked).not.toContain("removed-7");
     });
   });
 
@@ -748,6 +848,24 @@ describe("a requested re-read", () => {
       await run(db, state);
 
       expect((await connectionRow(db, connectionId)).rereadSince).toBe("2026-01-01");
+    });
+  });
+
+  it("never narrows a first sync, even with a new account reading its backfill", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
+      await setRereadSince(db, connectionId, "2026-03-01");
+      const state = bank({
+        accountIds: ["acc-1", "acc-new"],
+        posted: [tx("known", "2026-09-19")],
+        failSince: new Map([["acc-new", new ProviderListingTooLongError("transactions")]]),
+      });
+
+      await run(db, state);
+
+      const connection = await connectionRow(db, connectionId);
+      expect(connection.lastSyncError).toBe("listing_too_long");
+      expect(connection.firstSyncSince).toBeNull();
     });
   });
 
