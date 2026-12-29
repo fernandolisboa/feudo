@@ -78,3 +78,8 @@ Feudo exists to help a household choose the bank for its joint account. Until no
 - The facts sent per option are its score and position, every criterion, the joint account (the reference condition and summary, or that the household corrected it, with no reference summary), the reference card, its cost a year for this household, its waivers and the basic package. A bank in use that cannot be chosen is sent with score and criteria, for comparison. The household's figures sent are average income, average card spend, saved and invested, and checking balances.
 - This supersedes the 2026-12-27 sentence that the analyst's facts are built from a view without the household's figures. Notes typed by members and connection labels still never reach the model.
 - `/` is Nosso banco; `/bancos` keeps the comparison, the account types and the weights, and is reached from it.
+
+## Amendment 2026-12-29: ties, collapsed evidence and source names
+
+- Headlines name together every bank that meets the requirements and shows the same highest score, the displayed integer (`topScoreLeaders`, `packages/core`); places still follow the exact means.
+- On a bank's page each criterion and account-type block starts collapsed, except one with an outdated household correction. Each source link is named after its site and page.
