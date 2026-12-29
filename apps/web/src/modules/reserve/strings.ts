@@ -27,6 +27,8 @@ const en = {
     coverageMeta: "Comes from the reserve's own positions, once there are any.",
     coverageZeroTarget: "The target is zero, so there is nothing to cover.",
     foreignOnly: "The marked accounts are in foreign currency and are not added up.",
+    foreignOnlyOne: "The marked account is in foreign currency and is not added up.",
+    coverageForeignOnly: "No amount in reais to compare with the target.",
   },
   monthlyTable: {
     title: "Fixed cost by month",
@@ -222,6 +224,8 @@ const ptBR = {
     coverageMeta: "Vem das posições da reserva, quando houver alguma.",
     coverageZeroTarget: "A meta está em zero, não há o que cobrir.",
     foreignOnly: "As contas marcadas estão em moeda estrangeira e não entram na soma.",
+    foreignOnlyOne: "A conta marcada está em moeda estrangeira e não entra na soma.",
+    coverageForeignOnly: "Sem valor em reais para comparar com a meta.",
   },
   monthlyTable: {
     title: "Custo fixo por mês",

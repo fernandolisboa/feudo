@@ -1,7 +1,7 @@
 const NAME_MAX = 60;
 
 const TECHNICAL_SEGMENT =
-  /^((default|index)(\..*)?|details|content|id|web|store|apps|html?|htms|pages|paginas|asset_publisher|most_viewed_assets|-)$/i;
+  /^((default|index)(\..*)?|details|content|id|web|store|apps|html?|htms|pages|paginas|asset_publisher|most_viewed_assets|hc|categories|services|api|[a-z]{2}-[a-z]{2}|-)$/i;
 const DIGITS_UUID_OR_STORE_ID = /^(\d+|id\d+|[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12})$/i;
 // The instance ids a CMS (Liferay) puts in the path: 12 characters mixing cases.
 const CMS_INSTANCE_ID = /^(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9]{12}$/;
@@ -10,6 +10,27 @@ const LEADING_BUILD = /^(\d{2,4}-\d{2}-\d{2}[_-](\d{6}[_-])?|\d{6,}-)/;
 // Reclame Aqui ends a slug in "_" and 16 characters, the Nubank community in
 // "-" and 15; both mix cases, which is what tells them from words.
 const TRAILING_ID = /(_(?=[\w-]*[A-Z\d])[\w-]{16}|-(?=[^-]*[a-z])(?=[^-]*[A-Z])[A-Za-z0-9]{15})$/;
+// Path words that name a part of a site, not a page.
+const SECTION_WORDS = new Set([
+  "blog",
+  "brasil",
+  "conta",
+  "contas",
+  "emps",
+  "faq",
+  "home",
+  "investimentos",
+  "mei",
+  "noticias",
+  "perfil",
+  "perguntas frequentes",
+  "pix",
+  "produtos",
+  "produtos servicos",
+  "reclamacao",
+  "tarifas",
+]);
+const DANGLING_CONNECTOR = /( (e|de|da|do|ou|and|&))+$/i;
 const GENERIC_PACKAGE_WORDS = new Set(["com", "br", "android", "app", "mobile", "production"]);
 
 function decoded(text: string): string {
@@ -46,11 +67,42 @@ function isNamed(segment: string): boolean {
   );
 }
 
+function readable(segment: string): string {
+  return words(segment.replace(EXTENSION, "").replace(LEADING_BUILD, "").replace(TRAILING_ID, ""));
+}
+
+function dateName(segments: readonly string[]): string {
+  const date = /(^|\/)(\d{4})\/(\d{2})\/(\d{2})$/.exec(segments.join("/"));
+  return date === null ? "" : `${date[4] ?? ""}/${date[3] ?? ""}/${date[2] ?? ""}`;
+}
+
+// A section word, or a short name the path continues past with a content id, is
+// told apart by that id, or else by the nearest more telling segment before it.
+function told(name: string, segments: readonly string[], index: number): string {
+  const ids = segments.map((segment) => segment.replace(EXTENSION, "")).filter(isContentId);
+  const followed = segments
+    .slice(index + 1)
+    .some((segment) => ids.includes(segment.replace(EXTENSION, "")));
+  const isSection = SECTION_WORDS.has(name.toLowerCase());
+  if (!isSection && !(followed && name.split(" ").length <= 2)) return name;
+  const id = ids.at(-1);
+  if (id !== undefined) return `${name} ${id}`;
+  const earlier = segments.slice(0, index).filter(isNamed).map(readable);
+  const before =
+    earlier.findLast((part) => !SECTION_WORDS.has(part.toLowerCase())) ?? earlier.at(-1);
+  return before === undefined ? name : `${before} ${name}`;
+}
+
+function isContentId(segment: string): boolean {
+  return /^\d{4,}$/.test(segment) && !/^(19|20)\d\d$/.test(segment);
+}
+
 function pageName(url: URL): string {
-  const segment = url.pathname.split("/").filter(Boolean).map(decoded).findLast(isNamed);
-  if (segment === undefined) return "";
-  const slug = segment.replace(EXTENSION, "").replace(LEADING_BUILD, "").replace(TRAILING_ID, "");
-  const name = truncated(words(slug));
+  const segments = url.pathname.split("/").filter(Boolean).map(decoded);
+  const index = segments.findLastIndex(isNamed);
+  const segment = segments[index];
+  if (segment === undefined) return dateName(segments);
+  const name = truncated(told(readable(segment), segments, index));
   return /\.pdf$/i.test(segment) ? `${name} (PDF)` : name;
 }
 
@@ -74,8 +126,11 @@ function sourceName(url: URL, playPackages: number): string {
       page = playPackages > 1 ? parts.join(" ") : "";
     }
   } else {
-    if (host === "apps.apple.com") site = "App Store";
     page = pageName(url);
+    if (host === "apps.apple.com") {
+      site = "App Store";
+      page = page.replace(DANGLING_CONNECTOR, "");
+    }
   }
   return page === "" ? site : `${site} · ${page}`;
 }

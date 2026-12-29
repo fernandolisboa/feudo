@@ -66,7 +66,11 @@ export function ReserveMultipleSelect({
           </SelectContent>
         </Select>
       </div>
-      {errorMessage ? <span className="text-destructive text-xs">{errorMessage}</span> : null}
+      {errorMessage ? (
+        <span role="alert" className="text-destructive text-xs">
+          {errorMessage}
+        </span>
+      ) : null}
     </div>
   );
 }

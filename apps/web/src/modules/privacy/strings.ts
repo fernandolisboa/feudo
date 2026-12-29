@@ -25,7 +25,7 @@ const en = {
     leftOutLabel: "Left out",
     leftOut: "Transactions, CPF and other members' accounts.",
     limitLabel: "Limit",
-    limit: "Up to 10 downloads every 24 hours.",
+    limit: "Up to 10 times every 24 hours.",
     action: "Download summary for Arca",
     limitReached:
       "You already downloaded the summary 10 times in the last 24 hours. Try again later.",
@@ -174,7 +174,7 @@ const ptBR = {
     leftOutLabel: "Fica de fora",
     leftOut: "Transações, CPF e contas de outros membros.",
     limitLabel: "Limite",
-    limit: "Até 10 downloads a cada 24 horas.",
+    limit: "Até 10 vezes a cada 24 horas.",
     action: "Baixar resumo para o Arca",
     limitReached:
       "Você já baixou o resumo 10 vezes nas últimas 24 horas. Tente de novo mais tarde.",

@@ -81,5 +81,5 @@ Feudo exists to help a household choose the bank for its joint account. Until no
 
 ## Amendment 2026-12-29: ties, collapsed evidence and source names
 
-- Headlines name together every bank that meets the requirements and shows the same highest score, the displayed integer (`topScoreLeaders`, `packages/core`); places still follow the exact means.
+- Headlines name together every bank that meets the requirements and shows the same highest score, the displayed integer (`topScoreLeaders`, `packages/core`); order still follows the exact means. Places on screen use competition ranking with the same tie rule (1, 1, 1, 4; `competitionPlace`), while the analyst's facts keep the ordinal place, so that stored readings are not marked stale by the change.
 - On a bank's page each criterion and account-type block starts collapsed, except one with an outdated household correction. Each source link is named after its site and page.

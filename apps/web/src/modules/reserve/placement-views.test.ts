@@ -270,15 +270,17 @@ describe("reserve accounts in foreign currency", () => {
   it("does not ask for a mark that already exists", () => {
     const view = buildCoverageView(nothing, 100_000);
 
-    for (const tile of [
-      buildCurrentReserveTile(nothing, { counted: 0, marked: 1 }),
-      buildCoverageTile(view, { counted: 0, marked: 1 }),
-    ]) {
-      expect(tile).toMatchObject({
-        value: "—",
-        meta: "As contas marcadas estão em moeda estrangeira e não entram na soma.",
-      });
-    }
+    expect(buildCurrentReserveTile(nothing, { counted: 0, marked: 1 })).toMatchObject({
+      value: "—",
+      meta: "A conta marcada está em moeda estrangeira e não entra na soma.",
+    });
+    expect(buildCurrentReserveTile(nothing, { counted: 0, marked: 2 }).meta).toBe(
+      "As contas marcadas estão em moeda estrangeira e não entram na soma.",
+    );
+    expect(buildCoverageTile(view, { counted: 0, marked: 2 })).toMatchObject({
+      value: "—",
+      meta: "Sem valor em reais para comparar com a meta.",
+    });
     expect(buildCurrentReserveTile(nothing, { counted: 0, marked: 0 }).meta).toBe(
       t.tiles.currentReserveMeta,
     );

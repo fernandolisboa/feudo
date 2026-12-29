@@ -44,7 +44,7 @@ describe("ArcaSummarySection", () => {
       ],
       ["Conta conjunta", "Vai inteira, com o que outra pessoa depositou."],
       ["Fica de fora", "Transações, CPF e contas de outros membros."],
-      ["Limite", "Até 10 downloads a cada 24 horas."],
+      ["Limite", "Até 10 vezes a cada 24 horas."],
     ]);
   });
 });

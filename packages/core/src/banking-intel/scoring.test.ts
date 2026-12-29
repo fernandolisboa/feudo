@@ -4,6 +4,7 @@ import { ACCOUNT_TYPES, type AccountType, type AccountTypeStatus } from "./accou
 import type { BankProfileCriterion } from "./criteria";
 import {
   compareBanks,
+  competitionPlace,
   DEFAULT_CANDIDATE_COUNT,
   DEFAULT_COMPARISON_SETTINGS,
   rankBankProfiles,
@@ -585,6 +586,37 @@ describe("topScoreLeaders", () => {
     expect(ids([bank("a", 80), bank("b", 80), bank("c", 79), bank("d", 90, false)])).toEqual([
       "a",
       "b",
+    ]);
+  });
+
+  it("gives tied banks the same place and skips the places they took", () => {
+    const reviewed = [
+      bank("a", 80),
+      bank("b", 80),
+      bank("c", 80),
+      bank("d", 70),
+      bank("e", 90, false),
+      bank("f", 70, false),
+      bank("g", null, false),
+    ];
+
+    expect(reviewed.map((score) => competitionPlace(reviewed, score.institutionId))).toEqual([
+      1,
+      1,
+      1,
+      4,
+      5,
+      6,
+      null,
+    ]);
+    expect(competitionPlace(reviewed, "unknown")).toBeNull();
+  });
+
+  it("does not tie a bank that meets the requirements with one that misses them", () => {
+    const reviewed = [bank("a", 80), bank("b", 80, false), bank("c", 80, false)];
+
+    expect(reviewed.map((score) => competitionPlace(reviewed, score.institutionId))).toEqual([
+      1, 2, 2,
     ]);
   });
 

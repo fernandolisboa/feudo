@@ -355,3 +355,17 @@ export function topScoreLeaders(reviewed: readonly BankScore[]): BankScore[] {
   );
   return top === null ? [] : eligible.filter((score) => score.score === top);
 }
+
+// Standard competition ranking (1, 1, 1, 4) over the reviewed order, with the
+// tie rule of topScoreLeaders.
+export function competitionPlace(
+  reviewed: readonly BankScore[],
+  institutionId: string,
+): number | null {
+  const bank = reviewed.find((score) => score.institutionId === institutionId);
+  if (bank === undefined || bank.score === null) return null;
+  const meets = (score: BankScore): boolean => score.unmetRequirements.length === 0;
+  return (
+    1 + reviewed.findIndex((score) => score.score === bank.score && meets(score) === meets(bank))
+  );
+}

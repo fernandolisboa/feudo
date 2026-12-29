@@ -4,6 +4,7 @@ import {
   applyScoreOverrides,
   BANK_PROFILE_CRITERIA,
   compareBanks,
+  competitionPlace,
   criterionShares,
   localDateOf,
   referenceRevisedSinceOverride,
@@ -311,11 +312,10 @@ function currentRow(score: BankScore, today: string): CurrentBankRow {
 }
 
 export function positionLabel(comparison: BankComparison, institutionId: string): string {
-  const index = comparison.reviewed.findIndex((score) => score.institutionId === institutionId);
-  const score = comparison.reviewed[index];
-  return score === undefined || score.score === null
+  const place = competitionPlace(comparison.reviewed, institutionId);
+  return place === null
     ? t.reviewed.noPosition
-    : interpolate(t.candidates.rank, "{rank}", String(index + 1));
+    : interpolate(t.candidates.rank, "{rank}", String(place));
 }
 
 export function bankTags(comparison: BankComparison, institutionId: string): string[] {
@@ -375,7 +375,7 @@ function reviewedRows(
 
 function candidateView(
   candidate: BankCandidate,
-  index: number,
+  rankLabel: string,
   inUse: boolean,
   proConMinDifference: number,
   today: string,
@@ -385,7 +385,7 @@ function candidateView(
   return {
     institutionId: candidate.institutionId,
     href: bankHref(candidate.institutionId),
-    rankLabel: interpolate(t.candidates.rank, "{rank}", String(index + 1)),
+    rankLabel,
     name: institutionName(candidate.institutionId),
     inUse,
     score: candidate.score,
@@ -683,10 +683,10 @@ export function banksComparisonView(
             institutions.unrecognizedLabels.join(", "),
           ),
     overridesNotice: overridesNotice(overrides, accountTypeOverrides),
-    candidates: comparison.candidates.map((candidate, index) =>
+    candidates: comparison.candidates.map((candidate) =>
       candidateView(
         candidate,
-        index,
+        positionLabel(comparison, candidate.institutionId),
         isInUse(comparison, candidate.institutionId),
         stored.options.proConMinDifference,
         today,

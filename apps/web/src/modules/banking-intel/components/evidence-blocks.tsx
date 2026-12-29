@@ -21,7 +21,7 @@ function SourceLinks({ sources, label }: { sources: SourceView[]; label?: string
   return (
     <ul className="flex flex-col text-[13px]" aria-label={label}>
       {sources.map((source) => (
-        <li key={source.url} className="flex flex-wrap items-center gap-x-2">
+        <li key={source.url} className="flex flex-wrap items-center gap-x-2 pb-2 md:pb-0">
           <a
             href={source.url}
             target="_blank"
@@ -109,7 +109,7 @@ function EvidenceBlock({
         <h3>
           <CollapsibleTrigger
             ref={triggerRef}
-            className="flex w-full items-start gap-2 self-stretch py-3 text-left md:min-h-11 [&>svg]:mt-1.5 [&>svg]:shrink-0"
+            className="flex w-full items-start gap-2 self-stretch py-3 text-left md:min-h-11 [&>svg]:shrink-0 [&>svg]:self-baseline"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5 self-baseline">
               <span className="font-heading text-[18px]">{label}</span>

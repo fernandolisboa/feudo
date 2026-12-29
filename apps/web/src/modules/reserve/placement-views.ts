@@ -323,7 +323,8 @@ export function buildCurrentReserveTile(
 ): StatTileView {
   const label = t.tiles.currentReserve;
   if (counted === 0) {
-    const meta = marked === 0 ? t.tiles.currentReserveMeta : t.tiles.foreignOnly;
+    const foreign = marked === 1 ? t.tiles.foreignOnlyOne : t.tiles.foreignOnly;
+    const meta = marked === 0 ? t.tiles.currentReserveMeta : foreign;
     return { label, value: "—", meta };
   }
   return {
@@ -341,7 +342,7 @@ export function buildCoverageTile(
   { counted, marked }: ReserveMarks,
 ): StatTileView {
   if (counted === 0) {
-    const meta = marked === 0 ? t.tiles.coverageMeta : t.tiles.foreignOnly;
+    const meta = marked === 0 ? t.tiles.coverageMeta : t.tiles.coverageForeignOnly;
     return { label: t.tiles.coverage, value: "—", meta };
   }
   // The share is null only when the target is zero.

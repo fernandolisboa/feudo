@@ -13,7 +13,7 @@ describe("sourceLinkLabels", () => {
       "https://www.caixa.gov.br/seguranca/biometria/Paginas/default.aspx",
       "caixa.gov.br · biometria",
     ],
-    ["https://banco.bradesco/html/prime/tarifas/index.shtm", "banco.bradesco · tarifas"],
+    ["https://banco.bradesco/html/prime/tarifas/index.shtm", "banco.bradesco · prime tarifas"],
     [
       "https://www.reclameaqui.com.br/xp-investimentos/transacao-cancelada_uXC78jZIN1vlta5r/",
       "reclameaqui.com.br · transacao cancelada",
@@ -40,14 +40,50 @@ describe("sourceLinkLabels", () => {
     ],
     [
       "https://www.sicoob.com.br/web/sicoob/contas-voce/-/asset_publisher/LMoNGCDcFEXS/content/id/1164397",
-      "sicoob.com.br · contas voce",
+      "sicoob.com.br · contas voce 1164397",
     ],
-    ["https://www.bcb.gov.br/fis/tarifas/htms/00360305.asp?frame=1", "bcb.gov.br · tarifas"],
-    ["https://altarendablog.com.br/2026/01/28", "altarendablog.com.br"],
+    [
+      "https://www.bcb.gov.br/fis/tarifas/htms/00360305.asp?frame=1",
+      "bcb.gov.br · tarifas 00360305",
+    ],
+    ["https://altarendablog.com.br/2026/01/28", "altarendablog.com.br · 28/01/2026"],
+    ["https://altarendablog.com.br/2025/09/06/pix-fora/", "altarendablog.com.br · pix fora"],
+    ["https://dol.com.br/noticias/brasil/946160", "dol.com.br · brasil 946160"],
+    [
+      "https://www.portaldecamaqua.com.br/noticias/100635",
+      "portaldecamaqua.com.br · noticias 100635",
+    ],
+    [
+      "https://www.consumidor.gov.br/pages/empresa/20150204000053619/perfil",
+      "consumidor.gov.br · perfil 20150204000053619",
+    ],
+    [
+      "https://banco.com.br/html/prime/produtos-servicos/tarifas/index.shtm",
+      "banco.com.br · prime tarifas",
+    ],
+    ["https://banco.com.br/empresas/contas/mei/", "banco.com.br · empresas mei"],
+    ["https://banco.com.br/select/conta/", "banco.com.br · select conta"],
+    ["https://banco.com.br/emps", "banco.com.br · emps"],
+    ["https://banco.com.br/pt-br/pj/pix", "banco.com.br · pj pix"],
+    ["https://banco.com.br/services/api/faq", "banco.com.br · faq"],
+    [
+      "https://banco.com.br/hc/pt-br/categories/5633097296019-Investimentos",
+      "banco.com.br · Investimentos",
+    ],
+    ["https://banco.com.br/pix/perguntas-frequentes/", "banco.com.br · pix perguntas frequentes"],
+    [
+      "https://banco.com.br/banco-do-brasil/reclamacao_TLgLytNhTsv-rGtX/",
+      "banco.com.br · banco do brasil reclamacao",
+    ],
     [
       "https://apps.apple.com/br/app/banco-ita%C3%BA-conta/id474505665",
       "App Store · banco itaú conta",
     ],
+    [
+      "https://apps.apple.com/br/app/banco-conta-cart%C3%A3o-e/id1",
+      "App Store · banco conta cartão",
+    ],
+    ["https://apps.apple.com/br/app/inter-cart%C3%A3o-e-pix/id2", "App Store · inter cartão e pix"],
     ["https://play.google.com/store/apps/details?id=com.picpay&hl=en_US", "Google Play"],
     [
       "https://play.google.com/store/apps/developer?id=Sicoob+Confedera%C3%A7%C3%A3o",

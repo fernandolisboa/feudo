@@ -437,11 +437,18 @@ describe("page headlines and corrected account types", () => {
         "Empate na maior nota entre os que têm conta conjunta: bank-a, bank-b e bank-c.",
       );
       expect(two.headline).toBe(
-        "bank-a e bank-b empatam entre os bancos com conta conjunta que mais combinam com os pesos da casa.",
+        "bank-a e bank-b empatam como os bancos com conta conjunta que mais combinam com a casa.",
       );
       expect(three.headline).toBe(
-        "bank-a, bank-b e bank-c empatam entre os bancos com conta conjunta que mais combinam com os pesos da casa.",
+        "bank-a, bank-b e bank-c empatam como os bancos com conta conjunta que mais combinam com a casa.",
       );
+    });
+
+    it("gives them the same place on the cards and the reviewed rows", async () => {
+      const view = await headlineFor(["bank-a", "bank-b", "bank-c"], 3);
+
+      expect(view.candidates.map((candidate) => candidate.rankLabel)).toEqual(["1º", "1º", "1º"]);
+      expect(view.reviewed.map((row) => row.positionLabel)).toEqual(["1º", "1º", "1º"]);
     });
 
     it("counts them past three", async () => {
@@ -450,7 +457,9 @@ describe("page headlines and corrected account types", () => {
       expect(view.banksHeadline).toBe(
         "4 bancos empatam na maior nota entre os que têm conta conjunta.",
       );
-      expect(view.headline).toBe("4 bancos com conta conjunta empatam nos pesos da casa.");
+      expect(view.headline).toBe(
+        "4 bancos com conta conjunta empatam na maior nota com os pesos da casa.",
+      );
     });
   });
 
