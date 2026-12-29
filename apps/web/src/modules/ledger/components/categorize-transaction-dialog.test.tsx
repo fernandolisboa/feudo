@@ -261,6 +261,34 @@ describe("CategorizeTransactionDialog", () => {
     ).toBeNull();
   });
 
+  it("undoes the link from the offset-linked dialog's footer", async () => {
+    actions.undoLinkAction.mockResolvedValue({ status: "success", message: "ok" });
+    render(
+      <CategorizeTransactionDialog
+        transaction={{
+          ...transaction,
+          link: {
+            kind: "offset",
+            description: "PIX RECEBIDO CICLANO",
+            amountLabel: "R$ 100,00",
+            dateLabel: "15/09/2026",
+            ariaLabel: "Vinculada a PIX RECEBIDO CICLANO, R$ 100,00, 15/09/2026",
+          },
+        }}
+        groups={groups}
+      />,
+    );
+    openDialog();
+
+    fireEvent.click(await screen.findByRole("button", { name: t.categorize.link.undo }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    const data: unknown = actions.undoLinkAction.mock.calls[0]?.[1];
+    expect(data instanceof FormData ? data.get("transactionId") : null).toBe(transaction.id);
+  });
+
   it("keeps the internal-transfer section for a funding-linked row", async () => {
     render(
       <CategorizeTransactionDialog
