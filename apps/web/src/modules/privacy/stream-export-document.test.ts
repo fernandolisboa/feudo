@@ -88,6 +88,7 @@ const BASE_DOCUMENT: ExportDocument = {
       label: "individual",
       sharedSince: null,
       ratePpm: null,
+      spreadPpm: null,
       rateType: null,
       dueDate: null,
       acquisitionDate: null,

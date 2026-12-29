@@ -101,7 +101,11 @@ answers 400, and Meu Pluggy refreshes it every 24 hours anyway (ADR-0005).
   raises `ProviderResponseShapeError`. The paged `GET /transactions` it replaces was retired by
   Pluggy and answers 410. Shapes in
   `provider/pluggy-schemas.ts` are deliberately loose: unknown fields pass, a missing required one
-  raises `ProviderResponseShapeError`. Rates arrive as percentages and are stored as ppm.
+  raises `ProviderResponseShapeError`. Rates arrive as percentages and are stored as ppm. Pluggy's
+  `rate` is the percentage of the index and `fixedAnnualRate` the fixed yearly part: CDI stores
+  `rate` as the rate and `fixedAnnualRate` as the spread; IPCA stores `fixedAnnualRate` as the rate,
+  only when `rate` is 100 or absent; a prefixed one stores `fixedAnnualRate`. Anything else is left
+  unknown (ADR-0009).
 - `fake`: `provider/fake-provider.ts`, fixtures in `provider/fake-fixtures.ts` shaped like real
   Pluggy payloads. Any client id and secret are accepted except the secret `invalid`; the two item
   ids exported there resolve to "Banco Fixture" and "Corretora Fixture". Used by integration tests,

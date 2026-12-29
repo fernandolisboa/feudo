@@ -29,6 +29,7 @@ function row(overrides: Partial<ReservePositionRow> & { accountId: string }): Re
     currency: "BRL",
     rateType: null,
     ratePpm: null,
+    spreadPpm: null,
     acquisitionDate: null,
     holderDocumentHash: "holder",
     connectionLabel: "Banco Inter",
