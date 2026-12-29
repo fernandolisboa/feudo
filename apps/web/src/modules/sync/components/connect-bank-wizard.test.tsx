@@ -118,6 +118,7 @@ describe("ConnectBankWizard", () => {
       screen.getByText(/^Só quando alguém da casa.*usam a chave da Anthropic da própria casa\.$/),
     ).toBeDefined();
     expect(CONSENT_SCOPE_VERSION).toBe("2026-12-29");
+    expect(screen.getByText("Versão do texto de consentimento: 29/12/2026")).toBeDefined();
   });
 
   it("stores as consent text exactly what the screen shows, headings included", () => {

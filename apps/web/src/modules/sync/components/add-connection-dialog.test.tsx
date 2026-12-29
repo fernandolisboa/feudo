@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { formatIsoDate } from "@/lib/format-date";
 import { CONSENT_SCOPE_VERSION, currentConsentScopeText } from "../consent-text";
 import { t } from "../strings";
 
@@ -143,7 +144,7 @@ describe("AddConnectionDialog", () => {
       .join(" ");
     expect(shown.replace(/\s+/g, " ")).toBe(currentConsentScopeText().replace(/\s+/g, " "));
     expect(
-      screen.getByText(`Versão do texto de consentimento: ${CONSENT_SCOPE_VERSION}`),
+      screen.getByText(`Versão do texto de consentimento: ${formatIsoDate(CONSENT_SCOPE_VERSION)}`),
     ).toBeDefined();
     expect(addMock).not.toHaveBeenCalled();
   });
