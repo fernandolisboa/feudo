@@ -8,13 +8,14 @@ import {
   type CategorizationRepository,
   type SaveRuleResult,
 } from "./categorization-repository";
+import { createTransactionLinkRepository } from "./transaction-link-repository";
 import type {
   AddSubcategoryFormInput,
   CategorizeTransactionFormInput,
   ChangeKindFormInput,
 } from "./validation";
 
-export type CategorizeOutcome = SimpleOutcome<"ok" | "not_found" | "failed">;
+export type CategorizeOutcome = SimpleOutcome<"ok" | "not_found" | "linked" | "failed">;
 
 class CategorizeRollback extends Error {
   constructor(readonly status: "not_found" | "failed") {
@@ -64,6 +65,10 @@ export async function categorizeTransaction(
   const repository = createCategorizationRepository(householdScope(session));
   try {
     return await db.transaction(async (tx) => {
+      const links = createTransactionLinkRepository(householdScope(session));
+      if (await links.isOffsetLinked(tx, input.transactionId)) {
+        return { status: "linked" as const };
+      }
       const manual = await repository.setManual(
         tx,
         input.transactionId,

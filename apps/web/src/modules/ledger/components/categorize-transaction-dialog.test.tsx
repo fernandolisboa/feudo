@@ -220,11 +220,13 @@ describe("CategorizeTransactionDialog", () => {
     expect(screen.queryByText(t.categorize.link.sectionLabel)).toBeNull();
   });
 
-  it("hides the internal-transfer section for an offset-linked row", async () => {
+  it("offers only to undo the link on an offset-linked row, with no category form", async () => {
     render(
       <CategorizeTransactionDialog
         transaction={{
           ...transaction,
+          isManual: true,
+          hasTransferMark: true,
           link: {
             kind: "offset",
             description: "PIX RECEBIDO CICLANO",
@@ -238,9 +240,22 @@ describe("CategorizeTransactionDialog", () => {
     );
     openDialog();
 
-    await screen.findByRole("dialog");
+    expect(
+      await screen.findByRole("dialog", { name: t.categorize.link.sectionLabel }),
+    ).not.toBeNull();
+    expect(screen.getByText("PIX RECEBIDO CICLANO · R$ 100,00 · 15/09/2026")).not.toBeNull();
+    expect(screen.getByText(t.categorize.link.blocked)).not.toBeNull();
+    expect(screen.getByRole("button", { name: t.categorize.cancel })).not.toBeNull();
+    expect(screen.getByRole("button", { name: t.categorize.link.undo })).not.toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: t.categorize.submit })).toBeNull();
+    expect(screen.queryByRole("button", { name: t.categorize.resetAction })).toBeNull();
     expect(screen.queryByText(t.categorize.transfer.sectionLabel)).toBeNull();
     expect(screen.queryByRole("button", { name: t.categorize.transfer.mark })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: t.categorize.transfer.backToAutomatic }),
+    ).toBeNull();
   });
 
   it("keeps the internal-transfer section for a funding-linked row", async () => {

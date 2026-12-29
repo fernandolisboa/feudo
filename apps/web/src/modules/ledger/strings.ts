@@ -370,6 +370,7 @@ const en = {
       counterpart: "{description} · {amount} · {date}",
       undo: "Undo link",
       undone: "Link undone.",
+      blocked: "Undo the link to choose a category.",
     },
   },
   links: {
@@ -624,6 +625,7 @@ const en = {
     duplicateSubcategory: "This category already has a subcategory with that name.",
     linkNotFound: "That pair is no longer available to link.",
     linksNotFound: "Those pairs are no longer available to link.",
+    linked: "This transaction is linked to another one. Undo the link to categorize it.",
   },
 };
 
@@ -821,6 +823,7 @@ const ptBR = {
       counterpart: "{description} · {amount} · {date}",
       undo: "Desfazer vínculo",
       undone: "Vínculo desfeito.",
+      blocked: "Desfaça o vínculo para escolher uma categoria.",
     },
   },
   links: {
@@ -1075,6 +1078,7 @@ const ptBR = {
     duplicateSubcategory: "Essa categoria já tem uma subcategoria com esse nome.",
     linkNotFound: "Esse par não está mais disponível para vincular.",
     linksNotFound: "Esses pares não estão mais disponíveis para vincular.",
+    linked: "Esta transação está vinculada a outra. Desfaça o vínculo para categorizar.",
   },
 } satisfies typeof en;
 

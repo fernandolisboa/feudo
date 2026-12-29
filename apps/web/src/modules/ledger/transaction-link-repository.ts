@@ -48,8 +48,8 @@ export function createTransactionLinkRepository(scope: HouseholdScope) {
   // (schema.ts): a link whose two transactions are not both currently in
   // this household is ignored entirely, never returned half-applied. Fed
   // straight into packages/core's LedgerContext.links.
-  async function listConfirmedLinks(db: Database): Promise<TransactionLink[]> {
-    const rows = await db
+  function visibleLinks(db: Database, condition?: SQL) {
+    return db
       .select({
         debitTransactionId: transactionLink.debitTransactionId,
         creditTransactionId: transactionLink.creditTransactionId,
@@ -72,8 +72,27 @@ export function createTransactionLinkRepository(scope: HouseholdScope) {
           eq(creditAccount.householdId, scope.householdId),
         ),
       )
-      .where(and(isNull(debitTransaction.removedAt), isNull(creditTransaction.removedAt)));
-    return rows;
+      .where(
+        and(isNull(debitTransaction.removedAt), isNull(creditTransaction.removedAt), condition),
+      );
+  }
+
+  async function listConfirmedLinks(db: Database): Promise<TransactionLink[]> {
+    return visibleLinks(db);
+  }
+
+  async function isOffsetLinked(db: Database, transactionId: string): Promise<boolean> {
+    const rows = await visibleLinks(
+      db,
+      and(
+        eq(transactionLink.kind, "offset"),
+        or(
+          eq(transactionLink.debitTransactionId, transactionId),
+          eq(transactionLink.creditTransactionId, transactionId),
+        ),
+      ),
+    ).limit(1);
+    return rows.length > 0;
   }
 
   // Household-scoped like categorization_deferral: a dismissal only ever
@@ -298,7 +317,7 @@ export function createTransactionLinkRepository(scope: HouseholdScope) {
     return "ok";
   }
 
-  return { listConfirmedLinks, listDismissals, confirm, dismiss, undo };
+  return { listConfirmedLinks, isOffsetLinked, listDismissals, confirm, dismiss, undo };
 }
 
 export type TransactionLinkRepository = ReturnType<typeof createTransactionLinkRepository>;

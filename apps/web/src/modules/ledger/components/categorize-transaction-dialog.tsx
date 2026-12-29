@@ -61,6 +61,14 @@ export type CategorizableRow = {
   link: LinkedCounterpartView | null;
 };
 
+function counterpartLine(link: LinkedCounterpartView): string {
+  return interpolateAll(t.categorize.link.counterpart, {
+    description: link.description,
+    amount: link.amountLabel,
+    date: link.dateLabel,
+  });
+}
+
 export function CategorizeTransactionDialog({
   transaction,
   groups,
@@ -131,183 +139,216 @@ export function CategorizeTransactionDialog({
         {transaction.isCategorized ? t.categorize.change : t.categorize.action}
       </DialogTrigger>
       <DialogContent>
-        <form action={formAction} className="flex flex-col gap-4">
-          <input type="hidden" name="transactionId" value={transaction.id} />
-          <input type="hidden" name="direction" value={transaction.type} />
-          <DialogHeader>
-            <DialogTitle>{t.categorize.title}</DialogTitle>
-            <DialogDescription>
-              {transaction.description} · {transaction.amountLabel}
-            </DialogDescription>
-          </DialogHeader>
-
-          {error ? (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={selectId}>{t.categorize.label}</Label>
-            <Select
-              name="subcategory"
-              items={items}
-              defaultValue={transaction.subcategoryValue ?? undefined}
-              required
-            >
-              <SelectTrigger id={selectId} className="w-full">
-                <SelectValue placeholder={t.categorize.placeholder} />
-              </SelectTrigger>
-              <SelectContent>
-                {groups.map((group) => (
-                  <SelectGroup key={group.label}>
-                    <SelectLabel>{group.label}</SelectLabel>
-                    {group.options.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label className="items-start gap-2 font-normal">
-              <Checkbox
-                name="createRule"
-                checked={createRule}
-                onCheckedChange={setCreateRule}
-                className="mt-0.5"
-              />
-              {t.categorize.createRule}
-            </Label>
-            {createRule ? (
-              <div className="flex flex-col gap-1.5 pl-6">
-                <Label htmlFor={patternId} className="sr-only">
-                  {t.categorize.patternLabel}
-                </Label>
-                <Input
-                  id={patternId}
-                  name="pattern"
-                  defaultValue={transaction.suggestedPattern}
-                  maxLength={RULE_PATTERN_MAX_LENGTH}
-                  required
-                />
-                <p className="text-muted-foreground text-xs">
-                  {t.categorize.patternHint} {t.categorize.direction[transaction.type]}
-                </p>
-                {transaction.ruleAmountLabel === null ? null : (
-                  <Label className="items-start gap-2 font-normal tabular-nums">
-                    <Checkbox name="onlyThisAmount" className="mt-0.5" />
-                    {interpolate(t.rules.onlyThisAmount, "{amount}", transaction.ruleAmountLabel)}
-                  </Label>
-                )}
-              </div>
+        {transaction.link?.kind === "offset" ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>{t.categorize.link.sectionLabel}</DialogTitle>
+              <DialogDescription>
+                {transaction.description} · {transaction.amountLabel}
+              </DialogDescription>
+            </DialogHeader>
+            {error ? (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             ) : null}
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setOpen(false);
-              }}
-            >
-              {t.categorize.cancel}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {t.categorize.submit}
-            </Button>
-          </DialogFooter>
-        </form>
-
-        <div className="border-border flex flex-col gap-2 border-t pt-3">
-          {transaction.isManual ? (
-            <form action={resetAction}>
+            <p className="text-[13px] tabular-nums">{counterpartLine(transaction.link)}</p>
+            <p className="text-muted-foreground text-[13px]">{t.categorize.link.blocked}</p>
+            <form action={undoAction}>
               <input type="hidden" name="transactionId" value={transaction.id} />
-              <Button
-                type="submit"
-                variant="link"
-                size="sm"
-                disabled={isResetting}
-                className="px-0"
-              >
-                {t.categorize.resetAction}
-              </Button>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setOpen(false);
+                  }}
+                >
+                  {t.categorize.cancel}
+                </Button>
+                <Button type="submit" disabled={isUndoingLink}>
+                  {t.categorize.link.undo}
+                </Button>
+              </DialogFooter>
             </form>
-          ) : null}
-          {transaction.link?.kind === "offset" ? null : (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-muted-foreground text-[11px] tracking-wide uppercase">
-                {t.categorize.transfer.sectionLabel}
-              </span>
-              <div className="flex flex-wrap items-center gap-4">
-                <form action={transferMarkAction}>
-                  <input type="hidden" name="transactionId" value={transaction.id} />
-                  <input
-                    type="hidden"
-                    name="value"
-                    value={transaction.isInternalTransfer ? "false" : "true"}
+          </>
+        ) : (
+          <>
+            <form action={formAction} className="flex flex-col gap-4">
+              <input type="hidden" name="transactionId" value={transaction.id} />
+              <input type="hidden" name="direction" value={transaction.type} />
+              <DialogHeader>
+                <DialogTitle>{t.categorize.title}</DialogTitle>
+                <DialogDescription>
+                  {transaction.description} · {transaction.amountLabel}
+                </DialogDescription>
+              </DialogHeader>
+
+              {error ? (
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              ) : null}
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={selectId}>{t.categorize.label}</Label>
+                <Select
+                  name="subcategory"
+                  items={items}
+                  defaultValue={transaction.subcategoryValue ?? undefined}
+                  required
+                >
+                  <SelectTrigger id={selectId} className="w-full">
+                    <SelectValue placeholder={t.categorize.placeholder} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {groups.map((group) => (
+                      <SelectGroup key={group.label}>
+                        <SelectLabel>{group.label}</SelectLabel>
+                        {group.options.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label className="items-start gap-2 font-normal">
+                  <Checkbox
+                    name="createRule"
+                    checked={createRule}
+                    onCheckedChange={setCreateRule}
+                    className="mt-0.5"
                   />
+                  {t.categorize.createRule}
+                </Label>
+                {createRule ? (
+                  <div className="flex flex-col gap-1.5 pl-6">
+                    <Label htmlFor={patternId} className="sr-only">
+                      {t.categorize.patternLabel}
+                    </Label>
+                    <Input
+                      id={patternId}
+                      name="pattern"
+                      defaultValue={transaction.suggestedPattern}
+                      maxLength={RULE_PATTERN_MAX_LENGTH}
+                      required
+                    />
+                    <p className="text-muted-foreground text-xs">
+                      {t.categorize.patternHint} {t.categorize.direction[transaction.type]}
+                    </p>
+                    {transaction.ruleAmountLabel === null ? null : (
+                      <Label className="items-start gap-2 font-normal tabular-nums">
+                        <Checkbox name="onlyThisAmount" className="mt-0.5" />
+                        {interpolate(
+                          t.rules.onlyThisAmount,
+                          "{amount}",
+                          transaction.ruleAmountLabel,
+                        )}
+                      </Label>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setOpen(false);
+                  }}
+                >
+                  {t.categorize.cancel}
+                </Button>
+                <Button type="submit" disabled={isPending}>
+                  {t.categorize.submit}
+                </Button>
+              </DialogFooter>
+            </form>
+
+            <div className="border-border flex flex-col gap-2 border-t pt-3">
+              {transaction.isManual ? (
+                <form action={resetAction}>
+                  <input type="hidden" name="transactionId" value={transaction.id} />
                   <Button
                     type="submit"
                     variant="link"
                     size="sm"
-                    disabled={isMarkingTransfer}
+                    disabled={isResetting}
                     className="px-0"
                   >
-                    {transaction.isInternalTransfer
-                      ? t.categorize.transfer.unmark
-                      : t.categorize.transfer.mark}
+                    {t.categorize.resetAction}
                   </Button>
                 </form>
-                {transaction.hasTransferMark ? (
-                  <form action={clearMarkAction}>
+              ) : null}
+              <div className="flex flex-col gap-1.5">
+                <span className="text-muted-foreground text-[11px] tracking-wide uppercase">
+                  {t.categorize.transfer.sectionLabel}
+                </span>
+                <div className="flex flex-wrap items-center gap-4">
+                  <form action={transferMarkAction}>
+                    <input type="hidden" name="transactionId" value={transaction.id} />
+                    <input
+                      type="hidden"
+                      name="value"
+                      value={transaction.isInternalTransfer ? "false" : "true"}
+                    />
+                    <Button
+                      type="submit"
+                      variant="link"
+                      size="sm"
+                      disabled={isMarkingTransfer}
+                      className="px-0"
+                    >
+                      {transaction.isInternalTransfer
+                        ? t.categorize.transfer.unmark
+                        : t.categorize.transfer.mark}
+                    </Button>
+                  </form>
+                  {transaction.hasTransferMark ? (
+                    <form action={clearMarkAction}>
+                      <input type="hidden" name="transactionId" value={transaction.id} />
+                      <Button
+                        type="submit"
+                        variant="link"
+                        size="sm"
+                        disabled={isClearingMark}
+                        className="px-0"
+                      >
+                        {t.categorize.transfer.backToAutomatic}
+                      </Button>
+                    </form>
+                  ) : null}
+                </div>
+              </div>
+              {transaction.link ? (
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-muted-foreground text-[11px] tracking-wide uppercase">
+                    {t.categorize.link.sectionLabel}
+                  </span>
+                  <p className="text-[13px] tabular-nums">{counterpartLine(transaction.link)}</p>
+                  <form action={undoAction}>
                     <input type="hidden" name="transactionId" value={transaction.id} />
                     <Button
                       type="submit"
                       variant="link"
                       size="sm"
-                      disabled={isClearingMark}
+                      disabled={isUndoingLink}
                       className="px-0"
                     >
-                      {t.categorize.transfer.backToAutomatic}
+                      {t.categorize.link.undo}
                     </Button>
                   </form>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
             </div>
-          )}
-          {transaction.link ? (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-muted-foreground text-[11px] tracking-wide uppercase">
-                {t.categorize.link.sectionLabel}
-              </span>
-              <p className="text-[13px] tabular-nums">
-                {interpolateAll(t.categorize.link.counterpart, {
-                  description: transaction.link.description,
-                  amount: transaction.link.amountLabel,
-                  date: transaction.link.dateLabel,
-                })}
-              </p>
-              <form action={undoAction}>
-                <input type="hidden" name="transactionId" value={transaction.id} />
-                <Button
-                  type="submit"
-                  variant="link"
-                  size="sm"
-                  disabled={isUndoingLink}
-                  className="px-0"
-                >
-                  {t.categorize.link.undo}
-                </Button>
-              </form>
-            </div>
-          ) : null}
-        </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

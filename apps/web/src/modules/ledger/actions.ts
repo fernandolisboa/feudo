@@ -55,6 +55,8 @@ function stateFor(outcome: CategorizeOutcome, success: string): ActionState {
       return { status: "success", message: success };
     case "not_found":
       return { status: "error", message: t.errors.notFound };
+    case "linked":
+      return { status: "error", message: t.errors.linked };
     case "failed":
       return { status: "error", message: t.errors.failed };
   }

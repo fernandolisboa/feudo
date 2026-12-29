@@ -4,17 +4,25 @@ import { eq } from "drizzle-orm";
 import { householdScope } from "@/modules/households";
 import { bankTransaction } from "@/modules/sync/schema";
 import { seedSyncedConnection, seedTransaction } from "@/modules/sync/test/seed-synced-connection";
-import { withTwoUsers } from "@/modules/sync/test/with-two-users";
+import { withTwoUsers, type SeededUser } from "@/modules/sync/test/with-two-users";
+import type { Database } from "@/platform/db/client";
 
 import {
   addSubcategory,
   categorizeTransaction,
   changeSubcategoryKind,
+  markInternalTransfer,
   removeRule,
   resetTransactionCategory,
 } from "./categorization-service";
 import { createCategorizationRepository } from "./categorization-repository";
 import { readHouseholdLedger } from "./ledger-read";
+import {
+  internalTransferMark,
+  transactionCategorization,
+  transactionLink,
+  type transactionLinkKindEnum,
+} from "./schema";
 import { transactionIdFor } from "./test/transaction-id-for";
 
 const UNKNOWN_ID = "00000000-0000-0000-0000-000000000000";
@@ -517,6 +525,99 @@ describe("removeRule (integration)", () => {
       expect(await repositoryA.listRules(db)).toHaveLength(1);
 
       expect(await removeRule(UNKNOWN_ID, userA.session, db)).toEqual({ status: "not_found" });
+    });
+  });
+});
+
+describe("categorizeTransaction on a linked transaction (integration)", () => {
+  async function seedLinkedPair(
+    db: Database,
+    owner: SeededUser,
+    kind: (typeof transactionLinkKindEnum.enumValues)[number],
+  ) {
+    await seedSyncedConnection(db, owner, {
+      household: householdScope(owner.session),
+      transactions: [
+        seedTransaction({
+          providerTransactionId: "linked-debit",
+          description: "PIX ENVIADO PESSOA EXEMPLO",
+          type: "debit",
+          amountCentavos: -20000,
+        }),
+        seedTransaction({
+          providerTransactionId: "linked-credit",
+          description: "PIX RECEBIDO PESSOA EXEMPLO",
+          type: "credit",
+          amountCentavos: 20000,
+        }),
+      ],
+    });
+    const debitTransactionId = await transactionIdFor(db, "linked-debit");
+    const creditTransactionId = await transactionIdFor(db, "linked-credit");
+    await db.insert(transactionLink).values({ debitTransactionId, creditTransactionId, kind });
+    return { debitTransactionId, creditTransactionId };
+  }
+
+  function input(transactionId: string) {
+    return {
+      transactionId,
+      subcategory: { type: "product", id: "housing.condo" },
+      createRule: "on",
+      pattern: "PESSOA EXEMPLO",
+      direction: "debit",
+    } as const;
+  }
+
+  it("refuses either leg of an offset link and writes no choice, rule or cleared mark", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const { debitTransactionId, creditTransactionId } = await seedLinkedPair(db, userA, "offset");
+      await markInternalTransfer(debitTransactionId, false, userA.session, db);
+
+      for (const transactionId of [debitTransactionId, creditTransactionId]) {
+        expect(await categorizeTransaction(input(transactionId), userA.session, db)).toEqual({
+          status: "linked",
+        });
+      }
+
+      expect(await db.select().from(transactionCategorization)).toEqual([]);
+      expect(await db.select().from(internalTransferMark)).toHaveLength(1);
+      expect(
+        await createCategorizationRepository(householdScope(userA.session)).listRules(db),
+      ).toEqual([]);
+    });
+  });
+
+  it("still categorizes a leg of a funding link", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const { debitTransactionId } = await seedLinkedPair(db, userA, "funding");
+
+      expect(await categorizeTransaction(input(debitTransactionId), userA.session, db)).toEqual({
+        status: "ok",
+      });
+    });
+  });
+
+  it("categorizes a leg whose offset link is hidden because the other leg was removed", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const { debitTransactionId, creditTransactionId } = await seedLinkedPair(db, userA, "offset");
+      await db
+        .update(bankTransaction)
+        .set({ removedAt: new Date() })
+        .where(eq(bankTransaction.id, creditTransactionId));
+
+      expect(await categorizeTransaction(input(debitTransactionId), userA.session, db)).toEqual({
+        status: "ok",
+      });
+    });
+  });
+
+  it("does not tell another household that a transaction is linked", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      const { debitTransactionId } = await seedLinkedPair(db, userA, "offset");
+
+      expect(await categorizeTransaction(input(debitTransactionId), userB.session, db)).toEqual({
+        status: "not_found",
+      });
     });
   });
 });
