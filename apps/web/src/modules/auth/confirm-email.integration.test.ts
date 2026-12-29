@@ -18,6 +18,7 @@ import { withTestDb } from "@/platform/db/test/harness";
 import { fakeSentEmails, user } from "@/modules/auth/schema.ts";
 
 import { getAuth } from "./auth";
+import { readConfirmation } from "./confirmation";
 import { confirmEmail, requestMagicLink, resendVerification, signUp } from "./service";
 import { t } from "./strings";
 import { extractTokenFromEmail } from "./test/extract-token-from-email";
@@ -168,6 +169,25 @@ describe("confirming an email", () => {
       const link = await emailedLink(db, email, t.verificationEmail.subject);
       expect(`${link.origin}${link.pathname}`).toBe(confirmPage);
       expect(link.searchParams.get("next")).toBe(invitePath);
+    });
+  });
+
+  it("is asked only while that sign-up exists and is unconfirmed", async () => {
+    await withTestDb(async (db) => {
+      const email = "lookup@example.com";
+      const token = await register(db, email);
+      const someoneElse = await signJWT(
+        { email, userId: "another-user" },
+        process.env.BETTER_AUTH_SECRET ?? "",
+        60,
+      );
+
+      expect(await readConfirmation(token)).toEqual({ status: "pending", email });
+      expect(await readConfirmation(someoneElse)).toEqual({ status: "not_found" });
+
+      await getAuth().api.verifyEmail({ query: { token } });
+
+      expect(await readConfirmation(token)).toEqual({ status: "confirmed", email });
     });
   });
 });

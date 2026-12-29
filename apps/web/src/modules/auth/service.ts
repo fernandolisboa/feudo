@@ -1,12 +1,14 @@
 import { cookies } from "next/headers";
 import { isAPIError } from "better-auth/api";
 import { parseSetCookieHeader, toCookieOptions } from "better-auth/cookies";
+import type { z } from "zod";
 
 import type { SimpleOutcome } from "@/lib/outcome";
 import { getAuth } from "./auth";
 import { readConfirmationToken } from "./confirmation-token";
 import { readAuthBaseUrl } from "./env";
 import { TERMS_VERSION } from "./terms";
+import type { confirmEmailFormSchema } from "./validation";
 import { withNextPath } from "./next-redirect";
 
 const AUTH_BASE_PATH = "/api/auth";
@@ -188,7 +190,7 @@ export async function signIn(input: SignInInput, requestHeaders: Headers): Promi
   return { status: "ok" };
 }
 
-export type ConfirmEmailInput = { token: string; password: string };
+export type ConfirmEmailInput = z.infer<typeof confirmEmailFormSchema>;
 
 export type ConfirmEmailOutcome = SimpleOutcome<
   | "signed_in"
@@ -210,15 +212,8 @@ export async function confirmEmail(
   const credentials = { email: claims.email, password };
 
   const attempt = await signIn(credentials, requestHeaders);
-  switch (attempt.status) {
-    case "ok":
-      return { status: "signed_in" };
-    case "invalid_credentials":
-    case "rate_limited":
-    case "failed":
-      return { status: attempt.status };
-    case "email_not_verified":
-      break;
+  if (attempt.status !== "email_not_verified") {
+    return { status: attempt.status === "ok" ? "signed_in" : attempt.status };
   }
 
   try {

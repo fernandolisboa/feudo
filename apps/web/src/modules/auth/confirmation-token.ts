@@ -10,7 +10,7 @@ const confirmationClaimsSchema = z.object({
   requestType: z.undefined().optional(),
 });
 
-export type ConfirmationClaims = { email: string; userId: string };
+export type ConfirmationClaims = Pick<z.infer<typeof confirmationClaimsSchema>, "email" | "userId">;
 
 export async function readConfirmationToken(
   token: string,

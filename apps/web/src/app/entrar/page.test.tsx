@@ -96,13 +96,13 @@ describe("sign-in page after a confirmation that could not sign in", () => {
   it("says the email is confirmed and keeps the invite", async () => {
     const { container } = await signInPage({ confirmado: "1", next: "/convite/abc" });
 
-    expect(screen.getByText("E-mail confirmado. Entre com sua senha.")).not.toBeNull();
+    expect(screen.getByText("E-mail confirmado. Agora é só entrar.")).not.toBeNull();
     expect(hiddenNext(container)).toBe("/convite/abc");
   });
 
   it("says nothing otherwise", async () => {
     await signInPage({});
 
-    expect(screen.queryByText("E-mail confirmado. Entre com sua senha.")).toBeNull();
+    expect(screen.queryByText("E-mail confirmado. Agora é só entrar.")).toBeNull();
   });
 });

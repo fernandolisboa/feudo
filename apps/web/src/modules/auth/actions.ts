@@ -260,14 +260,8 @@ export async function resetPasswordAction(
   const outcome = await resetPassword(parsed.data, requestHeaders);
 
   switch (outcome.status) {
-    case "ok": {
-      const signInQuery = new URLSearchParams({ senha: "redefinida" });
-      const nextPath = sanitizeNextPathFromFormData(formData);
-      if (nextPath) {
-        signInQuery.set("next", nextPath);
-      }
-      redirect(`/entrar?${signInQuery.toString()}`);
-    }
+    case "ok":
+      redirect(withNextPath("/entrar?senha=redefinida", sanitizeNextPathFromFormData(formData)));
     case "invalid_token":
       return { status: "error", message: t.resetPassword.invalidOrExpired };
     case "rate_limited":

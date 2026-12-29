@@ -4,11 +4,12 @@ import { redirect } from "next/navigation";
 import {
   AuthShell,
   ClearOfflineCopies,
+  confirmedSignInPath,
   ConfirmEmailForm,
   EmailLinkInsteadForm,
   expiredConfirmationPath,
   getCurrentSession,
-  readConfirmationToken,
+  readConfirmation,
   sanitizeNextPath,
   t,
 } from "@/modules/auth";
@@ -24,22 +25,25 @@ export default async function ConfirmEmailPage({
   const { token = "", next } = await searchParams;
   const nextPath = sanitizeNextPath(next);
 
-  const claims = await readConfirmationToken(token);
-  if (!claims) {
+  const confirmation = await readConfirmation(token);
+  if (confirmation.status === "not_found") {
     redirect(expiredConfirmationPath(nextPath));
   }
 
   const session = await getCurrentSession();
-  if (session?.email.toLowerCase() === claims.email.toLowerCase()) {
+  if (session?.email.toLowerCase() === confirmation.email.toLowerCase()) {
     redirect(nextPath ?? ROUTES.home);
+  }
+  if (confirmation.status === "confirmed") {
+    redirect(confirmedSignInPath(nextPath));
   }
 
   return (
     <AuthShell title={t.verifyEmail.title}>
       <ClearOfflineCopies />
-      <ConfirmEmailForm email={claims.email} token={token} next={nextPath} />
+      <ConfirmEmailForm email={confirmation.email} token={token} next={nextPath} />
       <div className="border-border mt-6 border-t pt-4">
-        <EmailLinkInsteadForm email={claims.email} next={nextPath} />
+        <EmailLinkInsteadForm email={confirmation.email} next={nextPath} />
       </div>
     </AuthShell>
   );

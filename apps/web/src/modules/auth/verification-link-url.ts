@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { sanitizeNextPath } from "./next-redirect";
+import { sanitizeNextPath, withNextPath } from "./next-redirect";
 
 const CONFIRM_EMAIL_ROUTE = "/verificar-email/confirmar";
 const signUpBodySchema = z.object({ callbackURL: z.string() });
@@ -23,13 +23,11 @@ export function confirmationPageUrl(baseURL: string, token: string, next: string
 }
 
 export function expiredConfirmationPath(next: string | null): string {
-  const path = "/verificar-email?link=expirado";
-  return next ? `${path}&next=${encodeURIComponent(next)}` : path;
+  return withNextPath("/verificar-email?link=expirado", next);
 }
 
 export function confirmedSignInPath(next: string | null): string {
-  const path = "/entrar?confirmado=1";
-  return next ? `${path}&next=${encodeURIComponent(next)}` : path;
+  return withNextPath("/entrar?confirmado=1", next);
 }
 
 export async function readSignUpNext(request: Request | undefined): Promise<string | null> {

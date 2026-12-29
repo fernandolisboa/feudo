@@ -33,7 +33,7 @@ const en = {
     magicLinkLink: "Sign in with an email link",
     forgotPasswordLink: "Forgot your password?",
     passwordSaved: "Password saved. Sign in with the new one.",
-    emailConfirmed: "Email confirmed. Sign in with your password.",
+    emailConfirmed: "Email confirmed. Just sign in.",
   },
   magicLink: {
     title: "Sign in with an email link",
@@ -81,7 +81,7 @@ const en = {
     notThisPassword:
       "This isn't the password of this sign-up. If you don't remember it, use the email link below.",
     linkInstead:
-      "Don't remember the password, or didn't create this sign-up? A link by email confirms the email and removes this sign-up's password.",
+      "Don't remember the password, or didn't create this sign-up? Get a link by email: it confirms your address and removes this sign-up's password.",
     sendLink: "Send link by email",
   },
   userMenu: {
@@ -189,7 +189,7 @@ const ptBR = {
     magicLinkLink: "Entrar com link por e-mail",
     forgotPasswordLink: "Esqueci minha senha",
     passwordSaved: "Senha salva. Entre com a nova.",
-    emailConfirmed: "E-mail confirmado. Entre com sua senha.",
+    emailConfirmed: "E-mail confirmado. Agora é só entrar.",
   },
   magicLink: {
     title: "Entrar com link por e-mail",
@@ -237,7 +237,7 @@ const ptBR = {
     notThisPassword:
       "Esta não é a senha deste cadastro. Se não lembrar, use o link por e-mail abaixo.",
     linkInstead:
-      "Não lembra a senha ou não criou este cadastro? Um link por e-mail confirma o e-mail e remove a senha deste cadastro.",
+      "Não lembra a senha ou não criou este cadastro? Receba um link por e-mail: ele confirma seu endereço e remove a senha deste cadastro.",
     sendLink: "Enviar link por e-mail",
   },
   userMenu: {
