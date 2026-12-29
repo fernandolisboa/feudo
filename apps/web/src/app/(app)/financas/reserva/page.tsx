@@ -7,6 +7,9 @@ import {
   ReserveSkeleton,
   ReserveView,
 } from "@/modules/reserve";
+import { pageMetadata } from "@/modules/shell";
+
+export const metadata = pageMetadata("reserve");
 
 async function ReserveContent({ session }: { session: HouseholdSession }) {
   const props = await getReservePageProps(session);

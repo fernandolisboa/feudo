@@ -33,8 +33,11 @@ import { listAccountOwners } from "@/modules/sync";
 import { errorName } from "@/lib/error-name";
 import { getDb, type Database } from "@/platform/db/client";
 import { decryptHouseholdApiKey, getAiSettings, householdHasUsableKey } from "./ai-settings";
+import { accountFailureCap } from "./account-failure-cap";
 import {
+  isAccountFailure,
   MIN_ATTEMPT_MS,
+  type AccountFailure,
   type AiClient,
   type AiFailure,
   type AiFamily,
@@ -124,6 +127,7 @@ export async function isAnalysisEnabled(
 
 export type HouseholdAiClient = {
   client: AiClient;
+  settingsSavedAt: Date | null;
   family: (tier: "monthly" | "onDemand" | "categorySuggestion") => AiFamily;
 };
 
@@ -150,6 +154,7 @@ export async function clientForHousehold(
   }
   return {
     client,
+    settingsSavedAt: settings.savedAt,
     family: (tier) => {
       switch (tier) {
         case "monthly":
@@ -319,7 +324,10 @@ export async function generateReading(
     usage = addUsage(usage, result.usage);
     answeringModel = result.model ?? answeringModel;
     if (result.status !== "ok") {
-      reason = result.status;
+      // A refusal after a billed attempt is still a spent reading.
+      if (!(isAccountFailure(result.status) && usage !== null)) {
+        reason = result.status;
+      }
       if (RETRIED_FAILURES.has(result.status)) {
         correction = "The answer could not be read as the requested JSON object.";
         continue;
@@ -364,6 +372,7 @@ async function recordGeneration(
 
 export type OnDemandOutcome =
   | { status: "ok" }
+  | { status: AccountFailure | "key_cooldown" }
   | {
       status:
         | "disabled"
@@ -391,7 +400,7 @@ export async function requestOnDemandAnalysis(
   if (resolved === null) {
     return { status: "disabled" };
   }
-  const { client, family: familyOf } = resolved;
+  const { client, family: familyOf, settingsSavedAt } = resolved;
   const repository = createAnalysisRepository(scope);
   const clock = await householdClock(db, scope, options.now);
   if (endsBeforeStart(clock)) {
@@ -409,6 +418,10 @@ export async function requestOnDemandAnalysis(
   }
   if ((await repository.countOnDemandOn(db, clock.localDay)) >= ON_DEMAND_ANALYSES_PER_DAY) {
     return { status: "quota_exhausted" };
+  }
+  const cap = accountFailureCap(options.now, settingsSavedAt);
+  if ((await repository.countAccountFailuresSince(db, cap.since)) >= cap.limit) {
+    return { status: "key_cooldown" };
   }
   const built = await buildAnalysisInput(scope, "on_demand", clock, options.now);
   if (built.status !== "ok") {
@@ -434,6 +447,7 @@ export async function requestOnDemandAnalysis(
     },
     limit: ON_DEMAND_ANALYSES_PER_DAY,
     staleBefore,
+    accountFailures: cap,
   });
   if (reservation.status !== "reserved") {
     return { status: reservation.status };
@@ -448,7 +462,10 @@ export async function requestOnDemandAnalysis(
     options.deadline,
   );
   await recordGeneration(db, scope, reservation.id, result);
-  return { status: result.status === "succeeded" ? "ok" : "failed" };
+  if (result.status === "succeeded") {
+    return { status: "ok" };
+  }
+  return { status: isAccountFailure(result.reason) ? result.reason : "failed" };
 }
 
 export async function runOnDemandAnalysis(
@@ -476,7 +493,9 @@ export async function runOnDemandAnalysis(
   });
 }
 
-export type MonthlyAnalysisOutcome = { status: "skipped" | "succeeded" | "failed" };
+export type MonthlyAnalysisOutcome = {
+  status: "skipped" | "succeeded" | "failed" | "turnedAway";
+};
 
 type MonthlyRunOptions = { now: Date; deadline: Date };
 
@@ -542,8 +561,9 @@ export async function runMonthlyAnalysisForHousehold(
       kind: "monthly_analysis_ready",
       month: input.month,
     });
+    return { status: "succeeded" };
   }
-  return { status: result.status };
+  return { status: isAccountFailure(result.reason) ? "turnedAway" : "failed" };
 }
 
 export type MonthlyAnalysisResult = {
@@ -551,6 +571,8 @@ export type MonthlyAnalysisResult = {
   disabled: boolean;
   succeeded: number;
   failed: number;
+  // The household's own key or credit; not a failure of the run.
+  turnedAway: number;
   skipped: number;
   unreached: number;
 };
@@ -570,11 +592,19 @@ export async function runMonthlyAnalysis(
 ): Promise<MonthlyAnalysisStep> {
   const { provider } = deps;
   if (provider === null) {
-    return { ok: true, disabled: true, succeeded: 0, failed: 0, skipped: 0, unreached: 0 };
+    return {
+      ok: true,
+      disabled: true,
+      succeeded: 0,
+      failed: 0,
+      turnedAway: 0,
+      skipped: 0,
+      unreached: 0,
+    };
   }
   try {
     const scopes = await listHouseholdsWithAccounts(db);
-    const counts = { succeeded: 0, failed: 0, skipped: 0, unreached: 0 };
+    const counts = { succeeded: 0, failed: 0, turnedAway: 0, skipped: 0, unreached: 0 };
     for (let index = 0; index < scopes.length; index += 1) {
       const scope = scopes[index];
       if (!scope) {

@@ -111,7 +111,7 @@ describe("AddSubcategoryDialog", () => {
     });
 
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
     const backdrop = document.querySelector('[data-slot="dialog-overlay"]');
     if (!backdrop) throw new Error("backdrop missing");
     fireEvent.pointerDown(backdrop, { pointerType: "mouse" });

@@ -72,3 +72,9 @@ Language models are unreliable at arithmetic and eager to recommend, while a hou
 - Banks missing a required account type and banks the household corrected are one fact each (`banks.unmet.<id>`, `banks.corrections.<id>`), so no value grows with the number of banks (#183). Stored inputs keep the old joined keys and still read.
 - An input that breaks the contract is a typed outcome: an error message on demand, a failed household in the monthly run.
 - The bank choice is also stale when the calculation start was set, moved or cleared since the reading, compared by date and only between inputs shaped like analyst-v3 (#187).
+
+## Amendment 2026-12-29: refused keys, and which reading Nosso banco shows
+
+- **The household's account is not a failed reading.** A 401 or 403, a 402, a spend-cap 429, and the two 400s Anthropic words only in the message (empty balance, a spend limit the account owner set) are typed `key_rejected` or `no_credit`. Nothing was billed, so they count in neither the on-demand quota, the monthly three strikes nor the category-suggestion quota, and are not retried on the pinned model; a refusal that follows a billed attempt keeps that attempt's reason and counts. Presses are still bounded: five refusals in an hour pause the button that got them (on-demand readings and category suggestions count separately), until the hour passes or the key settings are saved again. The monthly run is not paused: it asks once a day while the household stays refused, and reports it as `turnedAway`, which does not fail the cron. The rows stay stored with their reason.
+- **Nosso banco** reads the newest successful reading that carries a `bankChoice`, not merely the newest one. It is stale when the banks in use differ from those the reading was given, which covers a connected bank that cannot be chosen.
+- **Análises** marks that same reading's choice when its bank is no longer an option.

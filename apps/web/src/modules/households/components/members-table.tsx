@@ -3,6 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatShortDate } from "@/lib/format-date";
 
 import type { HouseholdMember, HouseholdRole } from "../membership";
+import type { LeavingHousehold } from "./leave-household-dialog";
 import { MemberRowActions } from "./member-row-actions";
 import { t } from "../strings";
 
@@ -15,11 +16,13 @@ export function MembersTable({
   currentUserId,
   viewerRole,
   timeZone,
+  household,
 }: {
   members: HouseholdMember[];
   currentUserId: string;
   viewerRole: HouseholdRole;
   timeZone: string;
+  household: LeavingHousehold;
 }) {
   const isLastMember = members.length === 1;
 
@@ -70,6 +73,7 @@ export function MembersTable({
                 currentUserId={currentUserId}
                 viewerRole={viewerRole}
                 isLastMember={isLastMember}
+                household={household}
               />
             </TableCell>
           </TableRow>

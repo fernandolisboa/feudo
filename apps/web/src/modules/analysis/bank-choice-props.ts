@@ -99,7 +99,7 @@ async function choiceState(
   }
   const household = await householdContext(session);
   const [latest, quota] = await Promise.all([
-    household.repository.latestSucceeded(household.db),
+    household.repository.latestSucceededWithChoice(household.db),
     quotaState(household, now),
   ]);
   const newest = newestChoice(latest);
@@ -126,11 +126,13 @@ async function choiceState(
       {
         month: row.period,
         optionIds: (parsed.input.bankOptions ?? []).map((option) => option.id),
+        banksInUse: parsed.input.banksInUse?.map((bank) => bank.id),
         facts: parsed.input.facts,
       },
       {
         month: clock.analysedMonth,
         optionIds,
+        banksInUse: context.banksInUse.map((bank) => bank.id),
         facts: context.facts,
         analysisStart: clock.analysisStart,
       },

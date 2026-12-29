@@ -9,6 +9,9 @@ import {
 } from "@/modules/analysis";
 import { requireHouseholdSession, type HouseholdSession } from "@/modules/households";
 import { PageSkeleton } from "@/ui/page-skeleton";
+import { pageMetadata } from "@/modules/shell";
+
+export const metadata = pageMetadata("analyses");
 
 // "Gerar nova leitura" runs inside this page's function; analysis'
 // ON_DEMAND_BUDGET_MS mirrors it (page.test.ts pins the two together).

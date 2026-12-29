@@ -544,7 +544,7 @@ describe("CategorizeTransactionDialog's layout", () => {
 function tryToDismiss() {
   const dialog = screen.getByRole("dialog");
   fireEvent.keyDown(dialog, { key: "Escape" });
-  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
   const backdrop = document.querySelector('[data-slot="dialog-overlay"]');
   if (!backdrop) throw new Error("backdrop missing");
   fireEvent.pointerDown(backdrop, { pointerType: "mouse" });
@@ -587,7 +587,7 @@ describe("CategorizeTransactionDialog while an action is pending", () => {
     await finish({ status: "error", message: "Não deu certo." });
     expect(screen.getByRole("alert").textContent).toBe("Não deu certo.");
 
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });

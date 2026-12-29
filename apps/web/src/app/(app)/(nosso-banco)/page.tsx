@@ -11,6 +11,9 @@ import {
 } from "@/modules/analysis";
 import { requireHouseholdSession, type HouseholdSession } from "@/modules/households";
 import { Skeleton } from "@/ui/skeleton";
+import { pageMetadata } from "@/modules/shell";
+
+export const metadata = pageMetadata("indication");
 
 // "Pedir a análise da IA" runs inside this page's function; analysis'
 // ON_DEMAND_BUDGET_MS mirrors it (page.test.ts pins the two together).

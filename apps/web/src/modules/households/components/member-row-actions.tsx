@@ -17,7 +17,7 @@ import { blockWriteWhenOffline } from "@/lib/offline-writes";
 
 import { updateMemberRoleAction } from "../actions";
 import type { HouseholdMember } from "../membership";
-import { LeaveHouseholdDialog } from "./leave-household-dialog";
+import { LeaveHouseholdDialog, type LeavingHousehold } from "./leave-household-dialog";
 import { RemoveMemberDialog } from "./remove-member-dialog";
 import { t } from "../strings";
 import { TransferOwnershipDialog } from "./transfer-ownership-dialog";
@@ -29,11 +29,13 @@ export function MemberRowActions({
   currentUserId,
   viewerRole,
   isLastMember,
+  household,
 }: {
   member: HouseholdMember;
   currentUserId: string;
   viewerRole: "owner" | "admin" | "member";
   isLastMember: boolean;
+  household: LeavingHousehold;
 }) {
   const [openDialog, setOpenDialog] = useState<DialogKind>(null);
   const [roleState, roleFormAction, isRoleUpdatePending] = useActionState(
@@ -48,7 +50,7 @@ export function MemberRowActions({
   const canToggleRole = canManage && !isOwnerRow && !isSelf;
   const canRemove = canManage && !isOwnerRow && !isSelf;
   // The owner can leave too, but only when they are also the household's
-  // last member: leaving then deletes the household (households.
+  // last member: leaving then asks for the household's deletion (households.
   // leaveHousehold) instead of requiring a transfer that has nobody left to
   // transfer to.
   const canLeave = isSelf && (!isOwnerRow || isLastMember);
@@ -162,6 +164,7 @@ export function MemberRowActions({
         }}
       />
       <LeaveHouseholdDialog
+        household={household}
         open={openDialog === "leave"}
         onOpenChange={(open) => {
           setOpenDialog(open ? "leave" : null);

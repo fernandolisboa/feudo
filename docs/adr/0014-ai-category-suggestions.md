@@ -113,7 +113,8 @@ choice, exactly as with a manual categorization today.
   Only suggestions of the current prompt version are read; a new prompt version starts over. The
   guided screen pre-fills the subcategory with it, labelled "Sugestão da IA", and the member saves it
   as a normal manual categorization (the rule checkbox logic is unchanged). Nothing else in the
-  product reads these rows.
+  product reads these rows. On a credit-card account an AI suggestion of kind income is dropped for
+  money coming in, and refund wording skips the `credit` fallback (ADR-0003 amendment 2026-12-29).
 - **Slice placement (ADR-0011).** `analysis` already imports `@/modules/ledger` (`service.ts` →
   `getLedgerAnalysisFacts`) and `ledger` imports nothing from `analysis`, so the direction stays
   `analysis → ledger`: `analysis` owns both tables, the prompt, the client method, the action, the
@@ -277,3 +278,7 @@ pre-fills, never saves; product subcategories only |`
 ## Amendment 2026-12-28: new address
 
 Guided categorization moved from `/categorizar` to `/transacoes/categorizar` (`app/(app)/transacoes/categorizar/page.tsx`); the old address redirects, and the decisions above are unchanged.
+
+## Amendment 2026-12-29: refused keys
+
+A press that Anthropic turns away for the household's key or account (`key_rejected`, `no_credit`) spends nothing of the five a day. It is capped at five an hour instead. The rule and its reasons are in ADR-0004's amendment of the same date.

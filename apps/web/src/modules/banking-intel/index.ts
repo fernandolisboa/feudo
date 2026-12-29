@@ -1,4 +1,5 @@
 export { BANK_PROFILES, hasBankProfile } from "./bank-profiles";
+export { institutionName } from "./bank-identity";
 export { CriteriaView } from "./components/criteria-view";
 export { BanksView } from "./components/banks-view";
 export { BanksSkeleton } from "./components/banks-skeleton";

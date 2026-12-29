@@ -23,6 +23,7 @@ import { errorName } from "@/lib/error-name";
 import { formatShortDateTime } from "@/lib/format-date";
 import { interpolate } from "@/lib/interpolate";
 import { ROUTES } from "@/lib/routes";
+import { getBankChoiceContext } from "@/modules/banking-intel";
 import { getDb } from "@/platform/db/client";
 import { bankChoiceDetailView, type BankChoiceDetailView } from "./bank-choice-view";
 import { hasValidEncryptionKey } from "@/platform/encryption-key";
@@ -70,6 +71,7 @@ export type AnalysisDetailView = ReadingBase & {
   reading: string[];
   banks: string[];
   bankChoice: BankChoiceDetailView | null;
+  bankDropped: boolean;
 };
 
 export type AnalysisHistoryItem = {
@@ -201,7 +203,26 @@ export function analysisDetailView(
     bankChoice: parsed.output.bankChoice
       ? bankChoiceDetailView(parsed.input, parsed.output.bankChoice)
       : null,
+    bankDropped: false,
   };
+}
+
+// The reading Nosso banco relies on is read as today's answer, so it says so
+// when its bank has stopped being an option. The others are history. The
+// stored reading still shows when the live comparison cannot be built.
+async function withBankDropped(
+  session: HouseholdSession,
+  view: AnalysisDetailView,
+  chosenBankId: string,
+  now: Date,
+): Promise<AnalysisDetailView> {
+  try {
+    const { options } = await getBankChoiceContext(householdScope(session), now);
+    return { ...view, bankDropped: !options.some((option) => option.id === chosenBankId) };
+  } catch (error) {
+    console.warn(`analysis: could not check the chosen bank (${errorName(error)})`);
+    return view;
+  }
 }
 
 export function historyItem(
@@ -256,7 +277,7 @@ export async function quotaState(
 // The Análises screen: the reading asked for in the address (the household's
 // own, or the newest when the id is not one of its readings), the readings
 // before it and the "Gerar nova leitura" quota. Null when the analysis is
-// turned off. Only reads what was stored: no page view calls the model.
+// turned off. No page view calls the model.
 export async function getAnalysesPageProps(
   session: HouseholdSession,
   requestedId: unknown,
@@ -275,12 +296,20 @@ export async function getAnalysesPageProps(
   ]);
   const requestedView = requested === null ? null : analysisDetailView(requested, timeZone);
   const latest = requestedView === null ? await repository.latestSucceeded(db) : null;
-  const reading = requestedView ?? (latest === null ? null : analysisDetailView(latest, timeZone));
+  const stored = requestedView ?? (latest === null ? null : analysisDetailView(latest, timeZone));
   const latestId = history[0]?.id ?? null;
+  const isLatest = requestedView === null || requestedView.id === latestId;
+  const basis = stored === null ? null : await repository.latestSucceededWithChoice(db);
+  const chosenBankId =
+    basis !== null && basis.id === stored?.id ? parseStored(basis)?.output.bankChoice?.bank : null;
+  const reading =
+    stored !== null && chosenBankId
+      ? await withBankDropped(session, stored, chosenBankId, now)
+      : stored;
   await recordFinancialDataAccess(session, "analyses");
   return {
     reading,
-    isLatest: requestedView === null || requestedView.id === latestId,
+    isLatest,
     history: history.map((row) => historyItem(row, timeZone, reading?.id ?? null)),
     ...quota,
   };

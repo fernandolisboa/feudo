@@ -8,4 +8,5 @@ export { readSidebarCollapsed } from "./sidebar-cookie";
 export { getTourExportData } from "./export";
 export { getOfflineNoticeProps } from "./offline-notice-props";
 export { getTourState } from "./service";
+export { pageMetadata, titleFor } from "./page-metadata";
 export { t } from "./strings";

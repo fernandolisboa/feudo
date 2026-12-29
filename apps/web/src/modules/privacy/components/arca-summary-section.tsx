@@ -14,7 +14,7 @@ export function ArcaSummarySection({ limitReached }: ArcaSummarySectionProps) {
   return (
     <div className="flex flex-col items-start gap-3">
       <p className="text-muted-foreground max-w-prose text-sm">
-        {copy.description} {copy.scope} {copy.recorded}{" "}
+        {copy.description}{" "}
         <a href={PRIVACY_POLICY_ROUTE} className="underline underline-offset-3">
           {t.exportData.privacyLink}
         </a>

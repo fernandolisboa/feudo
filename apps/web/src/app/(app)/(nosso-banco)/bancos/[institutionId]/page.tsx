@@ -6,10 +6,19 @@ import {
   BanksErrorBoundary,
   getBankDetailPageProps,
   hasBankProfile,
+  institutionName,
 } from "@/modules/banking-intel";
 import { requireHouseholdSession, type HouseholdSession } from "@/modules/households";
+import { pageMetadata, titleFor } from "@/modules/shell";
 
 import { PageSkeleton } from "@/ui/page-skeleton";
+
+export async function generateMetadata({ params }: { params: Promise<{ institutionId: string }> }) {
+  const { institutionId } = await params;
+  return hasBankProfile(institutionId)
+    ? titleFor(institutionName(institutionId))
+    : pageMetadata("banks");
+}
 
 async function BankDetailContent({
   session,

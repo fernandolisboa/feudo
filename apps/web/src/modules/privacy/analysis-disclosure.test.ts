@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { guideStringsByLocale } from "@/modules/guide/test/disclosure";
-import { syncStringsByLocale } from "@/modules/sync/test/disclosure";
+import { consentTextByLocale } from "@/modules/sync/test/disclosure";
 
 import { legalByLocale } from "./legal-documents";
 
@@ -217,7 +217,7 @@ function guideText(locale: Locale): string {
 
 const TEXTS = {
   policy: policyText,
-  consent: (locale: Locale) => syncStringsByLocale[locale].consent.paragraphs.join("\n"),
+  consent: (locale: Locale) => consentTextByLocale[locale],
   guide: guideText,
 };
 
