@@ -192,3 +192,7 @@ A household that started pooling its money on some day gets nothing true out of 
 - Core receives `analysisStart` as a required input. The average fixed cost leaves out, rather than counting as gaps, every month not complete since the start; a monthly series keeps the partial start month.
 - Transactions before the start stay listed, searchable, categorizable and exportable. Categorization suggestions may learn from them, since naming a payee is not a financial calculation.
 - `reserve_target_record.analysis_start` keeps the start each recorded average was computed with. A previous record with another start counts as no previous record, so changing the start never notifies by itself, the same principle as the reserve multiple.
+
+## Amendment 2026-12-29: links of removed transactions
+
+2026-12-29: a link with a leg the provider removed (ADR-0005) is hidden and returns with the leg, unless confirming a new pair with the surviving leg replaced it.

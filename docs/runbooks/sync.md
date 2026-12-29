@@ -58,7 +58,9 @@ credential, consent or connection; household A never lists or relabels household
    provider failure after the credential check leaves no half-synced connection. Pluggy exposes no
    field with the underlying bank for a MeuPluggy item — every real connection's connector name is
    "MeuPluggy" — so this step's optional "Nome do banco" field lets the member type the actual bank;
-   left blank, the connection is stored under the provider's own name (#69).
+   left blank, the connection is stored under the provider's own name (#69). An item whose
+   status is `LOGIN_ERROR` is refused (`reauthorization_required`) before anything else is read, and
+   the item's `lastUpdatedAt` is stored as `provider_updated_at`.
 
 More banks: "Adicionar conexão" (`addConnectionAction`) reuses the stored credentials and records a
 fresh consent row for the new connection; it takes the same optional bank name.
@@ -116,41 +118,45 @@ The daily and the manual sync do the same for each connection:
    that no longer answers records `provider_unavailable`. Otherwise the item's `lastUpdatedAt` is
    stored as `bank_connection.provider_updated_at` (an absent one keeps the previous value), which is
    what "Atualização" and the 48h stale notice read.
-2. Accounts and investment positions, then transactions per account. An account with rows in the
-   ledger (removed ones included) reads `createdAtFrom` = last sync minus 7 days, then `dateFrom` =
-   the same day, the dated read winning on the same id. An account with no rows reads from
-   `first_sync_since`, else twelve months. A connection that never synced but has rows reads
-   `dateFrom` twelve months back only.
-3. Removal. A stored row dated inside the `dateFrom` window that neither read returned is asked for by
-   id. Found, it was redated and is stored again; not found, it gets `bank_transaction.removed_at`,
-   in the same transaction as the upserts. A provider failure on that lookup removes nothing from that
-   account this run and logs the connection id. Rows are never deleted, and an id that reappears
-   clears `removed_at`, so categories, marks and links come back with it.
+2. Accounts and investment positions, then transactions per account (`accountReadWindow`,
+   `transactions-window.ts`). An account with rows in the ledger (removed ones included) reads
+   `createdAtFrom` = the later of last sync minus 7 days and the connection's creation, then
+   `dateFrom` = last sync minus 7 days, the dated read winning on the same id. A created-since listing
+   past the page cap is logged and skipped; the dated read still runs. An account with no rows reads
+   `dateFrom` = the later of `first_sync_since` and twelve months, with no created-since read. A
+   connection that never synced but has rows reads `dateFrom` twelve months back only.
+3. Removal and return. These stored rows that neither read returned are asked for by id:
+   - live rows dated inside the `dateFrom` window;
+   - live rows dated within 7 days of a newly created row that is dated before the window, which is
+     how a replacement under a new id is caught;
+   - rows removed in the last 60 days, so one that comes back outside the windows is noticed.
+
+   Found, it is stored again (clearing `removed_at`); a live row not found gets
+   `bank_transaction.removed_at` in the same transaction as the upserts; a removed one not found keeps
+   its date. A provider failure on that lookup changes nothing for that account this run and logs the
+   connection id. Rows are never deleted, so categories, marks and links come back with them, unless
+   the other leg of a link was linked again meanwhile, which replaces the hidden link.
 
 An international purchase arrives in its original currency; when Pluggy sends
 `amountInAccountCurrency`, that is what is stored, in the account's currency.
 
 ### Re-reading further back
 
-`bank_connection.reread_since` is null unless an operator sets it. It makes the next sync read every
-account of that connection with `dateFrom` = that date (no `createdAtFrom` read), reconcile removals
-over the whole window and clear the column. `listing_too_long` or `too_slow` clear it too, so the
-daily read goes back to normal (pick a later date and ask again); other failures leave it for the
-next run.
+`bank_connection.reread_since` is null unless an operator sets it. It only moves the next sync's
+`dateFrom` earlier (the earlier of that date and the account's normal window); the created-since read
+and the backfill of an account with no rows happen as usual, so a date later than the normal window
+changes nothing and leaves no gap. Removals are reconciled over the whole window, and the column is
+cleared in the same transaction. `listing_too_long` or `too_slow` clear it too, so the daily read
+goes back to normal (pick a later date and ask again); other failures leave it for the next run. A
+failed re-read never narrows a first sync.
 
-It rewrites stored transactions, so it needs the owner's yes, and a copy of the affected rows first:
+It rewrites stored transactions, so it needs the owner's yes. It is the one operator write to
+production outside migrations (`database.md`).
 
-```sql
-create table reread_backup as
-  select t.* from bank_transaction t
-  join bank_account a on a.id = t.account_id
-  where a.connection_id = '<connection id>' and t.date >= '<yyyy-mm-dd>';
-
-update bank_connection set reread_since = '<yyyy-mm-dd>' where id = '<connection id>';
-```
-
-Drop `reread_backup` once the result has been checked: it is a copy of financial data outside the
-scoped repositories and the account-deletion path.
+1. Right before, create a Neon branch of production named `before-reread-<date>`, with an expiry of
+   at most 7 days. It holds financial data and would otherwise outlive an account deletion.
+2. Run `update bank_connection set reread_since = '<yyyy-mm-dd>' where id = '<connection id>';`.
+3. After the next sync, check the result. Delete the branch as soon as it is no longer needed.
 
 ## The daily run (`/api/cron/sync`, `syncAllConnections`)
 
