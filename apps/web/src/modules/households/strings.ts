@@ -24,7 +24,12 @@ const en = {
     signUpLink: "Sign up",
     description: "You were invited to the {householdName} household as {role}.",
     accept: "Accept and join",
-    notFound: "This invite no longer exists.",
+    notFound:
+      "This invite is no longer valid: it expired, was cancelled or was already used. Ask whoever invited you for a new one.",
+    alreadyMember: "You're already in the {householdName} household.",
+    goToApp: "Go to Feudo",
+    loadFailed: "We couldn't load the invite right now.",
+    retry: "Try again",
     wrongEmail: "This invite is for a different email address. Sign in with that email instead.",
   },
   switcher: {
@@ -191,7 +196,12 @@ const ptBR = {
     signUpLink: "Criar cadastro",
     description: "Você foi convidado para a casa {householdName} como {role}.",
     accept: "Aceitar e entrar",
-    notFound: "Este convite não existe mais.",
+    notFound:
+      "Este convite não vale mais: expirou, foi cancelado ou já foi usado. Peça um novo a quem convidou você.",
+    alreadyMember: "Você já está na casa {householdName}.",
+    goToApp: "Ir para o Feudo",
+    loadFailed: "Não foi possível carregar o convite agora.",
+    retry: "Tentar novamente",
     wrongEmail: "Este convite é para outro e-mail. Entre com esse e-mail para aceitá-lo.",
   },
   switcher: {
