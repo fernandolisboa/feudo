@@ -17,6 +17,7 @@ vi.mock("./repository", () => ({
 }));
 vi.mock("./dashboard-lines", () => ({
   readHouseholdDashboardLines: readHouseholdDashboardLinesMock,
+  toDashboardLines: () => [],
 }));
 
 import { getOverviewPageProps } from "./overview-page-props";

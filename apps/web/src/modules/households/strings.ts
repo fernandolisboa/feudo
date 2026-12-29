@@ -43,7 +43,7 @@ const en = {
     },
     membersSectionTitle: "Members",
     analysisStart: {
-      sectionTitle: "Start of calculations",
+      sectionTitle: "Household start of calculations",
       label: "Count from",
       since: "Counting from {date}",
       everything: "Every transaction counts",
@@ -53,7 +53,7 @@ const en = {
     },
     inviteAction: "Invite",
     inviteDialog: {
-      title: "Invite to the household",
+      title: "Invite to {name}",
       description: "We'll send an email invite that expires in 24 hours.",
       emailLabel: "Email",
       roleLabel: "Role",
@@ -93,11 +93,11 @@ const en = {
       cancel: "Cancel",
     },
     leaveDialog: {
-      title: "Leave the household?",
+      title: "Leave {name}?",
       description:
         "You lose access to this household's financial data, and the accounts you connected leave it. They stay yours, and you can move them to another household.",
       lastMemberDescription:
-        "You are the last person in this household: leaving deletes it and everything in it. The accounts you connected stay yours, with no household, until you move them.",
+        "You are the last person in this household: leaving asks for it to be deleted. Until {date} you can restore it in Settings, under Privacy, or on the create household screen; after that it is erased for good. The accounts you connected stay yours.",
       confirm: "Leave",
       cancel: "Cancel",
     },
@@ -115,12 +115,12 @@ const en = {
     deleteHousehold: {
       sectionTitle: "Delete the household",
       description:
-        "Deleting hides the household from every member right away. You have 7 days to restore it; after that its members, categories, rules, reserve settings and analyst readings are erased. Bank connections stay with the people who made them, and their accounts are left with no household until they move them.",
+        "The household disappears for everyone right away. You have 7 days to restore it; after that everything that belongs to it is erased. Bank connections stay with the people who made them.",
       action: "Delete household",
       dialog: {
         title: "Delete {name}?",
         description:
-          "Every member loses access now and pending invites are cancelled. Until {date} you can restore it in Settings, under Privacy; after that it is erased for good.",
+          "Every member loses access now and pending invites are cancelled. Until {date} you can restore it in Settings, under Privacy, or on the create household screen; after that it is erased for good.",
         confirm: "Delete household",
         cancel: "Cancel",
       },
@@ -148,6 +148,8 @@ const en = {
     alreadyInvited: "This person already has a pending invite.",
     inviteFailed: "We couldn't send the invite. Try again.",
     inviteRateLimited: "You've sent a lot of invites recently. Try again later.",
+    tooManyPendingInvites:
+      "This household has reached the limit of pending invites. Cancel one to send another.",
     invitationNotFound: "This invite no longer exists.",
     cancelInvitationFailed: "We couldn't cancel the invite. Try again.",
     invitationWrongEmail: "This invite is for a different email address.",
@@ -163,7 +165,7 @@ const en = {
     transferOwnershipFailed: "We couldn't transfer responsibility. Try again.",
     deleteHouseholdFailed: "We couldn't delete the household. Try again.",
     householdChanged:
-      "You switched households in another tab, so nothing was deleted. Reload the page and try again.",
+      "You switched households in another tab, so nothing was done here. Reload the page and try again.",
     restoreHouseholdFailed: "We couldn't restore the household. Try again.",
     householdNotFound: "This household is no longer waiting to be deleted.",
   },
@@ -215,7 +217,7 @@ const ptBR = {
     },
     membersSectionTitle: "Membros",
     analysisStart: {
-      sectionTitle: "Início dos cálculos",
+      sectionTitle: "Início dos cálculos da casa",
       label: "Contar a partir de",
       since: "Contando a partir de {date}",
       everything: "Todas as transações contam",
@@ -225,7 +227,7 @@ const ptBR = {
     },
     inviteAction: "Convidar",
     inviteDialog: {
-      title: "Convidar para a casa",
+      title: "Convidar para {name}",
       description: "Enviaremos um convite por e-mail que expira em 24 horas.",
       emailLabel: "E-mail",
       roleLabel: "Papel",
@@ -265,11 +267,11 @@ const ptBR = {
       cancel: "Cancelar",
     },
     leaveDialog: {
-      title: "Sair da casa?",
+      title: "Sair de {name}?",
       description:
         "Você perde acesso aos dados financeiros desta casa, e as contas que você conectou saem dela. Elas continuam suas, e você pode movê-las para outra casa.",
       lastMemberDescription:
-        "Você é a última pessoa na casa: sair vai excluir a casa e tudo o que está nela. As contas que você conectou continuam suas, sem casa, até você movê-las.",
+        "Você é a última pessoa nesta casa: ao sair, você pede a exclusão dela. Até {date}, dá para restaurá-la em Configurações, na parte Privacidade, ou na tela de criar casa; depois disso, ela é apagada de vez. As contas que você conectou continuam suas.",
       confirm: "Sair",
       cancel: "Cancelar",
     },
@@ -287,12 +289,12 @@ const ptBR = {
     deleteHousehold: {
       sectionTitle: "Excluir a casa",
       description:
-        "A casa some para todos os membros na hora. Você tem 7 dias para restaurá-la; depois disso, membros, categorias, regras, configuração da reserva e leituras do analista são apagados. As conexões bancárias continuam com quem as fez, e as contas delas ficam sem casa até a pessoa movê-las.",
+        "A casa some para todos na hora. Você tem 7 dias para restaurá-la; depois disso, tudo o que é dela é apagado. As conexões bancárias continuam com quem as fez.",
       action: "Excluir casa",
       dialog: {
         title: "Excluir a casa {name}?",
         description:
-          "Todos os membros perdem o acesso agora, e os convites pendentes são cancelados. Até {date}, você pode restaurá-la em Configurações, na parte Privacidade; depois disso, ela é apagada de vez.",
+          "Todos os membros perdem o acesso agora, e os convites pendentes são cancelados. Até {date}, você pode restaurá-la em Configurações, na parte Privacidade, ou na tela de criar casa; depois disso, ela é apagada de vez.",
         confirm: "Excluir casa",
         cancel: "Cancelar",
       },
@@ -320,6 +322,8 @@ const ptBR = {
     alreadyInvited: "Esta pessoa já tem um convite pendente.",
     inviteFailed: "Não foi possível enviar o convite. Tente novamente.",
     inviteRateLimited: "Você enviou muitos convites recentemente. Tente novamente mais tarde.",
+    tooManyPendingInvites:
+      "Esta casa já chegou ao limite de convites pendentes. Cancele um para enviar outro.",
     invitationNotFound: "Este convite não existe mais.",
     cancelInvitationFailed: "Não foi possível cancelar o convite. Tente novamente.",
     invitationWrongEmail: "Este convite é para outro e-mail.",
@@ -336,7 +340,7 @@ const ptBR = {
     transferOwnershipFailed: "Não foi possível transferir a responsabilidade. Tente novamente.",
     deleteHouseholdFailed: "Não foi possível excluir a casa. Tente novamente.",
     householdChanged:
-      "Você trocou de casa em outra aba, então nada foi excluído. Recarregue a página e tente de novo.",
+      "Você trocou de casa em outra aba, então nada foi feito aqui. Recarregue a página e tente de novo.",
     restoreHouseholdFailed: "Não foi possível restaurar a casa. Tente novamente.",
     householdNotFound: "Esta casa não está mais aguardando exclusão.",
   },

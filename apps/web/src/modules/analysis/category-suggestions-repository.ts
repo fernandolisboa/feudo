@@ -1,4 +1,4 @@
-import { and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { isNull, and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 
 import { isProductSubcategoryId, type SubcategoryRef } from "@feudo/core";
 
@@ -257,6 +257,7 @@ export function createCategorySuggestionsRepository(scope: HouseholdScope) {
         .where(
           and(
             eq(bankAccount.householdId, scope.householdId),
+            isNull(bankTransaction.removedAt),
             inArray(
               bankTransaction.id,
               input.answers.map((answer) => answer.transactionId),
@@ -311,6 +312,7 @@ export function createCategorySuggestionsRepository(scope: HouseholdScope) {
             eq(categoryAiSuggestion.householdId, scope.householdId),
             eq(bankAccount.householdId, scope.householdId),
             eq(categoryAiSuggestion.promptVersion, promptVersion),
+            isNull(bankTransaction.removedAt),
           ),
         );
       const result = new Map<string, SubcategoryRef | null>();

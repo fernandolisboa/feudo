@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { parseYearMonth, type YearMonth } from "@feudo/core";
 
 import type { CurrentSession } from "@/modules/auth";
@@ -43,7 +43,7 @@ export async function describeHouseholdDataLoss(
     .from(bankTransaction)
     .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
     .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
-    .where(ownAccounts)
+    .where(and(ownAccounts, isNull(bankTransaction.removedAt)))
     .orderBy(asc(month));
 
   const losses = new Map<string, HouseholdDataLoss>();

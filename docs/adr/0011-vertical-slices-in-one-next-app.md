@@ -100,7 +100,7 @@ ADR-0013 gives the household Anthropic key its own encrypted secret, read with t
 
 ## Amendment 2026-12-28: the uncategorized notice and its slot are gone
 
-The app-wide uncategorized notice, its cookie and `shell.AppShell`'s `notice` slot were removed: the count now lives on Nosso banco (`/`), under "O que pode mudar a resposta", read through `ledger.countUncategorizedTransactions`. Transações keeps its own month notice. Nosso banco itself belongs to `analysis` (its page props and components), which composes `banking-intel`'s bank-choice context, `ledger`'s count and `sync`'s list of members without an account. This supersedes the notice part of the 2026-10-13 amendment.
+The app-wide uncategorized notice, its cookie and `shell.AppShell`'s `notice` slot were removed: the count now lives on Nosso banco (`/`), under "O que pode mudar a resposta", read through `ledger.countUncategorizedTransactions`. Transações keeps its own month notice, and Visão geral shows one for the month on screen. Nosso banco itself belongs to `analysis` (its page props and components), which composes `banking-intel`'s bank-choice context, `ledger`'s count and `sync`'s list of members without an account. This supersedes the notice part of the 2026-10-13 amendment.
 
 ## Amendment 2026-12-28: menu sections are routes, owned by `shell`
 

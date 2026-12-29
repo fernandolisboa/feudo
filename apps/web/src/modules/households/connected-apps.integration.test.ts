@@ -77,7 +77,9 @@ describe("households and connected apps (integration)", () => {
     await withTestDb(async (db) => {
       const { guest, ownerTokens, guestTokens } = await ownerWithConnectedMember(db);
 
-      expect((await leaveHousehold(guest.session, db, guest.headers)).status).toBe("ok");
+      expect((await leaveHousehold(guest.session, db, guest.headers, new Date())).status).toBe(
+        "ok",
+      );
 
       await assertGone(db, guestTokens);
       expect(await resolveAppAccess(db, ownerTokens.access_token, new Date())).not.toBeNull();

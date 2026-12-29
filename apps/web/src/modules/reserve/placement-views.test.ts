@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ReserveMarketRates } from "@feudo/core";
 
 import {
+  buildCoverageTile,
   buildCoverageView,
   buildPlacementViews,
   indicatorsLabel,
@@ -183,6 +184,38 @@ describe("indicatorsLabel", () => {
     expect(indicatorsLabel({ ...RATES, selicAnnualPpm: null })).toBe(
       "Taxas ao ano: CDI 14,9% · Selic — · IPCA em 12 meses 5,2%",
     );
+  });
+});
+
+describe("FGCoop over the limit", () => {
+  it("names FGCoop, not FGC, for a Sicoob position with no headroom left", () => {
+    const { ranking } = buildPlacementViews(
+      [{ ...CDB, accountId: "big", institutionId: "sicoob", balanceCentavos: 30_000_000 }],
+      RATES,
+      TODAY,
+    );
+    expect(ranking.excluded[0]?.reasonsLabel).toContain("limite do FGCoop atingido");
+  });
+});
+
+describe("buildCoverageTile", () => {
+  const zeroTarget = buildCoverageView(
+    { currentCentavos: 100_000, percentBasisPoints: null, monthsTenths: null },
+    0,
+  );
+
+  it("says why there is no share when the target is zero and positions exist", () => {
+    expect(buildCoverageTile(zeroTarget, 1)).toMatchObject({
+      value: "—",
+      meta: t.tiles.coverageZeroTarget,
+    });
+  });
+
+  it("asks for positions only when there are none", () => {
+    expect(buildCoverageTile(zeroTarget, 0)).toMatchObject({
+      value: "—",
+      meta: t.tiles.coverageMeta,
+    });
   });
 });
 

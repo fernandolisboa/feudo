@@ -1,4 +1,4 @@
-import type { IsoDateRange, YearMonth } from "@feudo/core";
+import { signedAmountCentavos, type IsoDateRange, type YearMonth } from "@feudo/core";
 import writeXlsxFile, { type Row } from "write-excel-file/node";
 
 import { formatIsoDate } from "@/lib/format-date";
@@ -51,7 +51,7 @@ export function toSpreadsheetRows(
     return {
       date: row.date,
       description: row.description,
-      amountCentavos: row.amountCentavos,
+      amountCentavos: signedAmountCentavos(row),
       currency: row.currency,
       accountName: row.accountName,
       institutionName: row.institutionName,

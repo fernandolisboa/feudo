@@ -61,15 +61,31 @@ describe("createFakeProvider", () => {
   it("filters transactions by the since date", async () => {
     const fake = await client();
     const all = await fake.listTransactionsSince(
-      "a1000000-0000-4000-8000-000000000001",
+      { providerAccountId: "a1000000-0000-4000-8000-000000000001", currency: "BRL" },
       "2026-09-01",
     );
     const later = await fake.listTransactionsSince(
-      "a1000000-0000-4000-8000-000000000001",
+      { providerAccountId: "a1000000-0000-4000-8000-000000000001", currency: "BRL" },
       "2026-09-17",
     );
     expect(all).toHaveLength(3);
     expect(later).toHaveLength(1);
+  });
+
+  it("has nothing newly created and finds transactions by id", async () => {
+    const fake = await client();
+    const account = {
+      providerAccountId: "a1000000-0000-4000-8000-000000000001",
+      currency: "BRL",
+    };
+    await expect(fake.listTransactionsCreatedSince(account, new Date(0))).resolves.toEqual([]);
+    const found = await fake.findTransactions(account, [
+      "c1000000-0000-4000-8000-000000000002",
+      "missing",
+    ]);
+    expect(found.map((transaction) => transaction.providerTransactionId)).toEqual([
+      "c1000000-0000-4000-8000-000000000002",
+    ]);
   });
 
   it("dates the reserve fixture's fixed costs two to four months before now", () => {

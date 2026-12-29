@@ -10,16 +10,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { interpolate } from "@/lib/interpolate";
 import { useActionInTransition } from "@/lib/use-action-in-transition";
 
 import { leaveHouseholdAction } from "../actions";
 import { t } from "../strings";
 
+export type LeavingHousehold = { id: string; name: string; restorableUntil: string };
+
 export function LeaveHouseholdDialog({
+  household,
   open,
   onOpenChange,
   isLastMember,
 }: {
+  household: LeavingHousehold;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   isLastMember: boolean;
@@ -27,17 +32,23 @@ export function LeaveHouseholdDialog({
   const { errorMessage, isPending, run } = useActionInTransition(t.errors.leaveFailed);
 
   function handleConfirm() {
-    run(() => leaveHouseholdAction());
+    run(() => leaveHouseholdAction(household.id));
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t.casa.leaveDialog.title}</DialogTitle>
+          <DialogTitle>
+            {interpolate(t.casa.leaveDialog.title, "{name}", household.name)}
+          </DialogTitle>
           <DialogDescription>
             {isLastMember
-              ? t.casa.leaveDialog.lastMemberDescription
+              ? interpolate(
+                  t.casa.leaveDialog.lastMemberDescription,
+                  "{date}",
+                  household.restorableUntil,
+                )
               : t.casa.leaveDialog.description}
           </DialogDescription>
         </DialogHeader>

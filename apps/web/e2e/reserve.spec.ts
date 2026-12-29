@@ -50,7 +50,7 @@ test("reserve target, placement ranking, marking positions and coverage", async 
   await page.getByRole("link", { name: "Finanças" }).click();
   await page.getByRole("link", { name: "Reserva", exact: true }).click();
   await expect(page).toHaveURL(/\/financas\/reserva$/);
-  await expect(page.getByRole("heading", { name: "Sua meta é R$ 9.000,00." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A meta de vocês é R$ 9.000,00." })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Meses de reserva" })).toHaveText(/^6 meses/);
   await expect(page.getByText("Custo fixo médio")).toBeVisible();
   await expect(page.getByText("R$ 1.500,00", { exact: true }).first()).toBeVisible();
@@ -109,11 +109,11 @@ test("reserve target, placement ranking, marking positions and coverage", async 
 
   await page.getByRole("combobox", { name: "Meses de reserva" }).click();
   await page.getByRole("option", { name: "3 meses" }).click();
-  await expect(page.getByRole("heading", { name: "Sua meta é R$ 4.500,00." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A meta de vocês é R$ 4.500,00." })).toBeVisible();
   await expect(page.getByText("R$ 7.000,00 de R$ 4.500,00")).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Sua meta é R$ 4.500,00." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A meta de vocês é R$ 4.500,00." })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Meses de reserva" })).toHaveText(/^3 meses/);
   await expect(cdbRow).toContainText("faz parte");
   await expect(savingsRow).toContainText("faz parte");

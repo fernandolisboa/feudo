@@ -3,6 +3,7 @@ import {
   averageFixedCost,
   buildLedgerDashboard,
   dashboardMonthRange,
+  startsBeforeCategorizationWindow,
   type DashboardLine,
 } from "./dashboard";
 import { parseYearMonth, shiftYearMonth, type YearMonth } from "./year-month";
@@ -531,5 +532,16 @@ describe("analysis start", () => {
     expect(result.spendingByCategory).toEqual([]);
     expect(result.series).toEqual([]);
     expect(result.averageFixedCost).toBeNull();
+  });
+});
+
+describe("startsBeforeCategorizationWindow", () => {
+  it("is false from the first day of the sixth month back onwards", () => {
+    expect(startsBeforeCategorizationWindow("2025-12-01", MONTH)).toBe(false);
+    expect(startsBeforeCategorizationWindow("2026-06-01", MONTH)).toBe(false);
+  });
+
+  it("is true for a day guided categorization no longer reads", () => {
+    expect(startsBeforeCategorizationWindow("2025-11-30", MONTH)).toBe(true);
   });
 });

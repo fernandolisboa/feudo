@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNotNull, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, lte } from "drizzle-orm";
 
 import { bankAccount, bankConnection, bankTransaction } from "@/modules/sync/schema";
 
@@ -51,6 +51,7 @@ export function createHouseholdLedgerRepository(scope: HouseholdScope) {
       filter.accountId === null ? undefined : eq(bankAccount.id, filter.accountId),
       gte(bankTransaction.date, filter.days.from),
       lte(bankTransaction.date, filter.days.to),
+      isNull(bankTransaction.removedAt),
     );
   }
 

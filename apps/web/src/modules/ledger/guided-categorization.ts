@@ -1,7 +1,6 @@
 import {
   batchForAiSuggestion,
   buildCategorizationQueue,
-  formatMoney,
   summarizeUncategorized,
   type CategorySuggestion,
   type SubcategoryRef,
@@ -16,6 +15,7 @@ import { householdScope } from "@/modules/households";
 import { getDb } from "@/platform/db/client";
 
 import { aiBatchRowsFor } from "./ai-suggestion-candidates";
+import { transactionAmountLabel } from "./amount-label";
 import { createCategorizationRepository } from "./categorization-repository";
 import { readCategorizationWindow } from "./categorization-window";
 import type { SubcategoryOptionGroup } from "./components/categorize-transaction-dialog";
@@ -168,7 +168,7 @@ export async function getGuidedCategorizationProps(
           description: row.description,
           dateLabel: formatIsoDate(row.date),
           accountLabel: `${row.institutionName} · ${row.accountName}`,
-          amountLabel: formatMoney({ amountCentavos: row.amountCentavos, currency: row.currency }),
+          amountLabel: transactionAmountLabel(row),
           type: row.type,
           pattern: item.pattern,
           ruleAmountLabel: ruleAmountLabel(row),

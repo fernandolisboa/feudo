@@ -30,6 +30,11 @@ function isoDateOnly(value: string | null | undefined): string | null {
   return match?.[1] ?? null;
 }
 
+function instantOrNull(value: string | null): Date | null {
+  const instant = value === null ? null : new Date(value);
+  return instant === null || Number.isNaN(instant.getTime()) ? null : instant;
+}
+
 const BARE_ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 // Pluggy names a plain calendar day the same way it names a real instant: a
@@ -69,7 +74,8 @@ export function normalizeItem(item: PluggyItem): ProviderConnection {
     providerItemId: item.id,
     institutionName: item.connector.name,
     institutionProviderId: String(item.connector.id),
-    lastUpdatedAt: item.lastUpdatedAt ? new Date(item.lastUpdatedAt) : null,
+    lastUpdatedAt: instantOrNull(item.lastUpdatedAt),
+    needsReauthorization: item.status.trim().toUpperCase() === "LOGIN_ERROR",
   };
 }
 
@@ -132,7 +138,7 @@ function rateTypeOf(investment: PluggyInvestment): RateType | null {
   if (raw === "CDI") {
     return "percentage_of_cdi";
   }
-  if (raw.startsWith("IPCA") || raw.startsWith("IGP")) {
+  if (raw.startsWith("IPCA")) {
     return "inflation_linked";
   }
   if (raw === "PRE" || raw === "PREFIXADO" || raw === "FIXED") {
@@ -209,10 +215,27 @@ function counterpartOf(
   return { type: document.type === "CPF" ? "cpf" : "cnpj", value: document.value };
 }
 
+// An international purchase keeps the original amount and currency in
+// `amount`/`currencyCode`; the ledger holds what left the account.
+function amountOf(
+  transaction: PluggyTransaction,
+  accountCurrency: string,
+): { amount: number; currency: string } {
+  const currency = currencyOf(transaction.currencyCode);
+  const converted = transaction.amountInAccountCurrency;
+  if (currency === accountCurrency || !converted || !Number.isFinite(converted)) {
+    return { amount: transaction.amount, currency };
+  }
+  const sign = transaction.amount < 0 ? -1 : 1;
+  return { amount: sign * Math.abs(converted), currency: accountCurrency };
+}
+
 export function normalizeTransaction(
   transaction: PluggyTransaction,
   hasher: DocumentHasher,
+  accountCurrency: string,
 ): NormalizedTransaction {
+  const { amount, currency } = amountOf(transaction, accountCurrency);
   const counterpart = counterpartOf(transaction);
   const counterpartDocumentHash = counterpart ? hasher(counterpart.value) : null;
   return normalizeOrThrow(
@@ -222,8 +245,8 @@ export function normalizeTransaction(
       providerAccountId: transaction.accountId,
       date: isoDateOnly(transaction.date),
       occurredAt: occurredAtOf(transaction.date),
-      amountCentavos: decimalToCentavos(transaction.amount),
-      currency: currencyOf(transaction.currencyCode),
+      amountCentavos: decimalToCentavos(amount),
+      currency,
       description: transaction.description,
       providerCategory: transaction.category ?? null,
       type: transaction.type === "CREDIT" ? "credit" : "debit",

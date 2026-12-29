@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 
 import { Button } from "@/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/ui/collapsible";
 import { Input } from "@/ui/input";
+import { interpolate } from "@/lib/interpolate";
 
 import { ROUTES } from "@/lib/routes";
 import { transactionsHref, transactionsRouteParams, type TransactionsRouteBase } from "../href";
@@ -25,25 +27,25 @@ export function TransactionsFilterBar({
   categoryFilterOptions: CategoryFilterOption[];
   todayIso: string;
 }) {
-  const hasActiveFilters =
-    route.accountId !== null ||
-    route.uncategorizedOnly ||
-    route.category !== null ||
-    route.kind !== null ||
-    Boolean(route.search) ||
-    route.range !== null;
+  const collapsedFilterCount = [
+    route.accountId !== null,
+    route.kind !== null,
+    route.uncategorizedOnly || route.category !== null,
+    route.range !== null,
+  ].filter(Boolean).length;
+  const hasActiveFilters = collapsedFilterCount > 0 || Boolean(route.search);
 
   const hiddenParams = transactionsRouteParams({ ...route, page: 1, search: null }).filter(
     ([name]) => name !== "busca" && name !== "pagina",
   );
 
   return (
-    <div className="mb-4 flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+    <Collapsible className="mb-4 flex flex-wrap items-center gap-2">
       <form
         action={ROUTES.transactions}
         method="get"
         data-offline-read
-        className="w-full md:w-auto md:min-w-44 md:flex-[1_1_11rem]"
+        className="min-w-0 flex-1 md:w-auto md:min-w-44 md:flex-[1_1_11rem]"
       >
         {hiddenParams.map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
@@ -66,18 +68,31 @@ export function TransactionsFilterBar({
           />
         </div>
       </form>
-      <div className="grid grid-cols-2 gap-2 md:contents">
-        <div className="col-span-2 md:contents">
-          <AccountFilterSelect route={route} accounts={accounts} />
-        </div>
+      <CollapsibleTrigger
+        className="border-border rounded-md border px-3 text-[13px] md:hidden"
+        data-tour="transactions.account"
+      >
+        {collapsedFilterCount === 0
+          ? t.filters.toggle
+          : interpolate(t.filters.toggleActive, "{count}", String(collapsedFilterCount))}
+      </CollapsibleTrigger>
+      {/* Base UI sets `hidden` on a closed panel, which would also hide the
+          filters on desktop, where there is no button to open it. */}
+      <CollapsibleContent
+        keepMounted
+        hidden={false}
+        className="flex basis-full flex-col gap-2 max-md:data-closed:hidden md:contents"
+      >
+        <AccountFilterSelect route={route} accounts={accounts} />
         <KindFilterSelect route={route} />
         <CategoryFilterSelect route={route} options={categoryFilterOptions} />
-      </div>
-      <PeriodFilterForm route={route} todayIso={todayIso} />
+        <PeriodFilterForm route={route} todayIso={todayIso} />
+      </CollapsibleContent>
       {hasActiveFilters ? (
         <Button
           variant="link"
           size="sm"
+          className="max-md:basis-full max-md:justify-start max-md:px-0"
           render={
             <Link
               href={transactionsHref({
@@ -97,6 +112,6 @@ export function TransactionsFilterBar({
           {t.filters.clear}
         </Button>
       ) : null}
-    </div>
+    </Collapsible>
   );
 }

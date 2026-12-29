@@ -40,7 +40,7 @@ describe("guided tour targets", () => {
   ])("renders every target of the household tour for a manager, with $name", ({ invitations }) => {
     const { container } = render(
       <>
-        <InviteMemberDialog />
+        <InviteMemberDialog householdId="h-1" householdName="Casa" />
         <MembersTable
           members={[
             {
@@ -53,6 +53,7 @@ describe("guided tour targets", () => {
             },
           ]}
           currentUserId="user-1"
+          household={{ id: "h-1", name: "Casa", restorableUntil: "10/10/2026" }}
           viewerRole="owner"
           timeZone="America/Sao_Paulo"
         />

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { narrowedFirstSyncSince, transactionsSince } from "./transactions-window";
+import {
+  accountReadWindow,
+  narrowedFirstSyncSince,
+  transactionsSince,
+} from "./transactions-window";
 
 describe("transactionsSince", () => {
   it("starts a first sync at the first day of the month twelve months back", () => {
@@ -28,5 +32,73 @@ describe("narrowedFirstSyncSince", () => {
 
   it("crosses a year boundary in UTC", () => {
     expect(narrowedFirstSyncSince(new Date("2026-01-15T23:59:59.000Z"))).toBe("2025-12-01");
+  });
+});
+
+describe("accountReadWindow", () => {
+  const base = {
+    hasHistory: true,
+    now: new Date("2026-09-22T06:00:00.000Z"),
+    lastSyncedAt: new Date("2026-09-20T06:00:00.000Z"),
+    firstSyncSince: null,
+    rereadSince: null,
+    connectedAt: new Date("2026-01-05T10:00:00.000Z"),
+  };
+  const weekBefore = new Date("2026-09-13T06:00:00.000Z");
+
+  it("reads an account with no rows from twelve months back, with no created-since read", () => {
+    expect(accountReadWindow({ ...base, hasHistory: false })).toEqual({
+      kind: "backfill",
+      since: "2025-09-01",
+      createdSince: null,
+    });
+  });
+
+  it.each([
+    ["2026-08-01", "2026-08-01"],
+    ["2024-03-01", "2025-09-01"],
+  ])("backfills from the later of a narrowing to %s and twelve months", (narrowed, since) => {
+    expect(accountReadWindow({ ...base, hasHistory: false, firstSyncSince: narrowed }).since).toBe(
+      since,
+    );
+  });
+
+  it("reads an account with rows from a week before the last sync, dated and created", () => {
+    expect(accountReadWindow(base)).toEqual({
+      kind: "incremental",
+      since: "2026-09-13",
+      createdSince: weekBefore,
+    });
+  });
+
+  it("never asks for what was created before the connection existed", () => {
+    const connectedAt = new Date("2026-09-19T12:00:00.000Z");
+    expect(accountReadWindow({ ...base, connectedAt })).toMatchObject({
+      since: "2026-09-13",
+      createdSince: connectedAt,
+    });
+  });
+
+  it("reads twelve months and nothing by creation when the connection never synced", () => {
+    expect(accountReadWindow({ ...base, lastSyncedAt: null })).toEqual({
+      kind: "incremental",
+      since: "2025-09-01",
+      createdSince: null,
+    });
+  });
+
+  it("only moves the dated window earlier for a re-read", () => {
+    expect(accountReadWindow({ ...base, rereadSince: "2026-03-01" })).toEqual({
+      kind: "incremental",
+      since: "2026-03-01",
+      createdSince: weekBefore,
+    });
+    expect(accountReadWindow({ ...base, rereadSince: "2026-09-18" }).since).toBe("2026-09-13");
+  });
+
+  it("still backfills an account first seen during a re-read", () => {
+    expect(
+      accountReadWindow({ ...base, hasHistory: false, rereadSince: "2026-03-01" }),
+    ).toMatchObject({ kind: "backfill", since: "2025-09-01" });
   });
 });

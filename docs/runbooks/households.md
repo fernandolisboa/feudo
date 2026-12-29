@@ -9,8 +9,9 @@ zone and reserve multiple live here, ADR-0001). Its public surface is
 - Components: `HouseholdSwitcherSelect`, `OnboardingForm`, `OnboardingInvitesPanel`,
   `InviteMemberDialog`, `MembersTable`, `PendingInvitationsTable`, `AcceptInvitationButton`.
 - Page-level data assembly (`page-props.ts`): `getPeoplePageProps` (members, viewer role, whether
-  the viewer can manage the household, pending invitations and the household's time zone, all in
-  one call for `/configuracoes`), `getOnboardingInvites` (`/comecar`'s "Tenho um convite" tab) and
+  the viewer can manage the household, pending invitations, the household's time zone, id and
+  name, and until when a deletion could be undone, all in one call for `/configuracoes`),
+  `getAnalysisStartProps` (the calculation start on Configurações > Preferências), `getOnboardingInvites` (`/comecar`'s "Tenho um convite" tab) and
   `getInvitationPreview` (`/convite/[id]`, wrapping `membership.ts`'s own function of the same name
   with the request headers and database connection a Server Component page never threads through
   itself).
@@ -129,9 +130,10 @@ and roll back otherwise. Demote runs before promote — that order never leaves 
 owner rows for the partial unique index below to reject. The index itself,
 `member_single_owner_uidx` on `member (organization_id) where role = 'owner'`, makes a second
 owner row impossible at the database level even if either hook is ever bypassed.
-`households.leaveHousehold`'s own last-member check for an owner locks the same member rows the
-same way before counting them, so a concurrent join can never slip in between the count and the
-household delete that follows it.
+`households.leaveHousehold`'s last-member path for an owner locks the same member rows, then the
+`organization` row, and counts the members again, in the transaction that requests the deletion
+(2026-12-29), so a member insert in flight is counted. Members before organization is the order the
+sync, the explicit deletion and the account purge take too; the reverse would deadlock with them.
 
 A third line of defense lives in Postgres itself: `member_single_owner_trigger`
 (`drizzle/0007_single_owner_trigger.sql`), a `DEFERRABLE INITIALLY DEFERRED` constraint trigger on
@@ -168,7 +170,7 @@ owner without ever promoting a successor still ends that state with zero owners 
 
 `membership.ts` (module-private) wraps the `organization` plugin's invitation and member endpoints
 for the household vocabulary and adds two operations the plugin does not have (ownership transfer,
-and "the last member leaving deletes the household"):
+and "the last member leaving requests the household's deletion"):
 
 - **Invite** (`inviteMember`): owner or admin only (plugin's default `memberAc`/`adminAc`/`ownerAc`
   permissions, unchanged); role is `admin` or `member` only, enforced by
@@ -257,17 +259,27 @@ and "the last member leaving deletes the household"):
   `member_departure_trigger` (ADR-0001, 2026-09-25; `docs/runbooks/sync.md`).
 - **Change role** (`updateMemberRole`): owner or admin only, `admin` ↔ `member` only — the
   single-owner enforcement above blocks any attempt to route through it to `owner`.
-- **Leave** (`leaveHousehold`): refuses an owner with other members present
-  (`owner_must_transfer_first`); an owner who is the household's only member instead deletes the
-  household (`getAuth().api.deleteOrganization`) rather than calling `leaveOrganization`, which the
-  plugin itself would refuse ("cannot leave as the only owner") even though it is the exact "last
-  member leaves" case product wants. `MemberRowActions` (`components/member-row-actions.tsx`)
-  reaches this path from the UI too: the leave action is offered to the owner precisely when they
-  are also the household's only member (`isSelf && (!isOwnerRow || isLastMember)`), and
-  `LeaveHouseholdDialog` shows the "this deletes the household" copy in that case. A non-owner
-  leaving calls `leaveOrganization` and then clears the user's other sessions' stale
-  `activeOrganizationId` itself (see "Active household resolution" above). Leaving unassigns the
-  leaver's accounts in this household through the same `member_departure_trigger` as removal.
+- **Leave** (`leaveHousehold`, amended 2026-12-29): refuses an owner with other members present
+  (`owner_must_transfer_first`). An owner who is the household's only member requests the household
+  deletion instead (`requestHouseholdDeletion` with `onlyIfSoleMember`, never
+  `leaveOrganization`, which refuses the only owner): 7-day grace, restorable by the owner, then
+  purged. One transaction locks the member rows, then the `organization` row `for update`, then
+  counts the members again; a member insert key-share-locks that row through its foreign key, so one
+  in flight is waited for and counted. `MemberRowActions` offers the action to the owner only when they are the
+  only member (`isSelf && (!isOwnerRow || isLastMember)`), and `LeaveHouseholdDialog` names the
+  household and the last day it can be restored. A non-owner leaving calls `leaveOrganization` and
+  then clears the user's other sessions' stale `activeOrganizationId` itself (see "Active household
+  resolution" above). Leaving unassigns the leaver's accounts in this household through the same
+  `member_departure_trigger` as removal; a last member's accounts stay assigned until the purge.
+- **Screen's household** (2026-12-29): leave, invite, analysis start and household deletion
+  receive the household id the screen was rendered for and compare it with the session's. When
+  they differ (another tab switched), nothing happens and the answer is `householdChanged`. The id
+  never sets the scope.
+- **Restore** (`restoreHouseholdAction`, 2026-12-29): after a successful restore the household
+  becomes the active one (`switchHousehold`). A failed switch does not undo the restore.
+- **Invitation ceiling** (2026-12-29): past `invitationLimit`, `inviteMember` answers
+  `too_many_pending` ("Esta casa já chegou ao limite de convites pendentes. Cancele um para enviar
+  outro."). Resend reuses the pending row and returns before Better Auth's ceiling check.
 - **Transfer ownership** (`transferOwnership`): owner only, one database transaction, described
   above.
 

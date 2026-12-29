@@ -1,7 +1,10 @@
 "use client";
 
+import { useId } from "react";
+
 import { MAX_RESERVE_MULTIPLE, MIN_RESERVE_MULTIPLE } from "@feudo/core";
 
+import { Label } from "@/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
@@ -21,6 +24,8 @@ const ITEMS = Array.from(
 export function ReserveMultipleSelect({ multiple }: { multiple: number }) {
   const { errorMessage, isPending, run } = useActionInTransition(t.errors.failed);
 
+  const triggerId = useId();
+
   function handleValueChange(value: string | null) {
     if (value === null || Number(value) === multiple) {
       return;
@@ -32,23 +37,28 @@ export function ReserveMultipleSelect({ multiple }: { multiple: number }) {
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <Select
-        items={ITEMS}
-        value={String(multiple)}
-        onValueChange={handleValueChange}
-        disabled={isPending}
-      >
-        <SelectTrigger aria-label={t.multipleSelect.label} className="w-32">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {ITEMS.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div className="flex items-center gap-2">
+        <Label htmlFor={triggerId} className="text-muted-foreground text-[13px] font-normal">
+          {t.multipleSelect.label}
+        </Label>
+        <Select
+          items={ITEMS}
+          value={String(multiple)}
+          onValueChange={handleValueChange}
+          disabled={isPending}
+        >
+          <SelectTrigger id={triggerId} className="w-32">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ITEMS.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       {errorMessage ? <span className="text-destructive text-xs">{errorMessage}</span> : null}
     </div>
   );

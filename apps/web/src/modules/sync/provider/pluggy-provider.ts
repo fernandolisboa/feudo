@@ -29,6 +29,7 @@ import {
   type NormalizedTransaction,
   type ProviderClient,
   type ProviderCredentials,
+  type TransactionsAccount,
 } from "./provider";
 
 const PLUGGY_BASE_URL = "https://api.pluggy.ai";
@@ -36,6 +37,7 @@ const PAGE_SIZE = 500;
 // Bounds the number of pages one sync walks so a provider that never reports
 // a last page cannot keep a serverless function alive indefinitely.
 const MAX_PAGES = 40;
+const IDS_PER_REQUEST = 100;
 
 type PluggyProviderOptions = {
   fetchImpl?: typeof fetch;
@@ -245,16 +247,45 @@ class PluggyClient implements ProviderClient {
   }
 
   async listTransactionsSince(
-    providerAccountId: string,
+    account: TransactionsAccount,
     sinceISODate: string,
+  ): Promise<NormalizedTransaction[]> {
+    return this.readTransactions(account, { dateFrom: sinceISODate });
+  }
+
+  async listTransactionsCreatedSince(
+    account: TransactionsAccount,
+    since: Date,
+  ): Promise<NormalizedTransaction[]> {
+    const createdAtFrom = `${since.toISOString().slice(0, 19)}.000Z`;
+    return this.readTransactions(account, { createdAtFrom });
+  }
+
+  async findTransactions(
+    account: TransactionsAccount,
+    providerTransactionIds: string[],
+  ): Promise<NormalizedTransaction[]> {
+    const found: NormalizedTransaction[] = [];
+    for (let start = 0; start < providerTransactionIds.length; start += IDS_PER_REQUEST) {
+      const ids = providerTransactionIds.slice(start, start + IDS_PER_REQUEST).join(",");
+      found.push(...(await this.readTransactions(account, { ids })));
+    }
+    return found;
+  }
+
+  private async readTransactions(
+    account: TransactionsAccount,
+    query: Record<string, string>,
   ): Promise<NormalizedTransaction[]> {
     const transactions = await this.getAllByCursor(
       "v2/transactions",
       "transactions",
-      { accountId: providerAccountId, dateFrom: sinceISODate },
+      { accountId: account.providerAccountId, ...query },
       pluggyTransactionSchema,
     );
-    return transactions.map((transaction) => normalizeTransaction(transaction, this.hasher));
+    return transactions.map((transaction) =>
+      normalizeTransaction(transaction, this.hasher, account.currency),
+    );
   }
 }
 

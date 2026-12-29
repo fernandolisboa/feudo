@@ -21,7 +21,8 @@ const HEAD_CLASS = "text-muted-foreground text-[11px] tracking-wide uppercase";
 function ReserveMultipleActions({ multiple, canManage }: { multiple: number; canManage: boolean }) {
   if (!canManage) {
     return (
-      <span className="text-[14px] tabular-nums" aria-label={t.multipleSelect.label}>
+      <span className="text-[14px] tabular-nums">
+        <span className="text-muted-foreground text-[13px]">{t.multipleSelect.label}: </span>
         {interpolate(t.multipleSelect.option, "{multiple}", String(multiple))}
       </span>
     );

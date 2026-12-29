@@ -35,9 +35,11 @@ function windowStartLabel(windowStart: YearMonth, analysisStart: string | null):
 }
 
 // The same window and currency as the overview's numbers (dashboardMonthRange
-// through readHouseholdDashboardLines, household currency only per
-// ADR-0002): what is uncategorized here is exactly what keeps Visão geral and
-// the reserve target incomplete. A foreign-currency row is in no number, so
+// through readHouseholdDashboardLines, household currency only per ADR-0002):
+// what is uncategorized here keeps Visão geral or the reserve target
+// incomplete, now or, for a scheduled row (dated after today), from its day on.
+// Scheduled rows are offered too, so this count can exceed the one in Visão
+// geral's notice. A foreign-currency row is in no number, so
 // counting it would claim an incompleteness that categorizing cannot fix.
 // The same goes for a row before the analysis start: only the categorized
 // ones come back, as `history`, for suggestions to learn from.

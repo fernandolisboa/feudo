@@ -18,6 +18,7 @@ import {
 import { INSTITUTIONS, institutionById, matchInstitutionByLabel } from "@feudo/core/reference-data";
 
 import { interpolate, interpolateAll } from "@/lib/interpolate";
+import type { StatTileView } from "@/ui/stat-tile";
 import type { ReservePositionRow } from "./repository";
 import { t } from "./strings";
 import { UNLISTED_INSTITUTION } from "./validation";
@@ -145,8 +146,14 @@ function guaranteeLabel(guarantee: PositionGuarantee): string {
   }
 }
 
-function reasonsLabel(reasons: readonly ExclusionReason[]): string {
-  return reasons.map((reason) => t.ranking.reasons[reason]).join("; ");
+function reasonLabel(reason: ExclusionReason, guarantee: PositionGuarantee): string {
+  return reason === "fgc_limit_reached" && guarantee.kind === "fgcoop"
+    ? t.ranking.reasons.fgcoop_limit_reached
+    : t.ranking.reasons[reason];
+}
+
+function reasonsLabel({ exclusions, guarantee }: PlacementEvaluation): string {
+  return exclusions.map((reason) => reasonLabel(reason, guarantee)).join("; ");
 }
 
 // An issuer the household picked wins; "unlisted" means none of the known
@@ -296,7 +303,7 @@ export function buildPlacementViews(
                 accountId: row.accountId,
                 name: row.name,
                 institutionLabel: institutionLabel(row),
-                reasonsLabel: reasonsLabel(evaluation.exclusions),
+                reasonsLabel: reasonsLabel(evaluation),
               },
             ]
           : [];
@@ -304,6 +311,17 @@ export function buildPlacementViews(
       indicatorsLabel: indicatorsLabel(rates),
     },
   };
+}
+
+export function buildCoverageTile(view: ReserveCoverageView, reserveCount: number): StatTileView {
+  if (reserveCount === 0) {
+    return { label: t.tiles.coverage, value: "—", meta: t.tiles.coverageMeta };
+  }
+  // The share is null only when the target is zero.
+  if (view.percentLabel === null) {
+    return { label: t.tiles.coverage, value: "—", meta: t.tiles.coverageZeroTarget };
+  }
+  return { label: t.tiles.coverage, value: view.percentLabel, meta: view.monthsLabel };
 }
 
 export function buildCoverageView(

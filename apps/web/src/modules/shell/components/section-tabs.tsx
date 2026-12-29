@@ -21,16 +21,16 @@ export function SectionTabs({
 
   return (
     <nav aria-label={label} className="border-border mb-6 border-b">
-      <ul className="flex flex-wrap sm:gap-1">
+      <ul className="flex flex-wrap gap-x-4 sm:gap-x-1">
         {parts.map((part, index) => (
-          <li key={part.href} className="flex">
+          <li key={part.href} className="relative flex">
             <Link
               href={part.href}
               aria-current={part === active ? "page" : undefined}
               data-tour={part.tourTarget}
               className={cn(
-                "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 relative inline-flex h-11 min-w-11 items-center justify-center px-1 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:ring-[3px] focus-visible:outline-none sm:px-4 sm:text-[14px] md:h-9",
-                index === 0 && "justify-start pl-0 sm:pl-0",
+                "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex h-11 items-center justify-center text-[13px] font-medium whitespace-nowrap transition-colors before:absolute before:inset-y-0 before:left-1/2 before:w-full before:min-w-11 before:-translate-x-1/2 focus-visible:ring-[3px] focus-visible:outline-none sm:min-w-11 sm:px-4 sm:text-[14px] md:h-9",
+                index === 0 && "sm:justify-start sm:pl-0",
                 part === active &&
                   "text-foreground after:bg-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5",
               )}

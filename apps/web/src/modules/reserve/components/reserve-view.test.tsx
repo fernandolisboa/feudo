@@ -16,7 +16,7 @@ function buildProps(overrides: Partial<ReservePageProps> = {}): ReservePageProps
     hasAccounts: true,
     hasHistory: true,
     awaitingSinceLabel: null,
-    headline: "Sua meta é R$ 5.883,00.",
+    headline: "A meta de vocês é R$ 5.883,00.",
     tiles: {
       target: { label: t.tiles.target, value: "R$ 5.883,00", meta: "6 meses de custo fixo" },
       averageFixedCost: {
@@ -97,7 +97,7 @@ describe("ReserveView", () => {
   it("renders the headline and the four stat tiles once there is a target", () => {
     render(<ReserveView {...buildProps()} />);
 
-    expect(screen.getByRole("heading", { name: "Sua meta é R$ 5.883,00." })).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "A meta de vocês é R$ 5.883,00." })).not.toBeNull();
     expect(screen.getByText(t.tiles.target)).not.toBeNull();
     expect(screen.getByText(t.tiles.averageFixedCost)).not.toBeNull();
     expect(screen.getByText(t.tiles.currentReserve)).not.toBeNull();
@@ -117,6 +117,13 @@ describe("ReserveView", () => {
     render(<ReserveView {...buildProps({ multiple: 9, canManage: true })} />);
 
     expect(within(screen.getByRole("combobox")).getByText("9 meses")).not.toBeNull();
+  });
+
+  it("labels the multiple on screen, not only for screen readers", () => {
+    render(<ReserveView {...buildProps()} />);
+
+    expect(screen.getByText(t.multipleSelect.label).tagName).toBe("LABEL");
+    expect(screen.getByRole("combobox", { name: t.multipleSelect.label })).not.toBeNull();
   });
 
   it("shows the multiple read-only, with no select, when the viewer is a member", () => {
