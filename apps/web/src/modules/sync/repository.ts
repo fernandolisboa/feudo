@@ -517,6 +517,10 @@ export function createSyncUserRepository(scope: UserScope) {
         and(
           isNull(bankTransaction.removedAt),
           or(
+            isNull(bankAccount.reconcileFrom),
+            gte(bankTransaction.date, bankAccount.reconcileFrom),
+          ),
+          or(
             gte(bankTransaction.date, dated.since),
             ...dated.around.map((range) =>
               and(gte(bankTransaction.date, range.from), lte(bankTransaction.date, range.to)),
@@ -718,6 +722,18 @@ export function createSyncUserRepository(scope: UserScope) {
       return row?.consecutiveSyncFailures ?? 0;
     },
 
+    async recordWideReadAttempt(
+      db: Database,
+      connectionId: string,
+      attemptedAt: Date,
+    ): Promise<void> {
+      await requireOwnedConnection(db, connectionId);
+      await db
+        .update(bankConnection)
+        .set({ wideReadAttemptedAt: attemptedAt })
+        .where(eq(bankConnection.id, connectionId));
+    },
+
     // Stamped at the start of every attempt, before any provider call, so
     // the daily job's queue (listConnectionsToSync) rotates by who was tried
     // least recently rather than by last_sync_error/last_synced_at, which a
@@ -769,6 +785,8 @@ export type ConnectionToSync = {
   firstSyncSince: string | null;
   lastSyncError: string | null;
   rereadSince: string | null;
+  wideReadAttemptedAt: Date | null;
+  itemReplacedAt: Date | null;
   createdAt: Date;
 };
 
@@ -796,6 +814,8 @@ export async function listConnectionsToSync(db: Database): Promise<ConnectionToS
       firstSyncSince: bankConnection.firstSyncSince,
       lastSyncError: bankConnection.lastSyncError,
       rereadSince: bankConnection.rereadSince,
+      wideReadAttemptedAt: bankConnection.wideReadAttemptedAt,
+      itemReplacedAt: bankConnection.itemReplacedAt,
       createdAt: bankConnection.createdAt,
     })
     .from(bankConnection)
@@ -825,6 +845,8 @@ export async function listHouseholdConnectionsToSync(
       firstSyncSince: bankConnection.firstSyncSince,
       lastSyncError: bankConnection.lastSyncError,
       rereadSince: bankConnection.rereadSince,
+      wideReadAttemptedAt: bankConnection.wideReadAttemptedAt,
+      itemReplacedAt: bankConnection.itemReplacedAt,
       createdAt: bankConnection.createdAt,
     })
     .from(bankConnection)

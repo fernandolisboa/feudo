@@ -74,3 +74,11 @@ Three facts about Pluggy change what a read means. A posting new at the provider
 - Only IPCA rates are `inflation_linked`; IGP indexes are `other`.
 
 Migration `0042_reliable_sync.sql` is additive: three nullable columns.
+
+## Amendment 2026-12-29 (second round): weekly wide reads
+
+A transaction Pluggy deletes more than a week after its date was never noticed, and one recreated under a date more than a week away counted twice.
+
+- Once a week per connection, the dated window of every account with rows starts 90 days before the run instead of the week's overlap; it composes with `reread_since` by taking the earliest, and is not a re-read for narrowing or clearing. An account without rows and a connection that never synced already read twelve months.
+- It is due when `bank_connection.wide_read_attempted_at` is empty or 6.5 days old (a week, with slack for a daily run drifting by minutes). The attempt is stamped before the read, after the item is described as authorized: a wide read that cannot finish then costs one sync a week, not every sync.
+- Rows dated before `bank_account.reconcile_from` (empty means no floor) are never looked up or removed: their ids belong to an item no longer read. For the same reason nothing created before `item_replaced_at`, or the connection, is asked for by creation.

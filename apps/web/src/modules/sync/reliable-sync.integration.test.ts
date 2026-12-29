@@ -182,7 +182,7 @@ async function seeded(
   });
   await db
     .update(bankConnection)
-    .set({ createdAt: CONNECTED_AT })
+    .set({ createdAt: CONNECTED_AT, wideReadAttemptedAt: LAST_SYNC })
     .where(eq(bankConnection.id, connectionId));
   return connectionId;
 }
@@ -891,6 +891,111 @@ describe("a requested re-read", () => {
       const connection = await connectionRow(db, connectionId);
       expect(connection.rereadSince).toBe(remaining);
       expect(connection.firstSyncSince).toBeNull();
+    });
+  });
+});
+
+describe("the weekly wide read", () => {
+  const WIDE_FROM = "2026-06-24";
+  const WEEK_AGO = new Date("2026-09-15T06:00:00.000Z");
+
+  async function setConnection(
+    db: Database,
+    connectionId: string,
+    values: Partial<typeof bankConnection.$inferInsert>,
+  ): Promise<void> {
+    await db.update(bankConnection).set(values).where(eq(bankConnection.id, connectionId));
+  }
+
+  it("reads ninety days once due, removes what is gone there and stamps the attempt", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [
+        tx("kept", "2026-09-19"),
+        tx("old-gone", "2026-07-10"),
+        tx("beyond", "2026-05-02"),
+      ]);
+      await setConnection(db, connectionId, { wideReadAttemptedAt: WEEK_AGO });
+      const state = bank({ posted: [tx("kept", "2026-09-19")] });
+
+      await run(db, state);
+
+      expect(transactionReads(state)).toEqual([
+        { read: "createdSince", account: "acc-1", since: "2026-09-13T06:00:00.000Z" },
+        { read: "since", account: "acc-1", since: WIDE_FROM },
+      ]);
+      const rows = await rowsOf(db, connectionId);
+      expect(rows.get("old-gone")?.removedAt).toEqual(NOW);
+      expect(rows.get("beyond")?.removedAt).toBeNull();
+      expect((await connectionRow(db, connectionId)).wideReadAttemptedAt).toEqual(NOW);
+    });
+  });
+
+  it("waits for next week after a failed one", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("kept", "2026-09-19")]);
+      await setConnection(db, connectionId, { wideReadAttemptedAt: null });
+      const failing = bank({
+        failSince: new Map([["acc-1", new ProviderListingTooLongError("transactions")]]),
+      });
+      await run(db, failing);
+      const next = bank({ posted: [tx("kept", "2026-09-19")] });
+
+      await run(db, next);
+
+      expect(transactionReads(failing).at(-1)).toMatchObject({ since: WIDE_FROM });
+      expect(transactionReads(next).at(-1)).toMatchObject({ since: INCREMENTAL_FROM });
+    });
+  });
+
+  it("is not stamped when the authorization expired or no account has history", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, []);
+      await setConnection(db, connectionId, { wideReadAttemptedAt: null });
+
+      await run(db, bank());
+      expect((await connectionRow(db, connectionId)).wideReadAttemptedAt).toBeNull();
+
+      await run(db, bank({ needsReauthorization: true }));
+      expect((await connectionRow(db, connectionId)).wideReadAttemptedAt).toBeNull();
+    });
+  });
+
+  it("never asks about rows dated before the account's reconcile floor", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [
+        tx("in-window", "2026-09-19"),
+        tx("old-item", "2026-08-30"),
+      ]);
+      await setConnection(db, connectionId, { wideReadAttemptedAt: null });
+      await db
+        .update(bankAccount)
+        .set({ reconcileFrom: "2026-09-01" })
+        .where(eq(bankAccount.connectionId, connectionId));
+      const state = bank({ created: [tx("fresh", "2026-06-26")] });
+
+      await run(db, state);
+
+      expect(
+        state.calls.filter((call) => call.read === "find").flatMap((call) => call.ids),
+      ).toEqual(["in-window"]);
+      expect((await rowsOf(db, connectionId)).get("old-item")?.removedAt).toBeNull();
+    });
+  });
+
+  it("asks for nothing created before the item was replaced", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("kept", "2026-09-19")]);
+      const replacedAt = new Date("2026-09-18T12:00:00.000Z");
+      await setConnection(db, connectionId, { itemReplacedAt: replacedAt });
+      const state = bank({ posted: [tx("kept", "2026-09-19")] });
+
+      await run(db, state);
+
+      expect(transactionReads(state)[0]).toEqual({
+        read: "createdSince",
+        account: "acc-1",
+        since: replacedAt.toISOString(),
+      });
     });
   });
 });

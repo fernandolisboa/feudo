@@ -122,13 +122,18 @@ The daily and the manual sync do the same for each connection:
    what "Atualização" and the 48h stale notice read.
 2. Accounts and investment positions, then transactions per account (`accountReadWindow`,
    `transactions-window.ts`). An account with rows in the ledger (removed ones included) reads
-   `createdAtFrom` = the later of last sync minus 7 days and the connection's creation, then
-   `dateFrom` = last sync minus 7 days, the dated read winning on the same id. A created-since listing
+   `createdAtFrom` = the later of last sync minus 7 days and the connection's creation
+   (`item_replaced_at` when the item was replaced), then
+   `dateFrom` = last sync minus 7 days, the dated read winning on the same id. Once a week
+   (`wide_read_attempted_at` empty or 6.5 days old) `dateFrom` is 90 days before now instead, or
+   earlier if the normal window or a re-read reaches further; the attempt is stamped before the read,
+   so one that fails waits for the next week. A created-since listing
    past the page cap is logged and skipped; the dated read still runs. An account with no rows reads
    `dateFrom` = the later of `first_sync_since` and twelve months, with no created-since read. A
    connection that never synced but has rows reads `dateFrom` twelve months back only.
 3. Removal and return. These stored rows that neither read returned are asked for by id:
-   - live rows dated inside the `dateFrom` window;
+   - live rows dated inside the `dateFrom` window (none dated before `reconcile_from`, here or in the
+     next item);
    - live rows dated within 7 days of a newly created row dated before the window or in its first 7
      days, which is how a replacement under a new id is caught;
    - separately, the 200 most recently removed rows of the last 60 days, so one that comes back

@@ -1,12 +1,29 @@
 export const FIRST_SYNC_MONTHS = 12;
 export const RESYNC_OVERLAP_DAYS = 7;
+export const WIDE_READ_DAYS = 90;
+export const WIDE_READ_EVERY_DAYS = 7;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+// A daily run drifts by minutes, which must not turn a week into eight days.
+const WIDE_READ_SLACK_DAYS = 0.5;
 
 function isoDateOnly(instant: Date): string {
   return instant.toISOString().slice(0, 10);
 }
 
+function daysBefore(instant: Date, days: number): Date {
+  return new Date(instant.getTime() - days * DAY_MS);
+}
+
 function overlapStart(lastSyncedAt: Date): Date {
-  return new Date(lastSyncedAt.getTime() - RESYNC_OVERLAP_DAYS * 24 * 60 * 60 * 1000);
+  return daysBefore(lastSyncedAt, RESYNC_OVERLAP_DAYS);
+}
+
+export function isWideReadDue(now: Date, attemptedAt: Date | null): boolean {
+  return (
+    attemptedAt === null ||
+    attemptedAt <= daysBefore(now, WIDE_READ_EVERY_DAYS - WIDE_READ_SLACK_DAYS)
+  );
 }
 
 // The first sync starts at the first day of the month twelve months back, so
@@ -40,13 +57,21 @@ export function accountReadWindow(input: {
   firstSyncSince: string | null;
   rereadSince: string | null;
   connectedAt: Date;
+  wideRead: boolean;
 }): ReadWindow {
   const normal = normalReadWindow(input);
-  const { rereadSince } = input;
-  // A re-read only ever widens the dated read, so it can leave no gap.
-  return rereadSince !== null && rereadSince < normal.since
-    ? { ...normal, since: rereadSince }
-    : normal;
+  const { rereadSince, wideRead, hasHistory, lastSyncedAt, now } = input;
+  if (!hasHistory) {
+    return normal;
+  }
+  // A re-read or a wide read only ever widens the dated read, so it can leave no gap.
+  const wideSince =
+    wideRead && lastSyncedAt !== null ? isoDateOnly(daysBefore(now, WIDE_READ_DAYS)) : null;
+  const since = [rereadSince, wideSince].reduce<string>(
+    (earliest, widening) => (widening !== null && widening < earliest ? widening : earliest),
+    normal.since,
+  );
+  return { ...normal, since };
 }
 
 function normalReadWindow({

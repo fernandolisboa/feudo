@@ -57,6 +57,7 @@ import type { ConnectionSyncFailure } from "./sync-status";
 import { reachedRepeatedFailure, shouldNarrowFirstSync } from "./sync-status";
 import {
   accountReadWindow,
+  isWideReadDue,
   narrowedFirstSyncSince,
   transactionsSince,
   type ReadWindow,
@@ -839,6 +840,15 @@ async function syncConnection(
     if (described.needsReauthorization) {
       return { status: "reauthorization_required" };
     }
+    const wideRead =
+      connection.lastSyncedAt !== null &&
+      history.size > 0 &&
+      isWideReadDue(now, connection.wideReadAttemptedAt);
+    // Stamped before reading: whatever fails in a wide read must not make every
+    // later sync fail the same way, so a failed one waits for its next week.
+    if (wideRead) {
+      await repository.recordWideReadAttempt(db, connection.id, now);
+    }
     const accounts = await listProviderAccounts(client, connection.providerItemId);
     const plan = planReads(accounts, (account) =>
       accountReadWindow({
@@ -847,7 +857,8 @@ async function syncConnection(
         lastSyncedAt: connection.lastSyncedAt,
         firstSyncSince: connection.firstSyncSince,
         rereadSince,
-        connectedAt: connection.createdAt,
+        connectedAt: connection.itemReplacedAt ?? connection.createdAt,
+        wideRead,
       }),
     );
     readsBackfill = plan.some(({ window }) => window.kind === "backfill");

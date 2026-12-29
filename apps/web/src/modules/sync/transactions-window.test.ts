@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   accountReadWindow,
+  isWideReadDue,
   narrowedFirstSyncSince,
   transactionsSince,
 } from "./transactions-window";
@@ -43,6 +44,7 @@ describe("accountReadWindow", () => {
     firstSyncSince: null,
     rereadSince: null,
     connectedAt: new Date("2026-01-05T10:00:00.000Z"),
+    wideRead: false,
   };
   const weekBefore = new Date("2026-09-13T06:00:00.000Z");
 
@@ -100,5 +102,54 @@ describe("accountReadWindow", () => {
     expect(
       accountReadWindow({ ...base, hasHistory: false, rereadSince: "2026-03-01" }),
     ).toMatchObject({ kind: "backfill", since: "2025-09-01" });
+  });
+
+  it("starts a wide read ninety days before now and keeps the created-since read", () => {
+    expect(accountReadWindow({ ...base, wideRead: true })).toEqual({
+      kind: "incremental",
+      since: "2026-06-24",
+      createdSince: weekBefore,
+    });
+  });
+
+  it.each([
+    ["2026-03-01", "2026-03-01"],
+    ["2026-09-01", "2026-06-24"],
+  ])("takes the earliest of a re-read from %s and a wide read", (rereadSince, since) => {
+    expect(accountReadWindow({ ...base, wideRead: true, rereadSince }).since).toBe(since);
+  });
+
+  it("keeps a normal window that already reaches further back than a wide read", () => {
+    const lastSyncedAt = new Date("2026-05-01T06:00:00.000Z");
+    expect(accountReadWindow({ ...base, wideRead: true, lastSyncedAt }).since).toBe("2026-04-24");
+  });
+
+  it("never widens an account without history or a connection that never synced", () => {
+    expect(accountReadWindow({ ...base, wideRead: true, hasHistory: false }).since).toBe(
+      "2025-09-01",
+    );
+    expect(accountReadWindow({ ...base, wideRead: true, lastSyncedAt: null }).since).toBe(
+      "2025-09-01",
+    );
+  });
+});
+
+describe("isWideReadDue", () => {
+  const now = new Date("2026-09-22T06:00:00.000Z");
+  const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 60 * 60 * 1000);
+
+  it("is due for a connection that never tried one", () => {
+    expect(isWideReadDue(now, null)).toBe(true);
+  });
+
+  it.each([
+    [7 * 24, true],
+    [7 * 24 - 1, true],
+    [6.5 * 24, true],
+    [6.5 * 24 - 1, false],
+    [24, false],
+    [0, false],
+  ])("after %s hours is %s", (hours, due) => {
+    expect(isWideReadDue(now, hoursAgo(hours))).toBe(due);
   });
 });
