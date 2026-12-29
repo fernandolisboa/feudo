@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
@@ -27,41 +30,118 @@ import { WaiverList } from "./waiver-list";
 
 const LINK_CLASS = "text-brand hover:text-brand-hover underline underline-offset-4";
 
+function SourceLinks({ sources, label }: { sources: SourceView[]; label?: string }) {
+  return (
+    <ul className="flex flex-col text-[13px]" aria-label={label}>
+      {sources.map((source) => (
+        <li key={source.url} className="flex flex-wrap items-center gap-x-2">
+          <a
+            href={source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${LINK_CLASS} inline-flex min-h-11 items-center [overflow-wrap:anywhere] md:min-h-9`}
+          >
+            {source.linkLabel}
+          </a>
+          <span className="text-muted-foreground text-[12px] tabular-nums">{source.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function sourcesLabel(sources: SourceView[]): string {
+  return interpolate(t.detail.sourcesCount, "{count}", String(sources.length));
+}
+
 function SourceList({ sources, subject }: { sources: SourceView[]; subject: string }) {
   if (sources.length === 0) return null;
   return (
     <Collapsible className="flex flex-col">
       <CollapsibleTrigger className="text-muted-foreground text-[11px] tracking-wide uppercase">
-        {interpolate(t.detail.sourcesCount, "{count}", String(sources.length))}
+        {sourcesLabel(sources)}
         <span className="sr-only">: {subject}</span>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <ul className="flex flex-col text-[13px]">
-          {sources.map((source) => (
-            <li key={source.url} className="flex flex-wrap items-center gap-x-2">
-              <a
-                href={source.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${LINK_CLASS} inline-flex min-h-11 items-center break-all md:min-h-9`}
-              >
-                {source.linkLabel}
-              </a>
-              <span className="text-muted-foreground text-[12px] tabular-nums">{source.label}</span>
-            </li>
-          ))}
-        </ul>
+        <SourceLinks sources={sources} />
       </CollapsibleContent>
     </Collapsible>
   );
 }
 
+function StaleBadge({ review }: { review: ReviewView }) {
+  return review.stale ? <Badge variant="outline">{t.candidates.stale}</Badge> : null;
+}
+
 function ReviewLine({ review }: { review: ReviewView }) {
+  return <span className="text-muted-foreground text-[12px] tabular-nums">{review.label}</span>;
+}
+
+// Undoing or keeping a correction removes the button that was pressed, so
+// focus goes back to the row of its block.
+function useFocusAfterDecision(correction: string) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const decided = useRef(false);
+
+  useEffect(() => {
+    if (decided.current && document.activeElement === document.body) trigger.current?.focus();
+    decided.current = false;
+  }, [correction]);
+
+  return {
+    trigger,
+    onDecide: () => {
+      decided.current = true;
+    },
+  };
+}
+
+function EvidenceBlock({
+  label,
+  detail,
+  value,
+  household,
+  review,
+  defaultOpen,
+  triggerRef,
+  children,
+}: {
+  label: string;
+  detail: string | null;
+  value: ReactNode;
+  household: boolean;
+  review: ReviewView;
+  defaultOpen: boolean;
+  triggerRef: Ref<HTMLButtonElement>;
+  children: ReactNode;
+}) {
+  const [initiallyOpen] = useState(defaultOpen);
   return (
-    <span className="text-muted-foreground flex flex-wrap items-center gap-2 text-[12px] tabular-nums">
-      {review.label}
-      {review.stale ? <Badge variant="outline">{t.candidates.stale}</Badge> : null}
-    </span>
+    <li aria-label={label}>
+      <Collapsible defaultOpen={initiallyOpen}>
+        <h3>
+          <CollapsibleTrigger
+            ref={triggerRef}
+            className="flex w-full items-start gap-2 self-stretch py-3 text-left md:min-h-11 [&>svg]:mt-1.5 [&>svg]:shrink-0"
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="font-heading text-[18px]">{label}</span>
+              {detail ? (
+                <span className="text-muted-foreground text-[12px] tabular-nums">{detail}</span>
+              ) : null}
+            </span>
+            <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-1 text-right">
+              {value}
+              {household ? <Badge variant="secondary">{t.detail.householdScore}</Badge> : null}
+              <StaleBadge review={review} />
+            </span>
+          </CollapsibleTrigger>
+        </h3>
+        <CollapsibleContent hiddenUntilFound>
+          <div className="flex flex-col gap-3 pt-1 pb-5">{children}</div>
+        </CollapsibleContent>
+      </Collapsible>
+    </li>
   );
 }
 
@@ -102,7 +182,10 @@ function PricingSection({ pricing }: { pricing: CardPricingView }) {
         ))}
         <p className="max-w-[68ch] text-[14px]">{pricing.summary}</p>
         <SourceList sources={pricing.sources} subject={t.cardCost.detailTitle} />
-        <ReviewLine review={pricing.review} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ReviewLine review={pricing.review} />
+          <StaleBadge review={pricing.review} />
+        </div>
       </div>
     </section>
   );
@@ -122,25 +205,28 @@ function CriterionBlock({
   canManage: boolean;
 }) {
   const { override } = item;
+  const { trigger, onDecide } = useFocusAfterDecision(
+    `${String(override !== null)}:${String(override?.outdatedHint ?? null)}`,
+  );
   return (
-    <li className="flex flex-col gap-3 py-5" aria-label={item.label}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h3 className="font-heading text-[18px]">{item.label}</h3>
-          <p className="text-muted-foreground text-[12px]">{item.help}</p>
-          <p className="text-muted-foreground text-[12px] tabular-nums">{item.weightLabel}</p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          {item.scored ? (
-            <span className="font-heading text-[26px] leading-none tabular-nums">
-              {item.scoreLabel}
-            </span>
-          ) : (
-            <span className="text-muted-foreground text-right text-[13px]">{item.scoreLabel}</span>
-          )}
-          {override ? <Badge variant="secondary">{t.detail.householdScore}</Badge> : null}
-        </div>
-      </div>
+    <EvidenceBlock
+      label={item.label}
+      detail={item.weightLabel}
+      value={
+        item.scored ? (
+          <span className="font-heading text-[26px] leading-none tabular-nums">
+            {item.scoreLabel}
+          </span>
+        ) : (
+          <span className="text-muted-foreground text-[13px]">{item.scoreLabel}</span>
+        )
+      }
+      household={override !== null}
+      review={item.review}
+      defaultOpen={Boolean(override?.outdatedHint)}
+      triggerRef={trigger}
+    >
+      <p className="text-muted-foreground text-[12px]">{item.help}</p>
 
       {override ? (
         <div className="border-border flex max-w-[68ch] flex-col gap-2 border-l-2 pl-3">
@@ -163,6 +249,7 @@ function CriterionBlock({
               criterion={item.criterion}
               seenReviewedAt={item.referenceReviewedAt}
               outdated={override.outdatedHint !== null}
+              onDecide={onDecide}
             />
           ) : null}
         </div>
@@ -179,7 +266,12 @@ function CriterionBlock({
         {item.summary}
       </p>
 
-      <SourceList sources={item.sources} subject={item.label} />
+      {item.sources.length > 0 ? (
+        <SourceLinks
+          sources={item.sources}
+          label={`${sourcesLabel(item.sources)}: ${item.label}`}
+        />
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ReviewLine review={item.review} />
@@ -196,7 +288,7 @@ function CriterionBlock({
           />
         ) : null}
       </div>
-    </li>
+    </EvidenceBlock>
   );
 }
 
@@ -214,21 +306,19 @@ function AccountTypeBlock({
   canManage: boolean;
 }) {
   const { override } = item;
+  const { trigger, onDecide } = useFocusAfterDecision(
+    `${String(override !== null)}:${String(override?.outdatedHint ?? null)}`,
+  );
   return (
-    <li className="flex flex-col gap-3 py-5" aria-label={item.label}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h3 className="font-heading text-[18px]">{item.label}</h3>
-          {item.condition ? (
-            <p className="text-muted-foreground text-[12px]">{item.condition}</p>
-          ) : null}
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          <span className="font-heading text-[18px] leading-none">{item.statusLabel}</span>
-          {override ? <Badge variant="secondary">{t.detail.householdScore}</Badge> : null}
-        </div>
-      </div>
-
+    <EvidenceBlock
+      label={item.label}
+      detail={item.condition}
+      value={<span className="font-heading text-[18px] leading-none">{item.statusLabel}</span>}
+      household={override !== null}
+      review={item.review}
+      defaultOpen={Boolean(override?.outdatedHint)}
+      triggerRef={trigger}
+    >
       {override ? (
         <div className="border-border flex max-w-[68ch] flex-col gap-2 border-l-2 pl-3">
           <p className="text-[14px]">{override.summary}</p>
@@ -250,6 +340,7 @@ function AccountTypeBlock({
               accountType={item.type}
               seenReviewedAt={item.referenceReviewedAt}
               outdated={override.outdatedHint !== null}
+              onDecide={onDecide}
             />
           ) : null}
         </div>
@@ -266,7 +357,12 @@ function AccountTypeBlock({
         {item.summary}
       </p>
 
-      <SourceList sources={item.sources} subject={item.label} />
+      {item.sources.length > 0 ? (
+        <SourceLinks
+          sources={item.sources}
+          label={`${sourcesLabel(item.sources)}: ${item.label}`}
+        />
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ReviewLine review={item.review} />
@@ -283,7 +379,7 @@ function AccountTypeBlock({
           />
         ) : null}
       </div>
-    </li>
+    </EvidenceBlock>
   );
 }
 

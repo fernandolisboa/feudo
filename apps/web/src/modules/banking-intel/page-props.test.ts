@@ -411,6 +411,43 @@ describe("page headlines and corrected account types", () => {
     expect(view.banksHeadline).toBe(t.headline.noneMeetsRequirements);
   });
 
+  describe("when banks share the top score", () => {
+    async function headlineFor(ids: readonly string[], candidateCount = 1) {
+      getHouseholdCriteriaWeightsMock.mockResolvedValue({
+        ...stored,
+        options: { ...DEFAULT_COMPARISON_SETTINGS, candidateCount },
+      });
+      const original = [...scorable];
+      scorable.splice(0, scorable.length, ...ids.map((id) => scorableProfile(id, "offered")));
+      try {
+        return await buildView({ householdId: "household-1" }, options);
+      } finally {
+        scorable.splice(0, scorable.length, ...original);
+      }
+    }
+
+    it("names up to three of them, even beyond the candidate count", async () => {
+      const two = await headlineFor(["bank-a", "bank-b"]);
+      const three = await headlineFor(["bank-a", "bank-b", "bank-c"]);
+
+      expect(two.banksHeadline).toBe(
+        "Empate na maior nota entre os que têm conta conjunta: bank-a e bank-b.",
+      );
+      expect(three.banksHeadline).toBe(
+        "Empate na maior nota entre os que têm conta conjunta: bank-a, bank-b e bank-c.",
+      );
+      expect(two.headline).toContain("bank-a");
+    });
+
+    it("counts them past three", async () => {
+      const view = await headlineFor(["bank-a", "bank-b", "bank-c", "bank-d"], 3);
+
+      expect(view.banksHeadline).toBe(
+        "4 bancos empatam na maior nota entre os que têm conta conjunta.",
+      );
+    });
+  });
+
   it("calls the criterion by the name that reads the right way round", () => {
     expect(criterionLabel("lockIn")).toBe("Facilidade de sair");
   });

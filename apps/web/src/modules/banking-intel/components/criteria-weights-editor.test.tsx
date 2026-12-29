@@ -184,3 +184,63 @@ describe("CriteriaWeightsEditor", () => {
     });
   });
 });
+
+describe("CriteriaWeightsEditor back to defaults", () => {
+  const editor = (custom: boolean) => (
+    <CriteriaWeightsEditor
+      householdId="h-1"
+      weights={weights(custom ? 4 : 2)}
+      options={OPTIONS}
+      weightsAreCustom={custom}
+    />
+  );
+
+  it("moves focus to the confirmation when the new props arrive after the action", async () => {
+    resetCriteriaWeightsActionMock.mockResolvedValue({ status: "success", message: t.resetDone });
+    const { rerender } = render(editor(true));
+
+    fireEvent.click(screen.getByRole("button", { name: t.weights.reset }));
+    const status = await screen.findByRole("status");
+    rerender(editor(false));
+
+    expect(status.textContent).toBe(t.resetDone);
+    expect(document.activeElement).toBe(screen.getByRole("status"));
+  });
+
+  it("moves focus to the confirmation when the new props arrive first", async () => {
+    let resolve: (value: unknown) => void = () => undefined;
+    resetCriteriaWeightsActionMock.mockReturnValue(new Promise((done) => (resolve = done)));
+    const { rerender } = render(editor(true));
+
+    fireEvent.click(screen.getByRole("button", { name: t.weights.reset }));
+    rerender(editor(false));
+    resolve({ status: "success", message: t.resetDone });
+
+    const status = await screen.findByRole("status");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(status);
+    });
+  });
+
+  it("drops the confirmation on the next change", async () => {
+    resetCriteriaWeightsActionMock.mockResolvedValue({ status: "success", message: t.resetDone });
+    const { rerender } = render(editor(true));
+    fireEvent.click(screen.getByRole("button", { name: t.weights.reset }));
+    await screen.findByRole("status");
+    rerender(editor(false));
+
+    fireEvent.change(firstSlider(), { target: { value: "4" } });
+
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("shows no confirmation when the reset fails", async () => {
+    resetCriteriaWeightsActionMock.mockResolvedValue({ status: "error", message: t.errors.failed });
+    render(editor(true));
+
+    fireEvent.click(screen.getByRole("button", { name: t.weights.reset }));
+    await screen.findByRole("alert");
+
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});

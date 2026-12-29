@@ -414,6 +414,7 @@ function candidateView(
 }
 
 const HEAVIEST_CRITERIA_NAMED_MAX = 3;
+const HEADLINE_BANKS_NAMED_MAX = 3;
 
 function criteriaHeadline(weights: readonly CriterionWeightView[]): string {
   const heaviest = Math.max(...weights.map((weight) => weight.level));
@@ -428,10 +429,22 @@ function criteriaHeadline(weights: readonly CriterionWeightView[]): string {
 function banksHeadline(comparison: BankComparison, filter: AccountTypeFilter): string {
   if (comparison.noneMeetsRequirements) return t.headline.noneMeetsRequirements;
   const [best] = comparison.candidates;
-  return best === undefined
-    ? t.headline.noCandidate
+  if (best === undefined) return t.headline.noCandidate;
+  const types = accountTypeRequirementsLabel(filter);
+  // Not only the candidates: their count can cut a bank that ties.
+  const tied = comparison.reviewed.filter(
+    (score) => score.unmetRequirements.length === 0 && score.score === best.score,
+  );
+  if (tied.length > HEADLINE_BANKS_NAMED_MAX) {
+    return interpolateAll(t.headline.tiedTopCount, { types, count: String(tied.length) });
+  }
+  return tied.length > 1
+    ? interpolateAll(t.headline.tiedTop, {
+        types,
+        banks: joinWithAnd(tied.map((score) => institutionName(score.institutionId))),
+      })
     : interpolateAll(t.headline.topScore, {
-        types: accountTypeRequirementsLabel(filter),
+        types,
         bank: institutionName(best.institutionId),
       });
 }

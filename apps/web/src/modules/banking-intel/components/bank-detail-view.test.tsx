@@ -24,7 +24,6 @@ import type {
 } from "../bank-detail-props";
 import { t } from "../strings";
 import { BankDetailView } from "./bank-detail-view";
-import { sourceLinkLabels } from "../bank-detail-props";
 
 const FEES: CriterionDetailView = {
   criterion: "fees",
@@ -71,6 +70,12 @@ const JOINT: AccountTypeDetailView = {
   },
 };
 
+const open = (name: string): HTMLElement => {
+  const block = screen.getByRole("listitem", { name });
+  fireEvent.click(within(block).getByRole("button", { name: new RegExp(`^${name}`) }));
+  return block;
+};
+
 function buildProps(overrides: Partial<BankDetailPageProps> = {}): BankDetailPageProps {
   return {
     householdId: "h-1",
@@ -115,10 +120,9 @@ describe("BankDetailView", () => {
     expect(screen.getByText("71")).not.toBeNull();
     expect(screen.getByText("7º")).not.toBeNull();
     expect(screen.getByText(t.detail.paymentInstitution)).not.toBeNull();
-    const fees = screen.getByRole("listitem", { name: "Tarifas" });
+    const fees = open("Tarifas");
     expect(within(fees).getByText("Sem tarifa de manutenção de conta.")).not.toBeNull();
-    expect(within(fees).queryByRole("link", { name: "bcb.gov.br" })).toBeNull();
-    fireEvent.click(within(fees).getByRole("button", { name: /^Fontes \(1\)/ }));
+    expect(within(fees).queryByRole("button", { name: /^Fontes/ })).toBeNull();
     expect(within(fees).getByRole("link", { name: "bcb.gov.br" }).getAttribute("href")).toBe(
       "https://www.bcb.gov.br/fis/tarifas",
     );
@@ -161,7 +165,7 @@ describe("BankDetailView", () => {
     };
     render(<BankDetailView {...buildProps({ accountTypes: [current] })} />);
 
-    const joint = screen.getByRole("listitem", { name: "Conta conjunta" });
+    const joint = open("Conta conjunta");
     expect(within(joint).queryByRole("button", { name: t.detail.keepOwn })).toBeNull();
     fireEvent.click(within(joint).getByRole("button", { name: t.accountTypes.undo }));
     await waitFor(() => {
@@ -178,7 +182,7 @@ describe("BankDetailView", () => {
   it("opens the account-type correction form with the current status, note and link fields", async () => {
     render(<BankDetailView {...buildProps({ accountTypes: [{ ...JOINT, override: null }] })} />);
 
-    const joint = screen.getByRole("listitem", { name: "Conta conjunta" });
+    const joint = open("Conta conjunta");
     fireEvent.click(within(joint).getByRole("button", { name: t.accountTypes.correct }));
 
     const dialog = await screen.findByRole("dialog");
@@ -248,22 +252,60 @@ describe("BankDetailView card and fees", () => {
   });
 });
 
-describe("BankDetailView sources", () => {
-  it("names every link in a list apart, by page and then by number", () => {
-    const linkLabels = sourceLinkLabels([
-      "https://www.banco.com.br/tarifas/",
-      "https://banco.com.br/ajuda/portabilidade",
-      "https://banco.com.br/tarifas.asp?tipo=conta",
-      "https://banco.com.br/tarifas.asp?tipo=cartao",
-      "https://outro.com.br/pagina",
-    ]);
+describe("BankDetailView disclosures", () => {
+  const CURRENT_JOINT: AccountTypeDetailView = {
+    ...JOINT,
+    override: JOINT.override && { ...JOINT.override, outdatedHint: null },
+  };
 
-    expect(linkLabels).toEqual([
-      "banco.com.br/…/tarifas",
-      "banco.com.br/…/portabilidade",
-      "banco.com.br/…/tarifas.asp (1)",
-      "banco.com.br/…/tarifas.asp (2)",
-      "outro.com.br",
-    ]);
+  it("keeps each block's label, weight and score visible and the rest collapsed", () => {
+    render(<BankDetailView {...buildProps()} />);
+
+    const fees = screen.getByRole("listitem", { name: "Tarifas" });
+    const heading = within(fees).getByRole("heading", { level: 3 });
+    const trigger = within(heading).getByRole("button", { name: /^Tarifas/ });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    for (const text of ["Tarifas", FEES.weightLabel, "100"]) {
+      expect(within(trigger).getByText(text)).not.toBeNull();
+    }
+    expect(within(fees).getByText(FEES.summary).closest("[hidden]")?.getAttribute("hidden")).toBe(
+      "until-found",
+    );
+  });
+
+  it("flags a stale review on the collapsed row", () => {
+    const stale = { ...FEES, review: { ...FEES.review, stale: true } };
+    render(<BankDetailView {...buildProps({ criteria: [stale] })} />);
+
+    const fees = screen.getByRole("listitem", { name: "Tarifas" });
+    const trigger = within(fees).getByRole("button", { name: /^Tarifas/ });
+    expect(within(trigger).getByText(t.candidates.stale)).not.toBeNull();
+  });
+
+  it("starts open only for a correction waiting on a decision", () => {
+    render(<BankDetailView {...buildProps()} />);
+
+    const expanded = (name: string) =>
+      screen.getByRole("button", { name: new RegExp(`^${name}`) }).getAttribute("aria-expanded");
+    expect(expanded("Conta conjunta")).toBe("true");
+    expect(expanded("Tarifas")).toBe("false");
+  });
+
+  it.each([
+    ["undone", CURRENT_JOINT, () => t.accountTypes.undo],
+    ["kept over a newer review", JOINT, () => t.detail.keepOwn],
+  ])("hands focus to the block's row when a correction is %s", async (_case, joint, buttonName) => {
+    const { rerender } = render(<BankDetailView {...buildProps({ accountTypes: [joint] })} />);
+    if (!joint.override?.outdatedHint) open("Conta conjunta");
+
+    const button = screen.getByRole("button", { name: buttonName() });
+    button.focus();
+    fireEvent.click(button);
+    const next = buttonName() === t.accountTypes.undo ? null : CURRENT_JOINT.override;
+    rerender(<BankDetailView {...buildProps({ accountTypes: [{ ...joint, override: next }] })} />);
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Conta conjunta/ }));
+    });
   });
 });

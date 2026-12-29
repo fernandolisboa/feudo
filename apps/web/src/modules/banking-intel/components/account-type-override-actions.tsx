@@ -18,15 +18,18 @@ export function AccountTypeOverrideActions({
   accountType,
   seenReviewedAt,
   outdated,
+  onDecide,
 }: {
   householdId: string;
   institutionId: string;
   accountType: AccountType;
   seenReviewedAt: string;
   outdated: boolean;
+  onDecide: () => void;
 }) {
   const { errorMessage, isPending, run } = useActionInTransition(t.errors.failed);
   const decide = (decision: "useReference" | "keepOwn") => {
+    onDecide();
     run(() =>
       resolveAccountTypeOverrideAction(
         householdId,

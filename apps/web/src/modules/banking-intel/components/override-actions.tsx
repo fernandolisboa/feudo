@@ -17,15 +17,18 @@ export function OverrideActions({
   criterion,
   seenReviewedAt,
   outdated,
+  onDecide,
 }: {
   householdId: string;
   institutionId: string;
   criterion: BankProfileCriterion;
   seenReviewedAt: string;
   outdated: boolean;
+  onDecide: () => void;
 }) {
   const { errorMessage, isPending, run } = useActionInTransition(t.errors.failed);
   const decide = (decision: "useReference" | "keepOwn") => {
+    onDecide();
     run(() =>
       resolveCriterionOverrideAction(
         householdId,
