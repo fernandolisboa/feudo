@@ -9,7 +9,8 @@ export function useKeepFocus(isPending: boolean) {
   useEffect(() => {
     if (wasPending.current && !isPending) {
       const target = lastFocused.current;
-      if (target?.isConnected && document.activeElement === document.body) target.focus();
+      if (target?.isConnected && document.activeElement === document.body)
+        target.focus({ preventScroll: true });
     }
     wasPending.current = isPending;
   }, [isPending]);
