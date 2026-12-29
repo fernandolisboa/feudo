@@ -212,4 +212,14 @@ describe("AnalysesView", () => {
       "/configuracoes/ia",
     );
   });
+
+  it("promises the first reading once the household qualifies, not at the next month", () => {
+    render(<AnalysesView {...props({ reading: null, history: [] })} />);
+
+    expect(
+      screen.getByText(
+        "A primeira chega em até um dia depois que a casa tiver um banco conectado e um mês fechado para ler. Se preferir, gere uma agora.",
+      ),
+    ).toBeDefined();
+  });
 });

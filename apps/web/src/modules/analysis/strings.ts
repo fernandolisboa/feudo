@@ -1,6 +1,7 @@
 const en = {
   panel: {
-    empty: "The first one arrives at the start of next month, or generate it now.",
+    empty:
+      "The first one arrives within a day after the household has a connected bank and a closed month to read. You can also generate one now.",
     tradeOffs: "Trade-offs",
     counterArgument: "Caveat",
     inputsUsed: "Figures used",
@@ -205,7 +206,8 @@ const en = {
 
 const ptBR = {
   panel: {
-    empty: "A primeira chega no início do próximo mês, ou gere uma agora.",
+    empty:
+      "A primeira chega em até um dia depois que a casa tiver um banco conectado e um mês fechado para ler. Se preferir, gere uma agora.",
     tradeOffs: "Prós e contras",
     counterArgument: "Ressalva",
     inputsUsed: "Números usados",
