@@ -1,4 +1,18 @@
-import { and, asc, count, desc, eq, gte, isNotNull, lt } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import type { AnalysisInput, AnalysisOutput } from "@feudo/core";
 
@@ -7,6 +21,7 @@ import { householdIsNotPendingDeletion, type HouseholdScope } from "@/modules/ho
 import { bankAccount } from "@/modules/sync/schema";
 
 import type { Database, DatabaseOrTransaction } from "@/platform/db/client";
+import { ACCOUNT_FAILURES, type AccountFailureCap } from "./ai-client";
 import { householdAnalysis } from "./schema";
 
 export type AnalysisKind = (typeof householdAnalysis.kind.enumValues)[number];
@@ -58,6 +73,11 @@ const succeeded = and(
   isNotNull(householdAnalysis.output),
 );
 
+const countsAgainstQuotas = or(
+  isNull(householdAnalysis.failureReason),
+  notInArray(householdAnalysis.failureReason, [...ACCOUNT_FAILURES]),
+);
+
 export class AnalysisRepositoryInvariantError extends Error {
   constructor(message: string) {
     super(message);
@@ -66,7 +86,8 @@ export class AnalysisRepositoryInvariantError extends Error {
 }
 
 export type OnDemandReservation =
-  { status: "reserved"; id: string; used: number } | { status: "quota_exhausted" | "in_progress" };
+  | { status: "reserved"; id: string; used: number }
+  | { status: "quota_exhausted" | "in_progress" | "key_cooldown" };
 
 // Every method is bound to the household taken from the session or from the
 // job's own enumeration (ADR-0001): none accepts a household id.
@@ -82,6 +103,7 @@ export function createAnalysisRepository(scope: HouseholdScope) {
           inHousehold,
           eq(householdAnalysis.kind, "on_demand"),
           eq(householdAnalysis.localDay, localDay),
+          countsAgainstQuotas,
         ),
       );
     return row?.total ?? 0;
@@ -100,6 +122,23 @@ export function createAnalysisRepository(scope: HouseholdScope) {
       )
       .limit(1);
     return rows.length > 0;
+  }
+
+  async function countAccountFailuresSince(
+    db: DatabaseOrTransaction,
+    since: Date,
+  ): Promise<number> {
+    const [row] = await db
+      .select({ total: count() })
+      .from(householdAnalysis)
+      .where(
+        and(
+          inHousehold,
+          inArray(householdAnalysis.failureReason, [...ACCOUNT_FAILURES]),
+          gte(householdAnalysis.createdAt, since),
+        ),
+      );
+    return row?.total ?? 0;
   }
 
   // A reading still "running" past `staleBefore` belongs to a function that
@@ -134,6 +173,7 @@ export function createAnalysisRepository(scope: HouseholdScope) {
 
   return {
     countOnDemandOn,
+    countAccountFailuresSince,
     hasRunningSince,
 
     async latestSucceeded(db: Database): Promise<StoredAnalysis | null> {
@@ -141,6 +181,24 @@ export function createAnalysisRepository(scope: HouseholdScope) {
         .select(STORED_COLUMNS)
         .from(householdAnalysis)
         .where(and(inHousehold, succeeded))
+        .orderBy(desc(householdAnalysis.completedAt))
+        .limit(1);
+      return row ?? null;
+    },
+
+    // What Nosso banco shows: a later reading that had no bank to choose
+    // from must not hide the choice before it.
+    async latestSucceededWithChoice(db: Database): Promise<StoredAnalysis | null> {
+      const [row] = await db
+        .select(STORED_COLUMNS)
+        .from(householdAnalysis)
+        .where(
+          and(
+            inHousehold,
+            succeeded,
+            sql`jsonb_typeof(${householdAnalysis.output} -> 'bankChoice') = 'object'`,
+          ),
+        )
         .orderBy(desc(householdAnalysis.completedAt))
         .limit(1);
       return row ?? null;
@@ -176,7 +234,12 @@ export function createAnalysisRepository(scope: HouseholdScope) {
     // two readings at once.
     async reserveOnDemand(
       db: Database,
-      input: { row: NewAnalysis; limit: number; staleBefore: Date },
+      input: {
+        row: NewAnalysis;
+        limit: number;
+        staleBefore: Date;
+        accountFailures: AccountFailureCap;
+      },
     ): Promise<OnDemandReservation> {
       return db.transaction(async (tx) => {
         await tx
@@ -191,6 +254,12 @@ export function createAnalysisRepository(scope: HouseholdScope) {
         const used = await countOnDemandOn(tx, input.row.localDay);
         if (used >= input.limit) {
           return { status: "quota_exhausted" };
+        }
+        if (
+          (await countAccountFailuresSince(tx, input.accountFailures.since)) >=
+          input.accountFailures.limit
+        ) {
+          return { status: "key_cooldown" };
         }
         const id = await insert(tx, "on_demand", input.row);
         return { status: "reserved", id, used: used + 1 };
@@ -215,6 +284,7 @@ export function createAnalysisRepository(scope: HouseholdScope) {
               eq(householdAnalysis.kind, "monthly"),
               eq(householdAnalysis.period, input.row.period),
               eq(householdAnalysis.status, "failed"),
+              countsAgainstQuotas,
             ),
           );
         if ((failures?.total ?? 0) >= input.maxFailures) {

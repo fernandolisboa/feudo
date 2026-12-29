@@ -1,4 +1,4 @@
-import { and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, lt, sql, isNull, notInArray, or } from "drizzle-orm";
 
 import { isProductSubcategoryId, type SubcategoryRef } from "@feudo/core";
 
@@ -7,6 +7,7 @@ import type { HouseholdScope } from "@/modules/households";
 import { bankAccount, bankTransaction } from "@/modules/sync/schema";
 
 import type { Database, DatabaseOrTransaction } from "@/platform/db/client";
+import { ACCOUNT_FAILURES, type AccountFailureCap } from "./ai-client";
 import { categoryAiSuggestion, categorySuggestionRun } from "./schema";
 
 export type NewCategorySuggestionRun = {
@@ -25,7 +26,8 @@ export type CategorySuggestionRunCompletion = {
 };
 
 export type ReserveCategorySuggestionRun =
-  { status: "reserved"; id: string } | { status: "in_progress" | "quota_exhausted" };
+  | { status: "reserved"; id: string }
+  | { status: "in_progress" | "quota_exhausted" | "key_cooldown" };
 
 export type CategorySuggestionAnswerToStore = {
   transactionId: string;
@@ -77,7 +79,33 @@ export function createCategorySuggestionsRepository(scope: HouseholdScope) {
     const [row] = await db
       .select({ total: count() })
       .from(categorySuggestionRun)
-      .where(and(inHousehold, eq(categorySuggestionRun.localDay, localDay)));
+      .where(
+        and(
+          inHousehold,
+          eq(categorySuggestionRun.localDay, localDay),
+          or(
+            isNull(categorySuggestionRun.failureReason),
+            notInArray(categorySuggestionRun.failureReason, [...ACCOUNT_FAILURES]),
+          ),
+        ),
+      );
+    return row?.total ?? 0;
+  }
+
+  async function countAccountFailuresSince(
+    db: DatabaseOrTransaction,
+    since: Date,
+  ): Promise<number> {
+    const [row] = await db
+      .select({ total: count() })
+      .from(categorySuggestionRun)
+      .where(
+        and(
+          inHousehold,
+          inArray(categorySuggestionRun.failureReason, [...ACCOUNT_FAILURES]),
+          gte(categorySuggestionRun.createdAt, since),
+        ),
+      );
     return row?.total ?? 0;
   }
 
@@ -114,6 +142,7 @@ export function createCategorySuggestionsRepository(scope: HouseholdScope) {
 
   return {
     countRunsOn,
+    countAccountFailuresSince,
     hasRunningSince,
 
     // Counting and inserting under a lock on the household's own row, the
@@ -123,7 +152,12 @@ export function createCategorySuggestionsRepository(scope: HouseholdScope) {
     // start a run while one is already running.
     async reserveRun(
       db: Database,
-      input: { row: NewCategorySuggestionRun; limit: number; staleBefore: Date },
+      input: {
+        row: NewCategorySuggestionRun;
+        limit: number;
+        staleBefore: Date;
+        accountFailures: AccountFailureCap;
+      },
     ): Promise<ReserveCategorySuggestionRun> {
       return db.transaction(async (tx) => {
         await tx
@@ -138,6 +172,12 @@ export function createCategorySuggestionsRepository(scope: HouseholdScope) {
         const used = await countRunsOn(tx, input.row.localDay);
         if (used >= input.limit) {
           return { status: "quota_exhausted" };
+        }
+        if (
+          (await countAccountFailuresSince(tx, input.accountFailures.since)) >=
+          input.accountFailures.limit
+        ) {
+          return { status: "key_cooldown" };
         }
         const [inserted] = await tx
           .insert(categorySuggestionRun)

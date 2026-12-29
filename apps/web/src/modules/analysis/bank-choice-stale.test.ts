@@ -72,6 +72,36 @@ describe("bankChoiceStaleReasons", () => {
   });
 });
 
+describe("bankChoiceStaleReasons on the banks the household uses", () => {
+  const using = (...banksInUse: string[]) => ({ ...today(), banksInUse });
+  const reading: BankChoiceBasis = { ...READING, banksInUse: ["itau"] };
+
+  it("says so when a bank that cannot be chosen was connected", () => {
+    expect(bankChoiceStaleReasons(reading, using("itau", "nubank"))).toEqual([
+      t.choice.stale.inUse,
+    ]);
+  });
+
+  it("says it once when an option also changed", () => {
+    const current = {
+      ...today({ "banks.option.itau.in_use": "a casa já usa" }),
+      banksInUse: ["itau", "nubank"],
+    };
+
+    expect(bankChoiceStaleReasons(reading, current)).toEqual([t.choice.stale.inUse]);
+  });
+
+  it("finds nothing when the same banks come in another order", () => {
+    const stored = { ...reading, banksInUse: ["nubank", "itau"] };
+
+    expect(bankChoiceStaleReasons(stored, using("itau", "nubank"))).toEqual([]);
+  });
+
+  it("does not report a reading stored before the list was", () => {
+    expect(bankChoiceStaleReasons(READING, using("nubank"))).toEqual([]);
+  });
+});
+
 describe("bankChoiceStaleReasons on the calculation start", () => {
   const start = (value: string) => ({ key: "ledger.analysis_start", label: "Início", value });
   const reading = (facts: BankChoiceBasis["facts"]): BankChoiceBasis => ({ ...READING, facts });

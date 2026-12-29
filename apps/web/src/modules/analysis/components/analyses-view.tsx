@@ -5,7 +5,7 @@ import { Notice } from "@/ui/notice";
 import { PageHeader } from "@/ui/page-header";
 import { SectionHeader } from "@/ui/section-header";
 
-import { interpolate } from "@/lib/interpolate";
+import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -35,30 +35,13 @@ function Reading({ reading }: { reading: AnalysisDetailView }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,68ch)_minmax(0,1fr)]">
       <article className="flex min-w-0 flex-col gap-8">
-        <section>
-          <SectionHeader
-            title={comparesBanks ? t.analyses.readingSection : t.analyses.readingOnlySection}
-          />
-          <Paragraphs paragraphs={reading.reading} />
-        </section>
-
-        {reading.bankChoice ? (
-          <section>
+        <section className="flex flex-col gap-6">
+          <div>
             <SectionHeader
-              title={interpolate(t.choice.detailTitle, "{bank}", reading.bankChoice.bank.name)}
+              title={comparesBanks ? t.analyses.readingSection : t.analyses.readingOnlySection}
             />
-            <BankChoiceDetail choice={reading.bankChoice} />
-          </section>
-        ) : null}
-
-        {hasBanks ? (
-          <section>
-            <SectionHeader title={t.analyses.banksSection} />
-            <Paragraphs paragraphs={reading.banks} />
-          </section>
-        ) : null}
-
-        <div className="flex flex-col gap-6">
+            <Paragraphs paragraphs={reading.reading} />
+          </div>
           <div>
             <h3 className={SUBHEAD_CLASS}>{t.panel.tradeOffs}</h3>
             <ul className="flex flex-col gap-2 text-[14px] leading-relaxed">
@@ -73,7 +56,35 @@ function Reading({ reading }: { reading: AnalysisDetailView }) {
             <h3 className={SUBHEAD_CLASS}>{t.panel.counterArgument}</h3>
             <p className="text-[14px] leading-relaxed">{reading.counterArgument}</p>
           </div>
-        </div>
+        </section>
+
+        {reading.bankChoice ? (
+          <section>
+            <SectionHeader
+              title={interpolate(
+                reading.bankDropped ? t.choice.droppedDetailTitle : t.choice.detailTitle,
+                "{bank}",
+                reading.bankChoice.bank.name,
+              )}
+            />
+            {reading.bankDropped ? (
+              <Notice>
+                {interpolateAll(t.choice.droppedBank, {
+                  article: reading.bankChoice.bank.article,
+                  bank: reading.bankChoice.bank.name,
+                })}
+              </Notice>
+            ) : null}
+            <BankChoiceDetail choice={reading.bankChoice} />
+          </section>
+        ) : null}
+
+        {hasBanks ? (
+          <section>
+            <SectionHeader title={t.analyses.banksSection} />
+            <Paragraphs paragraphs={reading.banks} />
+          </section>
+        ) : null}
 
         <div className="text-muted-foreground flex flex-col gap-1 text-[12px]">
           <p className="tabular-nums">{reading.meta.join(" · ")}</p>

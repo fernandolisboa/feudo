@@ -13,7 +13,7 @@ import {
 import { joinHousehold, withTwoUsers, type SeededUser } from "@/modules/sync/test/with-two-users";
 
 import type { Database } from "@/platform/db/client";
-import type { AiClient } from "./ai-client";
+import { accountFailureCap, type AiClient } from "./ai-client";
 import {
   CATEGORY_SUGGESTION_RUNS_PER_DAY,
   readAiCategorySuggestions,
@@ -229,6 +229,7 @@ describe("category_suggestion_run isolation (integration)", () => {
         },
         limit: CATEGORY_SUGGESTION_RUNS_PER_DAY,
         staleBefore: new Date(0),
+        accountFailures: accountFailureCap(new Date()),
       });
       expect(reserved.status).toBe("reserved");
 
@@ -283,6 +284,7 @@ describe("category-suggestions run completion races (integration)", () => {
         },
         limit: CATEGORY_SUGGESTION_RUNS_PER_DAY,
         staleBefore: new Date(0),
+        accountFailures: accountFailureCap(new Date()),
       });
       if (reserved.status !== "reserved") {
         throw new Error("reserveRun did not reserve a fresh run");
@@ -335,6 +337,7 @@ describe("category-suggestions concurrency and quota (integration)", () => {
         },
         limit: CATEGORY_SUGGESTION_RUNS_PER_DAY,
         staleBefore: new Date(0),
+        accountFailures: accountFailureCap(new Date()),
       });
       expect(reserved.status).toBe("reserved");
 
@@ -368,6 +371,39 @@ describe("category-suggestions concurrency and quota (integration)", () => {
       expect(await requestCategorySuggestions(userA.session, db, deps(), options())).toEqual({
         status: "quota_exhausted",
       });
+    });
+  });
+});
+
+describe("category-suggestions with a key Anthropic turns away (integration)", () => {
+  function refusing(status: "key_rejected" | "no_credit") {
+    const client: AiClient = {
+      ...createFakeAiClient(),
+      suggestCategories: () => Promise.resolve({ status, model: null, usage: null }),
+    };
+    return { ...deps(), provider: providerFor(client) };
+  }
+
+  it("names it, spends none of the day's requests and pauses after five in an hour", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await seedPendingTransaction(
+        db,
+        userA,
+        { householdId: householdA },
+        "txn-refused",
+        "COMPRA DESCONHECIDA",
+      );
+      for (let press = 0; press < 5; press += 1) {
+        expect(
+          await requestCategorySuggestions(userA.session, db, refusing("no_credit"), options()),
+        ).toEqual({ status: "no_credit" });
+      }
+
+      expect(
+        await requestCategorySuggestions(userA.session, db, refusing("no_credit"), options()),
+      ).toEqual({ status: "key_cooldown" });
+      const repository = createCategorySuggestionsRepository({ householdId: householdA });
+      expect(await repository.countRunsOn(db, "2026-11-10")).toBe(0);
     });
   });
 });

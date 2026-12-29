@@ -34,7 +34,10 @@ import { errorName } from "@/lib/error-name";
 import { getDb, type Database } from "@/platform/db/client";
 import { decryptHouseholdApiKey, getAiSettings, householdHasUsableKey } from "./ai-settings";
 import {
+  accountFailureCap,
+  isAccountFailure,
   MIN_ATTEMPT_MS,
+  type AccountFailure,
   type AiClient,
   type AiFailure,
   type AiFamily,
@@ -364,6 +367,7 @@ async function recordGeneration(
 
 export type OnDemandOutcome =
   | { status: "ok" }
+  | { status: AccountFailure | "key_cooldown" }
   | {
       status:
         | "disabled"
@@ -410,6 +414,10 @@ export async function requestOnDemandAnalysis(
   if ((await repository.countOnDemandOn(db, clock.localDay)) >= ON_DEMAND_ANALYSES_PER_DAY) {
     return { status: "quota_exhausted" };
   }
+  const cap = accountFailureCap(options.now);
+  if ((await repository.countAccountFailuresSince(db, cap.since)) >= cap.limit) {
+    return { status: "key_cooldown" };
+  }
   const built = await buildAnalysisInput(scope, "on_demand", clock, options.now);
   if (built.status !== "ok") {
     return { status: built.status };
@@ -434,6 +442,7 @@ export async function requestOnDemandAnalysis(
     },
     limit: ON_DEMAND_ANALYSES_PER_DAY,
     staleBefore,
+    accountFailures: cap,
   });
   if (reservation.status !== "reserved") {
     return { status: reservation.status };
@@ -448,7 +457,10 @@ export async function requestOnDemandAnalysis(
     options.deadline,
   );
   await recordGeneration(db, scope, reservation.id, result);
-  return { status: result.status === "succeeded" ? "ok" : "failed" };
+  if (result.status === "succeeded") {
+    return { status: "ok" };
+  }
+  return { status: isAccountFailure(result.reason) ? result.reason : "failed" };
 }
 
 export async function runOnDemandAnalysis(

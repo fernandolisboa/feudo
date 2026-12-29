@@ -16,7 +16,7 @@ vi.mock("@anthropic-ai/sdk", async (importOriginal) => {
   return { ...actual, default: FakeAnthropic };
 });
 
-const { BadRequestError, APIConnectionTimeoutError, InternalServerError } =
+const { APIError, BadRequestError, APIConnectionTimeoutError, InternalServerError } =
   await import("@anthropic-ai/sdk");
 const { createAnthropicAiClient } = await import("./anthropic-client");
 const { FIXTURE_CHOICE_INPUT, FIXTURE_INPUT, FIXTURE_OUTPUT } = await import("./test/fixtures");
@@ -378,6 +378,70 @@ function categoryMessage(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+function apiError(status: number, type: string, message: string, errorCode?: string) {
+  const details = errorCode === undefined ? {} : { details: { error_code: errorCode } };
+  return APIError.generate(
+    status,
+    { type: "error", error: { type, message, ...details } },
+    undefined,
+    new Headers(),
+  );
+}
+
+describe("a key or account Anthropic turns away", () => {
+  it.each([
+    ["a revoked key", apiError(401, "authentication_error", "invalid x-api-key"), "key_rejected"],
+    ["a key with no access", apiError(403, "permission_error", "not allowed"), "key_rejected"],
+    ["a billing problem", apiError(402, "billing_error", "payment failed"), "no_credit"],
+    [
+      "an empty balance",
+      apiError(
+        400,
+        "invalid_request_error",
+        "Your credit balance is too low to access the Anthropic API.",
+      ),
+      "no_credit",
+    ],
+    [
+      "a spend limit the account owner set",
+      apiError(400, "invalid_request_error", "You have reached your specified API usage limits."),
+      "no_credit",
+    ],
+    [
+      "a workspace spend limit",
+      apiError(
+        400,
+        "invalid_request_error",
+        "You have reached your specified workspace API usage limits.",
+      ),
+      "no_credit",
+    ],
+    [
+      "the monthly spend cap",
+      apiError(429, "rate_limit_error", "usage limits", "enforced_spend_limit_reached"),
+      "no_credit",
+    ],
+  ])("names %s, without retrying on the pinned id", async (_, error, status) => {
+    create.mockRejectedValue(error);
+
+    const result = await createAnthropicAiClient("sk-ant-test").complete({
+      ...REQUEST,
+      model: "claude-opus-5-9",
+    });
+
+    expect(result).toEqual({ status, model: null, usage: null });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an ordinary rate limit as unavailable", async () => {
+    create.mockRejectedValue(apiError(429, "rate_limit_error", "slow down"));
+
+    const result = await createAnthropicAiClient("sk-ant-test").complete(REQUEST);
+
+    expect(result.status).toBe("unavailable");
+  });
+});
 
 describe("suggestCategories", () => {
   it("asks at low effort with the given schema and no server-side fallback for Haiku", async () => {

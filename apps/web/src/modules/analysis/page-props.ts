@@ -23,6 +23,7 @@ import { errorName } from "@/lib/error-name";
 import { formatShortDateTime } from "@/lib/format-date";
 import { interpolate } from "@/lib/interpolate";
 import { ROUTES } from "@/lib/routes";
+import { getBankChoiceContext } from "@/modules/banking-intel";
 import { getDb } from "@/platform/db/client";
 import { bankChoiceDetailView, type BankChoiceDetailView } from "./bank-choice-view";
 import { hasValidEncryptionKey } from "@/platform/encryption-key";
@@ -70,6 +71,8 @@ export type AnalysisDetailView = ReadingBase & {
   reading: string[];
   banks: string[];
   bankChoice: BankChoiceDetailView | null;
+  // The bank this reading chose no longer meets what the household requires.
+  bankDropped: boolean;
 };
 
 export type AnalysisHistoryItem = {
@@ -201,7 +204,20 @@ export function analysisDetailView(
     bankChoice: parsed.output.bankChoice
       ? bankChoiceDetailView(parsed.input, parsed.output.bankChoice)
       : null,
+    bankDropped: false,
   };
+}
+
+// The newest reading is read as today's answer, so it says so when Nosso
+// banco has already stopped showing its bank. An earlier one is history.
+async function withBankDropped(
+  session: HouseholdSession,
+  view: AnalysisDetailView,
+  chosen: string,
+  now: Date,
+): Promise<AnalysisDetailView> {
+  const { options } = await getBankChoiceContext(householdScope(session), now);
+  return { ...view, bankDropped: !options.some((option) => option.id === chosen) };
 }
 
 export function historyItem(
@@ -275,12 +291,19 @@ export async function getAnalysesPageProps(
   ]);
   const requestedView = requested === null ? null : analysisDetailView(requested, timeZone);
   const latest = requestedView === null ? await repository.latestSucceeded(db) : null;
-  const reading = requestedView ?? (latest === null ? null : analysisDetailView(latest, timeZone));
+  const stored = requestedView ?? (latest === null ? null : analysisDetailView(latest, timeZone));
   const latestId = history[0]?.id ?? null;
+  const isLatest = requestedView === null || requestedView.id === latestId;
+  const row = requestedView === null ? latest : requested;
+  const chosen = isLatest && row !== null ? parseStored(row)?.output.bankChoice?.bank : undefined;
+  const reading =
+    stored !== null && chosen !== undefined
+      ? await withBankDropped(session, stored, chosen, now)
+      : stored;
   await recordFinancialDataAccess(session, "analyses");
   return {
     reading,
-    isLatest: requestedView === null || requestedView.id === latestId,
+    isLatest,
     history: history.map((row) => historyItem(row, timeZone, reading?.id ?? null)),
     ...quota,
   };

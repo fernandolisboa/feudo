@@ -6,6 +6,8 @@ import { t } from "./strings";
 export type BankChoiceBasis = {
   month: string;
   optionIds: readonly string[];
+  // Absent on inputs stored before the reading was given the list.
+  banksInUse?: readonly string[];
   facts: readonly AnalysisFact[];
 };
 
@@ -50,7 +52,15 @@ export function bankChoiceStaleReasons(
   const reasons: [boolean, string][] = [
     [reading.month < current.month, t.choice.stale.month],
     [!sameSet(reading.optionIds, current.optionIds), t.choice.stale.options],
-    [changed((key) => OPTION_IN_USE.test(key)), t.choice.stale.inUse],
+    [
+      // A bank the household uses but cannot choose has no option fact, so
+      // connecting one shows only in the list itself.
+      changed((key) => OPTION_IN_USE.test(key)) ||
+        (reading.banksInUse !== undefined &&
+          current.banksInUse !== undefined &&
+          !sameSet(reading.banksInUse, current.banksInUse)),
+      t.choice.stale.inUse,
+    ],
     [changed((key) => key === "banks.weights"), t.choice.stale.weights],
     [changed((key) => key === "banks.account_type_filter"), t.choice.stale.filter],
     [changed((key) => OPTION_SCORE.test(key)), t.choice.stale.score],

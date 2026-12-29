@@ -8,6 +8,7 @@ import { initialActionState } from "@/lib/action-state";
 import { interpolateAll } from "@/lib/interpolate";
 
 import { requestCategorySuggestionsAction } from "../actions";
+import { ActionMessage } from "./action-message";
 import { CATEGORY_SUGGESTION_MAX_GROUPS } from "../category-suggestion-limits";
 import type { SuggestCategoriesButtonProps } from "../category-suggestions";
 import { t } from "../strings";
@@ -58,20 +59,7 @@ export function SuggestCategoriesButton({
           {isPending ? t.categorySuggestions.pending : t.categorySuggestions.button}
         </Button>
       </form>
-      {state.status === "idle" ? null : (
-        <p
-          role="status"
-          className={
-            state.status === "error"
-              ? "text-destructive text-[13px]"
-              : state.status === "info"
-                ? "text-muted-foreground text-[13px]"
-                : "text-[13px]"
-          }
-        >
-          {state.message}
-        </p>
-      )}
+      <ActionMessage state={state} />
     </div>
   );
 }

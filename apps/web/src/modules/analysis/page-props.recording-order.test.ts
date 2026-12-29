@@ -4,7 +4,13 @@ const recordFinancialDataAccessMock = vi.hoisted(() => vi.fn());
 const listSucceededMock = vi.hoisted(() => vi.fn());
 const isAnalysisEnabledMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/modules/banking-intel", () => ({ bankHref: (id: string) => `/bancos/${id}` }));
+const latestSucceededMock = vi.hoisted(() => vi.fn());
+const getBankChoiceContextMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/modules/banking-intel", () => ({
+  bankHref: (id: string) => `/bancos/${id}`,
+  getBankChoiceContext: getBankChoiceContextMock,
+}));
 vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: recordFinancialDataAccessMock }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/modules/households", () => ({
@@ -21,13 +27,14 @@ vi.mock("./repository", () => ({
   createAnalysisRepository: () => ({
     findSucceeded: () => Promise.resolve(null),
     listSucceeded: listSucceededMock,
-    latestSucceeded: () => Promise.resolve(null),
+    latestSucceeded: latestSucceededMock,
     countOnDemandOn: () => Promise.resolve(0),
     hasRunningSince: () => Promise.resolve(false),
   }),
 }));
 
 import { getAnalysesPageProps } from "./page-props";
+import { FIXTURE_CHOICE_INPUT, FIXTURE_CHOICE_OUTPUT } from "./test/fixtures";
 
 const SESSION = {
   userId: "user-1",
@@ -43,7 +50,35 @@ function resetAll() {
   isAnalysisEnabledMock.mockReset().mockReturnValue(true);
   recordFinancialDataAccessMock.mockReset().mockResolvedValue(undefined);
   listSucceededMock.mockReset().mockResolvedValue([]);
+  latestSucceededMock.mockReset().mockResolvedValue(null);
+  getBankChoiceContextMock.mockReset();
 }
+
+const CHOSEN = {
+  id: "reading-1",
+  kind: "on_demand",
+  period: "2026-09",
+  promptVersion: "analyst-v3",
+  model: "claude-sonnet-5-5",
+  input: FIXTURE_CHOICE_INPUT,
+  output: FIXTURE_CHOICE_OUTPUT,
+  completedAt: new Date("2026-10-02T12:00:00.000Z"),
+};
+
+describe("getAnalysesPageProps on a bank that stopped being an option", () => {
+  it.each([
+    ["marks it", [], true],
+    ["leaves it alone while it still is one", FIXTURE_CHOICE_INPUT.bankOptions, false],
+  ])("%s", async (_, options, dropped) => {
+    resetAll();
+    latestSucceededMock.mockResolvedValue(CHOSEN);
+    getBankChoiceContextMock.mockResolvedValue({ options });
+
+    const props = await getAnalysesPageProps(SESSION, undefined);
+
+    expect(props?.reading?.bankDropped).toBe(dropped);
+  });
+});
 
 // ADR-0008: Análises shows the household's figures, so viewing it is logged
 // as an access, after the read it witnesses.

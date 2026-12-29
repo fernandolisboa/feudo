@@ -231,6 +231,22 @@ describe("requestAnalysisAction", () => {
   });
 });
 
+describe("requestAnalysisAction on a key Anthropic turns away", () => {
+  it.each([
+    ["key_rejected", "error", t.outcomes.keyRejected],
+    ["no_credit", "error", t.outcomes.noCredit],
+    ["key_cooldown", "info", t.outcomes.keyCooldown],
+  ])("explains %s and points at the AI settings", async (status, tone, message) => {
+    runOnDemandAnalysisMock.mockResolvedValue({ status });
+
+    expect(await requestAnalysisAction()).toEqual({
+      status: tone,
+      message,
+      settingsLink: true,
+    });
+  });
+});
+
 describe("requestAnalysisAction after a reading ran", () => {
   it.each(["ok", "failed"])("revalidates every screen that shows it when %s", async (status) => {
     runOnDemandAnalysisMock.mockResolvedValue({ status });

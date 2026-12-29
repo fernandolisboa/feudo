@@ -33,7 +33,7 @@ vi.mock("./service", () => ({
 }));
 vi.mock("./repository", () => ({
   createAnalysisRepository: () => ({
-    latestSucceeded: mocks.latest,
+    latestSucceededWithChoice: mocks.latest,
     countOnDemandOn: () => Promise.resolve(1),
     hasRunningSince: () => Promise.resolve(false),
   }),
@@ -58,7 +58,7 @@ const TILE = { label: "Renda média", value: "R$ 1,00", meta: null };
 function context(overrides: Record<string, unknown> = {}) {
   return {
     options: FIXTURE_CHOICE_INPUT.bankOptions,
-    banksInUse: [],
+    banksInUse: FIXTURE_CHOICE_INPUT.banksInUse,
     facts: FIXTURE_CHOICE_INPUT.facts,
     headline: "Manchete determinística",
     profileTiles: [TILE, TILE, TILE, TILE],
