@@ -21,6 +21,7 @@ import {
 
 import type { Database } from "@/platform/db/client";
 import { saveAiSettings } from "./ai-settings";
+import { accountFailureCap } from "./account-failure-cap";
 import { PINNED_MODEL_IDS, type AiClient, type AiFailure } from "./ai-client";
 import { createFakeAiClient } from "./fake-client";
 import { HOUSEHOLD_HOURLY_LIMIT } from "./key-verification-attempts";
@@ -37,7 +38,7 @@ import {
   RUNNING_STALE_MS,
   type AnalysisDeps,
 } from "./service";
-import { FIXTURE_INPUT } from "./test/fixtures";
+import { FIXTURE_INPUT, FIXTURE_OUTPUT } from "./test/fixtures";
 
 function providerFor(client: AiClient): AiProvider {
   return { verifyKey: () => Promise.resolve({ status: "ok" }), clientFor: () => client };
@@ -119,6 +120,7 @@ function reservation(localDay: string) {
     },
     limit: 3,
     staleBefore: new Date(Date.now() - RUNNING_STALE_MS),
+    accountFailures: accountFailureCap(new Date(), null),
   };
 }
 
@@ -150,6 +152,30 @@ describe("household_analysis isolation (integration)", () => {
       const [after] = await rowsOf(db, householdB);
       expect(after).toMatchObject({ status: "succeeded", failureReason: null });
       expect(await rowsOf(db, householdA)).toEqual([]);
+    });
+  });
+
+  it("finds the newest reading that chose a bank, past a newer one that did not", async () => {
+    await withTwoUsers(async ({ db, userB, householdA, householdB }) => {
+      await seedLedger(db, userB, householdB);
+      await requestOnDemandAnalysis(userB.session, db, fakeDeps, options());
+      const repositoryB = createAnalysisRepository({ householdId: householdB });
+      const chosen = await repositoryB.latestSucceeded(db);
+      const newer = await repositoryB.reserveOnDemand(db, reservation("2026-10-01"));
+      if (newer.status !== "reserved") {
+        throw new Error("no slot for the second reading");
+      }
+      await repositoryB.succeed(db, newer.id, {
+        model: null,
+        inputTokens: null,
+        outputTokens: null,
+        output: { ...FIXTURE_OUTPUT, bankChoice: null },
+      });
+
+      expect((await repositoryB.latestSucceeded(db))?.id).toBe(newer.id);
+      expect((await repositoryB.latestSucceededWithChoice(db))?.id).toBe(chosen?.id);
+      const repositoryA = createAnalysisRepository({ householdId: householdA });
+      expect(await repositoryA.latestSucceededWithChoice(db)).toBeNull();
     });
   });
 
@@ -239,6 +265,53 @@ describe("requestOnDemandAnalysis (integration)", () => {
       const rows = await rowsOf(db, householdA);
       expect(rows.map((row) => row.status)).toEqual(["failed", "succeeded", "succeeded"]);
       expect(rows[0]).toMatchObject({ failureReason: "unavailable" });
+    });
+  });
+
+  it.each(["key_rejected", "no_credit"] as const)(
+    "names %s and spends none of the day's readings on it",
+    async (failure) => {
+      await withTwoUsers(async ({ db, userA, householdA }) => {
+        await seedLedger(db, userA, householdA);
+
+        expect(
+          await requestOnDemandAnalysis(userA.session, db, failingDeps(failure), options()),
+        ).toEqual({ status: failure });
+        const [row] = await rowsOf(db, householdA);
+        expect(row).toMatchObject({ status: "failed", failureReason: failure });
+
+        const outcomes = [];
+        for (let press = 0; press < 4; press += 1) {
+          outcomes.push(
+            (await requestOnDemandAnalysis(userA.session, db, fakeDeps, options())).status,
+          );
+        }
+        expect(outcomes).toEqual(["ok", "ok", "ok", "quota_exhausted"]);
+      });
+    },
+  );
+
+  it("stops calling Anthropic after five refusals in an hour, for that household alone", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA, householdB }) => {
+      await seedLedger(db, userA, householdA);
+      await seedLedger(db, userB, householdB);
+      const rejected = failingDeps("key_rejected");
+      for (let press = 0; press < 5; press += 1) {
+        await requestOnDemandAnalysis(userA.session, db, rejected, options());
+      }
+
+      expect(await requestOnDemandAnalysis(userA.session, db, rejected, options())).toEqual({
+        status: "key_cooldown",
+      });
+      expect(await rowsOf(db, householdA)).toHaveLength(5);
+      expect(await requestOnDemandAnalysis(userB.session, db, rejected, options())).toEqual({
+        status: "key_rejected",
+      });
+
+      const anHourLater = new Date(Date.now() + 61 * 60_000);
+      expect(
+        await requestOnDemandAnalysis(userA.session, db, fakeDeps, options(anHourLater)),
+      ).toEqual({ status: "ok" });
     });
   });
 
@@ -377,6 +450,7 @@ describe("runMonthlyAnalysis (integration)", () => {
         disabled: false,
         succeeded: 2,
         failed: 0,
+        turnedAway: 0,
         skipped: 0,
         unreached: 0,
       });
@@ -415,6 +489,25 @@ describe("runMonthlyAnalysis (integration)", () => {
         skipped: 1,
       });
       expect(await rowsOf(db, householdA)).toHaveLength(3);
+    });
+  });
+
+  it("keeps the month open while the key is turned away", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await seedLedger(db, userA, householdA);
+      for (let run = 0; run < 3; run += 1) {
+        expect(await runMonthlyAnalysis(db, failingDeps("no_credit"), options())).toMatchObject({
+          ok: true,
+          failed: 0,
+          turnedAway: 1,
+        });
+      }
+
+      expect(await runMonthlyAnalysis(db, fakeDeps, options())).toMatchObject({
+        ok: true,
+        succeeded: 1,
+      });
+      expect(await rowsOf(db, householdA)).toHaveLength(4);
     });
   });
 
@@ -603,6 +696,33 @@ describe("the household's own Anthropic key (integration)", () => {
       await registerKey(db, userA, "sk-ant-household-a");
 
       expect(await isAnalysisEnabled(userA.session, env)).toBe(true);
+    });
+  });
+});
+
+describe("the pause after refused calls (integration)", () => {
+  it("lifts once the household saves its key settings again", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await seedLedger(db, userA, householdA);
+      await registerKey(db, userA, "sk-ant-household-a");
+      const provider = recordingAnthropicProvider();
+      const refusing = anthropicDeps({
+        ...provider,
+        clientFor: () => ({
+          ...createFakeAiClient(),
+          complete: () => Promise.resolve({ status: "key_rejected", model: null, usage: null }),
+        }),
+      });
+      const press = (deps: AnalysisDeps) =>
+        requestOnDemandAnalysis(userA.session, db, deps, options());
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        expect(await press(refusing)).toEqual({ status: "key_rejected" });
+      }
+      expect(await press(refusing)).toEqual({ status: "key_cooldown" });
+
+      await registerKey(db, userA, "sk-ant-household-a-new");
+
+      expect(await press(anthropicDeps(provider))).toEqual({ status: "ok" });
     });
   });
 });

@@ -64,7 +64,19 @@ export type AiRequest = {
   timeoutMs: number;
 };
 
-export type AiFailure = "refused" | "truncated" | "timed_out" | "unavailable" | "malformed";
+// The household's key or Anthropic account turned the call away before any
+// model ran. Only the household can fix it, so it spends none of its quotas;
+// the hourly cap (account-failure-cap.ts) is what still bounds repeated presses.
+export const ACCOUNT_FAILURES = ["key_rejected", "no_credit"] as const;
+
+export type AccountFailure = (typeof ACCOUNT_FAILURES)[number];
+
+export type AiFailure =
+  AccountFailure | "refused" | "truncated" | "timed_out" | "unavailable" | "malformed";
+
+export function isAccountFailure(reason: string): reason is AccountFailure {
+  return (ACCOUNT_FAILURES as readonly string[]).includes(reason);
+}
 
 export type AiResult =
   | { status: "ok"; output: unknown; model: string; usage: AiUsage }

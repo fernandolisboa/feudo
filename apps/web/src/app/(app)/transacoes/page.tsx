@@ -8,6 +8,9 @@ import {
   TransactionsView,
   type TransactionsSearchParams,
 } from "@/modules/ledger";
+import { pageMetadata } from "@/modules/shell";
+
+export const metadata = pageMetadata("transactions");
 
 async function TransactionsContent({
   session,

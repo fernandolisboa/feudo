@@ -2,8 +2,8 @@ const en = {
   overline: "Finances",
   countingSince: "Counting from {date}.",
   headline: {
-    target: "Your target is {amount}.",
-    estimate: "Your estimated target is {amount}.",
+    target: "Your household's target is {amount}.",
+    estimate: "Your household's estimated target is {amount}.",
     noAccounts: "Connect a bank to see the household's reserve target.",
     noHistory: "Categorize at least one month of spending to see the reserve target.",
     awaitingFullMonth: "The reserve target comes after the first full month.",
@@ -25,6 +25,7 @@ const en = {
     currentReserveOne: "1 account in the reserve",
     coverage: "Coverage",
     coverageMeta: "Comes from the reserve's own positions, once there are any.",
+    coverageZeroTarget: "The target is zero, so there is nothing to cover.",
   },
   monthlyTable: {
     title: "Fixed cost by month",
@@ -111,6 +112,7 @@ const en = {
       payment_institution_balance: "balance at a payment institution, no FGC",
       institution_unknown: "institution not identified: pick it in Adjust",
       fgc_limit_reached: "FGC limit reached for this holder",
+      fgcoop_limit_reached: "FGCoop limit reached for this holder",
       rate_unknown: "rate unknown",
       market_data_unavailable: "Central Bank indicators unavailable",
     },
@@ -192,8 +194,8 @@ const ptBR = {
   overline: "Finanças",
   countingSince: "Contando a partir de {date}.",
   headline: {
-    target: "Sua meta é {amount}.",
-    estimate: "Sua meta estimada é {amount}.",
+    target: "A meta de vocês é {amount}.",
+    estimate: "A meta estimada de vocês é {amount}.",
     noAccounts: "Conecte um banco para ver a meta da reserva da casa.",
     noHistory: "Categorize pelo menos um mês de gastos para ver a meta da reserva.",
     awaitingFullMonth: "A meta da reserva sai depois do primeiro mês completo.",
@@ -215,6 +217,7 @@ const ptBR = {
     currentReserveOne: "1 conta na reserva",
     coverage: "Cobertura",
     coverageMeta: "Vem das posições da reserva, quando houver alguma.",
+    coverageZeroTarget: "A meta está em zero, não há o que cobrir.",
   },
   monthlyTable: {
     title: "Custo fixo por mês",
@@ -301,6 +304,7 @@ const ptBR = {
       payment_institution_balance: "saldo em instituição de pagamento, sem FGC",
       institution_unknown: "instituição não identificada: escolha em Ajustar",
       fgc_limit_reached: "limite do FGC atingido para este titular",
+      fgcoop_limit_reached: "limite do FGCoop atingido para este titular",
       rate_unknown: "taxa desconhecida",
       market_data_unavailable: "indicadores do Banco Central indisponíveis",
     },

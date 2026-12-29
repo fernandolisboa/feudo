@@ -12,7 +12,14 @@ import { recordFinancialDataAccess } from "@/modules/audit";
 
 import { errorName } from "@/lib/error-name";
 import { getDb, type Database } from "@/platform/db/client";
-import { MIN_ATTEMPT_MS, type AiFailure, type CategorySuggestionPromptItem } from "./ai-client";
+import { accountFailureCap } from "./account-failure-cap";
+import {
+  isAccountFailure,
+  MIN_ATTEMPT_MS,
+  type AccountFailure,
+  type AiFailure,
+  type CategorySuggestionPromptItem,
+} from "./ai-client";
 import { CATEGORY_SUGGESTION_MAX_GROUPS } from "./category-suggestion-limits";
 import {
   createCategorySuggestionsRepository,
@@ -66,6 +73,7 @@ async function householdLocalDay(db: Database, scope: HouseholdScope, now: Date)
 
 export type CategorySuggestionOutcome =
   | { status: "ok"; suggestedCount: number }
+  | { status: AccountFailure | "key_cooldown" }
   | {
       status:
         | "disabled"
@@ -117,7 +125,7 @@ export async function requestCategorySuggestions(
   if (resolved === null) {
     return { status: "disabled" };
   }
-  const { client, family: familyOf } = resolved;
+  const { client, family: familyOf, settingsSavedAt } = resolved;
   const repository = createCategorySuggestionsRepository(scope);
   const localDay = await householdLocalDay(db, scope, options.now);
   const staleBefore = new Date(options.now.getTime() - RUN_STALE_MS);
@@ -130,6 +138,10 @@ export async function requestCategorySuggestions(
   }
   if ((await repository.countRunsOn(db, localDay)) >= CATEGORY_SUGGESTION_RUNS_PER_DAY) {
     return { status: "quota_exhausted" };
+  }
+  const cap = accountFailureCap(options.now, settingsSavedAt);
+  if ((await repository.countAccountFailuresSince(db, cap.since)) >= cap.limit) {
+    return { status: "key_cooldown" };
   }
 
   const promptVersion = deps.prompt.version;
@@ -172,6 +184,7 @@ export async function requestCategorySuggestions(
     },
     limit: CATEGORY_SUGGESTION_RUNS_PER_DAY,
     staleBefore,
+    accountFailures: cap,
   });
   if (reservation.status !== "reserved") {
     return { status: reservation.status };
@@ -200,7 +213,7 @@ export async function requestCategorySuggestions(
 
   if (result.status !== "ok") {
     await failRun(repository, db, reservation.id, result.model, result.usage, result.status);
-    return { status: "failed" };
+    return { status: isAccountFailure(result.status) ? result.status : "failed" };
   }
 
   const parsed = categorySuggestionAnswerSchema.safeParse(result.output);

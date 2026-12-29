@@ -8,6 +8,9 @@ import {
   TransactionLinksErrorBoundary,
   TransactionLinksView,
 } from "@/modules/ledger";
+import { pageMetadata } from "@/modules/shell";
+
+export const metadata = pageMetadata("links");
 
 // "Vincular todos" confirms up to MAX_CONFIRM_ALL_LINKS_PAIRS pairs one by one
 // inside this page's function.

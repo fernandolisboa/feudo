@@ -50,7 +50,7 @@ function Ready({ state }: { state: ReadyBankChoice }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,68ch)_minmax(0,1fr)]">
       <article className="flex min-w-0 flex-col gap-6">
-        <BankChoiceDetail choice={state.choice} afterVerdict={stale} />
+        <BankChoiceDetail choice={state.choice} afterVerdict={stale} heading="h2" />
         <div className="text-muted-foreground flex flex-col gap-1 text-[12px]">
           <p className="tabular-nums">{state.meta.join(" · ")}</p>
           <p>{t.panel.disclaimer}</p>
@@ -127,10 +127,12 @@ export function BankChoiceView({
         <>
           <section className="mt-10" data-tour="choice.profile">
             <SectionHeader title={t.choice.profile} />
-            <div className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border md:grid-cols-4">
-              {profileTiles.map((tile) => (
-                <StatTile key={tile.label} {...tile} />
-              ))}
+            <div className="@container">
+              <div className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border @3xl:grid-cols-4">
+                {profileTiles.map((tile) => (
+                  <StatTile key={tile.label} {...tile} />
+                ))}
+              </div>
             </div>
           </section>
           <div className="mt-10" data-tour="choice.pending">

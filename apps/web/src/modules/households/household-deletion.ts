@@ -23,20 +23,27 @@ export function householdIsNotPendingDeletion(): SQL {
   return isNull(organization.deletionRequestedAt);
 }
 
-export type RequestHouseholdDeletionOutcome = SimpleOutcome<"ok" | "not_allowed" | "failed">;
+export type RequestHouseholdDeletionOutcome = SimpleOutcome<
+  "ok" | "not_allowed" | "has_other_members" | "failed"
+>;
 
 class NotOwnerError extends Error {}
+class HasOtherMembersError extends Error {}
 
 // ADR-0008: the owner deletes the household with a 7-day grace. From now on
 // it is hidden from every member (auth's session resolution skips it), its
 // pending invites are gone, and nothing else changes until the purge, so a
 // restore brings it back exactly as it was. The owner check reads the member
 // rows under the same lock transferOwnership takes, so a transfer racing
-// this request is serialised behind it.
+// this request is serialised behind it. `onlyIfSoleMember` is the last
+// member leaving: a member insert key-share-locks the organization row through
+// its foreign key, so locking that row and counting again waits for an insert
+// in flight. Members are locked before it, the order every other path takes.
 export async function requestHouseholdDeletion(
   session: HouseholdSession,
   db: Database,
   now: Date,
+  { onlyIfSoleMember = false }: { onlyIfSoleMember?: boolean } = {},
 ): Promise<RequestHouseholdDeletionOutcome> {
   try {
     await db.transaction(async (tx) => {
@@ -48,6 +55,16 @@ export async function requestHouseholdDeletion(
       const isOwner = rows.some((row) => row.userId === session.userId && row.role === "owner");
       if (!isOwner) {
         throw new NotOwnerError();
+      }
+      if (onlyIfSoleMember) {
+        await tx
+          .select({ id: organization.id })
+          .from(organization)
+          .where(eq(organization.id, session.householdId))
+          .for("update");
+        if ((await tx.$count(member, eq(member.organizationId, session.householdId))) > 1) {
+          throw new HasOtherMembersError();
+        }
       }
       await tx
         .update(organization)
@@ -72,6 +89,9 @@ export async function requestHouseholdDeletion(
   } catch (error) {
     if (error instanceof NotOwnerError) {
       return { status: "not_allowed" };
+    }
+    if (error instanceof HasOtherMembersError) {
+      return { status: "has_other_members" };
     }
     return { status: "failed" };
   }

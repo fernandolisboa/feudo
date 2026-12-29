@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -30,6 +30,11 @@ export function OnboardingForm() {
     refuseWhenOffline(createHouseholdAction, t.errors.offline),
     initialActionState,
   );
+  // Controlled: React resets an uncontrolled form after its action, even a
+  // failed one.
+  const [name, setName] = useState("");
+  const [timeZone, setTimeZone] = useState(DEFAULT_TIME_ZONE);
+  const [reserveMultiple, setReserveMultiple] = useState(String(DEFAULT_RESERVE_MULTIPLE));
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -47,12 +52,25 @@ export function OnboardingForm() {
           placeholder={t.onboarding.namePlaceholder}
           autoComplete="off"
           required
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
         />
       </div>
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="timeZone">{t.onboarding.timeZoneLabel}</Label>
-        <Select name="timeZone" items={TIME_ZONE_ITEMS} defaultValue={DEFAULT_TIME_ZONE}>
+        <Select
+          name="timeZone"
+          items={TIME_ZONE_ITEMS}
+          value={timeZone}
+          onValueChange={(value) => {
+            if (value !== null) {
+              setTimeZone(value);
+            }
+          }}
+        >
           <SelectTrigger id="timeZone">
             <SelectValue />
           </SelectTrigger>
@@ -71,7 +89,12 @@ export function OnboardingForm() {
         <Select
           name="reserveMultiple"
           items={RESERVE_MULTIPLE_ITEMS}
-          defaultValue={String(DEFAULT_RESERVE_MULTIPLE)}
+          value={reserveMultiple}
+          onValueChange={(value) => {
+            if (value !== null) {
+              setReserveMultiple(value);
+            }
+          }}
         >
           <SelectTrigger id="reserveMultiple">
             <SelectValue />

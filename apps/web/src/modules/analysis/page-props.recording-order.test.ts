@@ -4,7 +4,15 @@ const recordFinancialDataAccessMock = vi.hoisted(() => vi.fn());
 const listSucceededMock = vi.hoisted(() => vi.fn());
 const isAnalysisEnabledMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/modules/banking-intel", () => ({ bankHref: (id: string) => `/bancos/${id}` }));
+const latestSucceededMock = vi.hoisted(() => vi.fn());
+const getBankChoiceContextMock = vi.hoisted(() => vi.fn());
+const latestSucceededWithChoiceMock = vi.hoisted(() => vi.fn());
+const findSucceededMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/modules/banking-intel", () => ({
+  bankHref: (id: string) => `/bancos/${id}`,
+  getBankChoiceContext: getBankChoiceContextMock,
+}));
 vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: recordFinancialDataAccessMock }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/modules/households", () => ({
@@ -19,15 +27,17 @@ vi.mock("./service", () => ({
 }));
 vi.mock("./repository", () => ({
   createAnalysisRepository: () => ({
-    findSucceeded: () => Promise.resolve(null),
+    findSucceeded: findSucceededMock,
     listSucceeded: listSucceededMock,
-    latestSucceeded: () => Promise.resolve(null),
+    latestSucceeded: latestSucceededMock,
+    latestSucceededWithChoice: latestSucceededWithChoiceMock,
     countOnDemandOn: () => Promise.resolve(0),
     hasRunningSince: () => Promise.resolve(false),
   }),
 }));
 
 import { getAnalysesPageProps } from "./page-props";
+import { FIXTURE_CHOICE_INPUT, FIXTURE_CHOICE_OUTPUT } from "./test/fixtures";
 
 const SESSION = {
   userId: "user-1",
@@ -43,7 +53,63 @@ function resetAll() {
   isAnalysisEnabledMock.mockReset().mockReturnValue(true);
   recordFinancialDataAccessMock.mockReset().mockResolvedValue(undefined);
   listSucceededMock.mockReset().mockResolvedValue([]);
+  latestSucceededMock.mockReset().mockResolvedValue(null);
+  findSucceededMock.mockReset().mockResolvedValue(null);
+  getBankChoiceContextMock.mockReset();
+  latestSucceededWithChoiceMock.mockReset().mockResolvedValue(null);
 }
+
+const CHOSEN = {
+  id: "reading-1",
+  kind: "on_demand",
+  period: "2026-09",
+  promptVersion: "analyst-v3",
+  model: "claude-sonnet-5-5",
+  input: FIXTURE_CHOICE_INPUT,
+  output: FIXTURE_CHOICE_OUTPUT,
+  completedAt: new Date("2026-10-02T12:00:00.000Z"),
+};
+
+describe("getAnalysesPageProps on a bank that stopped being an option", () => {
+  it.each([
+    ["marks it", [], true],
+    ["leaves it alone while it still is one", FIXTURE_CHOICE_INPUT.bankOptions, false],
+  ])("%s", async (_, options, dropped) => {
+    resetAll();
+    latestSucceededMock.mockResolvedValue(CHOSEN);
+    latestSucceededWithChoiceMock.mockResolvedValue(CHOSEN);
+    getBankChoiceContextMock.mockResolvedValue({ options });
+
+    const props = await getAnalysesPageProps(SESSION, undefined);
+
+    expect(props?.reading?.bankDropped).toBe(dropped);
+  });
+
+  it("marks the reading Nosso banco still relies on, past a newer one with no choice", async () => {
+    resetAll();
+    const older = { ...CHOSEN, id: "00000000-0000-4000-8000-000000000001" };
+    const newer = { ...CHOSEN, id: "00000000-0000-4000-8000-000000000002" };
+    findSucceededMock.mockResolvedValue(older);
+    latestSucceededWithChoiceMock.mockResolvedValue(older);
+    listSucceededMock.mockResolvedValue([newer, older]);
+    getBankChoiceContextMock.mockResolvedValue({ options: [] });
+
+    const props = await getAnalysesPageProps(SESSION, older.id);
+
+    expect(props?.reading?.bankDropped).toBe(true);
+  });
+
+  it("still shows the stored reading when the bank check fails", async () => {
+    resetAll();
+    latestSucceededMock.mockResolvedValue(CHOSEN);
+    latestSucceededWithChoiceMock.mockResolvedValue(CHOSEN);
+    getBankChoiceContextMock.mockRejectedValue(new Error("comparison unavailable"));
+
+    const props = await getAnalysesPageProps(SESSION, undefined);
+
+    expect(props?.reading).toMatchObject({ id: CHOSEN.id, bankDropped: false });
+  });
+});
 
 // ADR-0008: Análises shows the household's figures, so viewing it is logged
 // as an access, after the read it witnesses.

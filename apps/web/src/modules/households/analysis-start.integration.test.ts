@@ -48,14 +48,34 @@ describe("setting the analysis start (integration)", () => {
         signIn(householdA, role);
         const result = await updateAnalysisStartAction(
           initialActionState,
-          form({ intent: "set", analysisStart: "2026-03-10", householdId: householdB.id }),
+          form({ intent: "set", analysisStart: "2026-03-10", householdId: householdA.id }),
         );
         expect(result.status).toBe("success");
         expect(await startOf(householdA)).toBe("2026-03-10");
         expect(await startOf(householdB)).toBeNull();
 
-        await updateAnalysisStartAction(initialActionState, form({ intent: "clear" }));
+        await updateAnalysisStartAction(
+          initialActionState,
+          form({ intent: "clear", householdId: householdA.id }),
+        );
         expect(await startOf(householdA)).toBeNull();
+      }
+    });
+  });
+
+  it("writes neither household when the screen was rendered for another one", async () => {
+    await withTwoHouseholds(async ({ db, householdA, householdB }) => {
+      signIn(householdA, "owner");
+
+      const result = await updateAnalysisStartAction(
+        initialActionState,
+        form({ intent: "set", analysisStart: "2026-03-10", householdId: householdB.id }),
+      );
+
+      expect(result).toEqual({ status: "error", message: t.errors.householdChanged });
+      for (const household of [householdA, householdB]) {
+        const settings = await createHouseholdSettingsRepository(household.scope).get(db);
+        expect(settings?.analysisStart).toBeNull();
       }
     });
   });
@@ -66,7 +86,7 @@ describe("setting the analysis start (integration)", () => {
 
       const result = await updateAnalysisStartAction(
         initialActionState,
-        form({ intent: "set", analysisStart: "2026-03-10" }),
+        form({ intent: "set", analysisStart: "2026-03-10", householdId: householdA.id }),
       );
 
       expect(result).toEqual({ status: "error", message: t.errors.notAllowed });
@@ -83,7 +103,7 @@ describe("setting the analysis start (integration)", () => {
 
         const result = await updateAnalysisStartAction(
           initialActionState,
-          form({ intent: "set", analysisStart }),
+          form({ intent: "set", analysisStart, householdId: householdA.id }),
         );
 
         expect(result).toEqual({ status: "error", message: t.errors.invalidDate });

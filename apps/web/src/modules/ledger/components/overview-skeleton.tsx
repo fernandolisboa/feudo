@@ -15,13 +15,15 @@ export function OverviewHeaderSkeleton() {
 export function OverviewSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border md:grid-cols-4">
-        {TILE_KEYS.map((key) => (
-          <div key={key} className="bg-card flex flex-col gap-2 p-4">
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-7 w-24" />
-          </div>
-        ))}
+      <div className="@container">
+        <div className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border @[44rem]:grid-cols-4">
+          {TILE_KEYS.map((key) => (
+            <div key={key} className="bg-card flex flex-col gap-2 p-4">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-7 w-24" />
+            </div>
+          ))}
+        </div>
       </div>
       <div className="grid gap-8 md:grid-cols-[1fr_1.25fr]">
         <div className="flex flex-col gap-3">
