@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -14,7 +14,7 @@ import {
 } from "@/ui/dialog";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
-import { useCloseOnSuccess } from "@/lib/use-close-on-success";
+import { useHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 
 import { removeMemberAction } from "../actions";
 import { t } from "../strings";
@@ -30,50 +30,74 @@ export function RemoveMemberDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [state, formAction, isPending] = useActionState(removeMemberAction, initialActionState);
-
-  // revalidatePath remounts this dialog's own subtree as part of a
-  // successful submit, so closing right away is what a user actually sees —
-  // the members table losing the row is the real confirmation, a success
-  // message here never gets the chance to paint.
-  useCloseOnSuccess(state, onOpenChange);
+  const held = useHeldWhilePending(onOpenChange);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={held.onOpenChange}>
       <DialogContent>
-        <form action={formAction} className="flex flex-col gap-4">
-          <input type="hidden" name="memberId" value={memberId} />
-          <DialogHeader>
-            <DialogTitle>
-              {interpolate(t.casa.removeDialog.title, "{name}", memberName)}
-            </DialogTitle>
-            <DialogDescription>
-              {interpolate(t.casa.removeDialog.description, "{name}", memberName)}
-            </DialogDescription>
-          </DialogHeader>
-
-          {state.status === "error" ? (
-            <Alert variant="destructive">
-              <AlertDescription>{state.message}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                onOpenChange(false);
-              }}
-            >
-              {t.casa.removeDialog.cancel}
-            </Button>
-            <Button type="submit" variant="destructive" disabled={isPending}>
-              {t.casa.removeDialog.confirm}
-            </Button>
-          </DialogFooter>
-        </form>
+        <RemoveMemberForm
+          memberId={memberId}
+          memberName={memberName}
+          onOpenChange={onOpenChange}
+          holdWhile={held.holdWhile}
+        />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RemoveMemberForm({
+  memberId,
+  memberName,
+  onOpenChange,
+  holdWhile,
+}: {
+  memberId: string;
+  memberName: string;
+  onOpenChange: (open: boolean) => void;
+  holdWhile: (isPending: boolean) => void;
+}) {
+  const [state, formAction, isPending] = useActionState(removeMemberAction, initialActionState);
+
+  useHoldDialog(holdWhile, isPending);
+
+  useEffect(() => {
+    if (state.status === "success") {
+      onOpenChange(false);
+    }
+  }, [state, onOpenChange]);
+
+  return (
+    <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="memberId" value={memberId} />
+      <DialogHeader>
+        <DialogTitle>{interpolate(t.casa.removeDialog.title, "{name}", memberName)}</DialogTitle>
+        <DialogDescription>
+          {interpolate(t.casa.removeDialog.description, "{name}", memberName)}
+        </DialogDescription>
+      </DialogHeader>
+
+      {state.status === "error" ? (
+        <Alert variant="destructive">
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isPending}
+          onClick={() => {
+            onOpenChange(false);
+          }}
+        >
+          {t.casa.removeDialog.cancel}
+        </Button>
+        <Button type="submit" variant="destructive" disabled={isPending}>
+          {t.casa.removeDialog.confirm}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

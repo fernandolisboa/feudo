@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -20,7 +20,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
 import { ROUTES } from "@/lib/routes";
+import { submitKeepingFields } from "@/lib/submit-keeping-fields";
 import { useActionInTransition } from "@/lib/use-action-in-transition";
+import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 
 import { removeAiKeyAction, saveAiSettingsAction } from "../actions";
 import { AI_FAMILIES } from "../ai-client";
@@ -57,56 +59,76 @@ function Description() {
 }
 
 function RemoveKeyDialog({ householdId }: { householdId: string }) {
-  const [open, setOpen] = useState(false);
-  const { errorMessage, isPending, run } = useActionInTransition(t.aiSettings.outcomes.failed);
-  const copy = t.aiSettings.removeDialog;
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger render={<Button type="button" variant="outline" size="sm" />}>
         {t.aiSettings.removeAction}
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{copy.title}</DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
-        </DialogHeader>
-
-        {errorMessage ? (
-          <Alert variant="destructive">
-            <AlertDescription>{errorMessage}</AlertDescription>
-          </Alert>
-        ) : null}
-
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setOpen(false);
-            }}
-          >
-            {copy.cancel}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={isPending}
-            onClick={() => {
-              run(async () => {
-                const result = await removeAiKeyAction(householdId);
-                if (result.status === "success") {
-                  setOpen(false);
-                }
-                return result;
-              });
-            }}
-          >
-            {copy.confirm}
-          </Button>
-        </DialogFooter>
+        <RemoveKeyBody householdId={householdId} onOpenChange={setOpen} holdWhile={holdWhile} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RemoveKeyBody({
+  householdId,
+  onOpenChange,
+  holdWhile,
+}: {
+  householdId: string;
+  onOpenChange: (open: boolean) => void;
+  holdWhile: (isPending: boolean) => void;
+}) {
+  const { errorMessage, isPending, run } = useActionInTransition(t.aiSettings.outcomes.failed);
+  const copy = t.aiSettings.removeDialog;
+
+  useHoldDialog(holdWhile, isPending);
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{copy.title}</DialogTitle>
+        <DialogDescription>{copy.description}</DialogDescription>
+      </DialogHeader>
+
+      {errorMessage ? (
+        <Alert variant="destructive">
+          <AlertDescription>{errorMessage}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isPending}
+          onClick={() => {
+            onOpenChange(false);
+          }}
+        >
+          {copy.cancel}
+        </Button>
+        <Button
+          type="button"
+          variant="destructive"
+          disabled={isPending}
+          onClick={() => {
+            run(async () => {
+              const result = await removeAiKeyAction(householdId);
+              if (result.status === "success") {
+                onOpenChange(false);
+              }
+              return result;
+            });
+          }}
+        >
+          {copy.confirm}
+        </Button>
+      </DialogFooter>
+    </>
   );
 }
 
@@ -142,6 +164,18 @@ function FamilySelect({
 // the current key" (validation.ts).
 export function AiSettingsSection(props: AiSettingsSectionProps) {
   const [state, formAction, isPending] = useActionState(saveAiSettingsAction, initialActionState);
+
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // The key is a secret: it stays typed after an error, never after a save.
+  useEffect(() => {
+    if (state.status === "success") {
+      const key = formRef.current?.elements.namedItem("apiKey");
+      if (key instanceof HTMLInputElement) {
+        key.value = "";
+      }
+    }
+  }, [state]);
 
   if (props.status === "unavailable") {
     return (
@@ -201,7 +235,11 @@ export function AiSettingsSection(props: AiSettingsSectionProps) {
   }
 
   return (
-    <form action={formAction} className="flex max-w-prose flex-col gap-4">
+    <form
+      ref={formRef}
+      onSubmit={submitKeepingFields(formAction)}
+      className="flex max-w-prose flex-col gap-4"
+    >
       <input type="hidden" name="householdId" value={householdId} />
       <Description />
 
