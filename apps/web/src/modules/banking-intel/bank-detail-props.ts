@@ -50,6 +50,7 @@ import {
   weightViews,
   type ReviewView,
 } from "./page-props";
+import { sourceLinkLabels } from "./source-link-labels";
 import { t } from "./strings";
 import type { StoredAccountTypeOverride, StoredOverride } from "./validation";
 
@@ -122,6 +123,7 @@ export type CardPricingView = {
 };
 
 export type BankDetailPageProps = {
+  householdId: string;
   institutionId: string;
   name: string;
   tags: string[];
@@ -150,27 +152,6 @@ function guaranteeStat(institution: Institution): StatView {
         meta: t.detail.guaranteeFgcoopMeta,
       };
   }
-}
-
-function hostOf(url: string): string {
-  return new URL(url).hostname.replace(/^www\./, "");
-}
-
-// Every link in one list needs its own name: the site, then the page when the
-// site repeats, then a number when the page repeats too.
-export function sourceLinkLabels(urls: readonly string[]): string[] {
-  const hosts = urls.map(hostOf);
-  const named = urls.map((url, index) => {
-    const host = hosts[index] ?? "";
-    const page = new URL(url).pathname.split("/").filter(Boolean).at(-1);
-    const repeated = hosts.filter((other) => other === host).length > 1;
-    return repeated && page !== undefined ? `${host}/…/${page}` : host;
-  });
-  return named.map((name, index) => {
-    const total = named.filter((other) => other === name).length;
-    const ordinal = named.slice(0, index + 1).filter((other) => other === name).length;
-    return total > 1 ? `${name} (${String(ordinal)})` : name;
-  });
 }
 
 function sourceViews(citations: readonly Citation[]): SourceView[] {
@@ -344,6 +325,7 @@ async function buildBankDetailPageProps(
   const corrected = profiles.find((profile) => profile.institutionId === institutionId);
 
   return {
+    householdId: scope.householdId,
     institutionId,
     name: institution.name,
     tags: bankTags(comparison, institutionId),

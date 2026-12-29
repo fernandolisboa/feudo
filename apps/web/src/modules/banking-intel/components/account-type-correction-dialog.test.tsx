@@ -15,6 +15,7 @@ import { AccountTypeCorrectionDialog } from "./account-type-correction-dialog";
 
 function defaultProps() {
   return {
+    householdId: "h-1",
     institutionId: "nubank",
     bankName: "Nubank",
     accountType: "joint" as const,
@@ -83,6 +84,7 @@ describe("AccountTypeCorrectionDialog", () => {
       expect(saveAccountTypeOverrideActionMock).toHaveBeenCalledTimes(1);
     });
     const postedForm = saveAccountTypeOverrideActionMock.mock.calls[0]?.[1] as FormData;
+    expect(postedForm.get("householdId")).toBe("h-1");
     expect(postedForm.get("institutionId")).toBe("nubank");
     expect(postedForm.get("accountType")).toBe("joint");
     expect(postedForm.get("seenReviewedAt")).toBe("2026-10-01");
@@ -103,5 +105,56 @@ describe("AccountTypeCorrectionDialog", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(saveAccountTypeOverrideActionMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("AccountTypeCorrectionDialog after a failure", () => {
+  async function fail() {
+    saveAccountTypeOverrideActionMock.mockResolvedValue({
+      status: "error",
+      message: t.errors.failed,
+    });
+    render(<AccountTypeCorrectionDialog {...defaultProps()} />);
+    openDialog();
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: t.accountTypes.dialog.offeredNo }));
+    fireEvent.change(screen.getByLabelText(t.accountTypes.dialog.note), {
+      target: { value: "Fechou." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: t.accountTypes.dialog.submit }));
+    await screen.findByRole("alert");
+  }
+
+  const noteValue = () =>
+    screen.getByLabelText<HTMLTextAreaElement>(t.accountTypes.dialog.note).value;
+  const pressed = (name: string) =>
+    screen.getByRole("button", { name }).getAttribute("aria-pressed");
+
+  it("keeps what was chosen and typed", async () => {
+    await fail();
+
+    expect(noteValue()).toBe("Fechou.");
+    expect(pressed(t.accountTypes.dialog.offeredNo)).toBe("true");
+  });
+
+  it("reopens clean", async () => {
+    await fail();
+    const cancel = screen.getByRole<HTMLButtonElement>("button", {
+      name: t.accountTypes.dialog.cancel,
+    });
+    await waitFor(() => {
+      expect(cancel.disabled).toBe(false);
+    });
+
+    fireEvent.click(cancel);
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    openDialog();
+    await screen.findByRole("dialog");
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(noteValue()).toBe("");
+    expect(pressed(t.accountTypes.dialog.offeredYes)).toBe("true");
   });
 });

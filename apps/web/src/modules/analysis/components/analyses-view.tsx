@@ -143,6 +143,7 @@ function headline(reading: AnalysisDetailView | null): { overline: string; title
 }
 
 export function AnalysesView({
+  householdId,
   reading,
   isLatest,
   history,
@@ -175,7 +176,12 @@ export function AnalysesView({
 
       {isLatest ? (
         <div className="max-w-[68ch]">
-          <RequestAnalysisControl remaining={remaining} limit={limit} inProgress={inProgress} />
+          <RequestAnalysisControl
+            householdId={householdId}
+            remaining={remaining}
+            limit={limit}
+            inProgress={inProgress}
+          />
         </div>
       ) : null}
 

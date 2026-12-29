@@ -4,10 +4,13 @@ import { ACCOUNT_TYPES, type AccountType, type AccountTypeStatus } from "./accou
 import type { BankProfileCriterion } from "./criteria";
 import {
   compareBanks,
+  competitionPlace,
   DEFAULT_CANDIDATE_COUNT,
   DEFAULT_COMPARISON_SETTINGS,
   rankBankProfiles,
   resolveComparisonSettings,
+  topScoreLeaders,
+  type BankScore,
   type ComparisonSettings,
   type ScorableBankProfile,
   type ScorableCriterionEntry,
@@ -567,3 +570,58 @@ function nulls(): Scores {
     publicReviews: null,
   };
 }
+
+describe("topScoreLeaders", () => {
+  const bank = (institutionId: string, score: number | null, meets = true): BankScore => ({
+    institutionId,
+    score,
+    reviewedAt: REVIEWED,
+    missingEvidence: [],
+    unmetRequirements: meets ? [] : ["joint"],
+  });
+  const ids = (reviewed: readonly BankScore[]) =>
+    topScoreLeaders(reviewed).map((score) => score.institutionId);
+
+  it("returns every bank that meets the requirements on the highest score, in order", () => {
+    expect(ids([bank("a", 80), bank("b", 80), bank("c", 79), bank("d", 90, false)])).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("gives tied banks the same place and skips the places they took", () => {
+    const reviewed = [
+      bank("a", 80),
+      bank("b", 80),
+      bank("c", 80),
+      bank("d", 70),
+      bank("e", 90, false),
+      bank("f", 70, false),
+      bank("g", null, false),
+    ];
+
+    expect(reviewed.map((score) => competitionPlace(reviewed, score.institutionId))).toEqual([
+      1,
+      1,
+      1,
+      4,
+      5,
+      6,
+      null,
+    ]);
+    expect(competitionPlace(reviewed, "unknown")).toBeNull();
+  });
+
+  it("does not tie a bank that meets the requirements with one that misses them", () => {
+    const reviewed = [bank("a", 80), bank("b", 80, false), bank("c", 80, false)];
+
+    expect(reviewed.map((score) => competitionPlace(reviewed, score.institutionId))).toEqual([
+      1, 2, 2,
+    ]);
+  });
+
+  it("returns nobody when no bank that meets them has a score", () => {
+    expect(ids([bank("a", null), bank("b", 90, false)])).toEqual([]);
+    expect(ids([])).toEqual([]);
+  });
+});

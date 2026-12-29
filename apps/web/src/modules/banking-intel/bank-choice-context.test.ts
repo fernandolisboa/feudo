@@ -133,6 +133,29 @@ describe("getBankChoiceContext", () => {
     expect(keys).toContain("banks.unmet.nubank");
   });
 
+  it("keeps the ordinal place in the facts when two banks tie, so stored readings stay current", async () => {
+    overridesMock.mockResolvedValue(
+      ["itau", "caixa"].flatMap((institutionId) =>
+        BANK_PROFILE_CRITERIA.map((criterion) => ({
+          institutionId,
+          criterion,
+          score: 100,
+          note: "Empate.",
+          sourceUrl: null,
+          baseReviewedAt: "2026-12-01",
+          updatedAt: NOW,
+        })),
+      ),
+    );
+
+    const { value } = await context();
+
+    const places = ["itau", "caixa"].map(
+      (id) => /posição (\d+º)/.exec(value(`banks.option.${id}.score`))?.[1],
+    );
+    expect(places.sort()).toEqual(["1º", "2º"]);
+  });
+
   it("states the household profile with the months averaged", async () => {
     const { value } = await context();
 

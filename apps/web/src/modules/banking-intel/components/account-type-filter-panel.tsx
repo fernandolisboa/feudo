@@ -58,7 +58,13 @@ const ROWS: { key: FilterRowKey; label: string; help: string }[] = [
 // the server's props are the source of truth, and a draft the household is
 // mid-change on is only ever derived from them, never kept across a prop
 // change it did not cause itself.
-export function AccountTypeFilterPanel({ filter }: { filter: AccountTypeFilter }) {
+export function AccountTypeFilterPanel({
+  householdId,
+  filter,
+}: {
+  householdId: string;
+  filter: AccountTypeFilter;
+}) {
   const { errorMessage, isPending, run } = useActionInTransition(t.errors.failed);
   const [draft, setDraft] = useState<AccountTypeFilter | null>(null);
   const [lastFilter, setLastFilter] = useState(filter);
@@ -79,7 +85,9 @@ export function AccountTypeFilterPanel({ filter }: { filter: AccountTypeFilter }
 
   function save(next: AccountTypeFilter) {
     setDraft(next);
-    run(() => updateAccountTypeFilterAction(initialActionState, toFormData(next)));
+    const formData = toFormData(next);
+    formData.set("householdId", householdId);
+    run(() => updateAccountTypeFilterAction(initialActionState, formData));
   }
 
   return (

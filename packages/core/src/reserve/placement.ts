@@ -301,16 +301,19 @@ export function rankReservePlacements(
   return { ranked, excluded };
 }
 
-export type ReservePositionAdvice = "suggest" | "not_liquid" | "liquidity_unknown" | null;
+export type ReservePositionAdvice =
+  "suggest" | "foreign_currency" | "not_liquid" | "liquidity_unknown" | null;
 
 // What the positions table says next to each position: a liquid, covered
 // position outside the reserve is suggested; a reserve position that is not
-// liquid, or whose liquidity nobody confirmed yet, is warned about.
+// added up (foreign currency), is not liquid, or whose liquidity nobody
+// confirmed yet, is warned about.
 export function reservePositionAdvice(
   evaluation: PlacementEvaluation,
   isReserve: boolean,
 ): ReservePositionAdvice {
   if (isReserve) {
+    if (evaluation.position.currency !== HOUSEHOLD_CURRENCY) return "foreign_currency";
     if (evaluation.liquidity === "not_daily") return "not_liquid";
     if (evaluation.liquidity === "unknown") return "liquidity_unknown";
     return null;

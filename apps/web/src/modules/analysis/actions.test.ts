@@ -17,7 +17,8 @@ const revalidatePathMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
-vi.mock("@/modules/households", () => ({
+vi.mock("@/modules/households", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/households")>()),
   requireHouseholdSession: requireHouseholdSessionMock,
   getViewerRole: getViewerRoleMock,
   canManageHouseholdSettings: (role: string) => role === "owner" || role === "admin",
@@ -65,6 +66,7 @@ beforeEach(() => {
 
 function formDataWith(entries: Record<string, string>): FormData {
   const formData = new FormData();
+  formData.set("householdId", "household-1");
   for (const [key, value] of Object.entries(entries)) {
     formData.set(key, value);
   }
@@ -204,7 +206,7 @@ describe("removeAiKeyAction", () => {
   it("rejects a member", async () => {
     getViewerRoleMock.mockResolvedValue("member");
 
-    const result = await removeAiKeyAction();
+    const result = await removeAiKeyAction("household-1");
 
     expect(result).toEqual({ status: "error", message: t.aiSettings.outcomes.notAllowed });
     expect(removeAiKeyMock).not.toHaveBeenCalled();
@@ -214,7 +216,7 @@ describe("removeAiKeyAction", () => {
     getViewerRoleMock.mockResolvedValue("admin");
     removeAiKeyMock.mockResolvedValue({ status: "ok" });
 
-    const result = await removeAiKeyAction();
+    const result = await removeAiKeyAction("household-1");
 
     expect(result).toEqual({ status: "success", message: t.aiSettings.outcomes.removed });
     expect(removeAiKeyMock).toHaveBeenCalledWith({ householdId: "household-1" }, {}, "user-1");
@@ -224,7 +226,7 @@ describe("removeAiKeyAction", () => {
   it("reports failed instead of throwing", async () => {
     removeAiKeyMock.mockResolvedValue({ status: "failed" });
 
-    const result = await removeAiKeyAction();
+    const result = await removeAiKeyAction("household-1");
 
     expect(result).toEqual({ status: "error", message: t.aiSettings.outcomes.failed });
   });
@@ -234,7 +236,7 @@ describe("requestAnalysisAction", () => {
   it("explains that the last closed month is before the start of calculations", async () => {
     runOnDemandAnalysisMock.mockResolvedValue({ status: "before_start" });
 
-    const result = await requestAnalysisAction();
+    const result = await requestAnalysisAction(initialActionState, formDataWith({}));
 
     expect(result).toEqual({ status: "info", message: t.outcomes.beforeStart });
   });
@@ -248,7 +250,7 @@ describe("requestAnalysisAction on a key Anthropic turns away", () => {
   ])("explains %s and points at the AI settings", async (status, tone, message) => {
     runOnDemandAnalysisMock.mockResolvedValue({ status });
 
-    expect(await requestAnalysisAction()).toEqual({
+    expect(await requestAnalysisAction(initialActionState, formDataWith({}))).toEqual({
       status: tone,
       message,
       settingsLink: true,
@@ -264,7 +266,7 @@ describe("requestCategorySuggestionsAction on a key Anthropic turns away", () =>
   ])("explains %s and points at the AI settings", async (status, tone, message) => {
     runCategorySuggestionsMock.mockResolvedValue({ status });
 
-    expect(await requestCategorySuggestionsAction()).toEqual({
+    expect(await requestCategorySuggestionsAction(initialActionState, formDataWith({}))).toEqual({
       status: tone,
       message,
       settingsLink: true,
@@ -276,7 +278,7 @@ describe("requestAnalysisAction after a reading ran", () => {
   it.each(["ok", "failed"])("revalidates every screen that shows it when %s", async (status) => {
     runOnDemandAnalysisMock.mockResolvedValue({ status });
 
-    await requestAnalysisAction();
+    await requestAnalysisAction(initialActionState, formDataWith({}));
 
     expect(revalidatePathMock.mock.calls.flat()).toEqual(["/", "/analises"]);
   });
@@ -292,13 +294,16 @@ describe("requestAnalysisAction", () => {
   ])("names who still has to accept: %j", async (names, message) => {
     runOnDemandAnalysisMock.mockResolvedValue({ status: "awaiting_terms", names });
 
-    expect(await requestAnalysisAction()).toEqual({ status: "info", message });
+    expect(await requestAnalysisAction(initialActionState, formDataWith({}))).toEqual({
+      status: "info",
+      message,
+    });
   });
 
   it("does not tell an owner who is leaving to accept", async () => {
     runOnDemandAnalysisMock.mockResolvedValue({ status: "awaiting_deletion", names: ["Bia"] });
 
-    expect(await requestAnalysisAction()).toEqual({
+    expect(await requestAnalysisAction(initialActionState, formDataWith({}))).toEqual({
       status: "info",
       message: "A análise espera a exclusão do cadastro de Bia terminar.",
     });
@@ -307,7 +312,7 @@ describe("requestAnalysisAction", () => {
   it("answers a readable error when the input breaks the contract", async () => {
     runOnDemandAnalysisMock.mockResolvedValue({ status: "invalid_input" });
 
-    expect(await requestAnalysisAction()).toEqual({
+    expect(await requestAnalysisAction(initialActionState, formDataWith({}))).toEqual({
       status: "error",
       message: t.outcomes.invalidInput,
     });

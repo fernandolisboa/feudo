@@ -1,8 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+const { updateReserveMultipleAction } = vi.hoisted(() => ({
+  updateReserveMultipleAction: vi.fn(),
+}));
+vi.mock("../actions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../actions")>()),
+  updateReserveMultipleAction,
+}));
 
 import type { ReservePageProps } from "../page-props";
 import { t } from "../strings";
@@ -10,6 +18,7 @@ import { ReserveView } from "./reserve-view";
 
 function buildProps(overrides: Partial<ReservePageProps> = {}): ReservePageProps {
   return {
+    householdId: "h-1",
     monthLabel: "setembro de 2026",
     multiple: 6,
     canManage: true,
@@ -117,6 +126,26 @@ describe("ReserveView", () => {
     render(<ReserveView {...buildProps({ multiple: 9, canManage: true })} />);
 
     expect(within(screen.getByRole("combobox")).getByText("9 meses")).not.toBeNull();
+  });
+
+  it("sends the household the screen was rendered for with the new multiple", async () => {
+    updateReserveMultipleAction.mockResolvedValue({ status: "success", message: "ok" });
+    render(<ReserveView {...buildProps({ multiple: 9 })} />);
+
+    fireEvent.click(screen.getByRole("combobox", { name: t.multipleSelect.label }));
+    const option = await screen.findByRole("option", { name: "6 meses" });
+    fireEvent.pointerDown(option, { pointerType: "mouse" });
+    fireEvent.mouseDown(option);
+    fireEvent.pointerUp(option, { pointerType: "mouse" });
+    fireEvent.mouseUp(option);
+    fireEvent.click(option);
+
+    await waitFor(() => {
+      expect(updateReserveMultipleAction).toHaveBeenCalled();
+    });
+    const data: unknown = updateReserveMultipleAction.mock.calls[0]?.[1];
+    if (!(data instanceof FormData)) throw new Error("no form data");
+    expect(Object.fromEntries(data)).toEqual({ householdId: "h-1", reserveMultiple: "6" });
   });
 
   it("labels the multiple on screen, not only for screen readers", () => {

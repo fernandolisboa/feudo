@@ -14,7 +14,8 @@ const revalidatePathMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
-vi.mock("@/modules/households", () => ({
+vi.mock("@/modules/households", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/households")>()),
   requireHouseholdSession: vi
     .fn()
     .mockResolvedValue({ userId: "user-1", householdId: "household-1" }),
@@ -56,6 +57,7 @@ import type { OverrideDecision } from "./validation";
 
 function defaultsForm(): FormData {
   const formData = new FormData();
+  formData.set("householdId", "household-1");
   for (const criterion of BANK_PROFILE_CRITERIA) {
     formData.set(criterion, String(DEFAULT_WEIGHT_LEVELS[criterion]));
   }
@@ -66,6 +68,7 @@ function defaultsForm(): FormData {
 
 function filterForm(): FormData {
   const formData = new FormData();
+  formData.set("householdId", "household-1");
   formData.set("jointInvestment", "optional");
   formData.set("mei", "optional");
   return formData;
@@ -131,7 +134,7 @@ describe("resetCriteriaWeightsAction", () => {
   it("reports a failed reset", async () => {
     resetHouseholdCriteriaWeightsMock.mockResolvedValue({ status: "failed" });
 
-    expect(await resetCriteriaWeightsAction()).toEqual({
+    expect(await resetCriteriaWeightsAction("household-1")).toEqual({
       status: "error",
       message: t.errors.failed,
     });
@@ -173,6 +176,7 @@ describe("updateAccountTypeFilterAction", () => {
 
 function overrideForm(entries: Record<string, string>): FormData {
   const formData = new FormData();
+  formData.set("householdId", "household-1");
   for (const [key, value] of Object.entries({
     institutionId: "nubank",
     criterion: "fees",
@@ -242,6 +246,7 @@ describe("resolveCriterionOverrideAction", () => {
       const [institutionId = "", criterion = "", decision = "", seenReviewedAt = ""] = args;
       expect(
         await resolveCriterionOverrideAction(
+          "household-1",
           institutionId,
           criterion as BankProfileCriterion,
           decision as OverrideDecision,
@@ -258,24 +263,37 @@ describe("resolveCriterionOverrideAction", () => {
 
   it("drops the correction to use Feudo's data, or keeps it against the newer review", async () => {
     expect(
-      await resolveCriterionOverrideAction("nubank", "fees", "useReference", "2026-10-02"),
+      await resolveCriterionOverrideAction(
+        "household-1",
+        "nubank",
+        "fees",
+        "useReference",
+        "2026-10-02",
+      ),
     ).toEqual({
       status: "success",
       message: t.override.removed,
     });
     expect(removeCriterionOverrideMock).toHaveBeenCalledTimes(1);
-    expect(await resolveCriterionOverrideAction("nubank", "fees", "keepOwn", "2026-10-02")).toEqual(
-      {
-        status: "success",
-        message: t.override.kept,
-      },
-    );
+    expect(
+      await resolveCriterionOverrideAction(
+        "household-1",
+        "nubank",
+        "fees",
+        "keepOwn",
+        "2026-10-02",
+      ),
+    ).toEqual({
+      status: "success",
+      message: t.override.kept,
+    });
     expect(keepCriterionOverrideMock).toHaveBeenCalledTimes(1);
   });
 });
 
 function accountTypeOverrideForm(entries: Record<string, string>): FormData {
   const formData = new FormData();
+  formData.set("householdId", "household-1");
   for (const [key, value] of Object.entries({
     institutionId: "nubank",
     accountType: "joint",
@@ -346,6 +364,7 @@ describe("resolveAccountTypeOverrideAction", () => {
       const [institutionId = "", accountType = "", decision = "", seenReviewedAt = ""] = args;
       expect(
         await resolveAccountTypeOverrideAction(
+          "household-1",
           institutionId,
           accountType as AccountType,
           decision as OverrideDecision,
@@ -359,11 +378,23 @@ describe("resolveAccountTypeOverrideAction", () => {
 
   it("drops the correction to use Feudo's data, or keeps it against the newer review", async () => {
     expect(
-      await resolveAccountTypeOverrideAction("nubank", "joint", "useReference", "2026-10-02"),
+      await resolveAccountTypeOverrideAction(
+        "household-1",
+        "nubank",
+        "joint",
+        "useReference",
+        "2026-10-02",
+      ),
     ).toEqual({ status: "success", message: t.accountTypes.removed });
     expect(removeAccountTypeOverrideMock).toHaveBeenCalledTimes(1);
     expect(
-      await resolveAccountTypeOverrideAction("nubank", "joint", "keepOwn", "2026-10-02"),
+      await resolveAccountTypeOverrideAction(
+        "household-1",
+        "nubank",
+        "joint",
+        "keepOwn",
+        "2026-10-02",
+      ),
     ).toEqual({ status: "success", message: t.accountTypes.kept });
     expect(keepAccountTypeOverrideMock).toHaveBeenCalledTimes(1);
   });

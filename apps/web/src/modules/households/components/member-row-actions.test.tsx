@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const updateMemberRoleActionMock = vi.hoisted(() => vi.fn());
@@ -110,3 +110,125 @@ describe("MemberRowActions", () => {
     ).not.toBeNull();
   });
 });
+
+const other: HouseholdMember = {
+  ...soleOwner,
+  id: "member-2",
+  userId: "user-2",
+  name: "Bea",
+  role: "member",
+};
+
+const failed = { status: "error", message: "Não deu." };
+
+const rowDialogs = [
+  {
+    name: "leave",
+    member: soleOwner,
+    action: leaveHouseholdActionMock,
+    item: t.casa.rowActions.leave,
+    confirm: t.casa.leaveDialog.confirm,
+    cancel: t.casa.leaveDialog.cancel,
+  },
+  {
+    name: "remove",
+    member: other,
+    action: removeMemberActionMock,
+    item: t.casa.rowActions.remove,
+    confirm: t.casa.removeDialog.confirm,
+    cancel: t.casa.removeDialog.cancel,
+  },
+  {
+    name: "transfer",
+    member: other,
+    action: transferOwnershipActionMock,
+    item: t.casa.rowActions.transferTo.replace("{name}", "Bea"),
+    confirm: t.casa.transferDialog.confirm,
+    cancel: t.casa.transferDialog.cancel,
+  },
+];
+
+async function openFromMenu(item: string) {
+  fireEvent.click(screen.getByRole("button", { name: t.casa.table.actions }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+  await screen.findByRole("dialog");
+}
+
+function renderRow(member: HouseholdMember) {
+  render(
+    <MemberRowActions
+      member={member}
+      currentUserId="user-1"
+      viewerRole="owner"
+      isLastMember={member.userId === "user-1"}
+      household={household}
+    />,
+  );
+}
+
+describe.each(rowDialogs)("MemberRowActions $name dialog", (dialog) => {
+  it("reopens without the previous error", async () => {
+    dialog.action.mockResolvedValue(failed);
+    renderRow(dialog.member);
+    await openFromMenu(dialog.item);
+    fireEvent.click(screen.getByRole("button", { name: dialog.confirm }));
+    await screen.findByText("Não deu.");
+
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: dialog.cancel }).disabled).toBe(
+        false,
+      );
+    });
+    fireEvent.click(screen.getByRole("button", { name: dialog.cancel }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    await openFromMenu(dialog.item);
+
+    expect(screen.queryByText("Não deu.")).toBeNull();
+  });
+
+  it("stays open while the action runs, and shows its error", async () => {
+    let finish: (state: unknown) => void = () => undefined;
+    dialog.action.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    renderRow(dialog.member);
+    await openFromMenu(dialog.item);
+    fireEvent.click(screen.getByRole("button", { name: dialog.confirm }));
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: dialog.cancel }).disabled).toBe(
+        true,
+      );
+    });
+
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+
+    await act(() => {
+      finish(failed);
+      return Promise.resolve();
+    });
+    expect(screen.getByText("Não deu.")).not.toBeNull();
+  });
+});
+
+describe.each(rowDialogs.filter((dialog) => dialog.name !== "leave"))(
+  "MemberRowActions $name dialog on success",
+  (dialog) => {
+    it("closes", async () => {
+      dialog.action.mockResolvedValue({ status: "success", message: "ok" });
+      renderRow(dialog.member);
+      await openFromMenu(dialog.item);
+
+      fireEvent.click(screen.getByRole("button", { name: dialog.confirm }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).toBeNull();
+      });
+    });
+  },
+);

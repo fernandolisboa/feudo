@@ -24,9 +24,10 @@ import {
 } from "./membership";
 import { setAnalysisStart } from "./analysis-start";
 import { requestHouseholdDeletion, restoreHousehold } from "./household-deletion";
-import { requireHouseholdSession, type HouseholdSession } from "./require-household-session";
+import { requireHouseholdSession } from "./require-household-session";
 import { createHousehold, switchHousehold } from "./service";
 import { householdScope } from "./scope";
+import { refuseStaleScreen } from "./stale-screen";
 import { t } from "./strings";
 import {
   analysisStartFormSchema,
@@ -44,19 +45,6 @@ import {
 function revalidateHouseholdSettings(): void {
   revalidatePath(ROUTES.settings);
   revalidatePath(ROUTES.privacy);
-}
-
-// The id the screen was rendered for is only compared: another tab may have
-// switched the active household since, and the scope stays the session's.
-function refuseStaleScreen(householdId: unknown, session: HouseholdSession): ActionState | null {
-  const parsed = householdIdFormSchema.safeParse({ householdId });
-  if (!parsed.success) {
-    return { status: "error", message: t.errors.invalidInput };
-  }
-  if (parsed.data.householdId !== session.householdId) {
-    return { status: "error", message: t.errors.householdChanged };
-  }
-  return null;
 }
 
 export async function createHouseholdAction(

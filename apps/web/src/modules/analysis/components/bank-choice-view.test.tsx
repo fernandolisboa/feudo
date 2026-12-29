@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../actions", () => ({ requestAnalysisAction: vi.fn() }));
 
+import { requestAnalysisAction } from "../actions";
 import type { BankChoiceState, ReadyBankChoice } from "../bank-choice-props";
 import { t } from "../strings";
 import { BankChoicePending } from "./bank-choice-pending";
 import { BankChoiceView } from "./bank-choice-view";
 
 const PRIMARY = "bg-primary";
-const QUOTA = { limit: 3, remaining: 3, inProgress: false };
+const QUOTA = { householdId: "h-1", limit: 3, remaining: 3, inProgress: false };
 
 const READY: ReadyBankChoice = {
   status: "ready",
@@ -142,6 +143,18 @@ describe("BankChoiceView", () => {
     expect(ask.className).toContain(PRIMARY);
     const quota = screen.getByText(/3 de 3/);
     expect(ask.compareDocumentPosition(quota) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("sends the household of its quota when asking for a reading", async () => {
+    vi.mocked(requestAnalysisAction).mockResolvedValue({ status: "idle" });
+    view(READY);
+
+    fireEvent.click(screen.getByRole("button", { name: t.choice.again }));
+
+    await waitFor(() => {
+      expect(requestAnalysisAction).toHaveBeenCalled();
+    });
+    expect(vi.mocked(requestAnalysisAction).mock.calls[0]?.[1].get("householdId")).toBe("h-1");
   });
 
   it("says the last choice no longer qualifies", () => {
