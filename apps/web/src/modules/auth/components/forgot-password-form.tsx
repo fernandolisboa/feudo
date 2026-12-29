@@ -1,25 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
-
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
-import { initialActionState } from "@/lib/action-state";
-import { refuseWhenOffline } from "@/lib/offline-writes";
 import { requestPasswordResetAction } from "../actions";
+import { withNextPath } from "../next-redirect";
 import { t } from "../strings";
+import { useFormKeepingFields } from "./use-form-keeping-fields";
 
-export function ForgotPasswordForm() {
-  const [state, formAction, isPending] = useActionState(
-    refuseWhenOffline(requestPasswordResetAction, t.errors.offline),
-    initialActionState,
-  );
+export function ForgotPasswordForm({ next }: { next?: string | null } = {}) {
+  const { state, isPending, formProps } = useFormKeepingFields(requestPasswordResetAction);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form {...formProps} className="flex flex-col gap-4">
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       {state.status === "error" ? (
         <Alert variant="destructive">
           <AlertDescription>{state.message}</AlertDescription>
@@ -43,7 +39,7 @@ export function ForgotPasswordForm() {
 
       <p className="text-muted-foreground text-sm">
         <Link
-          href="/entrar"
+          href={withNextPath("/entrar", next)}
           className="text-brand hover:text-brand-hover underline underline-offset-4"
         >
           {t.forgotPassword.backToSignIn}

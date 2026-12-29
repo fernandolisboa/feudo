@@ -32,6 +32,7 @@ const en = {
     signUpLink: "Sign up",
     magicLinkLink: "Sign in with an email link",
     forgotPasswordLink: "Forgot your password?",
+    passwordSaved: "Password saved. Sign in with the new one.",
   },
   magicLink: {
     title: "Sign in with an email link",
@@ -61,23 +62,47 @@ const en = {
   },
   verifyEmail: {
     title: "Confirm your sign-up",
-    body: "We sent a confirmation link to {email}. Click the link to confirm your sign-up.",
+    body: "We sent an email to {email}. Open it and follow the link to confirm your sign-up. If this email already has a sign-up, the message explains how to get in.",
     bodyMissingEmail:
       "We couldn't find the email for this sign-up attempt. Go back to sign up or try signing in.",
     resend: "Resend email",
-    resent: "We sent the email again.",
+    resent: "If this sign-up still needs confirming, we sent a new link.",
     backToSignIn: "Back to sign in",
+    linkExpired:
+      "This confirmation link is invalid or has expired. Enter your email to get a new one.",
+    emailLabel: "Email",
+    sendNewLink: "Send a new link",
+    signUpAgain: "Sign up again",
   },
   userMenu: {
     signOut: "Sign out",
     switchAccount: "Switch account",
+    signedInAs: "You're signed in as {email}.",
   },
   verificationEmail: {
     subject: "Confirm your email at Feudo",
     text: "Confirm your email to start using Feudo: {url}",
     html: '<p>Confirm your email to start using Feudo:</p><p><a href="{url}">{url}</a></p>',
   },
+  passwordRemoved: {
+    title: "Your password was removed",
+    body: "You're signed in. This email hadn't been confirmed yet, so the password created at sign-up was removed for safety.",
+    create: "Send a link to create a password",
+    skip: "Continue without a password",
+  },
+  existingSignUpEmail: {
+    subject: "You already have a sign-up at Feudo",
+    text: "Someone tried to sign up with this email, which already has a sign-up.\n\nSign in: {signInUrl}\nForgot your password: {resetUrl}\n\nIf it wasn't you, ignore this email: nothing changed.",
+    html: '<p>Someone tried to sign up with this email, which already has a sign-up.</p><p><a href="{signInUrl}">Sign in</a> · <a href="{resetUrl}">Forgot your password</a></p><p>If it wasn\'t you, ignore this email: nothing changed.</p>',
+  },
+  unconfirmedSignUpEmail: {
+    subject: "You already have a sign-up at Feudo",
+    text: "Someone tried to sign up with this email, which already has a sign-up that was never confirmed.\n\nTo confirm it and get in, ask for an email link: {magicLinkUrl}\nSigning in that way removes the password created before; you can create another one right after.\n\nIf it wasn't you, ignore this email: nothing changed.",
+    html: '<p>Someone tried to sign up with this email, which already has a sign-up that was never confirmed.</p><p>To confirm it and get in, <a href="{magicLinkUrl}">ask for an email link</a>. Signing in that way removes the password created before; you can create another one right after.</p><p>If it wasn\'t you, ignore this email: nothing changed.</p>',
+  },
   magicLinkEmail: {
+    passwordRemovalWarning:
+      "This sign-up was never confirmed, so signing in with this link removes the password created at sign-up. You can create another one right after.",
     subject: "Your sign-in link for Feudo",
     text: "Use this link to sign in to Feudo: {url}\n\nThe link expires in {expiresIn} and works once.",
     html: '<p>Use this link to sign in to Feudo:</p><p><a href="{url}">{url}</a></p><p>The link expires in {expiresIn} and works once.</p>',
@@ -152,6 +177,7 @@ const ptBR = {
     signUpLink: "Criar cadastro",
     magicLinkLink: "Entrar com link por e-mail",
     forgotPasswordLink: "Esqueci minha senha",
+    passwordSaved: "Senha salva. Entre com a nova.",
   },
   magicLink: {
     title: "Entrar com link por e-mail",
@@ -181,23 +207,47 @@ const ptBR = {
   },
   verifyEmail: {
     title: "Confirme seu cadastro",
-    body: "Enviamos um link de confirmação para {email}. Clique no link para confirmar seu cadastro.",
+    body: "Enviamos um e-mail para {email}. Abra e siga o link para confirmar seu cadastro. Se este e-mail já tiver cadastro, a mensagem explica como entrar.",
     bodyMissingEmail:
       "Não encontramos o e-mail para este cadastro. Comece novamente ou tente entrar.",
     resend: "Reenviar e-mail",
-    resent: "Enviamos o e-mail novamente.",
+    resent: "Se este cadastro ainda não foi confirmado, enviamos um novo link.",
     backToSignIn: "Voltar para entrar",
+    linkExpired:
+      "Este link de confirmação é inválido ou expirou. Informe seu e-mail para receber outro.",
+    emailLabel: "E-mail",
+    sendNewLink: "Enviar novo link",
+    signUpAgain: "Criar cadastro de novo",
   },
   userMenu: {
     signOut: "Sair",
     switchAccount: "Trocar de conta",
+    signedInAs: "Você entrou como {email}.",
   },
   verificationEmail: {
     subject: "Confirme seu e-mail no Feudo",
     text: "Confirme seu e-mail para começar a usar o Feudo: {url}",
     html: '<p>Confirme seu e-mail para começar a usar o Feudo:</p><p><a href="{url}">{url}</a></p>',
   },
+  passwordRemoved: {
+    title: "Sua senha foi removida",
+    body: "Você entrou. Como este e-mail ainda não tinha sido confirmado, a senha criada no cadastro foi removida por segurança.",
+    create: "Enviar link para criar senha",
+    skip: "Continuar sem senha",
+  },
+  existingSignUpEmail: {
+    subject: "Você já tem cadastro no Feudo",
+    text: "Alguém tentou criar um cadastro com este e-mail, que já tem um.\n\nPara entrar: {signInUrl}\nEsqueceu a senha: {resetUrl}\n\nSe não foi você, ignore este e-mail: nada mudou.",
+    html: '<p>Alguém tentou criar um cadastro com este e-mail, que já tem um.</p><p><a href="{signInUrl}">Entrar</a> · <a href="{resetUrl}">Esqueci minha senha</a></p><p>Se não foi você, ignore este e-mail: nada mudou.</p>',
+  },
+  unconfirmedSignUpEmail: {
+    subject: "Você já tem cadastro no Feudo",
+    text: "Alguém tentou criar um cadastro com este e-mail, que já tem um ainda não confirmado.\n\nPara confirmar e entrar, peça um link por e-mail: {magicLinkUrl}\nAo entrar por ele, a senha criada antes é removida; logo depois, você pode criar outra.\n\nSe não foi você, ignore este e-mail: nada mudou.",
+    html: '<p>Alguém tentou criar um cadastro com este e-mail, que já tem um ainda não confirmado.</p><p>Para confirmar e entrar, <a href="{magicLinkUrl}">peça um link por e-mail</a>. Ao entrar por ele, a senha criada antes é removida; logo depois, você pode criar outra.</p><p>Se não foi você, ignore este e-mail: nada mudou.</p>',
+  },
   magicLinkEmail: {
+    passwordRemovalWarning:
+      "Este cadastro ainda não foi confirmado. Ao entrar por este link, a senha criada no cadastro é removida. Logo depois, você pode criar outra.",
     subject: "Seu link para entrar no Feudo",
     text: "Use este link para entrar no Feudo: {url}\n\nO link expira em {expiresIn} e funciona uma única vez.",
     html: '<p>Use este link para entrar no Feudo:</p><p><a href="{url}">{url}</a></p><p>O link expira em {expiresIn} e funciona uma única vez.</p>',

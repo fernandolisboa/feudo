@@ -47,11 +47,9 @@ export async function lastEmailLink(
 // serializing the whole e2e run, keeps the production rate limit intact and
 // only spends extra time on an actual collision.
 //
-// A React 19 action-backed <form> also clears its own uncontrolled inputs
-// after every submission, success or failure, and refilling it in place
-// races that in-progress reset. Reloading the starting page before each
-// retry (not just the first attempt) gives every retry a pristine, freshly
-// rendered form instead.
+// Reloading the starting page before each retry (not just the first attempt)
+// gives every retry a freshly rendered form, with no alert from the previous
+// attempt left on screen.
 const SIGN_UP_OR_IN_RETRY_ATTEMPTS = 3;
 
 function randomBackoffMs(): number {

@@ -7,6 +7,7 @@ vi.mock("@/modules/auth", () => ({
   AuthShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   ResendVerificationForm: () => null,
   sanitizeNextPath: (next: string | undefined) => next ?? "/",
+  withNextPath: (path: string) => path,
   t: {
     verifyEmail: {
       title: "Confirm",
