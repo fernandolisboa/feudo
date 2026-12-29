@@ -322,3 +322,9 @@ export type {
 export { buildArcaSummary } from "./arca-summary/build";
 export type { ArcaSummaryAllowed } from "./arca-summary/restrict";
 export { restrictArcaSummary } from "./arca-summary/restrict";
+
+export type { ReplaceableTransaction, ReplacedTransaction } from "./sync/replaced-transactions";
+export {
+  findReplacedTransactions,
+  MAX_REPLACEMENT_DATE_GAP_DAYS,
+} from "./sync/replaced-transactions";

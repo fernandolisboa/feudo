@@ -19,6 +19,7 @@ export type { OverviewSearchParams } from "./validation";
 export { householdHasAccounts, readHouseholdDashboardLines } from "./dashboard-lines";
 export { getLedgerAnalysisFacts } from "./analysis-facts";
 export { getLedgerExportAnnotations } from "./export";
+export { carryTransactionAnnotations } from "./carry-annotations";
 export { handleTransactionsSpreadsheetRequest } from "./spreadsheet-request";
 export { t } from "./strings";
 export { GuidedCategorizationView } from "./components/guided-categorization-view";

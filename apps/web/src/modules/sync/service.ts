@@ -8,12 +8,13 @@ import {
   householdScope,
   lockMembershipScope,
 } from "@/modules/households";
+import { carryTransactionAnnotations } from "@/modules/ledger";
 import { createNotifierFromEnv, type Notifier } from "@/modules/notifications";
-import { localDateOf, shiftIsoDate } from "@feudo/core";
+import { findReplacedTransactions, localDateOf, shiftIsoDate } from "@feudo/core";
 
 import { errorName } from "@/lib/error-name";
 import type { Outcome, SimpleOutcome } from "@/lib/outcome";
-import type { Database } from "@/platform/db/client";
+import type { Database, DatabaseOrTransaction } from "@/platform/db/client";
 import { CONSENT_MAX_AGE_MS, CONSENT_SCOPE_VERSION, currentConsentScopeText } from "./consent-text";
 import {
   decryptSecret,
@@ -386,6 +387,33 @@ async function reconcileTransactions(
     result.found.push(...(returned ?? []));
   }
   return result;
+}
+
+// The provider replaces a changed transaction under a new id, and what members
+// chose on the old row would stay behind with it. Only a pair this run made is
+// carried, so a choice cleared on the replacement afterwards stays cleared.
+async function carryToReplacements(
+  repository: SyncUserRepository,
+  db: DatabaseOrTransaction,
+  connection: ConnectionToSync,
+  now: Date,
+): Promise<void> {
+  const removedSince = new Date(now.getTime() - REMOVED_RECHECK_DAYS * 24 * 60 * 60 * 1000);
+  const { removed, live } = await repository.listReplacementCandidates(
+    db,
+    connection.id,
+    removedSince,
+  );
+  const removedNow = new Set(
+    removed.filter((row) => row.removedAt?.getTime() === now.getTime()).map((row) => row.id),
+  );
+  const arrivedNow = new Set(
+    live.filter((row) => row.firstSeenAt.getTime() === now.getTime()).map((row) => row.id),
+  );
+  const pairs = findReplacedTransactions(removed, live).filter(
+    (pair) => removedNow.has(pair.removedId) || arrivedNow.has(pair.replacementId),
+  );
+  await carryTransactionAnnotations(db, { userId: connection.userId }, pairs);
 }
 
 // Every provider read happens before the first write, and the writes share
@@ -928,6 +956,7 @@ async function syncConnection(
       await repository.markTransactionsRemoved(tx, connection.id, removed.removals, {
         removedAt: now,
       });
+      await carryToReplacements(repository, tx, connection, now);
       await repository.markSynced(tx, connection.id, {
         syncedAt: now,
         error: null,

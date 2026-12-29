@@ -145,6 +145,11 @@ The daily and the manual sync do the same for each connection:
    account this run and logs the connection id. Rows are never deleted, so categories, marks and links come back with them, unless
    the other leg of a link was linked again meanwhile, which replaces the hidden link.
 
+4. Carrying choices. In the same transaction, a removed row and the live one that replaced it
+   (`findReplacedTransactions`, ADR-0005, 2026-12-29) have their category, internal-transfer mark,
+   deferral, link dismissals and link carried over, when the pair is unique and one side is new in
+   this run. Ambiguity carries nothing; a member chooses again.
+
 An international purchase arrives in its original currency; when Pluggy sends
 `amountInAccountCurrency`, that is what is stored, in the account's currency.
 

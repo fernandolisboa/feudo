@@ -17,6 +17,12 @@ import {
   type SQL,
 } from "drizzle-orm";
 
+import {
+  MAX_REPLACEMENT_DATE_GAP_DAYS,
+  shiftIsoDate,
+  type ReplaceableTransaction,
+} from "@feudo/core";
+
 import { member, organization, user } from "@/modules/auth/schema";
 import { lockMembershipScope } from "@/modules/households";
 
@@ -549,6 +555,64 @@ export function createSyncUserRepository(scope: UserScope) {
         .then(providerIdsOf);
     },
 
+    // The lately removed rows of a connection, and the live ones that could be
+    // any of them under a new id.
+    async listReplacementCandidates(
+      db: Database,
+      connectionId: string,
+      removedSince: Date,
+    ): Promise<{
+      removed: (ReplaceableTransaction & { removedAt: Date | null })[];
+      live: ReplaceableTransaction[];
+    }> {
+      await requireOwnedConnection(db, connectionId);
+      const select = (condition: SQL | undefined) =>
+        db
+          .select({
+            id: bankTransaction.id,
+            accountId: bankTransaction.accountId,
+            type: bankTransaction.type,
+            amountCentavos: bankTransaction.amountCentavos,
+            currency: bankTransaction.currency,
+            date: bankTransaction.date,
+            description: bankTransaction.description,
+            counterpartDocumentHash: bankTransaction.counterpartDocumentHash,
+            firstSeenAt: bankTransaction.createdAt,
+            // Rows stored before created_at meant first seen carry the time of
+            // their write, later than synced_at. Taking it here too keeps rows
+            // written together from looking as if one appeared after the other.
+            lastSeenAt:
+              sql<Date>`greatest(${bankTransaction.createdAt}, ${bankTransaction.syncedAt})`.mapWith(
+                bankTransaction.createdAt,
+              ),
+            removedAt: bankTransaction.removedAt,
+          })
+          .from(bankTransaction)
+          .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
+          .where(and(eq(bankAccount.connectionId, connectionId), condition));
+
+      const removed = await select(gte(bankTransaction.removedAt, removedSince));
+      if (removed.length === 0) {
+        return { removed, live: [] };
+      }
+      const dates = removed.map((row) => row.date).sort();
+      const live = await select(
+        and(
+          isNull(bankTransaction.removedAt),
+          inArray(bankTransaction.accountId, [...new Set(removed.map((row) => row.accountId))]),
+          inArray(bankTransaction.amountCentavos, [
+            ...new Set(removed.map((row) => row.amountCentavos)),
+          ]),
+          gte(bankTransaction.date, shiftIsoDate(dates[0] ?? "", -MAX_REPLACEMENT_DATE_GAP_DAYS)),
+          lte(
+            bankTransaction.date,
+            shiftIsoDate(dates.at(-1) ?? "", MAX_REPLACEMENT_DATE_GAP_DAYS),
+          ),
+        ),
+      );
+      return { removed, live };
+    },
+
     // Marks, never deletes, so a row keeps its category, marks and links.
     async markTransactionsRemoved(
       db: Database,
@@ -629,6 +693,8 @@ export function createSyncUserRepository(scope: UserScope) {
           counterpartType: transaction.counterpartType,
           counterpartDocumentHash: transaction.counterpartDocumentHash,
           syncedAt: options.syncedAt,
+          // Never updated: with synced_at, when the provider first and last returned the row.
+          createdAt: options.syncedAt,
         });
       }
       const rows = [...unique.values()];
