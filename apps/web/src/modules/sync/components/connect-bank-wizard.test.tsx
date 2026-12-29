@@ -164,6 +164,19 @@ describe("ConnectBankWizard", () => {
     }
   });
 
+  it("keeps the four fields when the request itself fails", async () => {
+    connectMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<ConnectBankWizard guideHref="/como-usar" />);
+    await acceptConsent();
+    openForm();
+    typeCredentials();
+
+    fireEvent.click(screen.getByRole("button", { name: t.form.submit }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(t.errors.requestFailed);
+    expectCredentials();
+  });
+
   it("keeps what was typed across Back to the guide and to the consent", async () => {
     render(<ConnectBankWizard guideHref="/como-usar" />);
     await acceptConsent();

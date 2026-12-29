@@ -10,30 +10,27 @@ import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 import { PageHeader } from "@/ui/page-header";
 import { initialActionState } from "@/lib/action-state";
-import { interpolate } from "@/lib/interpolate";
 
 import { acceptConsentAction, connectProviderAction, type AcceptConsentState } from "../actions";
-import { CONSENT_SCOPE_VERSION } from "../consent-text";
 import { MEU_PLUGGY_URL, PLUGGY_DASHBOARD_URL, t } from "../strings";
-import { INSTITUTION_NAME_MAX_LENGTH } from "../validation";
+import { INSTITUTION_NAME_MAX_LENGTH, type ConnectProviderFormInput } from "../validation";
+import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentCheckbox } from "./consent-checkbox";
+import { ConsentTopics } from "./consent-topics";
 
 type Step =
   { kind: "consent" } | { kind: "guide"; consentId: string } | { kind: "form"; consentId: string };
 
-type Credentials = {
-  clientId: string;
-  clientSecret: string;
-  providerItemId: string;
-  institutionName: string;
-};
+type ConnectionFormValues = Record<keyof Omit<ConnectProviderFormInput, "consentId">, string>;
 
-const EMPTY_CREDENTIALS: Credentials = {
+const EMPTY_FORM_VALUES: ConnectionFormValues = {
   clientId: "",
   clientSecret: "",
   providerItemId: "",
   institutionName: "",
 };
+
+const connectProvider = catchRejectedRequest(connectProviderAction);
 
 const initialConsentState: AcceptConsentState = initialActionState;
 
@@ -50,25 +47,7 @@ function ConsentStep({ onAccepted }: { onAccepted: (consentId: string) => void }
     <form action={formAction}>
       <PageHeader overline={t.consent.overline} title={t.consent.title} />
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-5 text-sm leading-relaxed">
-          {t.consent.topics.map((topic) => (
-            <section key={topic.heading} className="flex flex-col gap-2">
-              <h2 className="section-header-title">{topic.heading}</h2>
-              <p>{topic.body}</p>
-              {topic.items ? (
-                <ul className="flex list-disc flex-col gap-1 pl-5">
-                  {topic.items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              ) : null}
-              {topic.closing ? <p>{topic.closing}</p> : null}
-            </section>
-          ))}
-          <p className="text-muted-foreground text-xs">
-            {interpolate(t.consent.version, "{version}", CONSENT_SCOPE_VERSION)}
-          </p>
-        </div>
+        <ConsentTopics headingLevel="h2" />
 
         {state.status === "error" ? (
           <Alert variant="destructive">
@@ -131,25 +110,25 @@ function GuideStep({ onBack, onContinue }: { onBack: () => void; onContinue: () 
 function CredentialsStep({
   consentId,
   guideHref,
-  credentials,
+  values,
   onChange,
   onBack,
 }: {
   consentId: string;
   guideHref: string;
-  credentials: Credentials;
-  onChange: (credentials: Credentials) => void;
+  values: ConnectionFormValues;
+  onChange: (values: ConnectionFormValues) => void;
   onBack: () => void;
 }) {
-  const [state, formAction, isPending] = useActionState(connectProviderAction, initialActionState);
+  const [state, formAction, isPending] = useActionState(connectProvider, initialActionState);
   // Controlled: React resets an uncontrolled form after its action, even a
   // failed one.
-  const field = (name: keyof Credentials) => ({
+  const field = (name: keyof ConnectionFormValues) => ({
     id: name,
     name,
-    value: credentials[name],
+    value: values[name],
     onChange: (event: ChangeEvent<HTMLInputElement>) => {
-      onChange({ ...credentials, [name]: event.target.value });
+      onChange({ ...values, [name]: event.target.value });
     },
   });
 
@@ -228,7 +207,7 @@ export function ConnectBankWizard({ guideHref }: { guideHref: string }) {
   const [step, setStep] = useState<Step>({ kind: "consent" });
   // Kept here so Back does not lose them. Memory only: the secret must never
   // reach browser storage.
-  const [credentials, setCredentials] = useState(EMPTY_CREDENTIALS);
+  const [formValues, setFormValues] = useState(EMPTY_FORM_VALUES);
 
   switch (step.kind) {
     case "consent":
@@ -255,8 +234,8 @@ export function ConnectBankWizard({ guideHref }: { guideHref: string }) {
         <CredentialsStep
           consentId={step.consentId}
           guideHref={guideHref}
-          credentials={credentials}
-          onChange={setCredentials}
+          values={formValues}
+          onChange={setFormValues}
           onBack={() => {
             setStep({ kind: "guide", consentId: step.consentId });
           }}

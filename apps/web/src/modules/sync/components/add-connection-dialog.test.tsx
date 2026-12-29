@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CONSENT_SCOPE_VERSION, currentConsentScopeText } from "../consent-text";
 import { t } from "../strings";
 
 const addMock = vi.hoisted(() => vi.fn());
@@ -101,5 +102,42 @@ describe("AddConnectionDialog", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+  });
+
+  it("keeps what was typed when the request itself fails", async () => {
+    render(<AddConnectionDialog />);
+    await openDialog();
+    addMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    fireEvent.change(itemId(), { target: { value: ITEM_ID } });
+    fireEvent.click(consent());
+
+    fireEvent.click(screen.getByRole("button", { name: t.connections.addDialog.submit }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(t.errors.requestFailed);
+    expect(itemId().value).toBe(ITEM_ID);
+    expect(consent().getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("offers the consent text above the checkbox, closed until asked for", async () => {
+    render(<AddConnectionDialog />);
+    await openDialog();
+    const trigger = screen.getByRole("button", { name: "Ler o texto de consentimento" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("O que o Feudo lê")).toBeNull();
+    expect(
+      trigger.compareDocumentPosition(consent()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole("dialog");
+    const shown = [...dialog.querySelectorAll("h3, h3 ~ p, h3 ~ ul > li")]
+      .map((element) => element.textContent)
+      .join(" ");
+    expect(shown.replace(/\s+/g, " ")).toBe(currentConsentScopeText().replace(/\s+/g, " "));
+    expect(
+      screen.getByText(`Versão do texto de consentimento: ${CONSENT_SCOPE_VERSION}`),
+    ).toBeDefined();
+    expect(addMock).not.toHaveBeenCalled();
   });
 });

@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/ui/collapsible";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +22,11 @@ import { initialActionState } from "@/lib/action-state";
 import { addConnectionAction } from "../actions";
 import { t } from "../strings";
 import { INSTITUTION_NAME_MAX_LENGTH } from "../validation";
+import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentCheckbox } from "./consent-checkbox";
+import { ConsentTopics } from "./consent-topics";
+
+const addConnection = catchRejectedRequest(addConnectionAction);
 
 export function AddConnectionDialog() {
   const [open, setOpen] = useState(false);
@@ -41,9 +46,9 @@ export function AddConnectionDialog() {
 // Lives inside DialogContent, so closing the dialog discards what was typed and
 // the last error.
 function AddConnectionForm({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
-  const [state, formAction, isPending] = useActionState(addConnectionAction, initialActionState);
-  // An effect, so a submit sent before the dialog was closed and reopened does
-  // not close the new one.
+  const [state, formAction, isPending] = useActionState(addConnection, initialActionState);
+  // An effect rather than useCloseOnSuccess, which would set the parent's state
+  // while this child renders.
   useEffect(() => {
     if (state.status === "success") {
       onOpenChange(false);
@@ -97,6 +102,15 @@ function AddConnectionForm({ onOpenChange }: { onOpenChange: (open: boolean) => 
         />
         <p className="text-muted-foreground text-xs">{t.form.institutionNameHelp}</p>
       </div>
+
+      <Collapsible className="flex flex-col">
+        <CollapsibleTrigger className="text-muted-foreground text-[11px] tracking-wide uppercase">
+          {t.consent.readText}
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <ConsentTopics headingLevel="h3" />
+        </CollapsibleContent>
+      </Collapsible>
 
       <ConsentCheckbox />
 

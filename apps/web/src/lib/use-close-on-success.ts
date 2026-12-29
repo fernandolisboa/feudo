@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import type { ActionState } from "./action-state";
 
-// Shared by every dialog whose confirm button submits a useActionState-backed
+// Shared by dialogs that keep their open state beside a useActionState-backed
 // <form>: a successful submit should close the dialog so the updated list
 // behind it is the confirmation, not a message painted inside a dialog that
 // revalidatePath is about to remount anyway. Comparing against the previous

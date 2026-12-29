@@ -47,8 +47,8 @@ function RenameConnectionForm({
   onOpenChange,
 }: RenameConnectionDialogProps & { onOpenChange: (open: boolean) => void }) {
   const [state, formAction, isPending] = useActionState(renameConnectionAction, initialActionState);
-  // An effect, so a submit sent before the dialog was closed and reopened does
-  // not close the new one.
+  // An effect rather than useCloseOnSuccess, which would set the parent's state
+  // while this child renders.
   useEffect(() => {
     if (state.status === "success") {
       onOpenChange(false);

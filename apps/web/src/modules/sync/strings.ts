@@ -39,6 +39,7 @@ const en = {
     ],
     checkbox: "I have read and I authorize Feudo to read the data described above.",
     continue: "Continue",
+    readText: "Read the consent text",
     version: "Consent text version {version}",
   },
   guide: {
@@ -211,7 +212,7 @@ const en = {
       title: "Delete the {institution} connection?",
       description: [
         "These disappear from the household right away and cannot be brought back: its accounts, the transactions, the categories chosen by hand, the marks (internal transfer, joint account, reserve) and the links.",
-        "If you connect the bank again, only the accounts and the last 12 months of transactions come back. Nothing changes in Meu Pluggy.",
+        "If you connect the bank again, only the accounts Meu Pluggy still lists and at most the last 12 months of transactions come back. Nothing changes in Meu Pluggy.",
       ],
       confirm: "Delete",
       cancel: "Cancel",
@@ -265,6 +266,7 @@ const en = {
     notAMember: "You are no longer a member of that household.",
     moveFailed: "We could not move this account. Try again.",
     connectFailed: "We could not save this connection. Try again.",
+    requestFailed: "The request did not go through. Check your internet connection and try again.",
     misconfigured: "The server is not configured for bank connections yet.",
   },
 };
@@ -310,6 +312,7 @@ const ptBR = {
     ],
     checkbox: "Li e autorizo o Feudo a ler os dados descritos acima.",
     continue: "Continuar",
+    readText: "Ler o texto de consentimento",
     version: "Versão do texto de consentimento: {version}",
   },
   guide: {
@@ -482,8 +485,8 @@ const ptBR = {
     deleteDialog: {
       title: "Excluir a conexão com {institution}?",
       description: [
-        "Somem da casa na hora, sem como desfazer: as contas dela, as transações, as categorias escolhidas à mão, as marcas (transferência interna, conta conjunta, reserva) e os vínculos.",
-        "Se você conectar o banco de novo, voltam só as contas e as transações dos últimos 12 meses. Nada muda no Meu Pluggy.",
+        "Somem da casa na hora, sem como desfazer: as contas dela, as transações, as categorias escolhidas à mão, as marcações (transferência interna, conta conjunta, reserva) e os vínculos.",
+        "Se você conectar o banco de novo, voltam só as contas que o Meu Pluggy ainda lista e, no máximo, os últimos 12 meses de transações. Nada muda no Meu Pluggy.",
       ],
       confirm: "Excluir",
       cancel: "Cancelar",
@@ -537,6 +540,7 @@ const ptBR = {
     notAMember: "Você não faz mais parte dessa casa.",
     moveFailed: "Não foi possível mover essa conta. Tente novamente.",
     connectFailed: "Não foi possível salvar essa conexão. Tente novamente.",
+    requestFailed: "O pedido não chegou ao fim. Confira sua internet e tente de novo.",
     misconfigured: "O servidor ainda não está configurado para conexões bancárias.",
   },
 } satisfies typeof en;

@@ -121,8 +121,8 @@ describe("ConnectionsPanel deletion", () => {
     for (const phrase of [
       "sem como desfazer",
       "as transações, as categorias escolhidas à mão",
-      "as marcas (transferência interna, conta conjunta, reserva) e os vínculos.",
-      "voltam só as contas e as transações dos últimos 12 meses.",
+      "as marcações (transferência interna, conta conjunta, reserva) e os vínculos.",
+      "voltam só as contas que o Meu Pluggy ainda lista e, no máximo, os últimos 12 meses de transações.",
       "Nada muda no Meu Pluggy.",
     ]) {
       expect(text).toContain(phrase);
