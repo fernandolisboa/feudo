@@ -5,6 +5,7 @@ const requireHouseholdSessionMock = vi.hoisted(() =>
 );
 const confirmAllLinksMock = vi.hoisted(() => vi.fn());
 const dismissFixedSuggestionMock = vi.hoisted(() => vi.fn());
+const categorizeTransactionMock = vi.hoisted(() => vi.fn());
 const revalidatePathMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
@@ -14,6 +15,7 @@ vi.mock("@/modules/households", () => ({
   householdScope: (session: { householdId: string }) => ({ householdId: session.householdId }),
 }));
 vi.mock("./categorization-service", () => ({
+  categorizeTransaction: categorizeTransactionMock,
   dismissFixedSuggestion: dismissFixedSuggestionMock,
 }));
 vi.mock("./transaction-link-service", () => ({
@@ -171,6 +173,20 @@ describe("dismissFixedSuggestionAction", () => {
       { userId: "user-1", householdId: "household-1" },
       {},
     );
+    expect(revalidatePathMock).toHaveBeenCalled();
+  });
+});
+
+describe("categorizeTransactionAction on a linked transaction", () => {
+  it("says so and refreshes the screens, so a stale one shows the link", async () => {
+    categorizeTransactionMock.mockResolvedValue({ status: "linked" });
+
+    const result = await categorizeTransactionAction(
+      { status: "idle" },
+      formDataWith({ transactionId: "tx-1", subcategory: "product:food.groceries" }),
+    );
+
+    expect(result).toEqual({ status: "error", message: t.errors.linked });
     expect(revalidatePathMock).toHaveBeenCalled();
   });
 });

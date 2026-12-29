@@ -99,5 +99,7 @@ describe("CategoriesView fixed-cost suggestions", () => {
     expect(new FormData(form).get("subcategory")).toBe("product:food.groceries");
     expect(form.closest("li")?.className).toContain("flex-col");
     expect(form.closest("li")?.className).toContain("sm:flex-row");
+    expect(form.parentElement?.className).toContain("-ml-2.5");
+    expect(form.parentElement?.className).toContain("sm:ml-0");
   });
 });

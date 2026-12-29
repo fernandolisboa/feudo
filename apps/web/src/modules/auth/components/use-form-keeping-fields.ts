@@ -7,7 +7,6 @@ import { t } from "../strings";
 
 type FormAction = (state: ActionState, formData: FormData) => Promise<ActionState>;
 
-// Passwords are the one thing emptied after an error.
 export function useFormKeepingFields(action: FormAction) {
   const [state, dispatch, isPending] = useActionState(
     refuseWhenOffline(action, t.errors.offline),

@@ -18,7 +18,7 @@ import {
   markInternalTransfer,
   removeRule,
   resetTransactionCategory,
-  type CategorizeOutcome,
+  type CategorizeTransactionOutcome,
 } from "./categorization-service";
 import { t } from "./strings";
 import {
@@ -50,7 +50,7 @@ function revalidateLedger(): void {
   revalidatePath(ROUTES.home, "layout");
 }
 
-function stateFor(outcome: CategorizeOutcome, success: string): ActionState {
+function stateFor(outcome: CategorizeTransactionOutcome, success: string): ActionState {
   switch (outcome.status) {
     case "ok":
       revalidateLedger();
@@ -58,6 +58,7 @@ function stateFor(outcome: CategorizeOutcome, success: string): ActionState {
     case "not_found":
       return { status: "error", message: t.errors.notFound };
     case "linked":
+      revalidateLedger();
       return { status: "error", message: t.errors.linked };
     case "failed":
       return { status: "error", message: t.errors.failed };

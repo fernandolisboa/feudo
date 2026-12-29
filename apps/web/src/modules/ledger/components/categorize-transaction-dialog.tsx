@@ -28,6 +28,7 @@ import {
 import { initialActionState, type ActionState } from "@/lib/action-state";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { submitKeepingFields } from "@/lib/submit-keeping-fields";
+import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 
 import type { TransactionDirection } from "@feudo/core";
 import {
@@ -61,14 +62,6 @@ export type CategorizableRow = {
   link: LinkedCounterpartView | null;
 };
 
-function counterpartLine(link: LinkedCounterpartView): string {
-  return interpolateAll(t.categorize.link.counterpart, {
-    description: link.description,
-    amount: link.amountLabel,
-    date: link.dateLabel,
-  });
-}
-
 type Attempt = {
   kind: "categorize" | "reset" | "mark" | "clearMark" | "undoLink";
   formData: FormData;
@@ -98,10 +91,10 @@ export function CategorizeTransactionDialog({
   transaction: CategorizableRow;
   groups: SubcategoryOptionGroup[];
 }) {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
         render={
           <Button
@@ -119,7 +112,12 @@ export function CategorizeTransactionDialog({
         {transaction.isCategorized ? t.categorize.change : t.categorize.action}
       </DialogTrigger>
       <DialogContent>
-        <CategorizeContent transaction={transaction} groups={groups} onOpenChange={setOpen} />
+        <CategorizeContent
+          transaction={transaction}
+          groups={groups}
+          onOpenChange={setOpen}
+          holdWhile={holdWhile}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -130,10 +128,12 @@ function CategorizeContent({
   transaction,
   groups,
   onOpenChange,
+  holdWhile,
 }: {
   transaction: CategorizableRow;
   groups: SubcategoryOptionGroup[];
   onOpenChange: (open: boolean) => void;
+  holdWhile: (isPending: boolean) => void;
 }) {
   const [createRule, setCreateRule] = useState(false);
   const [state, dispatch, isPending] = useActionState(runAttempt, initialActionState);
@@ -141,6 +141,8 @@ function CategorizeContent({
   const formId = `categorize-form-${transaction.id}`;
   const selectId = `categorize-${transaction.id}`;
   const patternId = `categorize-pattern-${transaction.id}`;
+
+  useHoldDialog(holdWhile, isPending);
 
   useEffect(() => {
     if (state.status === "success") {
@@ -187,7 +189,7 @@ function CategorizeContent({
     return (
       <>
         {header(t.categorize.link.sectionLabel)}
-        <p className="text-[13px] tabular-nums">{counterpartLine(transaction.link)}</p>
+        <p className="text-[13px] tabular-nums">{transaction.link.ariaLabel}</p>
         <p className="text-muted-foreground text-[13px]">{t.categorize.link.blocked}</p>
         <form id={formId} onSubmit={submit("undoLink")} hidden>
           <input type="hidden" name="transactionId" value={transaction.id} />
@@ -316,7 +318,13 @@ function CategorizeContent({
         {transaction.link ? (
           <div className="flex flex-col gap-1.5">
             <span className={SECTION_LABEL_CLASS}>{t.categorize.link.sectionLabel}</span>
-            <p className="text-[13px] tabular-nums">{counterpartLine(transaction.link)}</p>
+            <p className="text-[13px] tabular-nums">
+              {interpolateAll(t.categorize.link.counterpart, {
+                description: transaction.link.description,
+                amount: transaction.link.amountLabel,
+                date: transaction.link.dateLabel,
+              })}
+            </p>
             <form onSubmit={submit("undoLink")}>
               <input type="hidden" name="transactionId" value={transaction.id} />
               <Button type="submit" variant="link" size="sm" disabled={isPending} className="px-0">

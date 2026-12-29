@@ -49,7 +49,7 @@ export function CategoriesView({ categories, rules, suggestions }: CategoriesPag
                     suggestion.description,
                   )}
                 </span>
-                <div className="flex flex-wrap items-start gap-1">
+                <div className="-ml-2.5 flex flex-wrap items-start gap-1 sm:ml-0">
                   <FormActionButton
                     action={changeSubcategoryKindAction}
                     fields={{ subcategory: suggestion.subcategoryValue, kind: "fixed" }}

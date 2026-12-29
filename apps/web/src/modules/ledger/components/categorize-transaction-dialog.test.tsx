@@ -246,7 +246,10 @@ describe("CategorizeTransactionDialog", () => {
     expect(
       await screen.findByRole("dialog", { name: t.categorize.link.sectionLabel }),
     ).not.toBeNull();
-    expect(screen.getByText("PIX RECEBIDO CICLANO · R$ 100,00 · 15/09/2026")).not.toBeNull();
+    expect(
+      screen.getByText("Vinculada a PIX RECEBIDO CICLANO, R$ 100,00, 15/09/2026"),
+    ).not.toBeNull();
+    expect(screen.queryByText("PIX RECEBIDO CICLANO · R$ 100,00 · 15/09/2026")).toBeNull();
     expect(screen.getByText(t.categorize.link.blocked)).not.toBeNull();
     expect(screen.getByRole("button", { name: t.categorize.cancel })).not.toBeNull();
     expect(screen.getByRole("button", { name: t.categorize.link.undo })).not.toBeNull();
@@ -531,6 +534,69 @@ describe("CategorizeTransactionDialog's layout", () => {
     await screen.findByRole("dialog");
 
     fireEvent.click(screen.getByRole("button", { name: t.categorize.transfer.backToAutomatic }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+});
+
+function tryToDismiss() {
+  const dialog = screen.getByRole("dialog");
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  const backdrop = document.querySelector('[data-slot="dialog-overlay"]');
+  if (!backdrop) throw new Error("backdrop missing");
+  fireEvent.pointerDown(backdrop, { pointerType: "mouse" });
+  fireEvent.mouseDown(backdrop);
+  fireEvent.click(backdrop);
+  fireEvent.click(screen.getByRole("button", { name: t.categorize.cancel }));
+}
+
+describe("CategorizeTransactionDialog while an action is pending", () => {
+  async function startPending() {
+    let finish: (state: unknown) => void = () => undefined;
+    actions.setTransferMarkAction.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+    openDialog();
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: t.categorize.transfer.mark }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole<HTMLButtonElement>("button", { name: t.categorize.submit }).disabled,
+      ).toBe(true);
+    });
+    return async (state: unknown) => {
+      await act(() => {
+        finish(state);
+        return Promise.resolve();
+      });
+    };
+  }
+
+  it("stays open through Esc, the X, an outside click and Cancelar, and shows the error", async () => {
+    const finish = await startPending();
+
+    tryToDismiss();
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+
+    await finish({ status: "error", message: "Não deu certo." });
+    expect(screen.getByRole("alert").textContent).toBe("Não deu certo.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  it("still closes when the action succeeds", async () => {
+    const finish = await startPending();
+
+    await finish({ status: "success", message: "ok" });
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();

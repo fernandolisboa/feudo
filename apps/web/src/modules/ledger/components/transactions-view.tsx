@@ -20,6 +20,7 @@ import { TransactionsPageSizeSelect } from "./transactions-page-size-select";
 import { TransactionsTable } from "./transactions-table";
 import { t } from "../strings";
 import { uncategorizedAction } from "../uncategorized-action";
+import { EmptyState } from "./empty-state";
 
 function scopeToken(isRange: boolean): "{month}" | "{period}" {
   return isRange ? "{period}" : "{month}";
@@ -223,13 +224,15 @@ export function TransactionsView({
         </Notice>
       ) : null}
       {accounts.length === 0 ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="font-heading text-[18px]">{t.empty.noAccounts}</p>
-          <Button render={<Link href={ROUTES.connectBank} />}>
-            <Landmark className="size-4" />
-            {t.empty.connectAction}
-          </Button>
-        </div>
+        <EmptyState
+          body={t.empty.noAccounts}
+          action={
+            <Button render={<Link href={ROUTES.connectBank} />}>
+              <Landmark className="size-4" />
+              {t.empty.connectAction}
+            </Button>
+          }
+        />
       ) : transactions.length === 0 ? (
         emptyMessage !== null ? (
           <p className="font-heading text-[18px]">{emptyMessage}</p>

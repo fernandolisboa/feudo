@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { Landmark } from "lucide-react";
 
 import { Button } from "@/ui/button";
@@ -14,6 +13,7 @@ import { confirmAllLinksAction, confirmLinkAction, dismissLinkAction } from "../
 import type { LinkSuggestionRow, LinkSuggestionsProps } from "../link-suggestions-page-props";
 import { t } from "../strings";
 import { MAX_CONFIRM_ALL_LINKS_PAIRS } from "../validation";
+import { EmptyState } from "./empty-state";
 import { FormActionButton } from "./form-action-button";
 
 const HEAD_CLASS = "text-muted-foreground text-[11px] tracking-wide uppercase";
@@ -39,15 +39,6 @@ function title(pendingCount: number): string {
     return t.links.title.one;
   }
   return interpolate(t.links.title.many, "{count}", String(pendingCount));
-}
-
-function EmptyState({ body, action }: { body: string; action: ReactNode }) {
-  return (
-    <div className="flex flex-col items-start gap-3">
-      <p className="font-heading text-[18px]">{body}</p>
-      {action}
-    </div>
-  );
 }
 
 export function TransactionLinksView({ items, pendingCount, hasAccounts }: LinkSuggestionsProps) {

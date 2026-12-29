@@ -33,6 +33,7 @@ import {
 import type { GuidedCategorizationProps, GuidedItemView } from "../guided-categorization";
 import { t } from "../strings";
 import { RULE_PATTERN_MAX_LENGTH, RULE_PATTERN_MIN_LENGTH } from "../validation";
+import { EmptyState } from "./empty-state";
 import type { SubcategoryOptionGroup } from "./categorize-transaction-dialog";
 
 function title(hasAccounts: boolean, remaining: number, sinceLabel: string): string {
@@ -272,20 +273,20 @@ export function GuidedCategorizationView({
         title={title(hasAccounts, remaining, sinceLabel)}
       />
       {!hasAccounts ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="font-heading text-[18px]">{t.guided.noAccountsBody}</p>
-          <Button render={<Link href={ROUTES.connectBank} />}>
-            <Landmark className="size-4" />
-            {t.guided.connectAction}
-          </Button>
-        </div>
+        <EmptyState
+          body={t.guided.noAccountsBody}
+          action={
+            <Button render={<Link href={ROUTES.connectBank} />}>
+              <Landmark className="size-4" />
+              {t.guided.connectAction}
+            </Button>
+          }
+        />
       ) : remaining === 0 ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="font-heading text-[18px]">
-            {interpolate(t.guided.doneBody, "{month}", sinceLabel)}
-          </p>
-          <Button render={<Link href={ROUTES.home} />}>{t.guided.doneAction}</Button>
-        </div>
+        <EmptyState
+          body={interpolate(t.guided.doneBody, "{month}", sinceLabel)}
+          action={<Button render={<Link href={ROUTES.home} />}>{t.guided.doneAction}</Button>}
+        />
       ) : (
         <div className="flex max-w-2xl flex-col gap-4">
           <Progress value={total > 0 ? Math.round((done / total) * 100) : 0}>
@@ -310,26 +311,28 @@ export function GuidedCategorizationView({
               }}
             />
           ) : (
-            <div className="flex flex-col items-start gap-3">
-              <p className="font-heading text-[18px]">
-                {reviewing
+            <EmptyState
+              body={
+                reviewing
                   ? countLine(
                       deferred.length,
                       t.guided.deferredAgainOne,
                       t.guided.deferredAgainMany,
                     )
-                  : countLine(deferred.length, t.guided.onlyDeferredOne, t.guided.onlyDeferredMany)}
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setReviewing(true);
-                  setDeferredHere(new Set());
-                }}
-              >
-                {reviewing ? t.guided.reviewAgain : t.guided.review}
-              </Button>
-            </div>
+                  : countLine(deferred.length, t.guided.onlyDeferredOne, t.guided.onlyDeferredMany)
+              }
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setReviewing(true);
+                    setDeferredHere(new Set());
+                  }}
+                >
+                  {reviewing ? t.guided.reviewAgain : t.guided.review}
+                </Button>
+              }
+            />
           )}
         </div>
       )}

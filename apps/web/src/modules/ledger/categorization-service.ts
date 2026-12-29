@@ -17,7 +17,8 @@ import type {
   ChangeKindFormInput,
 } from "./validation";
 
-export type CategorizeOutcome = SimpleOutcome<"ok" | "not_found" | "linked" | "failed">;
+export type CategorizeOutcome = SimpleOutcome<"ok" | "not_found" | "failed">;
+export type CategorizeTransactionOutcome = SimpleOutcome<"ok" | "not_found" | "linked" | "failed">;
 
 class CategorizeRollback extends Error {
   constructor(readonly status: "not_found" | "failed") {
@@ -63,7 +64,7 @@ export async function categorizeTransaction(
   input: CategorizeTransactionFormInput,
   session: HouseholdSession,
   db: Database,
-): Promise<CategorizeOutcome> {
+): Promise<CategorizeTransactionOutcome> {
   const repository = createCategorizationRepository(householdScope(session));
   try {
     return await db.transaction(async (tx) => {
