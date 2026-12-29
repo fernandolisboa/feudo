@@ -125,6 +125,11 @@ export const bankConnection = pgTable(
     providerUpdatedAt: timestamp("provider_updated_at", { withTimezone: true }),
     // Set only by an operator (docs/runbooks/sync.md); the next sync reads from it once.
     rereadSince: date("reread_since", { mode: "string" }),
+    // When the last sync tried the wider dated read that catches old removals.
+    wideReadAttemptedAt: timestamp("wide_read_attempted_at", { withTimezone: true }),
+    // When provider_item_id was last replaced: at the provider, everything in
+    // the new item was created then, not when this row was.
+    itemReplacedAt: timestamp("item_replaced_at", { withTimezone: true }),
     defaultHouseholdId: text("default_household_id").references(() => organization.id, {
       onDelete: "set null",
     }),
@@ -166,12 +171,17 @@ export const bankAccount = pgTable(
     holderDocumentHash: text("holder_document_hash"),
     ratePpm: integer("rate_ppm"),
     rateType: rateTypeEnum("rate_type"),
+    // The fixed yearly part on top of a percentage of CDI ("100% CDI + 5%").
+    spreadPpm: integer("spread_ppm"),
     dueDate: date("due_date", { mode: "string" }),
     acquisitionDate: date("acquisition_date", { mode: "string" }),
     syncedAt: timestamp("synced_at", { withTimezone: true }).notNull(),
     // First successful sync that no longer listed the account (#102); cleared
     // when it is listed again.
     closedAt: timestamp("closed_at", { withTimezone: true }),
+    // Rows dated before this keep ids of an item the connection no longer
+    // reads, so the provider not knowing them says nothing about them.
+    reconcileFrom: date("reconcile_from", { mode: "string" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
