@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "../strings";
 
@@ -18,8 +18,15 @@ vi.mock("../actions", () => ({
 import { CONSENT_SCOPE_VERSION, currentConsentScopeText } from "../consent-text";
 import { ConnectBankWizard } from "./connect-bank-wizard";
 
+const scrollMock = vi.fn();
+
+beforeEach(() => {
+  window.scrollTo = scrollMock;
+});
+
 afterEach(() => {
   cleanup();
+  scrollMock.mockReset();
   connectMock.mockReset();
   acceptMock.mockClear();
 });
@@ -141,6 +148,29 @@ describe("ConnectBankWizard", () => {
     expect(acceptMock).toHaveBeenCalledTimes(2);
     const calls = acceptMock.mock.calls as unknown as [unknown, FormData][];
     expect(calls[1]?.[1].get("accepted")).toBe("on");
+  });
+
+  it("moves focus and the scroll to each new step, not on first render", async () => {
+    render(<ConnectBankWizard guideHref="/como-usar" />);
+    expect(document.activeElement).toBe(document.body);
+    expect(scrollMock).not.toHaveBeenCalled();
+
+    function expectOnStep(title: string) {
+      const step = document.activeElement as HTMLElement;
+      expect(step.getAttribute("tabindex")).toBe("-1");
+      expect(step.className).toContain("outline-none");
+      expect(step.querySelector("h1")?.textContent).toBe(title);
+      expect(scrollMock).toHaveBeenLastCalledWith(0, 0);
+    }
+
+    await acceptConsent();
+    expectOnStep(t.guide.title);
+    openForm();
+    expectOnStep(t.form.title);
+    fireEvent.click(screen.getByRole("button", { name: t.form.back }));
+    expectOnStep(t.guide.title);
+    fireEvent.click(screen.getByRole("button", { name: t.guide.back }));
+    expectOnStep(t.consent.title);
   });
 
   it("keeps what was typed after an error", async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, type ChangeEvent } from "react";
+import { useActionState, useEffect, useRef, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
@@ -209,37 +209,57 @@ export function ConnectBankWizard({ guideHref }: { guideHref: string }) {
   // reach browser storage.
   const [formValues, setFormValues] = useState(EMPTY_FORM_VALUES);
 
-  switch (step.kind) {
-    case "consent":
-      return (
-        <ConsentStep
-          onAccepted={(consentId) => {
-            setStep({ kind: "guide", consentId });
-          }}
-        />
-      );
-    case "guide":
-      return (
-        <GuideStep
-          onBack={() => {
-            setStep({ kind: "consent" });
-          }}
-          onContinue={() => {
-            setStep({ kind: "form", consentId: step.consentId });
-          }}
-        />
-      );
-    case "form":
-      return (
-        <CredentialsStep
-          consentId={step.consentId}
-          guideHref={guideHref}
-          values={formValues}
-          onChange={setFormValues}
-          onBack={() => {
-            setStep({ kind: "guide", consentId: step.consentId });
-          }}
-        />
-      );
+  const stepRef = useRef<HTMLDivElement>(null);
+  const shownStep = useRef(step.kind);
+
+  useEffect(() => {
+    if (shownStep.current === step.kind) {
+      return;
+    }
+    shownStep.current = step.kind;
+    window.scrollTo(0, 0);
+    stepRef.current?.focus({ preventScroll: true });
+  }, [step.kind]);
+
+  return (
+    <div ref={stepRef} tabIndex={-1} className="outline-none">
+      {renderStep()}
+    </div>
+  );
+
+  function renderStep() {
+    switch (step.kind) {
+      case "consent":
+        return (
+          <ConsentStep
+            onAccepted={(consentId) => {
+              setStep({ kind: "guide", consentId });
+            }}
+          />
+        );
+      case "guide":
+        return (
+          <GuideStep
+            onBack={() => {
+              setStep({ kind: "consent" });
+            }}
+            onContinue={() => {
+              setStep({ kind: "form", consentId: step.consentId });
+            }}
+          />
+        );
+      case "form":
+        return (
+          <CredentialsStep
+            consentId={step.consentId}
+            guideHref={guideHref}
+            values={formValues}
+            onChange={setFormValues}
+            onBack={() => {
+              setStep({ kind: "guide", consentId: step.consentId });
+            }}
+          />
+        );
+    }
   }
 }

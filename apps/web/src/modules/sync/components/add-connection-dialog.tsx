@@ -104,10 +104,15 @@ function AddConnectionForm({ onOpenChange }: { onOpenChange: (open: boolean) => 
       </div>
 
       <Collapsible className="flex flex-col">
-        <CollapsibleTrigger className="text-muted-foreground text-[11px] tracking-wide uppercase">
+        <CollapsibleTrigger className="text-brand hover:text-brand-hover text-sm underline underline-offset-4">
           {t.consent.readText}
         </CollapsibleTrigger>
-        <CollapsibleContent>
+        <CollapsibleContent
+          role="region"
+          aria-label={t.consent.textRegion}
+          tabIndex={0}
+          className="focus-visible:ring-ring/50 border-border max-h-60 overflow-y-auto rounded-md border p-3 outline-none focus-visible:ring-3"
+        >
           <ConsentTopics headingLevel="h3" />
         </CollapsibleContent>
       </Collapsible>

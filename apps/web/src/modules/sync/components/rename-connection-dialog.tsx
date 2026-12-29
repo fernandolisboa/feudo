@@ -21,8 +21,11 @@ import { interpolate } from "@/lib/interpolate";
 import { renameConnectionAction } from "../actions";
 import { t } from "../strings";
 import { INSTITUTION_NAME_MAX_LENGTH } from "../validation";
+import { catchRejectedRequest } from "./catch-rejected-request";
 
 type RenameConnectionDialogProps = { connectionId: string; institutionName: string };
+
+const renameConnection = catchRejectedRequest(renameConnectionAction);
 
 export function RenameConnectionDialog(props: RenameConnectionDialogProps) {
   const [open, setOpen] = useState(false);
@@ -46,7 +49,7 @@ function RenameConnectionForm({
   institutionName,
   onOpenChange,
 }: RenameConnectionDialogProps & { onOpenChange: (open: boolean) => void }) {
-  const [state, formAction, isPending] = useActionState(renameConnectionAction, initialActionState);
+  const [state, formAction, isPending] = useActionState(renameConnection, initialActionState);
   // An effect rather than useCloseOnSuccess, which would set the parent's state
   // while this child renders.
   useEffect(() => {

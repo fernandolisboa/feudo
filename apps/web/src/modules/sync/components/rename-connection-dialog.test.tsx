@@ -57,4 +57,16 @@ describe("RenameConnectionDialog", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(name().value).toBe("Banco Exemplo");
   });
+
+  it("keeps the typed name when the request itself fails", async () => {
+    renameMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<RenameConnectionDialog connectionId="conn-1" institutionName="Banco Exemplo" />);
+    await openDialog();
+    fireEvent.change(name(), { target: { value: "Banco Novo" } });
+
+    fireEvent.click(screen.getByRole("button", { name: t.connections.renameDialog.submit }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(t.errors.requestFailed);
+    expect(name().value).toBe("Banco Novo");
+  });
 });

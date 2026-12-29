@@ -130,6 +130,13 @@ describe("AddConnectionDialog", () => {
 
     fireEvent.click(trigger);
 
+    const panel = screen.getByRole("region", { name: "Texto de consentimento" });
+    expect(panel.getAttribute("tabindex")).toBe("0");
+    expect(panel.className).toContain("max-h-60");
+    expect(panel.className).toContain("overflow-y-auto");
+    expect(trigger.className).toContain("text-sm");
+    expect(trigger.className).toContain("text-brand");
+    expect(trigger.className).toContain("underline");
     const dialog = screen.getByRole("dialog");
     const shown = [...dialog.querySelectorAll("h3, h3 ~ p, h3 ~ ul > li")]
       .map((element) => element.textContent)

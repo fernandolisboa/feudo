@@ -40,6 +40,7 @@ const en = {
     checkbox: "I have read and I authorize Feudo to read the data described above.",
     continue: "Continue",
     readText: "Read the consent text",
+    textRegion: "Consent text",
     version: "Consent text version {version}",
   },
   guide: {
@@ -266,7 +267,8 @@ const en = {
     notAMember: "You are no longer a member of that household.",
     moveFailed: "We could not move this account. Try again.",
     connectFailed: "We could not save this connection. Try again.",
-    requestFailed: "The request did not go through. Check your internet connection and try again.",
+    requestFailed:
+      "The request did not go through. Try again; if it keeps happening, reload the page.",
     misconfigured: "The server is not configured for bank connections yet.",
   },
 };
@@ -313,6 +315,7 @@ const ptBR = {
     checkbox: "Li e autorizo o Feudo a ler os dados descritos acima.",
     continue: "Continuar",
     readText: "Ler o texto de consentimento",
+    textRegion: "Texto de consentimento",
     version: "Versão do texto de consentimento: {version}",
   },
   guide: {
@@ -540,7 +543,7 @@ const ptBR = {
     notAMember: "Você não faz mais parte dessa casa.",
     moveFailed: "Não foi possível mover essa conta. Tente novamente.",
     connectFailed: "Não foi possível salvar essa conexão. Tente novamente.",
-    requestFailed: "O pedido não chegou ao fim. Confira sua internet e tente de novo.",
+    requestFailed: "O pedido não chegou ao fim. Tente de novo; se continuar, recarregue a página.",
     misconfigured: "O servidor ainda não está configurado para conexões bancárias.",
   },
 } satisfies typeof en;
