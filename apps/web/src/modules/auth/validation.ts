@@ -17,6 +17,11 @@ export const signInFormSchema = z.object({
   password: z.string().min(1),
 });
 
+export const confirmEmailFormSchema = z.object({
+  token: z.string().min(1),
+  password: z.string().min(1),
+});
+
 export const resendVerificationFormSchema = z.object({
   email: emailField,
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sanitizeNextPath } from "./next-redirect";
+import { sanitizeNextPath, withNextPath } from "./next-redirect";
 
 describe("sanitizeNextPath", () => {
   it("accepts a well-formed invite path", () => {
@@ -60,5 +60,15 @@ describe("sanitizeNextPath", () => {
     `/api/auth/oauth2/authorize?a=${"x".repeat(2048)}`,
   ])("rejects %j", (path) => {
     expect(sanitizeNextPath(path)).toBeNull();
+  });
+});
+
+describe("withNextPath", () => {
+  it.each([
+    ["/entrar", "/entrar?next=%2Fconvite%2Fabc"],
+    ["/entrar?confirmado=1", "/entrar?confirmado=1&next=%2Fconvite%2Fabc"],
+  ])("adds the destination to %s", (path, expected) => {
+    expect(withNextPath(path, "/convite/abc")).toBe(expected);
+    expect(withNextPath(path, null)).toBe(path);
   });
 });

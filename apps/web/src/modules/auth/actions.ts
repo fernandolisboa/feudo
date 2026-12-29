@@ -9,8 +9,10 @@ import { ROUTES } from "@/lib/routes";
 import { sanitizeNextPath, sanitizeNextPathFromFormData, withNextPath } from "./next-redirect";
 import { getCurrentSession } from "./session";
 import { t } from "./strings";
+import { confirmedSignInPath, expiredConfirmationPath } from "./verification-link-url";
 import { recordCurrentTermsAcceptance } from "./terms";
 import {
+  confirmEmail,
   requestMagicLink,
   requestPasswordReset,
   resendVerification,
@@ -20,6 +22,7 @@ import {
   signUp,
 } from "./service";
 import {
+  confirmEmailFormSchema,
   magicLinkFormSchema,
   requestPasswordResetFormSchema,
   resendVerificationFormSchema,
@@ -70,10 +73,13 @@ export async function signUpAction(
   }
 }
 
+export type SignInState =
+  ActionState | { status: "error"; message: string; unconfirmedEmail: string };
+
 export async function signInAction(
   _prevState: ActionState,
   formData: FormData,
-): Promise<ActionState> {
+): Promise<SignInState> {
   const errors = t.errors;
 
   const parsed = signInFormSchema.safeParse({
@@ -95,11 +101,50 @@ export async function signInAction(
     case "invalid_credentials":
       return { status: "error", message: errors.invalidCredentials };
     case "email_not_verified":
-      return { status: "error", message: errors.emailNotVerified };
+      return {
+        status: "error",
+        message: errors.emailNotVerified,
+        unconfirmedEmail: parsed.data.email,
+      };
     case "rate_limited":
       return { status: "error", message: errors.rateLimited };
     case "failed":
       return { status: "error", message: errors.invalidCredentials };
+  }
+}
+
+export async function confirmEmailAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const errors = t.errors;
+
+  const parsed = confirmEmailFormSchema.safeParse({
+    token: formData.get("token"),
+    password: formData.get("password"),
+  });
+
+  if (!parsed.success) {
+    return { status: "error", message: errors.invalidInput };
+  }
+
+  const nextPath = sanitizeNextPathFromFormData(formData);
+  const requestHeaders = await headers();
+  const outcome = await confirmEmail(parsed.data, requestHeaders);
+
+  switch (outcome.status) {
+    case "signed_in":
+      redirect(nextPath ?? ROUTES.home);
+    case "confirmed_without_session":
+      redirect(confirmedSignInPath(nextPath));
+    case "invalid_token":
+      redirect(expiredConfirmationPath(nextPath));
+    case "invalid_credentials":
+      return { status: "error", message: t.confirmEmail.notThisPassword };
+    case "rate_limited":
+      return { status: "error", message: errors.rateLimited };
+    case "failed":
+      return { status: "error", message: errors.confirmFailed };
   }
 }
 
@@ -215,14 +260,8 @@ export async function resetPasswordAction(
   const outcome = await resetPassword(parsed.data, requestHeaders);
 
   switch (outcome.status) {
-    case "ok": {
-      const signInQuery = new URLSearchParams({ senha: "redefinida" });
-      const nextPath = sanitizeNextPathFromFormData(formData);
-      if (nextPath) {
-        signInQuery.set("next", nextPath);
-      }
-      redirect(`/entrar?${signInQuery.toString()}`);
-    }
+    case "ok":
+      redirect(withNextPath("/entrar?senha=redefinida", sanitizeNextPathFromFormData(formData)));
     case "invalid_token":
       return { status: "error", message: t.resetPassword.invalidOrExpired };
     case "rate_limited":

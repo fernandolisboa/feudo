@@ -16,8 +16,6 @@ import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = { title: `${t.signIn.title} · Feudo` };
 
-const VERIFICATION_ERRORS = new Set(["TOKEN_EXPIRED", "INVALID_TOKEN", "USER_NOT_FOUND"]);
-
 export default async function SignInPage({
   searchParams,
 }: {
@@ -34,21 +32,17 @@ export default async function SignInPage({
   if (session) {
     redirect(nextPath ?? ROUTES.home);
   }
-  // A confirmation link that fails lands here with the reason in `error`.
-  if (!params.client_id && VERIFICATION_ERRORS.has(String(params.error))) {
-    const query = new URLSearchParams({ link: "expirado" });
-    if (nextPath) {
-      query.set("next", nextPath);
-    }
-    redirect(`/verificar-email?${query.toString()}`);
-  }
-
   return (
     <AuthShell title={t.signIn.title}>
       <ClearOfflineCopies />
       {params.senha === "redefinida" ? (
         <Alert className="mb-4">
           <AlertDescription>{t.signIn.passwordSaved}</AlertDescription>
+        </Alert>
+      ) : null}
+      {params.confirmado === "1" ? (
+        <Alert className="mb-4">
+          <AlertDescription>{t.signIn.emailConfirmed}</AlertDescription>
         </Alert>
       ) : null}
       <SignInForm next={nextPath} />
