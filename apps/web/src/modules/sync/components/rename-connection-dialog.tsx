@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -17,23 +17,15 @@ import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
-import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 
 import { renameConnectionAction } from "../actions";
 import { t } from "../strings";
 import { INSTITUTION_NAME_MAX_LENGTH } from "../validation";
 
-export function RenameConnectionDialog({
-  connectionId,
-  institutionName,
-}: {
-  connectionId: string;
-  institutionName: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [state, formAction, isPending] = useActionState(renameConnectionAction, initialActionState);
+type RenameConnectionDialogProps = { connectionId: string; institutionName: string };
 
-  useCloseOnSuccess(state, setOpen);
+export function RenameConnectionDialog(props: RenameConnectionDialogProps) {
+  const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -41,51 +33,78 @@ export function RenameConnectionDialog({
         {t.connections.renameAction}
       </DialogTrigger>
       <DialogContent>
-        <form action={formAction} className="flex flex-col gap-4">
-          <input type="hidden" name="connectionId" value={connectionId} />
-          <DialogHeader>
-            <DialogTitle>
-              {interpolate(t.connections.renameDialog.title, "{institution}", institutionName)}
-            </DialogTitle>
-            <DialogDescription>{t.connections.renameDialog.description}</DialogDescription>
-          </DialogHeader>
-
-          {state.status === "error" ? (
-            <Alert variant="destructive">
-              <AlertDescription>{state.message}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`rename-connection-${connectionId}`}>
-              {t.connections.renameDialog.label}
-            </Label>
-            <Input
-              id={`rename-connection-${connectionId}`}
-              name="institutionName"
-              autoComplete="off"
-              defaultValue={institutionName}
-              maxLength={INSTITUTION_NAME_MAX_LENGTH}
-              required
-            />
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setOpen(false);
-              }}
-            >
-              {t.connections.renameDialog.cancel}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {t.connections.renameDialog.submit}
-            </Button>
-          </DialogFooter>
-        </form>
+        <RenameConnectionForm {...props} onOpenChange={setOpen} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Lives inside DialogContent, so closing the dialog discards what was typed and
+// the last error.
+function RenameConnectionForm({
+  connectionId,
+  institutionName,
+  onOpenChange,
+}: RenameConnectionDialogProps & { onOpenChange: (open: boolean) => void }) {
+  const [state, formAction, isPending] = useActionState(renameConnectionAction, initialActionState);
+  // An effect, so a submit sent before the dialog was closed and reopened does
+  // not close the new one.
+  useEffect(() => {
+    if (state.status === "success") {
+      onOpenChange(false);
+    }
+  }, [state, onOpenChange]);
+  // Controlled: React resets an uncontrolled form after its action, even a
+  // failed one.
+  const [name, setName] = useState(institutionName);
+
+  return (
+    <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="connectionId" value={connectionId} />
+      <DialogHeader>
+        <DialogTitle>
+          {interpolate(t.connections.renameDialog.title, "{institution}", institutionName)}
+        </DialogTitle>
+        <DialogDescription>{t.connections.renameDialog.description}</DialogDescription>
+      </DialogHeader>
+
+      {state.status === "error" ? (
+        <Alert variant="destructive">
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`rename-connection-${connectionId}`}>
+          {t.connections.renameDialog.label}
+        </Label>
+        <Input
+          id={`rename-connection-${connectionId}`}
+          name="institutionName"
+          autoComplete="off"
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
+          maxLength={INSTITUTION_NAME_MAX_LENGTH}
+          required
+        />
+      </div>
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            onOpenChange(false);
+          }}
+        >
+          {t.connections.renameDialog.cancel}
+        </Button>
+        <Button type="submit" disabled={isPending}>
+          {t.connections.renameDialog.submit}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

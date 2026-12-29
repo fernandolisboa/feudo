@@ -20,6 +20,12 @@ const HEAD_CLASS = "text-muted-foreground text-[11px] tracking-wide uppercase";
 
 export const ACCOUNTS_PAGE_SIZE = 10;
 
+// A card's stored balance is the used limit, positive when owed. The
+// subtraction avoids the minus sign that negating zero would print.
+function displayedBalanceCentavos(account: HouseholdAccount): number {
+  return account.type === "credit_card" ? 0 - account.balanceCentavos : account.balanceCentavos;
+}
+
 export function AccountsTable({
   accounts,
   viewerUserId,
@@ -94,13 +100,18 @@ export function AccountsTable({
               ) : null}
             </TableCell>
             <TableCell
-              label={columns.balance}
+              card="aside"
               className="font-heading text-right whitespace-nowrap tabular-nums"
             >
               {formatMoney({
-                amountCentavos: account.balanceCentavos,
+                amountCentavos: displayedBalanceCentavos(account),
                 currency: account.currency,
               })}
+              {account.type === "credit_card" && account.balanceCentavos > 0 ? (
+                <span className="text-muted-foreground block font-sans text-[12px]">
+                  {t.accounts.usedLimit}
+                </span>
+              ) : null}
             </TableCell>
             <TableCell card="actions" className="text-right">
               {account.connectedByUserId === viewerUserId ? (

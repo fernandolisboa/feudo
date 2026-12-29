@@ -1,20 +1,48 @@
 const en = {
   consent: {
-    overline: "Step 1 of 3",
+    overline: "Finances · Step 1 of 3",
     title: "Before connecting a bank",
-    paragraphs: [
-      "Feudo reads, through Meu Pluggy, the accounts you connect there: checking and savings accounts, credit cards and investment positions, with their balances and transactions. It does not move money, does not see your bank password and does not read anything you have not connected in Meu Pluggy.",
-      "Your Meu Pluggy credentials (client id and client secret) are stored encrypted on the server and are never shown again. The account holder's CPF is stored only as an irreversible hash, used to tell your accounts from your partner's.",
-      'Accounts you connect are assigned to your active household and labelled "individual account" until you mark them as a joint account. Every member of the household sees the accounts, balances and transactions of what you connect, whatever the label.',
-      "For the analyst reading, Feudo sends Anthropic what it calculated for the household and the household's choices that shape it, never transactions: the month's income, spending, savings rate and fixed cost; spending by category; transactions without a category; earlier months and whether there are entries in another currency; the reserve, how many months it should cover and where to keep it; average income and card spending, saved, invested and checking balances, the bank comparison and what each bank would cost; the criteria weights and the account types the household requires; the corrections the household made to bank data (what was corrected and the score or answer given, never the text written); the names of the institutions and, if the household has set one, the date from which its calculations count. Only when a household member asks for category suggestions, Feudo sends Anthropic the transaction's description as the bank wrote it, its amount and direction; the description may carry a name, a date or part of a document number. The transaction's date, account, bank and document fields never go. Both go through the household's own Anthropic key.",
-      "You can stop at any time: removing your credentials stops synchronization and destroys them immediately; deleting a connection removes its accounts and their transactions. Revoking Feudo's access in Meu Pluggy only stops future syncs: what Feudo has already read stays here until you remove your credentials and delete your connections.",
+    topics: [
+      {
+        heading: "What Feudo reads",
+        body: "Feudo reads, through Meu Pluggy, the accounts you connect there: checking and savings accounts, credit cards and investment positions, with their balances and transactions. It does not move money, does not see your bank password and does not read anything you have not connected in Meu Pluggy.",
+      },
+      {
+        heading: "Your credentials",
+        body: "Your Meu Pluggy credentials (client id and client secret) are stored encrypted on the server and are never shown again. The account holder's CPF is stored only as an irreversible hash, used to tell your accounts from your partner's.",
+      },
+      {
+        heading: "Who in the household sees it",
+        body: 'Accounts you connect are assigned to your active household and labelled "individual account" until you mark them as a joint account. Every member of the household sees the accounts, balances and transactions of what you connect, whatever the label.',
+      },
+      {
+        heading: "What goes to the AI",
+        body: "For the analyst reading, Feudo sends Anthropic what it calculated for the household and the household's choices that shape it, never transactions:",
+        items: [
+          "the month's income, spending, savings rate and fixed cost;",
+          "spending by category;",
+          "transactions without a category;",
+          "earlier months and whether there are entries in another currency;",
+          "the reserve, how many months it should cover and where to keep it;",
+          "average income and card spending, saved, invested and checking balances, the bank comparison and what each bank would cost;",
+          "the criteria weights and the account types the household requires;",
+          "the corrections the household made to bank data (what was corrected and the score or answer given, never the text written);",
+          "the names of the institutions and, if the household has set one, the date from which its calculations count.",
+        ],
+        closing:
+          "Only when a household member asks for category suggestions, Feudo sends Anthropic the transaction's description as the bank wrote it, its amount and direction; the description may carry a name, a date or part of a document number. The transaction's date, account, bank and document fields never go. Both go through the household's own Anthropic key.",
+      },
+      {
+        heading: "How to stop",
+        body: "You can stop at any time: removing your credentials stops synchronization and destroys them immediately; deleting a connection removes its accounts and their transactions. Revoking Feudo's access in Meu Pluggy only stops future syncs: what Feudo has already read stays here until you remove your credentials and delete your connections.",
+      },
     ],
     checkbox: "I have read and I authorize Feudo to read the data described above.",
     continue: "Continue",
     version: "Consent text version {version}",
   },
   guide: {
-    overline: "Step 2 of 3",
+    overline: "Finances · Step 2 of 3",
     title: "Set up Meu Pluggy",
     intro:
       "Meu Pluggy is the free personal Open Finance service Feudo reads from. It takes two Pluggy sites: Meu Pluggy, where you connect your banks, and the Pluggy Dashboard, where you get the credentials Feudo asks for next. Both accounts are yours, and Feudo only receives what you connect there.",
@@ -30,7 +58,7 @@ const en = {
     back: "Back",
   },
   form: {
-    overline: "Step 3 of 3",
+    overline: "Finances · Step 3 of 3",
     title: "Paste your credentials",
     intro:
       "Feudo validates the credentials against Meu Pluggy before saving them. They are stored encrypted and never shown again.",
@@ -101,6 +129,7 @@ const en = {
       changeDate: "Change date",
       markIndividual: "Mark as individual account",
     },
+    usedLimit: "Used limit",
     syncFailed: "Last sync failed",
     closed: "Closed on {date}",
     relabelled: "Label updated.",
@@ -180,8 +209,10 @@ const en = {
     },
     deleteDialog: {
       title: "Delete the {institution} connection?",
-      description:
-        "Its accounts disappear from the household right away. Nothing changes in Meu Pluggy.",
+      description: [
+        "These disappear from the household right away and cannot be brought back: its accounts, the transactions, the categories chosen by hand, the marks (internal transfer, joint account, reserve) and the links.",
+        "If you connect the bank again, only the accounts and the last 12 months of transactions come back. Nothing changes in Meu Pluggy.",
+      ],
       confirm: "Delete",
       cancel: "Cancel",
       deleted: "Connection deleted.",
@@ -240,21 +271,49 @@ const en = {
 
 const ptBR = {
   consent: {
-    overline: "Passo 1 de 3",
+    overline: "Finanças · Passo 1 de 3",
     title: "Antes de conectar um banco",
-    paragraphs: [
-      "O Feudo lê, pelo Meu Pluggy, as contas que você conecta lá: contas correntes e poupanças, cartões de crédito e posições de investimento, com saldos e transações. Ele não movimenta dinheiro, não vê a senha do seu banco e não lê nada que você não tenha conectado no Meu Pluggy.",
-      "Suas credenciais do Meu Pluggy (client id e client secret) ficam guardadas criptografadas no servidor e nunca são exibidas de novo. O CPF do titular é guardado só como um hash irreversível, usado para distinguir suas contas das do seu parceiro ou parceira.",
-      "As contas que você conecta entram na sua casa ativa com o rótulo “conta individual” até você marcá-las como conta conjunta. Todos os membros da casa veem as contas, os saldos e as transações do que você conectar, qualquer que seja o rótulo.",
-      "Para a leitura do analista, o Feudo envia à Anthropic o que ele calculou para a casa e as escolhas da casa que entram nesses cálculos, nunca transações: renda, gastos, taxa de poupança e custo fixo do mês; gasto por categoria; transações sem categoria; meses anteriores e se há lançamentos em outra moeda; a reserva, quantos meses ela deve cobrir e onde guardá-la; médias de renda e de gasto no cartão, saldo guardado, investido e em conta corrente, a comparação de bancos e quanto cada um custaria; os pesos dos critérios e os tipos de conta que a casa exige; as correções que a casa fez nos dados dos bancos (o que foi corrigido e a nota ou resposta dada, nunca o texto escrito); os nomes das instituições e, se a casa definiu, a data a partir da qual os cálculos contam. Só quando alguém da casa pede sugestões de categoria, o Feudo envia à Anthropic a descrição da transação como o banco a escreveu, o valor e se é entrada ou saída; a descrição pode trazer um nome, uma data ou parte de um documento. Não vão a data da transação, a conta, o banco nem os campos de documento. As duas coisas usam a chave da Anthropic da própria casa.",
-      "Você pode parar quando quiser: remover suas credenciais interrompe a sincronização e as destrói na hora; excluir uma conexão remove as contas dela, com as transações. Revogar o acesso do Feudo no Meu Pluggy só interrompe as próximas sincronizações: o que o Feudo já leu continua aqui até você remover suas credenciais e excluir suas conexões.",
+    topics: [
+      {
+        heading: "O que o Feudo lê",
+        body: "O Feudo lê, pelo Meu Pluggy, as contas que você conecta lá: contas correntes e poupanças, cartões de crédito e posições de investimento, com saldos e transações. Ele não movimenta dinheiro, não vê a senha do seu banco e não lê nada que você não tenha conectado no Meu Pluggy.",
+      },
+      {
+        heading: "Suas credenciais",
+        body: "Suas credenciais do Meu Pluggy (client id e client secret) ficam guardadas criptografadas no servidor e nunca são exibidas de novo. O CPF do titular é guardado só como um hash irreversível, usado para distinguir suas contas das do seu parceiro ou parceira.",
+      },
+      {
+        heading: "Quem vê na casa",
+        body: "As contas que você conecta entram na sua casa ativa com o rótulo “conta individual” até você marcá-las como conta conjunta. Todos os membros da casa veem as contas, os saldos e as transações do que você conectar, qualquer que seja o rótulo.",
+      },
+      {
+        heading: "O que vai para a IA",
+        body: "Para a leitura do analista, o Feudo envia à Anthropic o que ele calculou para a casa e as escolhas da casa que entram nesses cálculos, nunca transações:",
+        items: [
+          "renda, gastos, taxa de poupança e custo fixo do mês;",
+          "gasto por categoria;",
+          "transações sem categoria;",
+          "meses anteriores e se há lançamentos em outra moeda;",
+          "a reserva, quantos meses ela deve cobrir e onde guardá-la;",
+          "médias de renda e de gasto no cartão, saldo guardado, investido e em conta corrente, a comparação de bancos e quanto cada um custaria;",
+          "os pesos dos critérios e os tipos de conta que a casa exige;",
+          "as correções que a casa fez nos dados dos bancos (o que foi corrigido e a nota ou resposta dada, nunca o texto escrito);",
+          "os nomes das instituições e, se a casa definiu, a data a partir da qual os cálculos contam.",
+        ],
+        closing:
+          "Só quando alguém da casa pede sugestões de categoria, o Feudo envia à Anthropic a descrição da transação como o banco a escreveu, o valor e se é entrada ou saída; a descrição pode trazer um nome, uma data ou parte de um documento. Não vão a data da transação, a conta, o banco nem os campos de documento. As duas coisas usam a chave da Anthropic da própria casa.",
+      },
+      {
+        heading: "Como parar",
+        body: "Você pode parar quando quiser: remover suas credenciais interrompe a sincronização e as destrói na hora; excluir uma conexão remove as contas dela, com as transações. Revogar o acesso do Feudo no Meu Pluggy só interrompe as próximas sincronizações: o que o Feudo já leu continua aqui até você remover suas credenciais e excluir suas conexões.",
+      },
     ],
     checkbox: "Li e autorizo o Feudo a ler os dados descritos acima.",
     continue: "Continuar",
     version: "Versão do texto de consentimento: {version}",
   },
   guide: {
-    overline: "Passo 2 de 3",
+    overline: "Finanças · Passo 2 de 3",
     title: "Configure o Meu Pluggy",
     intro:
       "O Meu Pluggy é o serviço gratuito de Open Finance pessoal de onde o Feudo lê seus dados. São dois sites da Pluggy: o Meu Pluggy, onde você conecta seus bancos, e o Pluggy Dashboard, onde você pega as credenciais que o Feudo pede no próximo passo. As duas contas são suas, e o Feudo só recebe o que você conectar lá.",
@@ -270,7 +329,7 @@ const ptBR = {
     back: "Voltar",
   },
   form: {
-    overline: "Passo 3 de 3",
+    overline: "Finanças · Passo 3 de 3",
     title: "Cole suas credenciais",
     intro:
       "O Feudo valida as credenciais no Meu Pluggy antes de salvar. Elas ficam criptografadas e nunca são exibidas de novo.",
@@ -340,6 +399,7 @@ const ptBR = {
       changeDate: "Alterar data",
       markIndividual: "Marcar como conta individual",
     },
+    usedLimit: "Limite usado",
     syncFailed: "Última sincronização falhou",
     closed: "Encerrada em {date}",
     relabelled: "Rótulo atualizado.",
@@ -421,7 +481,10 @@ const ptBR = {
     },
     deleteDialog: {
       title: "Excluir a conexão com {institution}?",
-      description: "As contas dela somem da casa na hora. Nada muda no Meu Pluggy.",
+      description: [
+        "Somem da casa na hora, sem como desfazer: as contas dela, as transações, as categorias escolhidas à mão, as marcas (transferência interna, conta conjunta, reserva) e os vínculos.",
+        "Se você conectar o banco de novo, voltam só as contas e as transações dos últimos 12 meses. Nada muda no Meu Pluggy.",
+      ],
       confirm: "Excluir",
       cancel: "Cancelar",
       deleted: "Conexão excluída.",

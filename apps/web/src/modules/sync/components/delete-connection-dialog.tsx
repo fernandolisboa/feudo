@@ -44,7 +44,11 @@ export function DeleteConnectionDialog({
             <DialogTitle>
               {interpolate(t.connections.deleteDialog.title, "{institution}", institutionName)}
             </DialogTitle>
-            <DialogDescription>{t.connections.deleteDialog.description}</DialogDescription>
+            <DialogDescription render={<div />} className="flex flex-col gap-2">
+              {t.connections.deleteDialog.description.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </DialogDescription>
           </DialogHeader>
 
           {state.status === "error" ? (

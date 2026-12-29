@@ -1,19 +1,68 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "../strings";
 
+const connectMock = vi.hoisted(() => vi.fn());
+
+const acceptMock = vi.hoisted(() =>
+  vi.fn(() => Promise.resolve({ status: "accepted", consentId: "consent-1" })),
+);
+
 vi.mock("../actions", () => ({
-  acceptConsentAction: vi.fn(() => Promise.resolve({ status: "accepted", consentId: "consent-1" })),
-  connectProviderAction: vi.fn(),
+  acceptConsentAction: acceptMock,
+  connectProviderAction: connectMock,
 }));
 
+import { CONSENT_SCOPE_VERSION, currentConsentScopeText } from "../consent-text";
 import { ConnectBankWizard } from "./connect-bank-wizard";
 
 afterEach(() => {
   cleanup();
+  connectMock.mockReset();
+  acceptMock.mockClear();
 });
+
+const TYPED = [
+  [t.form.clientIdLabel, "clientId", "fictional-client-id"],
+  [t.form.clientSecretLabel, "clientSecret", "fictional-client-secret"],
+  [t.form.itemIdLabel, "providerItemId", "11111111-2222-4333-8444-555555555555"],
+  [t.form.institutionNameLabel, "institutionName", "Banco Exemplo"],
+] as const;
+
+async function acceptConsent() {
+  await act(() => {
+    fireEvent.submit(document.querySelector("form") as HTMLFormElement);
+    return Promise.resolve();
+  });
+  await screen.findByRole("button", { name: t.guide.continue });
+}
+
+function openForm() {
+  fireEvent.click(screen.getByRole("button", { name: t.guide.continue }));
+}
+
+function typeCredentials() {
+  for (const [label, , value] of TYPED) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+}
+
+function expectCredentials() {
+  for (const [label, , value] of TYPED) {
+    expect(screen.getByLabelText<HTMLInputElement>(label).value).toBe(value);
+  }
+}
+
+function expectStandardHeader(step: number, title: string) {
+  const headings = screen.getAllByRole("heading", { level: 1 });
+  expect(headings.map((heading) => heading.textContent)).toEqual([title]);
+  expect(headings[0]?.className).toBe("page-header-title");
+  expect(screen.getByText(`Finanças · Passo ${String(step)} de 3`).className).toBe(
+    "page-header-overline",
+  );
+}
 
 describe("ConnectBankWizard", () => {
   it("links the credentials step to the guide it is given, in a new tab", async () => {
@@ -28,5 +77,107 @@ describe("ConnectBankWizard", () => {
     const link = await screen.findByRole("link", { name: t.form.guideLink });
     expect(link.getAttribute("href")).toBe("/como-usar#meu-pluggy");
     expect(link.getAttribute("target")).toBe("_blank");
+  });
+
+  it("heads each step with the standard page header", async () => {
+    render(<ConnectBankWizard guideHref="/como-usar" />);
+    expectStandardHeader(1, t.consent.title);
+
+    await acceptConsent();
+    expectStandardHeader(2, t.guide.title);
+
+    openForm();
+    expectStandardHeader(3, t.form.title);
+  });
+
+  it("shows the consent in topics, each under its own heading", () => {
+    render(<ConnectBankWizard guideHref="/como-usar" />);
+
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "O que o Feudo lê",
+      "Suas credenciais",
+      "Quem vê na casa",
+      "O que vai para a IA",
+      "Como parar",
+    ]);
+    const items = screen.getAllByRole("listitem").map((item) => item.textContent);
+    expect(items).toHaveLength(9);
+    expect(items.slice(0, -1).every((item) => item.endsWith(";"))).toBe(true);
+    expect(items.at(-1)?.endsWith(".")).toBe(true);
+    expect(screen.getByText(/nunca transações:$/)).toBeDefined();
+    expect(
+      screen.getByText(/^Só quando alguém da casa.*usam a chave da Anthropic da própria casa\.$/),
+    ).toBeDefined();
+    expect(CONSENT_SCOPE_VERSION).toBe("2026-12-29");
+  });
+
+  it("stores as consent text exactly what the screen shows, headings included", () => {
+    const { container } = render(<ConnectBankWizard guideHref="/como-usar" />);
+
+    const shown = [...container.querySelectorAll("h2, h2 ~ p, h2 ~ ul > li")]
+      .map((element) => element.textContent)
+      .join(" ");
+
+    expect(currentConsentScopeText().replace(/\s+/g, " ")).toBe(shown.replace(/\s+/g, " "));
+    expect(shown).toContain("Como parar");
+  });
+
+  it("sends the ticked consent again after an error", async () => {
+    acceptMock.mockResolvedValueOnce({
+      status: "error",
+      consentId: "",
+      message: "Não deu.",
+    } as never);
+    render(<ConnectBankWizard guideHref="/como-usar" />);
+    const checkbox = screen.getByRole("checkbox");
+    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole("button", { name: t.consent.continue }));
+    await screen.findByRole("alert");
+    expect(checkbox.getAttribute("aria-checked")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: t.consent.continue }));
+
+    await screen.findByRole("button", { name: t.guide.continue });
+    expect(acceptMock).toHaveBeenCalledTimes(2);
+    const calls = acceptMock.mock.calls as unknown as [unknown, FormData][];
+    expect(calls[1]?.[1].get("accepted")).toBe("on");
+  });
+
+  it("keeps what was typed after an error", async () => {
+    connectMock.mockResolvedValue({ status: "error", message: "Não deu." });
+    render(<ConnectBankWizard guideHref="/como-usar" />);
+    await acceptConsent();
+    openForm();
+    typeCredentials();
+
+    fireEvent.click(screen.getByRole("button", { name: t.form.submit }));
+    await screen.findByRole("alert");
+    expectCredentials();
+
+    fireEvent.click(screen.getByRole("button", { name: t.form.submit }));
+    await waitFor(() => {
+      expect(connectMock).toHaveBeenCalledTimes(2);
+    });
+    const sent = connectMock.mock.calls[1]?.[1] as FormData;
+    for (const [, name, value] of TYPED) {
+      expect(sent.get(name)).toBe(value);
+    }
+  });
+
+  it("keeps what was typed across Back to the guide and to the consent", async () => {
+    render(<ConnectBankWizard guideHref="/como-usar" />);
+    await acceptConsent();
+    openForm();
+    typeCredentials();
+
+    fireEvent.click(screen.getByRole("button", { name: t.form.back }));
+    openForm();
+    expectCredentials();
+
+    fireEvent.click(screen.getByRole("button", { name: t.form.back }));
+    fireEvent.click(screen.getByRole("button", { name: t.guide.back }));
+    await acceptConsent();
+    openForm();
+    expectCredentials();
   });
 });
