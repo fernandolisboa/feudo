@@ -2,7 +2,8 @@ import type { Categorization } from "./categorize";
 import { matchesPattern, normalizeDescription, rulePatternFromDescription } from "./description";
 import { suggestionFingerprint } from "./fingerprint";
 import { isSameAmount, sameAmountGroup } from "./same-amount";
-import type { SubcategoryRef, TransactionDirection } from "./taxonomy";
+import { productSubcategory, type SubcategoryRef, type TransactionDirection } from "./taxonomy";
+import type { LedgerAccountType } from "../transfers/resolve-ledger";
 
 export type QueueCandidate = {
   id: string;
@@ -12,6 +13,7 @@ export type QueueCandidate = {
   currency: string;
   date: string;
   categorization: Categorization | null;
+  accountType: LedgerAccountType;
   // undefined: no AI row for this transaction under the current prompt
   // version. null: asked, and the model gave no answer. A SubcategoryRef:
   // the model's answer. Absent entirely (every candidate undefined) must
@@ -25,17 +27,30 @@ export type CategorySuggestion =
   | { subcategory: SubcategoryRef; reason: "ai" }
   | { subcategory: SubcategoryRef; reason: "credit" };
 
+export type NoSuggestionCause = "none" | "conflicting" | "card_credit" | "refund";
+
 export type QueueItem = {
   id: string;
   type: TransactionDirection;
   pattern: string;
   suggestion: CategorySuggestion | null;
-  conflictingHistory: boolean;
+  noSuggestionCause: NoSuggestionCause;
   sameAmountCount: number;
   similarCount: number;
 };
 
 const CREDIT_FALLBACK: SubcategoryRef = { type: "product", id: "income.other" };
+
+const REFUND_WORDS = new Set([
+  "ESTORNO",
+  "ESTORNADO",
+  "ESTORNADA",
+  "DEVOLUCAO",
+  "DEVOLVIDO",
+  "DEVOLVIDA",
+  "REEMBOLSO",
+  "REEMBOLSADO",
+]);
 
 type Normalized = QueueCandidate & { normalized: string };
 type Categorized = Normalized & { categorization: Categorization };
@@ -110,6 +125,16 @@ function historySuggestion(
   return { suggestion: null, conflicting: only !== undefined };
 }
 
+function notIncomeCause(row: Normalized): "card_credit" | "refund" | null {
+  if (row.type !== "credit") return null;
+  if (row.accountType === "credit_card") return "card_credit";
+  return row.normalized.split(" ").some((word) => REFUND_WORDS.has(word)) ? "refund" : null;
+}
+
+function isIncome(ref: SubcategoryRef): boolean {
+  return ref.type === "product" && productSubcategory(ref.id).kind === "income";
+}
+
 // Several uncategorized rows can share a fingerprint (same normalized
 // description, absolute amount, currency and direction): when only some of
 // them carry their own AI answer, the others inherit it. Among the rows that
@@ -154,7 +179,9 @@ function buildAiAnswersByFingerprint(
 // nothing from history, an AI suggestion asked for this transaction or
 // inherited from one sharing its fingerprint comes next; then money coming
 // in with no suggestion at all leans to income, because unclassified credits
-// are where a household's income hides.
+// are where a household's income hides. A credit on a card is never income
+// (not even from the AI, which is not told the account type, ADR-0014), and
+// neither is one that reads as a refund.
 export function buildCategorizationQueue(candidates: readonly QueueCandidate[]): QueueItem[] {
   const normalized: Normalized[] = candidates.map((candidate) => ({
     ...candidate,
@@ -179,20 +206,27 @@ export function buildCategorizationQueue(candidates: readonly QueueCandidate[]):
       row.aiSuggestion !== undefined
         ? row.aiSuggestion
         : (aiAnswersByFingerprint.get(suggestionFingerprint(row)) ?? undefined);
+    const notIncome = notIncomeCause(row);
     const aiSuggestion: CategorySuggestion | null =
-      aiAnswer !== undefined && aiAnswer !== null
+      aiAnswer !== undefined &&
+      aiAnswer !== null &&
+      !(notIncome === "card_credit" && isIncome(aiAnswer))
         ? { subcategory: aiAnswer, reason: "ai" as const }
         : null;
     const suggestion =
       fromHistory.suggestion ??
       aiSuggestion ??
-      (row.type === "credit" ? { subcategory: CREDIT_FALLBACK, reason: "credit" as const } : null);
+      (row.type === "credit" && notIncome === null
+        ? { subcategory: CREDIT_FALLBACK, reason: "credit" as const }
+        : null);
     return {
       id: row.id,
       type: row.type,
       pattern,
       suggestion,
-      conflictingHistory: fromHistory.conflicting,
+      noSuggestionCause: fromHistory.conflicting
+        ? "conflicting"
+        : ((suggestion === null ? notIncome : null) ?? "none"),
       sameAmountCount: similar.filter((other) => isSameAmount(other, row)).length,
       similarCount: similar.length,
     };

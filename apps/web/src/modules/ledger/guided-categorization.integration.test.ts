@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 
 import { listFinancialDataAccessForExport } from "@/modules/audit";
 import { householdScope } from "@/modules/households";
-import { seedSyncedConnection, seedTransaction } from "@/modules/sync/test/seed-synced-connection";
+import {
+  seedAccount,
+  seedSyncedConnection,
+  seedTransaction,
+} from "@/modules/sync/test/seed-synced-connection";
 import { withTwoUsers } from "@/modules/sync/test/with-two-users";
 
 import { categorizeTransaction, deferCategorization } from "./categorization-service";
@@ -170,6 +174,43 @@ describe("guided categorization (integration)", () => {
         t.guided.suggestion.none,
         t.guided.suggestion.none,
       ]);
+    });
+  });
+
+  it("suggests no income for money coming into a card or reading as a refund, and says why", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        accounts: [
+          seedAccount(),
+          seedAccount({ providerAccountId: "card", type: "credit_card", name: "Cartão" }),
+        ],
+        transactions: [
+          seedTransaction({
+            providerTransactionId: "card-credit",
+            providerAccountId: "card",
+            date: "2026-09-07",
+            description: "LOJA EXEMPLO",
+            type: "credit",
+            amountCentavos: 9000,
+          }),
+          seedTransaction({
+            providerTransactionId: "refund",
+            date: "2026-09-06",
+            description: "ESTORNO LOJA EXEMPLO DOIS",
+            type: "credit",
+            amountCentavos: 8000,
+          }),
+        ],
+      });
+
+      const props = await getGuidedCategorizationProps(userA.session, NOW);
+
+      expect(props.items.map((item) => [item.suggestion, item.noSuggestionReason])).toEqual([
+        [null, t.guided.suggestion.cardCredit],
+        [null, t.guided.suggestion.refund],
+      ]);
+      expect(props.aiPendingCount).toBe(2);
     });
   });
 

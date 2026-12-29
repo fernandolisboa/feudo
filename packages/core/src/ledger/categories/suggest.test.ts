@@ -27,6 +27,7 @@ function candidate(overrides: Partial<QueueCandidate>): QueueCandidate {
     currency: "BRL",
     date: "2026-09-10",
     categorization: null,
+    accountType: "checking",
     ...overrides,
   };
 }
@@ -127,7 +128,7 @@ describe("buildCategorizationQueue", () => {
     const item = queue.find((queued) => queued.id === dollars.id);
 
     expect(item?.suggestion).toBeNull();
-    expect(item?.conflictingHistory).toBe(true);
+    expect(item?.noSuggestionCause).toBe("conflicting");
     expect([item?.sameAmountCount, item?.similarCount]).toEqual([1, 2]);
   });
 
@@ -213,7 +214,7 @@ describe("buildCategorizationQueue", () => {
     ]);
 
     expect(queue[0]?.suggestion).toBeNull();
-    expect(queue[0]?.conflictingHistory).toBe(true);
+    expect(queue[0]?.noSuggestionCause).toBe("conflicting");
   });
 
   it("tells no history at all apart from history that disagrees", () => {
@@ -223,9 +224,9 @@ describe("buildCategorizationQueue", () => {
       candidate({ description: "LOJA B", amountCentavos: -300 }),
     ]);
 
-    expect(queue.map((item) => [item.pattern, item.conflictingHistory])).toEqual([
-      ["LOJA A", false],
-      ["LOJA B", false],
+    expect(queue.map((item) => [item.pattern, item.noSuggestionCause])).toEqual([
+      ["LOJA A", "none"],
+      ["LOJA B", "none"],
     ]);
   });
 
@@ -240,7 +241,7 @@ describe("buildCategorizationQueue", () => {
       subcategory: { type: "product", id: "income.other" },
       reason: "credit",
     });
-    expect(queue[0]?.conflictingHistory).toBe(true);
+    expect(queue[0]?.noSuggestionCause).toBe("conflicting");
   });
 
   it("on a tie, follows the most recent categorized transaction", () => {
@@ -458,6 +459,114 @@ describe("buildCategorizationQueue", () => {
     expect(counts.get(second.id)).toEqual([1, 2]);
     expect(counts.get(other.id)).toEqual([0, 2]);
     expect(counts.get(credit.id)).toEqual([0, 0]);
+  });
+});
+
+describe("buildCategorizationQueue on money coming in that is not income", () => {
+  const incoming = { type: "credit" as const, amountCentavos: 5000 };
+
+  it("never falls back to income for a credit on a credit card", () => {
+    const [item] = buildCategorizationQueue([
+      candidate({ ...incoming, description: "LOJA A", accountType: "credit_card" }),
+    ]);
+
+    expect(item?.suggestion).toBeNull();
+    expect(item?.noSuggestionCause).toBe("card_credit");
+  });
+
+  it.each([
+    "Estorno compra LOJA A",
+    "COMPRA ESTORNADO",
+    "TARIFA ESTORNADA",
+    "Devolução Pix",
+    "PIX DEVOLVIDO",
+    "TED DEVOLVIDA",
+    "REEMBOLSO PLANO",
+    "VALOR REEMBOLSADO",
+  ])("never falls back to income for a credit reading %s, on any account", (description) => {
+    for (const accountType of ["checking", "savings", "investment"] as const) {
+      const [item] = buildCategorizationQueue([
+        candidate({ ...incoming, description, accountType }),
+      ]);
+      expect(item?.suggestion).toBeNull();
+      expect(item?.noSuggestionCause).toBe("refund");
+    }
+  });
+
+  it("reads only whole words as a refund", () => {
+    const [item] = buildCategorizationQueue([
+      candidate({ ...incoming, description: "ESTORNOS LTDA" }),
+    ]);
+
+    expect(item?.suggestion?.reason).toBe("credit");
+    expect(item?.noSuggestionCause).toBe("none");
+  });
+
+  it("says nothing about refunds on money going out", () => {
+    const [item] = buildCategorizationQueue([
+      candidate({ description: "ESTORNO LOJA A", accountType: "credit_card" }),
+    ]);
+
+    expect(item?.noSuggestionCause).toBe("none");
+  });
+
+  it("calls a refund on a card a card credit, and disagreeing history conflicting before either", () => {
+    const [card] = buildCategorizationQueue([
+      candidate({ ...incoming, description: "ESTORNO LOJA A", accountType: "credit_card" }),
+    ]);
+    expect(card?.noSuggestionCause).toBe("card_credit");
+
+    const [conflicting] = buildCategorizationQueue([
+      candidate({ type: "credit", amountCentavos: 300, categorization: categorized(SALARY) }),
+      candidate({ type: "credit", amountCentavos: 450, categorization: categorized(GROCERIES) }),
+      candidate({ ...incoming, accountType: "credit_card" }),
+    ]);
+    expect(conflicting?.noSuggestionCause).toBe("conflicting");
+    expect(conflicting?.suggestion).toBeNull();
+  });
+
+  it("drops an AI income suggestion, own or inherited, for a credit on a card", () => {
+    const asked = candidate({
+      ...incoming,
+      description: "LOJA A",
+      accountType: "credit_card",
+      aiSuggestion: SALARY,
+    });
+    const sibling = candidate({ ...incoming, description: "LOJA A", accountType: "credit_card" });
+
+    const queue = buildCategorizationQueue([asked, sibling]);
+
+    expect(queue.map((item) => [item.suggestion, item.noSuggestionCause])).toEqual([
+      [null, "card_credit"],
+      [null, "card_credit"],
+    ]);
+  });
+
+  it("keeps an AI spending suggestion for a credit on a card", () => {
+    const [item] = buildCategorizationQueue([
+      candidate({ ...incoming, accountType: "credit_card", aiSuggestion: GROCERIES }),
+    ]);
+
+    expect(item?.suggestion).toEqual({ subcategory: GROCERIES, reason: "ai" });
+  });
+
+  it("keeps the household's own history for a card credit and for a refund", () => {
+    for (const accountType of ["credit_card", "checking"] as const) {
+      const queue = buildCategorizationQueue([
+        candidate({
+          ...incoming,
+          description: "ESTORNO LOJA A",
+          categorization: categorized(SALARY),
+        }),
+        candidate({ ...incoming, description: "ESTORNO LOJA A", accountType }),
+      ]);
+
+      expect(queue[0]?.suggestion).toEqual({
+        subcategory: SALARY,
+        reason: "history_amount",
+        matches: 1,
+      });
+    }
   });
 });
 

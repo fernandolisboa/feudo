@@ -575,6 +575,10 @@ const en = {
       none: "No suggestion yet: nothing with this description has a category.",
       conflicting:
         "No suggestion: transactions with this description are in different categories, and none has this amount.",
+      cardCredit:
+        "No suggestion: money coming into a card is not income. If it is a refund, choose the category of the purchase; if it is the bill payment, mark it as an internal transfer.",
+      refund:
+        "No suggestion: this looks like a refund or reimbursement, which is not income. Choose the category of the original expense.",
     },
     categoryLabel: "Category",
     placeholder: "Choose a category",
@@ -1022,6 +1026,10 @@ const ptBR = {
       none: "Ainda sem sugestão: nada com esta descrição tem categoria.",
       conflicting:
         "Sem sugestão: as transações com esta descrição estão em categorias diferentes, e nenhuma tem este valor.",
+      cardCredit:
+        "Sem sugestão: dinheiro que entra no cartão não é renda. Se for um estorno, escolha a categoria da compra; se for o pagamento da fatura, marque como transferência interna.",
+      refund:
+        "Sem sugestão: parece um estorno ou reembolso, que não é renda. Escolha a categoria do gasto original.",
     },
     categoryLabel: "Categoria",
     placeholder: "Escolha uma categoria",

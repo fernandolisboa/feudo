@@ -54,6 +54,18 @@ describe("aiBatchRowsFor", () => {
     expect(rows[0]?.eligible).toBe(true);
   });
 
+  it("keeps a card credit and a refund eligible, with no suggestion of their own", () => {
+    const rows = aiBatchRowsFor(
+      [
+        row({ id: "card", accountType: "credit_card" }),
+        row({ id: "refund", description: "ESTORNO LOJA EXEMPLO" }),
+      ],
+      [],
+    );
+
+    expect(rows.map((r) => r.eligible)).toEqual([true, true]);
+  });
+
   it("marks a transaction the household's own history already places as ineligible", () => {
     const history = row({
       id: "history",

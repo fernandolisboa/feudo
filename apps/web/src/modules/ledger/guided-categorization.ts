@@ -3,6 +3,7 @@ import {
   buildCategorizationQueue,
   summarizeUncategorized,
   type CategorySuggestion,
+  type NoSuggestionCause,
   type SubcategoryRef,
   type TransactionDirection,
 } from "@feudo/core";
@@ -79,6 +80,19 @@ function suggestionReason(suggestion: CategorySuggestion, target: string): strin
   }
 }
 
+function noSuggestionReason(cause: NoSuggestionCause): string {
+  switch (cause) {
+    case "none":
+      return t.guided.suggestion.none;
+    case "conflicting":
+      return t.guided.suggestion.conflicting;
+    case "card_credit":
+      return t.guided.suggestion.cardCredit;
+    case "refund":
+      return t.guided.suggestion.refund;
+  }
+}
+
 function suggestionSource(reason: CategorySuggestion["reason"]): GuidedSuggestionSource {
   switch (reason) {
     case "history_amount":
@@ -144,6 +158,7 @@ export async function getGuidedCategorizationProps(
       currency: row.currency,
       date: row.date,
       categorization: row.categorization,
+      accountType: row.accountType,
       aiSuggestion: options.aiSuggestions.get(row.id),
     })),
   );
@@ -175,9 +190,7 @@ export async function getGuidedCategorizationProps(
           sameAmountCount: item.sameAmountCount,
           similarCount: item.similarCount,
           suggestion: suggestionView(item.suggestion, taxonomy),
-          noSuggestionReason: item.conflictingHistory
-            ? t.guided.suggestion.conflicting
-            : t.guided.suggestion.none,
+          noSuggestionReason: noSuggestionReason(item.noSuggestionCause),
           deferred: deferredIds.has(row.id),
         },
       ];
