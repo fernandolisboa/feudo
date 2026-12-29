@@ -1,4 +1,4 @@
-import { and, eq, exists, sql } from "drizzle-orm";
+import { isNull, and, eq, exists, sql } from "drizzle-orm";
 
 import {
   isProductCategoryId,
@@ -136,6 +136,7 @@ export function createCategorizationRepository(scope: HouseholdScope) {
     return and(
       eq(bankTransaction.id, transactionId),
       eq(bankAccount.householdId, scope.householdId),
+      isNull(bankTransaction.removedAt),
     );
   }
 
@@ -530,6 +531,7 @@ export function createCategorizationRepository(scope: HouseholdScope) {
           and(
             eq(categorizationDeferral.householdId, scope.householdId),
             eq(bankAccount.householdId, scope.householdId),
+            isNull(bankTransaction.removedAt),
           ),
         );
       return new Set(rows.map((row) => row.transactionId));

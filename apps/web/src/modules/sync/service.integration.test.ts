@@ -286,9 +286,11 @@ describe("connectProvider (integration)", () => {
             status: "ok",
             client: {
               describeConnection: (itemId) => real.describeConnection(itemId),
+              listTransactionsCreatedSince: (account, since) =>
+                real.listTransactionsCreatedSince(account, since),
+              findTransactions: (account, ids) => real.findTransactions(account, ids),
               listInvestmentPositions: (itemId) => real.listInvestmentPositions(itemId),
-              listTransactionsSince: (accountId, since) =>
-                real.listTransactionsSince(accountId, since),
+              listTransactionsSince: (account, since) => real.listTransactionsSince(account, since),
               listAccounts,
             },
           }),
@@ -374,15 +376,18 @@ describe("connectProvider (integration)", () => {
             status: "ok",
             client: {
               describeConnection: (itemId) => real.describeConnection(itemId),
+              listTransactionsCreatedSince: (account, since) =>
+                real.listTransactionsCreatedSince(account, since),
+              findTransactions: (account, ids) => real.findTransactions(account, ids),
               listAccounts: (itemId) => real.listAccounts(itemId),
               listInvestmentPositions: (itemId) => real.listInvestmentPositions(itemId),
-              listTransactionsSince: (accountId, since) => {
+              listTransactionsSince: (account, since) => {
                 windows.push(since);
                 calls += 1;
                 if (calls === 1) {
                   throw new ProviderListingTooLongError("transactions");
                 }
-                return real.listTransactionsSince(accountId, since);
+                return real.listTransactionsSince(account, since);
               },
             },
           }),
@@ -436,9 +441,12 @@ describe("connectProvider (integration)", () => {
             status: "ok",
             client: {
               describeConnection: (itemId) => real.describeConnection(itemId),
+              listTransactionsCreatedSince: (account, since) =>
+                real.listTransactionsCreatedSince(account, since),
+              findTransactions: (account, ids) => real.findTransactions(account, ids),
               listAccounts: (itemId) => real.listAccounts(itemId),
               listInvestmentPositions: (itemId) => real.listInvestmentPositions(itemId),
-              listTransactionsSince: (_accountId, since) => {
+              listTransactionsSince: (_account, since) => {
                 windows.push(since);
                 calls += 1;
                 if (calls === 1) {
@@ -498,6 +506,9 @@ describe("connectProvider (integration)", () => {
             status: "ok",
             client: {
               describeConnection: (itemId) => real.describeConnection(itemId),
+              listTransactionsCreatedSince: (account, since) =>
+                real.listTransactionsCreatedSince(account, since),
+              findTransactions: (account, ids) => real.findTransactions(account, ids),
               listAccounts: (itemId) => real.listAccounts(itemId),
               listInvestmentPositions: (itemId) => real.listInvestmentPositions(itemId),
               listTransactionsSince: () => {

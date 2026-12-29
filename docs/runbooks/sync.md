@@ -58,7 +58,9 @@ credential, consent or connection; household A never lists or relabels household
    provider failure after the credential check leaves no half-synced connection. Pluggy exposes no
    field with the underlying bank for a MeuPluggy item — every real connection's connector name is
    "MeuPluggy" — so this step's optional "Nome do banco" field lets the member type the actual bank;
-   left blank, the connection is stored under the provider's own name (#69).
+   left blank, the connection is stored under the provider's own name (#69). An item whose
+   status is `LOGIN_ERROR` is refused (`reauthorization_required`) before anything else is read, and
+   the item's `lastUpdatedAt` is stored as `provider_updated_at`.
 
 More banks: "Adicionar conexão" (`addConnectionAction`) reuses the stored credentials and records a
 fresh consent row for the new connection; it takes the same optional bank name.
@@ -83,15 +85,16 @@ concurrent submit of the same Item ID is reported as already connected.
 ## Providers (ADR-0005)
 
 `DataProvider` (`provider/provider.ts`) has one method, `authenticate(credentials)`, returning a
-`ProviderClient` with `describeConnection`, `listAccounts`, `listInvestmentPositions` and
-`listTransactionsSince`; every payload is normalized into `normalizedAccountSchema` /
+`ProviderClient` with `describeConnection`, `listAccounts`, `listInvestmentPositions`,
+`listTransactionsSince`, `listTransactionsCreatedSince` and `findTransactions`; every payload is normalized into `normalizedAccountSchema` /
 `normalizedTransactionSchema` before anything else touches it. Investment positions are accounts
 of type `investment`. The interface reads only: asking Pluggy to update a Meu Pluggy connection
 answers 400, and Meu Pluggy refreshes it every 24 hours anyway (ADR-0005).
 
 - `pluggy`: `provider/pluggy-provider.ts`, `https://api.pluggy.ai`, `POST /auth` → `X-API-KEY`,
   `GET /items/{id}`, `GET /accounts?itemId`, `GET /investments?itemId`,
-  `GET /v2/transactions?accountId&dateFrom`, which pages by cursor: the `after` value inside the
+  `GET /v2/transactions?accountId` with one of `dateFrom`, `createdAtFrom` or `ids` (chunks of 100),
+  which pages by cursor: the `after` value inside the
   response's `next` is what the following request carries, and a cursor that repeats or is missing
   raises `ProviderResponseShapeError`. The paged `GET /transactions` it replaces was retired by
   Pluggy and answers 410. Shapes in
@@ -105,6 +108,57 @@ answers 400, and Meu Pluggy refreshes it every 24 hours anyway (ADR-0005).
 `DATA_PROVIDER=pluggy|fake` (default `pluggy`) selects the implementation; `fake` is refused when
 `VERCEL_ENV=production` (`env.ts`).
 
+## Reading a connection
+
+The daily and the manual sync do the same for each connection:
+
+1. `describeConnection`. Item status `LOGIN_ERROR` (a Meu Pluggy authorization that expired, after a
+   year, or that the bank refused) records `reauthorization_required` and reads nothing else: Pluggy
+   answers every read of such an item with an empty list, which would close every account. An item
+   that no longer answers records `provider_unavailable`. Otherwise the item's `lastUpdatedAt` is
+   stored as `bank_connection.provider_updated_at` (an absent one keeps the previous value), which is
+   what "Atualização" and the 48h stale notice read.
+2. Accounts and investment positions, then transactions per account (`accountReadWindow`,
+   `transactions-window.ts`). An account with rows in the ledger (removed ones included) reads
+   `createdAtFrom` = the later of last sync minus 7 days and the connection's creation, then
+   `dateFrom` = last sync minus 7 days, the dated read winning on the same id. A created-since listing
+   past the page cap is logged and skipped; the dated read still runs. An account with no rows reads
+   `dateFrom` = the later of `first_sync_since` and twelve months, with no created-since read. A
+   connection that never synced but has rows reads `dateFrom` twelve months back only.
+3. Removal and return. These stored rows that neither read returned are asked for by id:
+   - live rows dated inside the `dateFrom` window;
+   - live rows dated within 7 days of a newly created row dated before the window or in its first 7
+     days, which is how a replacement under a new id is caught;
+   - separately, the 200 most recently removed rows of the last 60 days, so one that comes back
+     outside the windows is noticed.
+
+   Found, it is stored again (clearing `removed_at`); a live row not found gets
+   `bank_transaction.removed_at` in the same transaction as the upserts; a removed one not found keeps
+   its date. The two lookups are separate: a provider failure on one changes nothing for that step on that
+   account this run and logs the connection id. Rows are never deleted, so categories, marks and links come back with them, unless
+   the other leg of a link was linked again meanwhile, which replaces the hidden link.
+
+An international purchase arrives in its original currency; when Pluggy sends
+`amountInAccountCurrency`, that is what is stored, in the account's currency.
+
+### Re-reading further back
+
+`bank_connection.reread_since` is null unless an operator sets it. It only moves the next sync's
+`dateFrom` earlier (the earlier of that date and the account's normal window); the created-since read
+and the backfill of an account with no rows happen as usual, so a date later than the normal window
+changes nothing and leaves no gap. Removals are reconciled over the whole window, and the column is
+cleared in the same transaction. `listing_too_long` or `too_slow` clear it too, so the daily read
+goes back to normal (pick a later date and ask again); other failures leave it for the next run. A
+failed re-read never narrows a first sync.
+
+It rewrites stored transactions, so it needs the owner's yes. It is the one operator write to
+production outside migrations (`database.md`).
+
+1. Right before, create a Neon branch of production named `before-reread-<date>`, with an expiry of
+   at most 7 days. It holds financial data and would otherwise outlive an account deletion.
+2. Run `update bank_connection set reread_since = '<yyyy-mm-dd>' where id = '<connection id>';`.
+3. After the next sync, check the result. Delete the branch as soon as it is no longer needed.
+
 ## The daily run (`/api/cron/sync`, `syncAllConnections`)
 
 The cron route's response is `{ ok, steps: { connections: { ok, synced, failed, gone, unreached } } }`
@@ -112,8 +166,8 @@ The cron route's response is `{ ok, steps: { connections: { ok, synced, failed, 
 
 - `synced` / `failed`: connections attempted this run and how each ended; a failed one's
   `bank_connection.last_sync_error` names why (`provider_unavailable`, `listing_too_long`,
-  `too_slow`, `timed_out`, `invalid_credentials`, `no_credentials`, `credentials_unreadable`,
-  `failed`).
+  `too_slow`, `timed_out`, `invalid_credentials`, `reauthorization_required`, `no_credentials`,
+  `credentials_unreadable`, `failed`).
 - `gone`: the connection was deleted (by its owner, through the app) while this run was reading it;
   nothing was recorded for it, nothing to act on. Recording a failure and counting a connection as
   `failed` happen in that order, so a delete racing the failure write is counted `gone`, never both.
@@ -161,19 +215,17 @@ different for what to do next:
   connection got less than its full slice — about where it landed in the queue, not its own size.
 - `listing_too_long`: a listing kept offering more pages than the provider paginators' cap.
 
-All three clear `last_sync_error` on the next successful sync like any other error. A first sync
-(no transactions in the ledger yet for this connection) that fails `listing_too_long` or `too_slow`
-sets `first_sync_since` to the previous month once, the first time it happens, if still unset. A lone
+All three clear `last_sync_error` on the next successful sync like any other error. A sync reading
+the first-sync window for at least one account (one with no rows in the ledger yet) that fails `listing_too_long` or `too_slow`
+sets `first_sync_since` to the previous month, unless it already holds that month or a later one. A lone
 `timed_out` does not narrow by itself, since on its own it says nothing about this connection's own
 size; but two deadline aborts in a row for the same connection, this run's `timed_out` following a
 `too_slow` or `timed_out` read off the row before this run's own outcome overwrites it, do narrow,
 since that pattern means the connection keeps losing its slice to something else in the queue rather
 than to its own history — otherwise a first sync queued behind a stuck connection would land just
-under its slice every single run and never make progress. Once set, `first_sync_since` is not touched
-again: an intervening `timed_out` or provider outage, or even a narrowed sync that succeeds with zero
-new transactions, leaves it as is. It only stops mattering once the ledger actually holds a
-transaction for this connection, at which point the incremental window applies and `first_sync_since`
-is never read again. A connection whose first sync is already narrowed and still comes back
+under its slice every single run and never make progress. `first_sync_since` only ever moves later and is never cleared: an intervening `timed_out` or provider outage, or even a narrowed sync that succeeds with zero
+new transactions, leaves it as is. It is only read for accounts
+with no rows in the ledger yet. A connection whose first sync is already narrowed and still comes back
 `too_slow` or `listing_too_long` cannot narrow any further: there is no month narrower than the one
 already set, so it keeps failing visibly at up to half the run's budget every run and needs a human,
 not another retry — an operator signal that its own history, not the run's clock, is the problem. The

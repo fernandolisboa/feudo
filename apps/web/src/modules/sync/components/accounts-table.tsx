@@ -5,7 +5,13 @@ import { PaginatedTable } from "@/ui/paginated-table";
 import { TableCell, TableHead, TableRow } from "@/ui/table";
 import { formatIsoDate } from "@/lib/format-date";
 import { interpolate } from "@/lib/interpolate";
-import { closedLabel, describeFreshness, freshnessLabel, isStale } from "../freshness";
+import {
+  closedLabel,
+  describeFreshness,
+  displayedAsOf,
+  freshnessLabel,
+  isStale,
+} from "../freshness";
 import type { HouseholdAccount } from "../repository";
 import { AccountRowActions } from "./account-row-actions";
 import { t } from "../strings";
@@ -47,7 +53,7 @@ export function AccountsTable({
       rows={accounts.map((account) => {
         const updated =
           account.closedAt === null
-            ? freshnessLabel(describeFreshness(account.syncedAt, now, timeZone))
+            ? freshnessLabel(describeFreshness(displayedAsOf(account), now, timeZone))
             : closedLabel(account.closedAt, timeZone);
         return (
           <TableRow key={account.id} className="h-[var(--density-row)]">

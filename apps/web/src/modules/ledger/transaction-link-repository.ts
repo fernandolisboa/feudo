@@ -1,4 +1,15 @@
-import { and, eq, exists, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+  TransactionRollbackError,
+  type SQL,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import type { DismissedLinkPair, TransactionLink, TransactionLinkKind } from "@feudo/core";
@@ -60,7 +71,8 @@ export function createTransactionLinkRepository(scope: HouseholdScope) {
           eq(creditAccount.id, creditTransaction.accountId),
           eq(creditAccount.householdId, scope.householdId),
         ),
-      );
+      )
+      .where(and(isNull(debitTransaction.removedAt), isNull(creditTransaction.removedAt)));
     return rows;
   }
 
@@ -125,6 +137,8 @@ export function createTransactionLinkRepository(scope: HouseholdScope) {
       .where(
         and(
           eq(debitTransaction.id, input.debitTransactionId),
+          isNull(debitTransaction.removedAt),
+          isNull(creditTransaction.removedAt),
           eq(debitTransaction.type, "debit"),
           eq(creditTransaction.type, "credit"),
           eq(debitTransaction.accountId, creditTransaction.accountId),
@@ -135,17 +149,56 @@ export function createTransactionLinkRepository(scope: HouseholdScope) {
       .limit(1);
 
     try {
-      const written = await db
-        .insert(transactionLink)
-        .select(values)
-        .returning({ id: transactionLink.id });
-      return written.length > 0 ? "ok" : "not_found";
+      return await db.transaction(async (tx) => {
+        await dropHiddenLinks(tx, input);
+        const written = await tx
+          .insert(transactionLink)
+          .select(values)
+          .returning({ id: transactionLink.id });
+        if (written.length === 0) {
+          tx.rollback();
+        }
+        return "ok" as const;
+      });
     } catch (error) {
-      if (hasSqlState(error, POSTGRES_UNIQUE_VIOLATION)) {
+      if (
+        error instanceof TransactionRollbackError ||
+        hasSqlState(error, POSTGRES_UNIQUE_VIOLATION)
+      ) {
         return "not_found";
       }
       throw error;
     }
+  }
+
+  // A link with a removed leg is hidden, yet would still hold its other leg
+  // against a new one (a transaction is in at most one link), so confirming a
+  // pair replaces it. A refused confirm rolls this back.
+  async function dropHiddenLinks(db: Database, input: ConfirmLinkInput): Promise<void> {
+    const legs = [input.debitTransactionId, input.creditTransactionId];
+    const own = (condition?: SQL) =>
+      db
+        .select({ id: bankTransaction.id })
+        .from(bankTransaction)
+        .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
+        .where(and(eq(bankAccount.householdId, scope.householdId), condition));
+    const ownRemoved = own(isNotNull(bankTransaction.removedAt));
+    await db
+      .delete(transactionLink)
+      .where(
+        and(
+          or(
+            inArray(transactionLink.debitTransactionId, legs),
+            inArray(transactionLink.creditTransactionId, legs),
+          ),
+          inArray(transactionLink.debitTransactionId, own()),
+          inArray(transactionLink.creditTransactionId, own()),
+          or(
+            inArray(transactionLink.debitTransactionId, ownRemoved),
+            inArray(transactionLink.creditTransactionId, ownRemoved),
+          ),
+        ),
+      );
   }
 
   // Idempotent within scope, like clearTransferMark: "ok" whether or not a
@@ -182,7 +235,13 @@ export function createTransactionLinkRepository(scope: HouseholdScope) {
           eq(creditAccount.householdId, scope.householdId),
         ),
       )
-      .where(eq(debitTransaction.id, debitTransactionId))
+      .where(
+        and(
+          eq(debitTransaction.id, debitTransactionId),
+          isNull(debitTransaction.removedAt),
+          isNull(creditTransaction.removedAt),
+        ),
+      )
       .limit(1);
 
     const written = await db
