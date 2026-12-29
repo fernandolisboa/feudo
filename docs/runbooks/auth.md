@@ -53,10 +53,14 @@ Because of this, `signUp`, `signIn`, `resendVerification` and `signOut` never ca
 `getAuth().api.*` directly — `auth.api.*` calls skip Better Auth's router-level rate limiter
 entirely (it only runs in `onRequest`, which `auth.handler()` executes and `dispatchAuthEndpoint`
 does not). Instead they build a `Request` and call `getAuth().handler(request)`, forwarding the
-caller's headers so IP-based rate limiting sees the real request. The one exception is
-`confirmEmail`'s `getAuth().api.verifyEmail`: over HTTP that endpoint only redirects to the
-confirmation page, so confirming has to be a server-side call. It runs only after `signIn`, which
-goes through the handler and its limiter, has accepted the password. The limiter reads the client address from `x-real-ip`, then `x-forwarded-for` (`advanced.ipAddress.ipAddressHeaders` in `options.ts`): Vercel sets both to the client and overwrites anything the client sent, and naming them keeps one bucket per client instead of Better Auth's shared fallback bucket when no single address can be read.
+caller's headers so IP-based rate limiting sees the real request. The limiter reads the client address from `x-real-ip`, then `x-forwarded-for` (`advanced.ipAddress.ipAddressHeaders` in `options.ts`): Vercel sets both to the client and overwrites anything the client sent, and naming them keeps one bucket per client instead of Better Auth's shared fallback bucket when no single address can be read.
+
+The one exception is
+`confirmEmail`, after `signIn` (through the handler and its limiter) has accepted the password. It
+calls `getAuth().api.verifyEmail`, because over HTTP that endpoint only redirects to the confirmation
+page, and then `getAuth().api.signInEmail`, because the limiter already counted that password attempt
+and a second count would use up the 3 per 10 s of someone who mistyped once. `nextCookies()` writes
+that session cookie. No origin or CSRF check runs without a request; the first call passed them.
 
 `nextCookies()` (the plugin in `options.ts`) only bridges `Set-Cookie` back onto Next's `cookies()`
 for `auth.api.*` calls; it flags `auth.handler()`'s own dispatch as router-driven and skips it. So
@@ -408,9 +412,9 @@ changes nothing.
   and a sign-up already confirmed goes to `/entrar?confirmado=1` instead of the form.
 - `confirmEmail` (`service.ts`) signs in with that email and the typed password through
   `/sign-in/email`, so the database rate limiter applies. Only Better Auth's `EMAIL_NOT_VERIFIED`
-  refusal, given after the password matched, leads to `verifyEmail` and a second sign-in; a
-  confirmation therefore spends two of the three sign-ins an IP has per 10 s. If the second one
-  fails, `/entrar?confirmado=1` says the email is confirmed.
+  refusal, given after the password matched, leads to `verifyEmail` and a second sign-in that is not
+  counted again ("Policy enforcement" above), so a confirmation spends one of the three sign-ins an
+  IP has per 10 s. If the second one fails, `/entrar?confirmado=1` says the email is confirmed.
 - The page also offers a magic link to the same email, for whoever does not remember the password or
   did not create the sign-up. That removes the unconfirmed sign-up's password ("Magic link never
   signs up" above).

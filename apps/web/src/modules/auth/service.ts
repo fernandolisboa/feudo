@@ -226,8 +226,15 @@ export async function confirmEmail(
     return { status: "failed" };
   }
 
-  const confirmed = await signIn(credentials, requestHeaders);
-  return { status: confirmed.status === "ok" ? "signed_in" : "confirmed_without_session" };
+  // Not through the handler: the limiter already counted this password attempt,
+  // and nextCookies() writes the session cookie for auth.api calls.
+  try {
+    await getAuth().api.signInEmail({ body: credentials, headers: requestHeaders });
+  } catch (error) {
+    logAuthHandlerError(error);
+    return { status: "confirmed_without_session" };
+  }
+  return { status: "signed_in" };
 }
 
 export type RequestEmailFlowOutcome = SimpleOutcome<"ok" | "rate_limited" | "failed">;

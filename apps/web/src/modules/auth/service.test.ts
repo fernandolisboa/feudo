@@ -5,6 +5,7 @@ const handlerMock = vi.fn();
 const signOutMock = vi.fn();
 const getSessionMock = vi.fn();
 const verifyEmailMock = vi.fn();
+const signInEmailMock = vi.fn();
 const readTokenMock = vi.hoisted(() => vi.fn());
 
 vi.mock("./confirmation-token", () => ({ readConfirmationToken: readTokenMock }));
@@ -12,7 +13,12 @@ vi.mock("./confirmation-token", () => ({ readConfirmationToken: readTokenMock })
 vi.mock("./auth", () => ({
   getAuth: () => ({
     handler: handlerMock,
-    api: { signOut: signOutMock, getSession: getSessionMock, verifyEmail: verifyEmailMock },
+    api: {
+      signOut: signOutMock,
+      getSession: getSessionMock,
+      verifyEmail: verifyEmailMock,
+      signInEmail: signInEmailMock,
+    },
   }),
 }));
 
@@ -24,6 +30,7 @@ beforeEach(() => {
   getSessionMock.mockReset();
   getSessionMock.mockResolvedValue(null);
   verifyEmailMock.mockReset().mockResolvedValue({ status: true });
+  signInEmailMock.mockReset().mockResolvedValue({});
   readTokenMock.mockReset().mockResolvedValue({ email: "ana@example.com", userId: "user-1" });
   process.env.REGISTRATION_MODE = "open";
   process.env.BETTER_AUTH_URL = "http://localhost:3000";
@@ -206,12 +213,16 @@ describe("signIn refusals", () => {
 describe("confirmEmail", () => {
   it("confirms only after the password passed, then signs in with the token's email", async () => {
     handlerMock.mockResolvedValueOnce(unconfirmed());
-    handlerMock.mockResolvedValueOnce(answer(200));
+    const headers = new Headers({ "x-real-ip": "10.0.0.1" });
 
-    expect(await confirmEmail(confirmation, new Headers())).toEqual({ status: "signed_in" });
+    expect(await confirmEmail(confirmation, headers)).toEqual({ status: "signed_in" });
     expect(verifyEmailMock).toHaveBeenCalledExactlyOnceWith({ query: { token: "tok" } });
     expect(await sentEmail(0)).toBe("ana@example.com");
-    expect(await sentEmail(1)).toBe("ana@example.com");
+    expect(handlerMock).toHaveBeenCalledOnce();
+    expect(signInEmailMock).toHaveBeenCalledExactlyOnceWith({
+      body: { email: "ana@example.com", password: "correct-horse" },
+      headers,
+    });
   });
 
   it("just signs in a sign-up already confirmed", async () => {
@@ -235,11 +246,14 @@ describe("confirmEmail", () => {
 
   it("sends to sign-in when the confirmation worked and the sign-in after it did not", async () => {
     handlerMock.mockResolvedValueOnce(unconfirmed());
-    handlerMock.mockResolvedValueOnce(answer(429));
+    signInEmailMock.mockRejectedValueOnce(new Error("ana@example.com is not to be logged"));
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     expect(await confirmEmail(confirmation, new Headers())).toEqual({
       status: "confirmed_without_session",
     });
+    expect(consoleErrorSpy).toHaveBeenCalledExactlyOnceWith(expect.any(String), "Error");
+    consoleErrorSpy.mockRestore();
   });
 
   it("never tries a password for a token it cannot read", async () => {

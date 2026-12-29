@@ -15,11 +15,11 @@ vi.mock("next/headers", () => ({
 
 import type { Database } from "@/platform/db/client";
 import { withTestDb } from "@/platform/db/test/harness";
-import { fakeSentEmails, user } from "@/modules/auth/schema.ts";
+import { fakeSentEmails, session, user } from "@/modules/auth/schema.ts";
 
 import { getAuth } from "./auth";
 import { readConfirmation } from "./confirmation";
-import { confirmEmail, requestMagicLink, resendVerification, signUp } from "./service";
+import { confirmEmail, requestMagicLink, resendVerification, signIn, signUp } from "./service";
 import { t } from "./strings";
 import { extractTokenFromEmail } from "./test/extract-token-from-email";
 import { waitForLastFakeSentEmail } from "./test/wait-for-last-fake-sent-email";
@@ -122,7 +122,29 @@ describe("confirming an email", () => {
       expect(await confirmEmail({ token, password }, client())).toEqual({ status: "signed_in" });
 
       expect(await isVerified(db, email)).toBe(true);
-      expect([...cookieJar.keys()]).toContain("better-auth.session_token");
+      expect(
+        await db
+          .select({ id: session.id })
+          .from(session)
+          .innerJoin(user, eq(user.id, session.userId))
+          .where(eq(user.email, email)),
+      ).toHaveLength(1);
+    });
+  });
+
+  it("costs one password attempt, leaving room to mistype once and sign in again", async () => {
+    await withTestDb(async (db) => {
+      const email = "one-attempt@example.com";
+      const token = await register(db, email);
+      const sameClient = () => new Headers({ "x-real-ip": "10.8.0.1" });
+
+      expect(await confirmEmail({ token, password: "not-that-one" }, sameClient())).toEqual({
+        status: "invalid_credentials",
+      });
+      expect(await confirmEmail({ token, password }, sameClient())).toEqual({
+        status: "signed_in",
+      });
+      expect(await signIn({ email, password }, sameClient())).toEqual({ status: "ok" });
     });
   });
 

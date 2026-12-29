@@ -134,7 +134,7 @@ export async function confirmEmail(
     "Confirmar e entrar",
     /\/comecar$|\/entrar\?confirmado=1/,
   );
-  // Confirmed, but the sign-in that follows hit the rate limit.
+  // Confirmed, but signing in right after did not work.
   if (page.url().includes("confirmado=1")) {
     await signInWithPassword(page, options, /\/comecar$/, page.url());
   }
