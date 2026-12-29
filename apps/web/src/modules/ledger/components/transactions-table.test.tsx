@@ -144,4 +144,10 @@ describe("TransactionsTable", () => {
 
     expect(screen.getAllByText("Agendado")).toHaveLength(1);
   });
+
+  it("lets the tag drop under the description instead of squeezing its words apart", () => {
+    render(<TransactionsTable transactions={[buildRow({ scheduled: true })]} groups={[]} />);
+
+    expect(screen.getByText("Agendado").parentElement?.className).toContain("flex-wrap");
+  });
 });

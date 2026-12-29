@@ -8,9 +8,9 @@ import type { MonthlyBarPointView } from "../overview-page-props";
 import { t } from "../strings";
 
 const PLOT_HEIGHT = 110;
-const PLOT_TOP = 36;
+const PLOT_TOP = 38;
 const AXIS_HEIGHT = 24;
-const LABEL_LINE = 13;
+const LABEL_LINE = 15;
 const AXIS_SLOTS = 6;
 const GRID_FRACTIONS = [0, 0.25, 0.5, 0.75, 1];
 

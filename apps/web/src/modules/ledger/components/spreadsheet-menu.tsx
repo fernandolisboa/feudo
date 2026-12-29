@@ -28,9 +28,11 @@ export function SpreadsheetMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" aria-label={label} />}>
+      <DropdownMenuTrigger
+        render={<Button variant="ghost" size="sm" aria-label={label} className="max-md:min-w-11" />}
+      >
         <Download className="size-4" />
-        <span className="md:max-xl:sr-only">{t.spreadsheet.trigger}</span>
+        <span className="max-xl:sr-only">{t.spreadsheet.trigger}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-auto">
         <DropdownMenuGroup>

@@ -76,7 +76,7 @@ export function TransactionsTable({
               {formatIsoDate(transaction.date)}
             </TableCell>
             <TableCell card="title" className="font-medium">
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span>{transaction.description}</span>
                 {transaction.scheduled ? (
                   <Badge variant="secondary">{t.table.scheduled}</Badge>

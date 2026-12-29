@@ -117,7 +117,7 @@ describe("MonthlyBars", () => {
 
     const incomeY = Number(screen.getByText("5 mil").getAttribute("y"));
     const spendingY = Number(screen.getByText("5,0 mil").getAttribute("y"));
-    expect(Math.abs(incomeY - spendingY)).toBeGreaterThanOrEqual(13);
+    expect(Math.abs(incomeY - spendingY)).toBeGreaterThanOrEqual(15);
   });
 });
 

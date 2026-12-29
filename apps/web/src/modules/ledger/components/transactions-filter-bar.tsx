@@ -83,13 +83,9 @@ export function TransactionsFilterBar({
         hidden={false}
         className="flex basis-full flex-col gap-2 max-md:data-closed:hidden md:contents"
       >
-        <div className="grid grid-cols-2 gap-2 md:contents">
-          <div className="col-span-2 md:contents">
-            <AccountFilterSelect route={route} accounts={accounts} />
-          </div>
-          <KindFilterSelect route={route} />
-          <CategoryFilterSelect route={route} options={categoryFilterOptions} />
-        </div>
+        <AccountFilterSelect route={route} accounts={accounts} />
+        <KindFilterSelect route={route} />
+        <CategoryFilterSelect route={route} options={categoryFilterOptions} />
         <PeriodFilterForm route={route} todayIso={todayIso} />
       </CollapsibleContent>
       {hasActiveFilters ? (

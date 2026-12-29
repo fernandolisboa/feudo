@@ -230,3 +230,34 @@ describe("TransactionsFilterBar under 768px", () => {
     expect(screen.getByRole("button", { name: "Filtros (4)" })).not.toBeNull();
   });
 });
+
+// Measured at 360px: two date fields or two selects side by side cut their
+// values, and the longer placeholder did not fit beside the Filtros button.
+describe("TransactionsFilterBar fits a 360px phone", () => {
+  function renderBar() {
+    render(
+      <TransactionsFilterBar
+        route={route()}
+        accounts={accounts}
+        categoryFilterOptions={[]}
+        todayIso={TODAY_ISO}
+      />,
+    );
+  }
+
+  it("gives each date field and each select its own line under 768px", () => {
+    renderBar();
+
+    const form = screen.getByRole("form", { name: t.period.label });
+    expect(form.className.split(" ")).toContain("grid-cols-[auto_minmax(0,1fr)]");
+    const kind = screen.getByRole("combobox", { name: t.kindFilter.label });
+    const panel = kind.closest('[data-slot="collapsible-content"]');
+    expect(panel?.querySelector('[class*="grid-cols-2"]')).toBeNull();
+  });
+
+  it("uses a placeholder short enough for the space beside the button", () => {
+    renderBar();
+
+    expect(screen.getByRole("searchbox").getAttribute("placeholder")).toBe("Buscar");
+  });
+});

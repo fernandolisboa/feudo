@@ -131,7 +131,7 @@ dark.
 ### Type scale (all themes, px)
 
 11 overline (uppercase, 0.08em tracking) · 12 meta · 13 secondary · body (per theme) · 15 inputs ·
-18 section title (display) · 22 mobile headline (display) · 26 stat value (display; 18 below 640px, so an amount fits a two-column grid at 360px) · 30 page
+18 section title (display) · 22 mobile headline (display) · 26 stat value (display; scales down to 14 with the tile's own width, so an amount fits any grid) · 30 page
 headline (display) · 34 onboarding headline (display). Numbers always `font-variant-numeric:
 tabular-nums`.
 
@@ -169,7 +169,7 @@ actions), Popover, Tooltip, Toast, Sheet (mobile menu), Table, Badge (tags), Pro
 Form controls.
 
 Domain components (custom): AppShell, PageHeader, StatTile, SectionHeader, BarList,
-MonthlyBars (two-series SVG, legend + last-month labels), AccountsTable, Notice, MonthSwitcher (the label opens a
+MonthlyBars (two-series SVG at real text size; the legend carries the values of the month under hover, focus or tap, the last one by default, plus last-month labels), AccountsTable, Notice, MonthSwitcher (the label opens a
 year/month picker; months after the current one are disabled),
 StepRail (onboarding; deferred until onboarding is more than the one-step household-creation form
 in #10 — today's `/comecar` is a single Card, not a rail), ReserveCoverage (target, current,

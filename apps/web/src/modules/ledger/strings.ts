@@ -230,7 +230,7 @@ const en = {
   },
   search: {
     label: "Search transactions",
-    placeholder: "Search by description",
+    placeholder: "Search",
   },
   filters: {
     clear: "Clear filters",
@@ -677,7 +677,7 @@ const ptBR = {
   },
   search: {
     label: "Buscar transações",
-    placeholder: "Buscar pela descrição",
+    placeholder: "Buscar",
   },
   filters: {
     clear: "Limpar filtros",
