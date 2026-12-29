@@ -5,7 +5,9 @@ environment:
 
 - **`feudo` (production)**: the only place production personal data lives. Vercel Production env
   points at it. Never reset by CI or by hand. The only CI job allowed near it is
-  `migrate-production` (see below), which only ever runs `drizzle-kit migrate`.
+  `migrate-production` (see below), which only ever runs `drizzle-kit migrate`. The one operator
+  write outside migrations is requesting a bank re-read (`sync.md`, "Re-reading further back"),
+  with the owner's yes and a short-lived backup branch.
 - **`feudo-preview` (preview)**: a separate, free Neon project used by both Vercel Preview and
   Development env and by CI. It never receives a copy of production data — there is no restore
   step between the two projects — so it structurally cannot leak production personal data

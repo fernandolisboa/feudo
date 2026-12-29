@@ -137,7 +137,7 @@ describe("sync user-scoped repository isolation (integration)", () => {
       expect(
         await moveSeededAccount(db, userB, accountOfA?.id ?? "", userB.session.householdId),
       ).toBe("not_found");
-      await expect(repositoryB.hasTransactions(db, connectionId)).rejects.toThrow(
+      await expect(repositoryB.listAccountsWithHistory(db, connectionId)).rejects.toThrow(
         ConnectionNotOwnedError,
       );
       expect(await repositoryB.deleteConnection(db, connectionId)).toBe(false);
@@ -291,6 +291,25 @@ describe("household accounts repository isolation (integration)", () => {
 
       expect(listA.map((row) => row.connectedByUserId)).toEqual([userA.id]);
       expect(listB.map((row) => row.connectedByUserId)).toEqual([userB.id]);
+    });
+  });
+
+  it("says when the provider last read the bank", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await connectFor(db, userA);
+      const providerUpdatedAt = new Date("2026-09-18T09:10:00.000Z");
+      await createSyncUserRepository(userA.scope).markSynced(db, connectionId, {
+        syncedAt: new Date(),
+        error: null,
+        providerUpdatedAt,
+      });
+
+      const [listed] = await createHouseholdAccountsRepository(
+        householdScope(userA.session),
+        userA.scope,
+      ).list(db);
+
+      expect(listed?.providerUpdatedAt).toEqual(providerUpdatedAt);
     });
   });
 

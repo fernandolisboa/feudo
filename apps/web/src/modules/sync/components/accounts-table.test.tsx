@@ -36,6 +36,7 @@ const base: HouseholdAccount = {
   closedAt: null,
   connectionSyncedAt: new Date("2026-10-01T09:10:00Z"),
   lastSyncError: null,
+  providerUpdatedAt: null,
 };
 
 describe("AccountsTable freshness", () => {
@@ -61,6 +62,23 @@ describe("AccountsTable freshness", () => {
 
     expect(screen.getByText("hoje, 06:10").className).not.toContain("text-warning");
     expect(screen.getByText("28/09/2026, 06:10").className).toContain("text-warning");
+  });
+});
+
+describe("AccountsTable data age", () => {
+  it("shows when the provider last read the bank, not when Feudo asked", () => {
+    render(
+      <AccountsTable
+        accounts={[{ ...base, providerUpdatedAt: new Date("2026-09-27T09:10:00Z") }]}
+        viewerUserId="someone-else"
+        timeZone="America/Sao_Paulo"
+        now={NOW}
+        analysisStart={null}
+      />,
+    );
+
+    expect(screen.getByText("27/09/2026, 06:10").className).toContain("text-warning");
+    expect(screen.queryByText("hoje, 06:10")).toBeNull();
   });
 });
 

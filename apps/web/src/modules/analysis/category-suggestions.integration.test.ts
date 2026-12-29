@@ -126,6 +126,36 @@ describe("category_ai_suggestion isolation (integration)", () => {
     });
   });
 
+  it("ignores a transaction the provider removed, saving or reading", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      const transactionId = await seedPendingTransaction(
+        db,
+        userA,
+        householdScope(userA.session),
+        "r1",
+        "Bazar Estrela A",
+      );
+      const repository = createCategorySuggestionsRepository({ householdId: householdA });
+      const save = () =>
+        repository.saveSuggestions(db, {
+          promptVersion: PROMPT_VERSION,
+          model: "fake-model",
+          answers: [{ transactionId, subcategoryId: "shopping.other" }],
+        });
+      const setRemovedAt = (removedAt: Date | null) =>
+        db.update(bankTransaction).set({ removedAt }).where(eq(bankTransaction.id, transactionId));
+
+      await setRemovedAt(new Date("2026-10-01T00:00:00.000Z"));
+      await save();
+      expect(await db.select().from(categoryAiSuggestion)).toEqual([]);
+
+      await setRemovedAt(null);
+      await save();
+      await setRemovedAt(new Date("2026-10-01T00:00:00.000Z"));
+      expect((await repository.readSuggestions(db, PROMPT_VERSION)).size).toBe(0);
+    });
+  });
+
   it("never includes household A's transactions in household B's own press", async () => {
     await withTwoUsers(async ({ db, userA, userB }) => {
       await seedPendingTransaction(

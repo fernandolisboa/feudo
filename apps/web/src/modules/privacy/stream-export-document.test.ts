@@ -70,6 +70,7 @@ const BASE_DOCUMENT: ExportDocument = {
       createdAt: "2026-01-01T00:00:00.000Z",
       lastSyncedAt: "2026-01-02T00:00:00.000Z",
       lastSyncAttemptedAt: "2026-01-02T00:00:00.000Z",
+      providerUpdatedAt: null,
       lastSyncError: null,
       consentId: "consent-1",
     },
@@ -140,6 +141,7 @@ function transaction(id: string): ExportDocument["transactions"][number] {
     type: "debit",
     counterpartType: null,
     syncedAt: "2026-01-02T00:00:00.000Z",
+    removedAt: null,
   };
 }
 

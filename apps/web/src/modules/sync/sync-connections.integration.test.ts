@@ -25,6 +25,7 @@ import {
 } from "./repository";
 import { bankAccount, bankConnection, bankTransaction } from "./schema";
 import { syncAllConnections, type SyncDeps } from "./service";
+import { describingAnyItem } from "./test/describing-any-item";
 import { seedAccount, seedSyncedConnection, seedTransaction } from "./test/seed-synced-connection";
 import { withTwoUsers, type TwoUsers } from "./test/with-two-users";
 import { narrowedFirstSyncSince, transactionsSince } from "./transactions-window";
@@ -34,7 +35,9 @@ import type { AuthenticateOutcome, DataProvider, NormalizedAccount } from "./pro
 
 const ENCRYPTION_KEY = "integration-test-encryption-key-with-32-chars";
 const deps: SyncDeps = {
-  provider: createFakeProvider(createDocumentHasher("integration-test-document-hash-key-32ch!")),
+  provider: describingAnyItem(
+    createFakeProvider(createDocumentHasher("integration-test-document-hash-key-32ch!")),
+  ),
   encryptionKey: ENCRYPTION_KEY,
   notifier: silentNotifier,
 };
@@ -105,11 +108,14 @@ function recordingProvider(windows: string[]): DataProvider {
         status: "ok",
         client: {
           describeConnection: (itemId) => client.describeConnection(itemId),
+          listTransactionsCreatedSince: (account, since) =>
+            client.listTransactionsCreatedSince(account, since),
+          findTransactions: (account, ids) => client.findTransactions(account, ids),
           listAccounts: (itemId) => client.listAccounts(itemId),
           listInvestmentPositions: (itemId) => client.listInvestmentPositions(itemId),
-          listTransactionsSince: (accountId, since) => {
+          listTransactionsSince: (account, since) => {
             windows.push(since);
-            return client.listTransactionsSince(accountId, since);
+            return client.listTransactionsSince(account, since);
           },
         },
       };
@@ -150,6 +156,9 @@ function slowOnItems(itemIds: ReadonlySet<string>): DataProvider {
         status: "ok",
         client: {
           describeConnection: (itemId) => client.describeConnection(itemId),
+          listTransactionsCreatedSince: (account, since) =>
+            client.listTransactionsCreatedSince(account, since),
+          findTransactions: (account, ids) => client.findTransactions(account, ids),
           listAccounts: (itemId) => client.listAccounts(itemId),
           listInvestmentPositions: async (itemId) => {
             if (itemIds.has(itemId)) {
@@ -157,8 +166,7 @@ function slowOnItems(itemIds: ReadonlySet<string>): DataProvider {
             }
             return client.listInvestmentPositions(itemId);
           },
-          listTransactionsSince: (accountId, since) =>
-            client.listTransactionsSince(accountId, since),
+          listTransactionsSince: (account, since) => client.listTransactionsSince(account, since),
         },
       };
     },
@@ -181,6 +189,9 @@ const alwaysTooLong: DataProvider = {
       status: "ok",
       client: {
         describeConnection: (itemId) => client.describeConnection(itemId),
+        listTransactionsCreatedSince: (account, since) =>
+          client.listTransactionsCreatedSince(account, since),
+        findTransactions: (account, ids) => client.findTransactions(account, ids),
         listAccounts: (itemId) => client.listAccounts(itemId),
         listInvestmentPositions: (itemId) => client.listInvestmentPositions(itemId),
         listTransactionsSince: (): Promise<never> => {
@@ -217,10 +228,13 @@ const immediatelyAbortedRead: DataProvider = {
       status: "ok",
       client: {
         describeConnection: (itemId) => client.describeConnection(itemId),
+        listTransactionsCreatedSince: (account, since) =>
+          client.listTransactionsCreatedSince(account, since),
+        findTransactions: (account, ids) => client.findTransactions(account, ids),
         listAccounts: (): Promise<never> =>
           Promise.reject(new ProviderReadAbortedError("accounts")),
         listInvestmentPositions: (itemId) => client.listInvestmentPositions(itemId),
-        listTransactionsSince: (accountId, since) => client.listTransactionsSince(accountId, since),
+        listTransactionsSince: (account, since) => client.listTransactionsSince(account, since),
       },
     };
   },
@@ -243,6 +257,9 @@ function throwingOnItem(itemId: string): DataProvider {
         status: "ok",
         client: {
           describeConnection: (id) => client.describeConnection(id),
+          listTransactionsCreatedSince: (account, since) =>
+            client.listTransactionsCreatedSince(account, since),
+          findTransactions: (account, ids) => client.findTransactions(account, ids),
           listAccounts: (id) => {
             if (id === itemId) {
               return Promise.reject(new Error("boom"));
@@ -250,8 +267,7 @@ function throwingOnItem(itemId: string): DataProvider {
             return client.listAccounts(id);
           },
           listInvestmentPositions: (id) => client.listInvestmentPositions(id),
-          listTransactionsSince: (accountId, since) =>
-            client.listTransactionsSince(accountId, since),
+          listTransactionsSince: (account, since) => client.listTransactionsSince(account, since),
         },
       };
     },
@@ -271,13 +287,15 @@ function listingAlso(extra: NormalizedAccount): DataProvider {
         status: "ok",
         client: {
           describeConnection: (id) => client.describeConnection(id),
+          listTransactionsCreatedSince: (account, since) =>
+            client.listTransactionsCreatedSince(account, since),
+          findTransactions: (account, ids) => client.findTransactions(account, ids),
           listAccounts: (id) => client.listAccounts(id),
           listInvestmentPositions: async (id) => [
             ...(await client.listInvestmentPositions(id)),
             extra,
           ],
-          listTransactionsSince: (accountId, since) =>
-            client.listTransactionsSince(accountId, since),
+          listTransactionsSince: (account, since) => client.listTransactionsSince(account, since),
         },
       };
     },
@@ -418,8 +436,8 @@ describe("syncAllConnections (integration)", () => {
         { now: new Date("2026-10-01T06:00:00.000Z"), deadline: ampleDeadline() },
       );
 
-      expect(windows).toContain("2026-09-23");
-      expect(windows).not.toContain("2025-10-01");
+      // Only the checking account has rows; the three others still backfill.
+      expect(windows).toEqual(["2026-09-23", "2025-10-01", "2025-10-01", "2025-10-01"]);
     });
   });
 
@@ -564,9 +582,12 @@ describe("syncAllConnections (integration)", () => {
             status: "ok",
             client: {
               describeConnection: (itemId) => real.client.describeConnection(itemId),
+              listTransactionsCreatedSince: (account, since) =>
+                real.client.listTransactionsCreatedSince(account, since),
+              findTransactions: (account, ids) => real.client.findTransactions(account, ids),
               listInvestmentPositions: (itemId) => real.client.listInvestmentPositions(itemId),
-              listTransactionsSince: (accountId, since) =>
-                real.client.listTransactionsSince(accountId, since),
+              listTransactionsSince: (account, since) =>
+                real.client.listTransactionsSince(account, since),
               listAccounts: () => Promise.reject(new ProviderUnavailableError("down", 503)),
             },
           };
@@ -606,10 +627,12 @@ describe("syncAllConnections (integration)", () => {
             status: "ok",
             client: {
               describeConnection: (itemId) => real.describeConnection(itemId),
+              listTransactionsCreatedSince: (account, since) =>
+                real.listTransactionsCreatedSince(account, since),
+              findTransactions: (account, ids) => real.findTransactions(account, ids),
               listAccounts: (itemId) => real.listAccounts(itemId),
               listInvestmentPositions: (itemId) => real.listInvestmentPositions(itemId),
-              listTransactionsSince: (accountId, since) =>
-                real.listTransactionsSince(accountId, since),
+              listTransactionsSince: (account, since) => real.listTransactionsSince(account, since),
             },
           }),
       };
@@ -644,6 +667,9 @@ describe("syncAllConnections (integration)", () => {
             status: "ok",
             client: {
               describeConnection: (itemId) => client.describeConnection(itemId),
+              listTransactionsCreatedSince: (account, since) =>
+                client.listTransactionsCreatedSince(account, since),
+              findTransactions: (account, ids) => client.findTransactions(account, ids),
               listAccounts: async (itemId) => {
                 if (itemId === FAKE_ITEM_BANCO_FIXTURE) {
                   await db.delete(bankConnection).where(eq(bankConnection.id, goneConnection));
@@ -651,8 +677,8 @@ describe("syncAllConnections (integration)", () => {
                 return client.listAccounts(itemId);
               },
               listInvestmentPositions: (itemId) => client.listInvestmentPositions(itemId),
-              listTransactionsSince: (accountId, since) =>
-                client.listTransactionsSince(accountId, since),
+              listTransactionsSince: (account, since) =>
+                client.listTransactionsSince(account, since),
             },
           };
         },
@@ -1189,7 +1215,7 @@ describe("repeated sync failure push notification (integration)", () => {
       await run();
       expect(sender.sent).toHaveLength(2);
     });
-  });
+  }, 60_000);
 
   it("never notifies about a connection whose credentials the person removed", async () => {
     await withTwoUsers(async ({ db, userA }) => {

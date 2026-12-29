@@ -21,6 +21,7 @@ import {
   type NormalizedTransaction,
   type ProviderClient,
   type ProviderCredentials,
+  type TransactionsAccount,
 } from "./provider";
 
 // Runs the same normalizer as the Pluggy provider over Pluggy-shaped
@@ -66,14 +67,35 @@ class FakeClient implements ProviderClient {
   }
 
   listTransactionsSince(
-    providerAccountId: string,
+    account: TransactionsAccount,
     sinceISODate: string,
   ): Promise<NormalizedTransaction[]> {
-    this.ensureNotAborted("transactions");
     return Promise.resolve(
-      fakeTransactionsFor(providerAccountId, new Date())
-        .map((transaction) => normalizeTransaction(transaction, this.hasher))
-        .filter((transaction) => transaction.date >= sinceISODate),
+      this.transactionsOf(account).filter((transaction) => transaction.date >= sinceISODate),
+    );
+  }
+
+  listTransactionsCreatedSince(): Promise<NormalizedTransaction[]> {
+    this.ensureNotAborted("transactions");
+    return Promise.resolve([]);
+  }
+
+  findTransactions(
+    account: TransactionsAccount,
+    providerTransactionIds: string[],
+  ): Promise<NormalizedTransaction[]> {
+    const ids = new Set(providerTransactionIds);
+    return Promise.resolve(
+      this.transactionsOf(account).filter((transaction) =>
+        ids.has(transaction.providerTransactionId),
+      ),
+    );
+  }
+
+  private transactionsOf(account: TransactionsAccount): NormalizedTransaction[] {
+    this.ensureNotAborted("transactions");
+    return fakeTransactionsFor(account.providerAccountId, new Date()).map((transaction) =>
+      normalizeTransaction(transaction, this.hasher, account.currency),
     );
   }
 }

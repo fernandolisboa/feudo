@@ -200,3 +200,7 @@ A bank lists some transactions before they happen (a card installment, a payment
 - A row dated after today in the household's time zone is scheduled. It counts in no total of the current month (Visão geral's tiles, category bars and chart, Transações' totals line, the uncategorized notices) until its day.
 - The split is done by the caller with core's `splitScheduled`. `readHouseholdDashboardLines` still returns scheduled rows, because guided categorization, its counts and link suggestions offer them.
 - Averages and the reserve target are unaffected: they read closed months only, which hold no future day.
+
+## Amendment 2026-12-29: links of removed transactions
+
+2026-12-29: a link with a leg the provider removed (ADR-0005) is hidden and returns with the leg, unless confirming a new pair with the surviving leg replaced it.
