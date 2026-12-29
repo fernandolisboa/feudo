@@ -213,6 +213,9 @@ export async function replaceConnectionItemAction(
   if (!parsed.success) {
     return invalidFormState(parsed.error.issues);
   }
+  if (formData.get("accepted") !== "on") {
+    return { status: "error", message: t.errors.invalidInput };
+  }
 
   const deps = syncDepsOrMisconfigured();
   if (isActionState(deps)) {

@@ -911,12 +911,20 @@ export function createSyncUserRepository(scope: UserScope) {
       }));
     },
 
+    // The new item's consent replaces the old one, which then backs nothing and
+    // goes with it (ADR-0008). Only inside a transaction.
     async replaceItem(
       db: Database,
       connectionId: string,
-      item: { providerItemId: string; institutionProviderId: string; replacedAt: Date },
+      item: {
+        providerItemId: string;
+        institutionProviderId: string;
+        replacedAt: Date;
+        consent: { scopeVersion: string; scopeText: string };
+      },
     ): Promise<void> {
-      await requireOwnedConnection(db, connectionId);
+      const previous = await requireOwnedConnection(db, connectionId);
+      const consentId = await this.createConsent(db, item.consent);
       await db
         .update(bankConnection)
         .set({
@@ -925,8 +933,12 @@ export function createSyncUserRepository(scope: UserScope) {
           itemReplacedAt: item.replacedAt,
           wideReadAttemptedAt: item.replacedAt,
           rereadSince: null,
+          consentId,
         })
         .where(eq(bankConnection.id, connectionId));
+      await db
+        .delete(bankConnectionConsent)
+        .where(eq(bankConnectionConsent.id, previous.consentId));
     },
 
     // Gives matched accounts and transactions the new item's ids, so the next

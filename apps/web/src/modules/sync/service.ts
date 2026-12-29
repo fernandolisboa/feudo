@@ -729,9 +729,10 @@ function incomingAccounts(snapshot: ConnectionSnapshot): ReconnectedAccount[] {
 
 // A Meu Pluggy authorization granted again can come back as another item, with
 // new account and transaction ids. The connection takes it and keeps its rows,
-// and with them everything members chose; its consent stands, being the same
-// person, bank and scope (ADR-0005). An item whose accounts do not look like
-// these changes nothing.
+// and with them everything members chose. It can bring accounts of another
+// bank, so the caller has had consent given again, and it is recorded with the
+// swap (ADR-0008). An item whose accounts do not look like these changes
+// nothing.
 export async function replaceConnectionItem(
   input: ReplaceConnectionItemFormInput,
   session: CurrentSession,
@@ -803,6 +804,7 @@ export async function replaceConnectionItem(
         providerItemId,
         institutionProviderId: institution.institutionProviderId,
         replacedAt: now,
+        consent: { scopeVersion: CONSENT_SCOPE_VERSION, scopeText: currentConsentScopeText() },
       });
       await repository.adoptProviderIds(tx, connection.id, match.accounts);
       if (narrowedSince) {

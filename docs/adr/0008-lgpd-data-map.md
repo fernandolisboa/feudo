@@ -123,4 +123,4 @@ A person can authorize Arca to read the summary above directly (ADR-0016, #190).
 ## Amendment 2026-12-29: the consent text in topics
 
 - The bank-connection consent text is shown in topics with headings, its sentences unchanged; the stored text includes the headings, so the consent scope version is `2026-12-29`. Nobody is asked again.
-- Replacing a connection's Item ID (amended 2026-12-29, ADR-0005) keeps the connection's consent: the same person authorizes the same bank for the same scope, so no new row is recorded.
+- Replacing a connection's Item ID (amended 2026-12-29, ADR-0005) asks for consent again, since the new item can bring accounts of another bank. The dialog shows the same text and checkbox as adding a connection, and a refused or failed swap records nothing. A swap records a new consent row, makes it the connection's and deletes the previous one in the same transaction, so a consent still backs exactly one connection and no history of consents is kept.

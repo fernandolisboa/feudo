@@ -21,6 +21,7 @@ import { replaceConnectionItemAction } from "../actions";
 import type { SyncFormState } from "../form-state";
 import { t } from "../strings";
 import { catchRejectedRequest } from "./catch-rejected-request";
+import { ConsentStep } from "./consent-step";
 import { ItemIdField } from "./item-id-field";
 
 type ReplaceItemDialogProps = { connectionId: string; institutionName: string };
@@ -92,6 +93,8 @@ function ReplaceItemForm({
         onChange={setProviderItemId}
         error={state.status === "error" && state.field ? state : null}
       />
+
+      <ConsentStep />
 
       <DialogFooter>
         <Button

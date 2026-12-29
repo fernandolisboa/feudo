@@ -714,6 +714,7 @@ describe("removed transactions", () => {
           providerItemId: "mine",
           institutionProviderId: "1",
           replacedAt: NOW,
+          consent: { scopeVersion: "v", scopeText: "text" },
         }),
       ).rejects.toThrow(ConnectionNotOwnedError);
       await expect(repository.adoptProviderIds(db, other, [])).rejects.toThrow(

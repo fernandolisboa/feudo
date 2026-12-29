@@ -93,7 +93,7 @@ A transaction recreated under a new id left its manual choices on the removed ro
 
 A Meu Pluggy authorization granted again can create another item, with new account and transaction ids, and adding it as a second connection lost every manual choice and counted twice until the first was deleted.
 
-- An existing connection takes the new Item ID ("Trocar Item ID", `replaceConnectionItem`) and keeps its accounts, transactions, marks, links, labels and households. The consent row stands: same person, same bank, same scope.
+- An existing connection takes the new Item ID ("Trocar Item ID", `replaceConnectionItem`) and keeps its accounts, transactions, marks, links, labels and households. Consent is asked for again, since the new item can bring accounts of another bank: the new row becomes the connection's and the previous one is deleted in the same transaction (ADR-0008).
 - The new item is read from the first-sync window and matched in `packages/core` (`matchReconnectedItem`): transactions by id, then by direction, amount, date and description; accounts first by the transactions they share (at least 7 in 10 of the stored rows dated after the new item's first day), then by product, name and dates. Anything doubtful refuses the whole item and writes nothing. An account whose id was kept is the same account.
 - `bank_account.reconcile_from` becomes the day after the new item's first day. Stored rows after that day that the new item lacks are marked removed. A later read never inserts a row dated before that first day, since the old item's rows cover it under other ids (a narrowed first read, a wide read or a re-read would otherwise count them twice).
 - `item_replaced_at` also bounds the recheck of removed rows: those removed by then carry old ids.

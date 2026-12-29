@@ -7,6 +7,7 @@ import { reserveMark } from "@/modules/reserve/schema";
 import { silentNotifier } from "@/modules/notifications/test/fake-push-sender";
 import { encryptSecret, PROVIDER_CREDENTIALS_PURPOSE } from "@/platform/crypto";
 
+import { CONSENT_SCOPE_VERSION } from "./consent-text";
 import {
   ProviderListingTooLongError,
   ProviderUnavailableError,
@@ -15,7 +16,7 @@ import {
   type NormalizedTransaction,
 } from "./provider/provider";
 import { createSyncUserRepository } from "./repository";
-import { bankAccount, bankConnection, bankTransaction } from "./schema";
+import { bankAccount, bankConnection, bankConnectionConsent, bankTransaction } from "./schema";
 import { replaceConnectionItem, syncAllConnections, type SyncDeps } from "./service";
 import { seedAccount, seedSyncedConnection, seedTransaction } from "./test/seed-synced-connection";
 import { withTwoUsers, type TwoUsers } from "./test/with-two-users";
@@ -217,6 +218,12 @@ async function stored(db: Database, connectionId: string) {
     rows,
     byProviderId: new Map(rows.map((each) => [each.providerTransactionId, each])),
   };
+}
+
+function consentsOf(db: Database) {
+  return db
+    .select({ id: bankConnectionConsent.id, scopeVersion: bankConnectionConsent.scopeVersion })
+    .from(bankConnectionConsent);
 }
 
 function sync(db: Database, state: Bank, now: Date) {
@@ -448,11 +455,14 @@ describe("replaceConnectionItem", () => {
       expect(await replace(db, bank(), userA, connectionId)).toEqual({ status: "ok" });
 
       const after = await stored(db, connectionId);
+      expect(after.connection.consentId).not.toBe(before.connection.consentId);
+      expect(await consentsOf(db)).toEqual([
+        { id: after.connection.consentId, scopeVersion: CONSENT_SCOPE_VERSION },
+      ]);
       expect(after.connection).toMatchObject({
         providerItemId: NEW_ITEM,
         institutionProviderId: "999",
         institutionName: "Itaú",
-        consentId: before.connection.consentId,
         itemReplacedAt: NOW,
         wideReadAttemptedAt: NOW,
         lastSyncError: null,
@@ -537,6 +547,9 @@ describe("replaceConnectionItem", () => {
       });
 
       expect(await stored(db, connectionId)).toEqual(before);
+      expect(await consentsOf(db)).toEqual([
+        { id: before.connection.consentId, scopeVersion: "v" },
+      ]);
     });
   });
 

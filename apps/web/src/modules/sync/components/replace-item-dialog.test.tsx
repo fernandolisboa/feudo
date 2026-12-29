@@ -24,6 +24,7 @@ async function submit() {
     t.connections.replaceItemDialog.itemIdLabel,
   );
   fireEvent.change(input, { target: { value: ITEM_ID } });
+  fireEvent.click(screen.getByRole("checkbox", { name: t.consent.checkbox }));
   fireEvent.click(screen.getByRole("button", { name: t.connections.replaceItemDialog.submit }));
   return input;
 }
@@ -43,6 +44,18 @@ describe("ReplaceItemDialog", () => {
     const sent = replaceMock.mock.calls[0]?.[1] as FormData;
     expect(sent.get("connectionId")).toBe("conn-1");
     expect(sent.get("providerItemId")).toBe(ITEM_ID);
+    expect(sent.get("accepted")).toBe("on");
+  });
+
+  it("asks for consent, with the text to read, before sending", async () => {
+    render(dialog());
+
+    fireEvent.click(screen.getByRole("button", { name: t.connections.replaceItemAction }));
+    await screen.findByRole("dialog");
+
+    expect(screen.getByRole("button", { name: t.consent.readText })).toBeDefined();
+    expect(screen.getByRole("checkbox", { name: t.consent.checkbox }).ariaChecked).toBe("false");
+    expect(screen.getByRole("checkbox", { name: t.consent.checkbox }).ariaRequired).toBe("true");
   });
 
   it("keeps what was typed and ties the refusal to the field", async () => {

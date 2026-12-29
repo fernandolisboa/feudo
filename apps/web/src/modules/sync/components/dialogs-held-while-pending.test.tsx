@@ -71,6 +71,7 @@ const cases = [
       fireEvent.change(screen.getByLabelText(t.connections.replaceItemDialog.itemIdLabel), {
         target: { value: "11111111-2222-4333-8444-555555555555" },
       });
+      fireEvent.click(screen.getByRole("checkbox"));
     },
     submit: t.connections.replaceItemDialog.submit,
     pending: t.connections.replaceItemDialog.submitting,

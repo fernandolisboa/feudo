@@ -235,7 +235,8 @@ describe("an error about the Item ID", () => {
 
 describe("replaceConnectionItemAction", () => {
   const itemId = "0d5c9f3e-1b7a-4c2e-9a10-3f6b2d8e4a51";
-  const form = (providerItemId = itemId) => screenForm({ connectionId: "conn-1", providerItemId });
+  const form = (providerItemId = itemId) =>
+    screenForm({ connectionId: "conn-1", providerItemId, accepted: "on" });
   const run = (formData = form()) => replaceConnectionItemAction(initialActionState, formData);
 
   it("replaces the item and refreshes every screen showing its accounts", async () => {
@@ -250,6 +251,14 @@ describe("replaceConnectionItemAction", () => {
       providerItemId: itemId,
     });
     expect(revalidatePathMock).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("refuses without the consent ticked and calls nothing", async () => {
+    const unticked = form();
+    unticked.delete("accepted");
+
+    expect(await run(unticked)).toEqual({ status: "error", message: t.errors.invalidInput });
+    expect(replaceItemMock).not.toHaveBeenCalled();
   });
 
   it("names the field when the id is malformed", async () => {
