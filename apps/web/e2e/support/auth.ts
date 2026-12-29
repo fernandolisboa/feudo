@@ -75,6 +75,10 @@ async function fillAndAwaitNavigation(
     }
     if (attempt > 0) {
       await page.goto(startUrl);
+      // A confirmation page redirects whoever is already signed in.
+      if (urlPattern.test(page.url())) {
+        return;
+      }
     }
     await fill();
     await page.getByRole("button", { name: buttonName }).click();
@@ -90,13 +94,10 @@ async function fillAndAwaitNavigation(
   }
 }
 
-// Stops at /entrar, right after email verification — the shared prefix
-// registration, magic-link and the invite-accept flow all need, each
-// signing in differently from there.
-export async function signUpAndVerify(
+// Stops at /verificar-email, with the confirmation email sent and nothing
+// confirmed yet.
+export async function signUp(
   page: Page,
-  request: APIRequestContext,
-  baseURL: string,
   options: { name: string; email: string; password: string },
 ): Promise<void> {
   await page.goto("/registrar");
@@ -114,22 +115,51 @@ export async function signUpAndVerify(
     "Criar cadastro",
     /\/verificar-email\?email=/,
   );
-
-  const verificationLink = await lastEmailLink(request, baseURL, options.email);
-  await page.goto(verificationLink);
-  await expect(page).toHaveURL(/\/entrar/);
 }
 
-// Stops at /comecar, right after signing in with a password, before any
-// household exists.
+// Opens the emailed link and gives the sign-up's password. Stops at /comecar,
+// signed in, before any household exists.
+export async function confirmEmail(
+  page: Page,
+  confirmationLink: string,
+  options: { email: string; password: string },
+): Promise<void> {
+  await page.goto(confirmationLink);
+  await fillAndAwaitNavigation(
+    page,
+    confirmationLink,
+    async () => {
+      await page.getByLabel("Senha").fill(options.password);
+    },
+    "Confirmar e entrar",
+    /\/comecar$|\/entrar\?confirmado=1/,
+  );
+  // Confirmed, but signing in right after did not work.
+  if (page.url().includes("confirmado=1")) {
+    await signInWithPassword(page, options, /\/comecar$/, page.url());
+  }
+}
+
 export async function signUpAndSignIn(
   page: Page,
   request: APIRequestContext,
   baseURL: string,
   options: { name: string; email: string; password: string },
 ): Promise<void> {
-  await signUpAndVerify(page, request, baseURL, options);
-  await signInWithPassword(page, options, /\/comecar$/);
+  await signUp(page, options);
+  await confirmEmail(page, await lastEmailLink(request, baseURL, options.email), options);
+}
+
+// A confirmed person, signed out, on /entrar.
+export async function signUpAndVerify(
+  page: Page,
+  request: APIRequestContext,
+  baseURL: string,
+  options: { name: string; email: string; password: string },
+): Promise<void> {
+  await signUpAndSignIn(page, request, baseURL, options);
+  await page.context().clearCookies();
+  await page.goto("/entrar");
 }
 
 // Expects to start at /entrar, or at `startUrl` when it carries a destination.
@@ -174,28 +204,48 @@ export async function requestPasswordReset(page: Page, email: string): Promise<v
   throw new Error("password reset request stayed rate limited");
 }
 
-// Expects to start at /entrar; the same rate-limit back-off as above.
-export async function expectSignInRefused(
+// Submits a form that answers on the same page, backing off and retrying on a
+// freshly loaded one while the rate limit answers instead.
+export async function submitExpectingAnswer(
   page: Page,
-  options: { email: string; password: string },
+  startUrl: string,
+  fill: () => Promise<void>,
+  buttonName: string,
+  answer: string,
 ): Promise<void> {
-  const refused = page.getByText("E-mail ou senha incorretos.");
+  const answered = page.getByText(answer);
   const rateLimited = page.getByText("Muitas tentativas. Tente novamente em instantes.");
   for (let attempt = 0; attempt < SIGN_UP_OR_IN_RETRY_ATTEMPTS; attempt += 1) {
     if (attempt > 0) {
       await page.waitForTimeout(randomBackoffMs());
-      await page.goto("/entrar");
+      await page.goto(startUrl);
     }
-    await page.getByLabel("E-mail").fill(options.email);
-    await page.getByLabel("Senha").fill(options.password);
-    await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(refused.or(rateLimited)).toBeVisible();
-    if (await refused.isVisible()) {
-      await expect(page).toHaveURL(/\/entrar/);
+    await fill();
+    await page.getByRole("button", { name: buttonName, exact: true }).click();
+    await expect(answered.or(rateLimited)).toBeVisible();
+    if (await answered.isVisible()) {
       return;
     }
   }
-  throw new Error("sign-in stayed rate limited");
+  throw new Error(`"${buttonName}" stayed rate limited`);
+}
+
+// Expects to start at /entrar.
+export async function expectSignInRefused(
+  page: Page,
+  options: { email: string; password: string },
+): Promise<void> {
+  await submitExpectingAnswer(
+    page,
+    "/entrar",
+    async () => {
+      await page.getByLabel("E-mail").fill(options.email);
+      await page.getByLabel("Senha").fill(options.password);
+    },
+    "Entrar",
+    "E-mail ou senha incorretos.",
+  );
+  await expect(page).toHaveURL(/\/entrar/);
 }
 
 // What "/" says to a household with no account yet.

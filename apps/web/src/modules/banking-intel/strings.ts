@@ -2,9 +2,14 @@ const en = {
   overline: "Our bank",
   headline: {
     candidate: "{bank} is the bank with a joint account that best fits the household's weights.",
+    candidateTied: "{banks} tie as the banks with a joint account that best fit the household.",
+    candidateTiedCount:
+      "{count} banks with a joint account tie on the highest score with the household's weights.",
     noCandidate: "No bank with a joint account has a score with these weights.",
     noneMeetsRequirements: "No bank has the account types you marked.",
     topScore: "Highest score among banks with {types}: {bank}.",
+    tiedTop: "Tied for the highest score among banks with {types}: {banks}.",
+    tiedTopCount: "{count} banks tie for the highest score among banks with {types}.",
     heaviest: "What weighs most in a bank's score: {criteria}.",
     criteriaEven: "You decide how much each criterion weighs in the score.",
   },
@@ -321,9 +326,15 @@ const ptBR = {
   overline: "Nosso banco",
   headline: {
     candidate: "{bank} é o banco com conta conjunta que mais combina com os pesos da casa.",
+    candidateTied:
+      "{banks} empatam como os bancos com conta conjunta que mais combinam com a casa.",
+    candidateTiedCount:
+      "{count} bancos com conta conjunta empatam na maior nota com os pesos da casa.",
     noCandidate: "Nenhum banco com conta conjunta tem nota com esses pesos.",
     noneMeetsRequirements: "Nenhum banco tem os tipos de conta que vocês marcaram.",
     topScore: "Maior nota entre os que têm {types}: {bank}.",
+    tiedTop: "Empate na maior nota entre os que têm {types}: {banks}.",
+    tiedTopCount: "{count} bancos empatam na maior nota entre os que têm {types}.",
     heaviest: "O que mais pesa na nota dos bancos: {criteria}.",
     criteriaEven: "Vocês decidem quanto cada critério pesa na nota.",
   },

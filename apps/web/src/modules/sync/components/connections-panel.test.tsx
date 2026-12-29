@@ -10,6 +10,7 @@ vi.mock("../actions", () => ({
   moveAccountAction: vi.fn(),
   removeCredentialsAction: vi.fn(),
   renameConnectionAction: vi.fn(),
+  replaceConnectionItemAction: vi.fn(),
 }));
 
 import { ConnectionsPanel } from "./connections-panel";
@@ -27,6 +28,7 @@ const connection: ConnectionSummary = {
   lastSyncedAt: null,
   lastSyncError: null,
   accountsCount: 2,
+  defaultHouseholdName: "Casa B",
   createdAt: new Date("2026-09-01T00:00:00Z"),
 };
 
@@ -51,6 +53,7 @@ const unassigned: OwnedAccount = {
 function renderPanel(ownHouseholds: { id: string; name: string }[]) {
   render(
     <ConnectionsPanel
+      householdId="house-a"
       connections={[connection]}
       ownedAccounts={[assigned, unassigned]}
       ownHouseholds={ownHouseholds}
@@ -89,6 +92,7 @@ describe("ConnectionsPanel sync failure", () => {
   it("says why the connection's last sync failed", () => {
     render(
       <ConnectionsPanel
+        householdId="house-a"
         connections={[{ ...connection, lastSyncError: "provider_unavailable" }]}
         ownedAccounts={[]}
         ownHouseholds={[]}
@@ -127,5 +131,34 @@ describe("ConnectionsPanel deletion", () => {
     ]) {
       expect(text).toContain(phrase);
     }
+  });
+});
+
+describe("ConnectionsPanel Item ID replacement", () => {
+  it("names the connection's default household, not the active one", async () => {
+    renderPanel([{ id: "house-a", name: "Casa A" }]);
+
+    fireEvent.click(screen.getByRole("button", { name: t.connections.replaceItemAction }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("Se vierem contas novas, elas entram em Casa B.");
+  });
+
+  it.each([true, false])("is offered only with saved credentials (%s)", (hasCredentials) => {
+    render(
+      <ConnectionsPanel
+        householdId="house-a"
+        connections={[connection]}
+        ownedAccounts={[]}
+        ownHouseholds={[]}
+        hasCredentials={hasCredentials}
+        credentialsSavedAt={hasCredentials ? new Date("2026-09-01T00:00:00Z") : null}
+        timeZone="America/Sao_Paulo"
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: t.connections.replaceItemAction }) !== null).toBe(
+      hasCredentials,
+    );
   });
 });

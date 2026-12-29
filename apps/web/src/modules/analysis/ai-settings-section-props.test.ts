@@ -57,6 +57,7 @@ describe("getAiSettingsSectionProps", () => {
 
     expect(props).toEqual({
       status: "available",
+      householdId: "household-1",
       canManage: false,
       hasKey: false,
       apiKeyLast4: null,
@@ -86,6 +87,7 @@ describe("getAiSettingsSectionProps", () => {
 
     expect(props).toEqual({
       status: "available",
+      householdId: "household-1",
       canManage: true,
       hasKey: true,
       apiKeyLast4: "cret",

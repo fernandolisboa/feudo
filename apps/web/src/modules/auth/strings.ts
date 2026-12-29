@@ -33,6 +33,7 @@ const en = {
     magicLinkLink: "Sign in with an email link",
     forgotPasswordLink: "Forgot your password?",
     passwordSaved: "Password saved. Sign in with the new one.",
+    emailConfirmed: "Email confirmed. Just sign in.",
   },
   magicLink: {
     title: "Sign in with an email link",
@@ -74,6 +75,15 @@ const en = {
     sendNewLink: "Send a new link",
     signUpAgain: "Sign up again",
   },
+  confirmEmail: {
+    passwordLabel: "Password",
+    submit: "Confirm and sign in",
+    notThisPassword:
+      "This isn't the password of this sign-up. If you don't remember it, use the email link below.",
+    linkInstead:
+      "Don't remember the password, or didn't create this sign-up? Get a link by email: it confirms your address and removes this sign-up's password.",
+    sendLink: "Send link by email",
+  },
   userMenu: {
     signOut: "Sign out",
     switchAccount: "Switch account",
@@ -81,8 +91,8 @@ const en = {
   },
   verificationEmail: {
     subject: "Confirm your email at Feudo",
-    text: "Confirm your email to start using Feudo: {url}",
-    html: '<p>Confirm your email to start using Feudo:</p><p><a href="{url}">{url}</a></p>',
+    text: "Confirm your email to start using Feudo: {url}\n\nThe page asks for the password created at sign-up. The link expires in {expiresIn}.\n\nIf you didn't create this sign-up, ignore this email.",
+    html: '<p>Confirm your email to start using Feudo:</p><p><a href="{url}">{url}</a></p><p>The page asks for the password created at sign-up. The link expires in {expiresIn}.</p><p>If you didn\'t create this sign-up, ignore this email.</p>',
   },
   passwordRemoved: {
     title: "Your password was removed",
@@ -135,6 +145,7 @@ const en = {
     invalidCredentials: "Incorrect email or password.",
     emailNotVerified: "Confirm your email before signing in.",
     resendFailed: "We couldn't resend the email. Try again.",
+    confirmFailed: "We couldn't confirm your sign-up. Try again.",
     rateLimited: "Too many attempts. Try again shortly.",
     magicLinkFailed: "We couldn't send the sign-in link. Try again.",
     resetRequestFailed: "We couldn't send the reset link. Try again.",
@@ -178,6 +189,7 @@ const ptBR = {
     magicLinkLink: "Entrar com link por e-mail",
     forgotPasswordLink: "Esqueci minha senha",
     passwordSaved: "Senha salva. Entre com a nova.",
+    emailConfirmed: "E-mail confirmado. Agora é só entrar.",
   },
   magicLink: {
     title: "Entrar com link por e-mail",
@@ -219,6 +231,15 @@ const ptBR = {
     sendNewLink: "Enviar novo link",
     signUpAgain: "Criar cadastro de novo",
   },
+  confirmEmail: {
+    passwordLabel: "Senha",
+    submit: "Confirmar e entrar",
+    notThisPassword:
+      "Esta não é a senha deste cadastro. Se não lembrar, use o link por e-mail abaixo.",
+    linkInstead:
+      "Não lembra a senha ou não criou este cadastro? Receba um link por e-mail: ele confirma seu endereço e remove a senha deste cadastro.",
+    sendLink: "Enviar link por e-mail",
+  },
   userMenu: {
     signOut: "Sair",
     switchAccount: "Trocar de conta",
@@ -226,8 +247,8 @@ const ptBR = {
   },
   verificationEmail: {
     subject: "Confirme seu e-mail no Feudo",
-    text: "Confirme seu e-mail para começar a usar o Feudo: {url}",
-    html: '<p>Confirme seu e-mail para começar a usar o Feudo:</p><p><a href="{url}">{url}</a></p>',
+    text: "Confirme seu e-mail para começar a usar o Feudo: {url}\n\nA página pede a senha criada no cadastro. O link expira em {expiresIn}.\n\nSe você não criou este cadastro, ignore este e-mail.",
+    html: '<p>Confirme seu e-mail para começar a usar o Feudo:</p><p><a href="{url}">{url}</a></p><p>A página pede a senha criada no cadastro. O link expira em {expiresIn}.</p><p>Se você não criou este cadastro, ignore este e-mail.</p>',
   },
   passwordRemoved: {
     title: "Sua senha foi removida",
@@ -276,6 +297,7 @@ const ptBR = {
     invalidCredentials: "E-mail ou senha incorretos.",
     emailNotVerified: "Confirme seu e-mail antes de entrar.",
     resendFailed: "Não foi possível reenviar o e-mail. Tente novamente.",
+    confirmFailed: "Não foi possível confirmar seu cadastro. Tente novamente.",
     rateLimited: "Muitas tentativas. Tente novamente em instantes.",
     magicLinkFailed: "Não foi possível enviar o link para entrar. Tente novamente.",
     resetRequestFailed: "Não foi possível enviar o link de redefinição. Tente novamente.",

@@ -65,7 +65,7 @@ credential, consent or connection; household A never lists or relabels household
 More banks: "Adicionar conexão" (`addConnectionAction`) reuses the stored credentials and records a
 fresh consent row for the new connection; it takes the same optional bank name.
 
-Both entry points that reach the provider are rate-limited per user, since Server Actions never pass
+The three entry points that reach the provider (the wizard, "Adicionar conexão" and "Trocar Item ID") are rate-limited per user, since Server Actions never pass
 through Better Auth's limiter: at most `AUTH_ATTEMPTS_PER_WINDOW` (5) attempts per
 `AUTH_ATTEMPT_WINDOW_MS` (15 minutes), counted in `provider_auth_attempt` before any request leaves
 for Pluggy; the sixth returns `rate_limited`. The connection, its accounts and the sync stamp are
@@ -84,6 +84,49 @@ concurrent submit of the same Item ID is reported as already connected.
   the same reason the wizard offers the field: a MeuPluggy connection's own name is never the bank.
   Only `bank_connection.institution_name` changes; nothing is sent to Meu Pluggy.
 
+## Replacing the Item ID (ADR-0005)
+
+"Trocar Item ID", in "Suas conexões", for an authorization that came back as another item
+(`replaceConnectionItem`, user-scoped). Same per-user rate limit as adding a connection. Every read
+happens first; one transaction then locks the connection, matches the new item against the stored
+accounts and rows of the whole twelve-month window, records the new consent in place of the old one,
+swaps the ids and writes the read as a sync would. The dialog asks for consent like "Adicionar
+conexão". A swap does not count against the household's three manual syncs a day, only against the 5
+attempts per 15 minutes per user.
+
+- Matching (ADR-0005): transactions by id, by day, amount and description, by day and amount when
+  both sides have as many (a similar description on the same day going first), then by similar
+  description up to 5 days apart. Accounts by id, by shared
+  transactions, by product, name and dates, and identical investments in order of balance.
+- The item is refused when no account is proven by id or rows while stored rows exist, when an
+  open account with rows is unmatched and the new item has an unmatched account of its type, when
+  an unmatched closed account shares a paired transaction with an unclaimed account of its type
+  (it would arrive as new and count those rows twice), when, with no id kept and no stored row, an
+  open account finds no pair or the new item brings an unmatched account that is not an
+  investment, or when an open account with rows is unmatched while a closed one of its type was
+  matched. Otherwise an unmatched account closes and keeps its history, as in any sync.
+- An investment that cannot be told apart closes, and the new one arrives unmarked. Twin positions
+  pair by balance, so a redemption that changes their order swaps their marks.
+- Unmatched stored rows from the new item's first day on are marked removed, without asking by id.
+  Rows dated before `bank_account.reconcile_from` are the replaced item's: never asked about, never
+  removed, and unknown ones the provider lists are not inserted.
+
+| outcome                    | meaning                                                            |
+| -------------------------- | ------------------------------------------------------------------ |
+| `ok`                       | ids swapped; accounts, rows and choices kept                       |
+| `different_accounts`       | the accounts do not pass the rules above; nothing written          |
+| `still_loading`            | the item is `UPDATING`; try again in a few minutes                 |
+| `already_connected`        | the Item ID is on one of the user's connections, this one included |
+| `item_not_found`           | no such item for these credentials                                 |
+| `reauthorization_required` | the new item is itself `LOGIN_ERROR`                               |
+
+`not_found`, credential, rate-limit and provider outcomes are the ones adding a connection has. The
+refusal is deliberate when in doubt, so some genuine items are refused too: the only account's
+stored rows are all older than the new item's first day; a sole account with one row whose name
+changed; an account with old rows whose new counterpart lists none; one or two stored rows in the
+listed days with one gone and not revised. For another bank the member uses "Adicionar conexão"; for the
+same bank they delete this connection first, so nothing counts twice.
+
 ## Providers (ADR-0005)
 
 `DataProvider` (`provider/provider.ts`) has one method, `authenticate(credentials)`, returning a
@@ -101,11 +144,16 @@ answers 400, and Meu Pluggy refreshes it every 24 hours anyway (ADR-0005).
   raises `ProviderResponseShapeError`. The paged `GET /transactions` it replaces was retired by
   Pluggy and answers 410. Shapes in
   `provider/pluggy-schemas.ts` are deliberately loose: unknown fields pass, a missing required one
-  raises `ProviderResponseShapeError`. Rates arrive as percentages and are stored as ppm.
+  raises `ProviderResponseShapeError`. Rates arrive as percentages and are stored as ppm. Pluggy's
+  `rate` is the percentage of the index and `fixedAnnualRate` the fixed yearly part: CDI stores
+  `rate` as the rate and `fixedAnnualRate` as the spread; IPCA stores `fixedAnnualRate` as the rate,
+  only when `rate` is 100 or absent; a prefixed one stores `fixedAnnualRate`. Anything else is left
+  unknown (ADR-0009).
 - `fake`: `provider/fake-provider.ts`, fixtures in `provider/fake-fixtures.ts` shaped like real
-  Pluggy payloads. Any client id and secret are accepted except the secret `invalid`; the two item
-  ids exported there resolve to "Banco Fixture" and "Corretora Fixture". Used by integration tests,
-  the E2E run and Vercel Preview.
+  Pluggy payloads. Any client id and secret are accepted except the secret `invalid`; the item ids
+  exported there resolve to "Banco Fixture", "Corretora Fixture" and "Banco Reserva Fixture", and one
+  more is "Banco Fixture" under new account and transaction ids, for "Trocar Item ID". Used by
+  integration tests, the E2E run and Vercel Preview.
 
 `DATA_PROVIDER=pluggy|fake` (default `pluggy`) selects the implementation; `fake` is refused when
 `VERCEL_ENV=production` (`env.ts`).
@@ -122,13 +170,19 @@ The daily and the manual sync do the same for each connection:
    what "Atualização" and the 48h stale notice read.
 2. Accounts and investment positions, then transactions per account (`accountReadWindow`,
    `transactions-window.ts`). An account with rows in the ledger (removed ones included) reads
-   `createdAtFrom` = the later of last sync minus 7 days and the connection's creation, then
-   `dateFrom` = last sync minus 7 days, the dated read winning on the same id. A created-since listing
+   `createdAtFrom` = the later of last sync minus 7 days and the connection's creation
+   (`item_replaced_at` when the item was replaced: nothing created before the connection, or before
+   its Item ID was last replaced, is asked for by creation), then
+   `dateFrom` = last sync minus 7 days, the dated read winning on the same id. Once a week
+   (`wide_read_attempted_at` empty or 6.5 days old) `dateFrom` is 90 days before now instead, or
+   earlier if the normal window or a re-read reaches further; the attempt is stamped before the read,
+   so one that fails waits for the next week. A created-since listing
    past the page cap is logged and skipped; the dated read still runs. An account with no rows reads
    `dateFrom` = the later of `first_sync_since` and twelve months, with no created-since read. A
    connection that never synced but has rows reads `dateFrom` twelve months back only.
 3. Removal and return. These stored rows that neither read returned are asked for by id:
-   - live rows dated inside the `dateFrom` window;
+   - live rows dated inside the `dateFrom` window (none dated before `reconcile_from`, here or in the
+     next item: those are never asked about);
    - live rows dated within 7 days of a newly created row dated before the window or in its first 7
      days, which is how a replacement under a new id is caught;
    - separately, the 200 most recently removed rows of the last 60 days, so one that comes back
@@ -137,8 +191,14 @@ The daily and the manual sync do the same for each connection:
    Found, it is stored again (clearing `removed_at`); a live row not found gets
    `bank_transaction.removed_at` in the same transaction as the upserts; a removed one not found keeps
    its date. The two lookups are separate: a provider failure on one changes nothing for that step on that
-   account this run and logs the connection id. Rows are never deleted, so categories, marks and links come back with them, unless
-   the other leg of a link was linked again meanwhile, which replaces the hidden link.
+   account this run and logs the connection id. Rows are never deleted, so categories and marks come back with them, and
+   so do links that did not move to a replacement, unless the other leg of a link was linked again
+   meanwhile, which replaces the hidden link.
+
+4. Carrying choices. In the same transaction, a removed row and the live one that replaced it
+   (`findReplacedTransactions`, ADR-0005, 2026-12-29) have their category, internal-transfer mark,
+   deferral, link dismissals and link carried over, when the pair is unique and one side is new in
+   this run. Ambiguity carries nothing; a member chooses again.
 
 An international purchase arrives in its original currency; when Pluggy sends
 `amountInAccountCurrency`, that is what is stored, in the account's currency.
@@ -146,12 +206,14 @@ An international purchase arrives in its original currency; when Pluggy sends
 ### Re-reading further back
 
 `bank_connection.reread_since` is null unless an operator sets it. It only moves the next sync's
-`dateFrom` earlier (the earlier of that date and the account's normal window); the created-since read
-and the backfill of an account with no rows happen as usual, so a date later than the normal window
-changes nothing and leaves no gap. Removals are reconciled over the whole window, and the column is
-cleared in the same transaction. `listing_too_long` or `too_slow` clear it too, so the daily read
-goes back to normal (pick a later date and ask again); other failures leave it for the next run. A
-failed re-read never narrows a first sync.
+`dateFrom` earlier (the earlier of that date and the account's normal window, the backfill of an
+account with no rows included); the created-since read happens as usual, so a date later than the
+normal window changes nothing and leaves no gap. Removals are reconciled over the whole window, and
+the column is cleared in the same transaction. `listing_too_long` or `too_slow` clear it too, so the
+daily read goes back to normal (pick a later date and ask again); other failures leave it for the
+next run. A failed re-read never narrows a first sync. On a connection whose item was replaced it
+never touches rows before `reconcile_from`: none is looked up or removed, and no unknown row dated
+before it is inserted.
 
 It rewrites stored transactions, so it needs the owner's yes. It is the one operator write to
 production outside migrations (`database.md`).
@@ -170,7 +232,8 @@ The cron route's response is `{ ok, steps: { connections: { ok, synced, failed, 
   `bank_connection.last_sync_error` names why (`provider_unavailable`, `listing_too_long`,
   `too_slow`, `timed_out`, `invalid_credentials`, `reauthorization_required`, `no_credentials`,
   `credentials_unreadable`, `failed`).
-- `gone`: the connection was deleted (by its owner, through the app) while this run was reading it;
+- `gone`: the connection was deleted, or its Item ID replaced (by its owner, through the app), while
+  this run was reading it;
   nothing was recorded for it, nothing to act on. Recording a failure and counting a connection as
   `failed` happen in that order, so a delete racing the failure write is counted `gone`, never both.
 - `unreached`: the run's deadline (`runConnectionsSyncStep`'s `budgetMs`, from the route's own
@@ -179,7 +242,7 @@ The cron route's response is `{ ok, steps: { connections: { ok, synced, failed, 
   near the front (see below).
 - `ok` is true unless at least one connection was attempted and every attempted one failed — a run
   that only found deleted or unreached connections is not an incident.
-- An error other than `ConnectionNotOwnedError` raised while a connection is being attempted (a
+- An error other than `ConnectionNotOwnedError` or `ConnectionItemChangedError` raised while a connection is being attempted (a
   transient database failure, a bug in a provider implementation) is caught for that connection
   alone: counted `failed` and logged (`console.warn`) with the error's name and the connection's id
   only, nothing else. The run moves on to the next connection instead of the whole step coming back

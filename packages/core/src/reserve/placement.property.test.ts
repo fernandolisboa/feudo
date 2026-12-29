@@ -29,6 +29,7 @@ const positionArb: fc.Arbitrary<ReservePositionInput> = fc.record({
   currency: fc.constantFrom("BRL", "BRL", "BRL", "USD"),
   rateType: fc.option(fc.constantFrom(...RATE_TYPES), { nil: null }),
   ratePpm: fc.option(fc.integer({ min: 0, max: 2_000_000 }), { nil: null }),
+  spreadPpm: fc.option(fc.integer({ min: -100_000, max: 400_000 }), { nil: null }),
   acquisitionDate: fc.option(
     fc
       .date({

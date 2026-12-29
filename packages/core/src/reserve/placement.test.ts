@@ -6,7 +6,7 @@ import {
   type PlacementEvaluation,
   type ReservePositionInput,
 } from "./placement";
-import type { ReserveMarketRates } from "./yield";
+import { percentageOfCdiToAnnual, type ReserveMarketRates } from "./yield";
 
 const TODAY = "2026-10-02";
 const HOLDER = "holder-hash-a";
@@ -28,6 +28,7 @@ function position(overrides: Partial<ReservePositionInput> & { id: string }): Re
     currency: "BRL",
     rateType: null,
     ratePpm: null,
+    spreadPpm: null,
     acquisitionDate: null,
     holderDocumentHash: HOLDER,
     institutionId: null,
@@ -117,6 +118,16 @@ function byId(evaluations: readonly PlacementEvaluation[], id: string): Placemen
 }
 
 describe("rankReservePlacements", () => {
+  it("counts a CDB's fixed spread on top of its share of CDI", () => {
+    const spread = { ...CDB, id: "cdb-spread", spreadPpm: 50_000 };
+    const { ranked } = rankReservePlacements([CDB, spread], RATES, TODAY);
+
+    expect(ranked.map((entry) => entry.position.id)).toEqual(["cdb-spread", "cdb"]);
+    expect(ranked[0]?.yield?.grossAnnualPpm).toBe(
+      percentageOfCdiToAnnual(RATES.cdiAnnualPpm ?? 0, 1_100_000, 50_000),
+    );
+  });
+
   const all = [
     CHECKING_PAYMENT_INSTITUTION,
     CHECKING_BANK,
@@ -379,6 +390,18 @@ describe("reservePositionAdvice", () => {
   it("warns about reserve positions that are not liquid or not confirmed", () => {
     expect(reservePositionAdvice(byId(excluded, "lci"), true)).toBe("liquidity_unknown");
     expect(reservePositionAdvice(byId(excluded, "lci-locked"), true)).toBe("not_liquid");
+  });
+
+  it("warns that a reserve position in foreign currency is not added up, liquid or not", () => {
+    const foreign = rankReservePlacements(
+      [USD_ACCOUNT, { ...LCI, id: "lci-usd", currency: "USD", liquidityMark: "not_daily" }],
+      RATES,
+      TODAY,
+    ).excluded;
+
+    expect(reservePositionAdvice(byId(foreign, "usd"), true)).toBe("foreign_currency");
+    expect(reservePositionAdvice(byId(foreign, "lci-usd"), true)).toBe("foreign_currency");
+    expect(reservePositionAdvice(byId(foreign, "usd"), false)).toBeNull();
   });
 
   it("says nothing about excluded positions outside the reserve", () => {

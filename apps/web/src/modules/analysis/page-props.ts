@@ -83,6 +83,7 @@ export type AnalysisHistoryItem = {
 };
 
 export type AnalysesPageProps = {
+  householdId: string;
   reading: AnalysisDetailView | null;
   isLatest: boolean;
   history: AnalysisHistoryItem[];
@@ -105,6 +106,7 @@ export type AiSettingsSectionProps =
     }
   | {
       status: "available";
+      householdId: string;
       canManage: boolean;
       hasKey: boolean;
       apiKeyLast4: string | null;
@@ -244,6 +246,7 @@ type HouseholdContext = {
   db: ReturnType<typeof getDb>;
   repository: ReturnType<typeof createAnalysisRepository>;
   timeZone: string;
+  householdId: string;
 };
 
 export async function householdContext(session: HouseholdSession): Promise<HouseholdContext> {
@@ -254,13 +257,19 @@ export async function householdContext(session: HouseholdSession): Promise<House
     db,
     repository: createAnalysisRepository(scope),
     timeZone: settings?.timeZone ?? DEFAULT_TIME_ZONE,
+    householdId: scope.householdId,
   };
 }
 
-export type QuotaState = { limit: number; remaining: number; inProgress: boolean };
+export type QuotaState = {
+  householdId: string;
+  limit: number;
+  remaining: number;
+  inProgress: boolean;
+};
 
 export async function quotaState(
-  { db, repository, timeZone }: HouseholdContext,
+  { db, repository, timeZone, householdId }: HouseholdContext,
   now: Date,
 ): Promise<QuotaState> {
   const [used, inProgress] = await Promise.all([
@@ -268,6 +277,7 @@ export async function quotaState(
     repository.hasRunningSince(db, new Date(now.getTime() - RUNNING_STALE_MS)),
   ]);
   return {
+    householdId,
     limit: ON_DEMAND_ANALYSES_PER_DAY,
     remaining: Math.max(0, ON_DEMAND_ANALYSES_PER_DAY - used),
     inProgress,
@@ -352,6 +362,7 @@ export async function getAiSettingsSectionProps(
   const hasKey = householdHasUsableKey(settings, encryptionKey, scope.householdId);
   return {
     status: "available",
+    householdId: scope.householdId,
     canManage,
     hasKey,
     apiKeyLast4: hasKey ? settings.apiKeyLast4 : null,

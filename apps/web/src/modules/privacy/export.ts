@@ -64,6 +64,7 @@ export type ExportDocument = {
     lastSyncedAt: string | null;
     lastSyncAttemptedAt: string | null;
     providerUpdatedAt: string | null;
+    itemReplacedAt: string | null;
     lastSyncError: string | null;
     consentId: string;
   }>;
@@ -79,6 +80,7 @@ export type ExportDocument = {
     label: string;
     sharedSince: string | null;
     ratePpm: number | null;
+    spreadPpm: number | null;
     rateType: string | null;
     dueDate: string | null;
     acquisitionDate: string | null;
@@ -262,6 +264,7 @@ export async function buildExportDocument(
       lastSyncedAt: isoOrNull(connection.lastSyncedAt),
       lastSyncAttemptedAt: isoOrNull(connection.lastSyncAttemptedAt),
       providerUpdatedAt: isoOrNull(connection.providerUpdatedAt),
+      itemReplacedAt: isoOrNull(connection.itemReplacedAt),
       lastSyncError: connection.lastSyncError,
       consentId: connection.consentId,
     })),
@@ -277,6 +280,7 @@ export async function buildExportDocument(
       label: account.label,
       sharedSince: account.sharedSince,
       ratePpm: account.ratePpm,
+      spreadPpm: account.spreadPpm,
       rateType: account.rateType,
       dueDate: account.dueDate,
       acquisitionDate: account.acquisitionDate,

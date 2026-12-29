@@ -92,19 +92,17 @@ describe("magic link page", () => {
   });
 });
 
-describe("sign-in page after a confirmation link that failed", () => {
-  it.each(["TOKEN_EXPIRED", "INVALID_TOKEN", "USER_NOT_FOUND"])(
-    "explains %s on the confirmation page, keeping the invite",
-    async (error) => {
-      await expect(signInPage({ error, next: "/convite/abc" })).rejects.toThrow(
-        "NEXT_REDIRECT:/verificar-email?link=expirado&next=%2Fconvite%2Fabc",
-      );
-    },
-  );
+describe("sign-in page after a confirmation that could not sign in", () => {
+  it("says the email is confirmed and keeps the invite", async () => {
+    const { container } = await signInPage({ confirmado: "1", next: "/convite/abc" });
 
-  it("stays on sign-in for another error and for a connected app's own query", async () => {
-    await expect(signInPage({ error: "access_denied" })).resolves.toBeDefined();
-    cleanup();
-    await expect(signInPage({ ...PLUGIN_QUERY, error: "INVALID_TOKEN" })).resolves.toBeDefined();
+    expect(screen.getByText("E-mail confirmado. Agora é só entrar.")).not.toBeNull();
+    expect(hiddenNext(container)).toBe("/convite/abc");
+  });
+
+  it("says nothing otherwise", async () => {
+    await signInPage({});
+
+    expect(screen.queryByText("E-mail confirmado. Agora é só entrar.")).toBeNull();
   });
 });

@@ -54,6 +54,7 @@ export async function getSyncExportData(session: CurrentSession) {
           lastSyncedAt: bankConnection.lastSyncedAt,
           lastSyncAttemptedAt: bankConnection.lastSyncAttemptedAt,
           providerUpdatedAt: bankConnection.providerUpdatedAt,
+          itemReplacedAt: bankConnection.itemReplacedAt,
           lastSyncError: bankConnection.lastSyncError,
           consentId: bankConnection.consentId,
         })
@@ -73,6 +74,7 @@ export async function getSyncExportData(session: CurrentSession) {
           label: bankAccount.label,
           sharedSince: bankAccount.sharedSince,
           ratePpm: bankAccount.ratePpm,
+          spreadPpm: bankAccount.spreadPpm,
           rateType: bankAccount.rateType,
           dueDate: bankAccount.dueDate,
           acquisitionDate: bankAccount.acquisitionDate,

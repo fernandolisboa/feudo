@@ -37,6 +37,12 @@ export const connectionIdFormSchema = z.object({
   connectionId: idSchema,
 });
 
+export const replaceConnectionItemFormSchema = z.object({
+  connectionId: idSchema,
+  providerItemId: providerItemIdSchema,
+});
+export type ReplaceConnectionItemFormInput = z.infer<typeof replaceConnectionItemFormSchema>;
+
 export const renameConnectionFormSchema = z.object({
   connectionId: idSchema,
   institutionName: z.string().trim().min(1).max(INSTITUTION_NAME_MAX_LENGTH),

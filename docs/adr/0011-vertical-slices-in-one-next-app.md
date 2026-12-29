@@ -119,3 +119,7 @@ Every part therefore reads the categorization window for two numbers, a delibera
 ## Amendment 2026-12-28: connected apps live in `auth`
 
 The OAuth provider (ADR-0016) is a Better Auth plugin over the session, user and member tables, so `auth/connected-apps` owns its clients, tables, guards and tokens. `privacy` owns what a connected app may see: the consent page, the "Desconectar" control and `GET /api/arca/summary`, which asks `auth.resolveAppAccess` who a token belongs to and then uses the same readers as the file. The route handler under `app/` only delegates.
+
+## Amendment 2026-12-29: sync calls ledger
+
+The sync carries a replaced transaction's manual choices inside its own write transaction (ADR-0005), through `carryTransactionAnnotations` from `@/modules/ledger`: the annotation tables stay ledger's. It is the one call from `sync` into `ledger`; ledger imports only `@/modules/sync/schema`, so there is no cycle.

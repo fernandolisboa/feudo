@@ -225,6 +225,7 @@ export {
   CANDIDATE_COUNT_MAX,
   CANDIDATE_COUNT_MIN,
   compareBanks,
+  competitionPlace,
   DEFAULT_CANDIDATE_COUNT,
   DEFAULT_COMPARISON_SETTINGS,
   DEFAULT_PRO_CON_MIN_DIFFERENCE,
@@ -234,6 +235,7 @@ export {
   PRO_CON_MIN_DIFFERENCE_MIN,
   PRO_CON_MIN_DIFFERENCE_STEP,
   resolveComparisonSettings,
+  topScoreLeaders,
 } from "./banking-intel/scoring";
 export type { CardWaiver, HouseholdBankCost, WaiverStatus } from "./banking-intel/household-cost";
 export { bankCostForHousehold } from "./banking-intel/household-cost";
@@ -322,3 +324,19 @@ export type {
 export { buildArcaSummary } from "./arca-summary/build";
 export type { ArcaSummaryAllowed } from "./arca-summary/restrict";
 export { restrictArcaSummary } from "./arca-summary/restrict";
+
+export type { ReplaceableTransaction, ReplacedTransaction } from "./sync/replaced-transactions";
+export {
+  findReplacedTransactions,
+  MAX_REPLACEMENT_DATE_GAP_DAYS,
+} from "./sync/replaced-transactions";
+
+export type {
+  ReconnectedAccount,
+  ReconnectedAccountMatch,
+  ReconnectedItemMatch,
+  ReconnectedTransaction,
+  StoredReconnectedAccount,
+  TransactionKeyPair,
+} from "./sync/reconnected-item";
+export { matchReconnectedItem } from "./sync/reconnected-item";

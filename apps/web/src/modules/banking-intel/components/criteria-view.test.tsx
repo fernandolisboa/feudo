@@ -80,6 +80,7 @@ const HEADLINE = "Nubank é o banco com conta conjunta que mais combina com os p
 
 function buildProps(overrides: Partial<CriteriaPageProps> = {}): CriteriaPageProps {
   return {
+    householdId: "h-1",
     headline: HEADLINE,
     canManage: true,
     weightsAreCustom: false,
@@ -147,7 +148,7 @@ describe("CriteriaView", () => {
     fireEvent.click(screen.getByRole("button", { name: t.weights.reset }));
 
     await waitFor(() => {
-      expect(resetCriteriaWeightsActionMock).toHaveBeenCalledTimes(1);
+      expect(resetCriteriaWeightsActionMock).toHaveBeenCalledExactlyOnceWith("h-1");
     });
   });
 

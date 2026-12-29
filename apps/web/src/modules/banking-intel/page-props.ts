@@ -4,9 +4,11 @@ import {
   applyScoreOverrides,
   BANK_PROFILE_CRITERIA,
   compareBanks,
+  competitionPlace,
   criterionShares,
   localDateOf,
   referenceRevisedSinceOverride,
+  topScoreLeaders,
   type AccountType,
   type AccountTypeFilter,
   type AccountTypeRequirement,
@@ -155,7 +157,7 @@ export type CriteriaPageProps = Pick<
   | "options"
   | "accountTypeFilter"
   | "accountTypeFilterSummary"
->;
+> & { householdId: string };
 
 export function criterionLabel(criterion: BankProfileCriterion): string {
   return t.criteria[criterion].label;
@@ -310,11 +312,10 @@ function currentRow(score: BankScore, today: string): CurrentBankRow {
 }
 
 export function positionLabel(comparison: BankComparison, institutionId: string): string {
-  const index = comparison.reviewed.findIndex((score) => score.institutionId === institutionId);
-  const score = comparison.reviewed[index];
-  return score === undefined || score.score === null
+  const place = competitionPlace(comparison.reviewed, institutionId);
+  return place === null
     ? t.reviewed.noPosition
-    : interpolate(t.candidates.rank, "{rank}", String(index + 1));
+    : interpolate(t.candidates.rank, "{rank}", String(place));
 }
 
 export function bankTags(comparison: BankComparison, institutionId: string): string[] {
@@ -374,7 +375,7 @@ function reviewedRows(
 
 function candidateView(
   candidate: BankCandidate,
-  index: number,
+  rankLabel: string,
   inUse: boolean,
   proConMinDifference: number,
   today: string,
@@ -384,7 +385,7 @@ function candidateView(
   return {
     institutionId: candidate.institutionId,
     href: bankHref(candidate.institutionId),
-    rankLabel: interpolate(t.candidates.rank, "{rank}", String(index + 1)),
+    rankLabel,
     name: institutionName(candidate.institutionId),
     inUse,
     score: candidate.score,
@@ -414,6 +415,7 @@ function candidateView(
 }
 
 const HEAVIEST_CRITERIA_NAMED_MAX = 3;
+const HEADLINE_BANKS_NAMED_MAX = 3;
 
 function criteriaHeadline(weights: readonly CriterionWeightView[]): string {
   const heaviest = Math.max(...weights.map((weight) => weight.level));
@@ -427,13 +429,34 @@ function criteriaHeadline(weights: readonly CriterionWeightView[]): string {
 
 function banksHeadline(comparison: BankComparison, filter: AccountTypeFilter): string {
   if (comparison.noneMeetsRequirements) return t.headline.noneMeetsRequirements;
-  const [best] = comparison.candidates;
-  return best === undefined
-    ? t.headline.noCandidate
-    : interpolateAll(t.headline.topScore, {
-        types: accountTypeRequirementsLabel(filter),
-        bank: institutionName(best.institutionId),
-      });
+  const leaders = topScoreLeaders(comparison.reviewed).map((score) =>
+    institutionName(score.institutionId),
+  );
+  const [best] = leaders;
+  if (best === undefined) return t.headline.noCandidate;
+  const types = accountTypeRequirementsLabel(filter);
+  if (leaders.length > HEADLINE_BANKS_NAMED_MAX) {
+    return interpolateAll(t.headline.tiedTopCount, { types, count: String(leaders.length) });
+  }
+  return leaders.length > 1
+    ? interpolateAll(t.headline.tiedTop, { types, banks: joinWithAnd(leaders) })
+    : interpolateAll(t.headline.topScore, { types, bank: best });
+}
+
+// The home page's title while there is no bank choice.
+function homeHeadline(comparison: BankComparison): string {
+  if (comparison.noneMeetsRequirements) return t.headline.noneMeetsRequirements;
+  const leaders = topScoreLeaders(comparison.reviewed).map((score) =>
+    institutionName(score.institutionId),
+  );
+  const [best] = leaders;
+  if (best === undefined) return t.headline.noCandidate;
+  if (leaders.length > HEADLINE_BANKS_NAMED_MAX) {
+    return interpolate(t.headline.candidateTiedCount, "{count}", String(leaders.length));
+  }
+  return leaders.length > 1
+    ? interpolate(t.headline.candidateTied, "{banks}", joinWithAnd(leaders))
+    : interpolate(t.headline.candidate, "{bank}", best);
 }
 
 function emptyCandidates(comparison: BankComparison): string | null {
@@ -506,6 +529,7 @@ export async function getCriteriaPageProps(
   } = banksComparisonView(loaded, canManageHouseholdSettings(viewerRole));
   await recordFinancialDataAccess(session, "banks");
   return {
+    householdId: session.householdId,
     headline,
     canManage,
     weightsAreCustom,
@@ -619,7 +643,6 @@ export function banksComparisonView(
 ): BanksComparisonView {
   const { today, stored, institutions, overrides, accountTypeOverrides, profiles, comparison } =
     loaded;
-  const [top] = comparison.candidates;
   const meeting = comparison.reviewed.filter(
     (score) => score.unmetRequirements.length === 0,
   ).length;
@@ -629,11 +652,7 @@ export function banksComparisonView(
     banksHeadline: banksHeadline(comparison, stored.options.accountTypeFilter),
     criteriaHeadline: criteriaHeadline(weights),
     emptyCandidates: emptyCandidates(comparison),
-    headline: comparison.noneMeetsRequirements
-      ? t.headline.noneMeetsRequirements
-      : top
-        ? interpolate(t.headline.candidate, "{bank}", institutionName(top.institutionId))
-        : t.headline.noCandidate,
+    headline: homeHeadline(comparison),
     canManage,
     weightsAreCustom: stored.isCustom,
     weights,
@@ -664,10 +683,10 @@ export function banksComparisonView(
             institutions.unrecognizedLabels.join(", "),
           ),
     overridesNotice: overridesNotice(overrides, accountTypeOverrides),
-    candidates: comparison.candidates.map((candidate, index) =>
+    candidates: comparison.candidates.map((candidate) =>
       candidateView(
         candidate,
-        index,
+        positionLabel(comparison, candidate.institutionId),
         isInUse(comparison, candidate.institutionId),
         stored.options.proConMinDifference,
         today,

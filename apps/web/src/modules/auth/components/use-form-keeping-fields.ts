@@ -5,10 +5,10 @@ import { refuseWhenOffline } from "@/lib/offline-writes";
 import { submitKeepingFields } from "@/lib/submit-keeping-fields";
 import { t } from "../strings";
 
-type FormAction = (state: ActionState, formData: FormData) => Promise<ActionState>;
+type FormAction<State> = (state: ActionState, formData: FormData) => Promise<State>;
 
-export function useFormKeepingFields(action: FormAction) {
-  const [state, dispatch, isPending] = useActionState(
+export function useFormKeepingFields<State extends ActionState>(action: FormAction<State>) {
+  const [state, dispatch, isPending] = useActionState<ActionState | State, FormData>(
     refuseWhenOffline(action, t.errors.offline),
     initialActionState,
   );

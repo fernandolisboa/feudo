@@ -255,6 +255,7 @@ export type ReservePositionRow = {
   currency: string;
   rateType: RateType | null;
   ratePpm: number | null;
+  spreadPpm: number | null;
   acquisitionDate: string | null;
   holderDocumentHash: string | null;
   connectionLabel: string;
@@ -288,6 +289,7 @@ export function createReserveMarkRepository(scope: HouseholdScope) {
           currency: bankAccount.currency,
           rateType: bankAccount.rateType,
           ratePpm: bankAccount.ratePpm,
+          spreadPpm: bankAccount.spreadPpm,
           acquisitionDate: bankAccount.acquisitionDate,
           holderDocumentHash: bankAccount.holderDocumentHash,
           connectionLabel: bankConnection.institutionName,

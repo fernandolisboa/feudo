@@ -12,6 +12,9 @@ import type {
 export const FAKE_ITEM_BANCO_FIXTURE = "0f1e2d3c-4b5a-4a6b-8c7d-8e9f0a1b2c3d";
 export const FAKE_ITEM_CORRETORA_FIXTURE = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
 export const FAKE_ITEM_RESERVA_FIXTURE = "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f";
+// Banco Fixture authorized again: the same accounts and transactions, all under
+// new ids.
+export const FAKE_ITEM_BANCO_RECONNECTED = "9f8e7d6c-5b4a-4938-8271-605f4e3d2c1b";
 export const FAKE_INVALID_CLIENT_SECRET = "invalid";
 export const FAKE_HOLDER_DOCUMENT = "123.456.789-09";
 export const FAKE_RESERVA_CHECKING_ACCOUNT = "a3000000-0000-4000-8000-000000000001";
@@ -253,6 +256,36 @@ function reservaFixedCosts(now: Date): PluggyTransaction[] {
     currencyCode: "BRL",
     category: "Housing",
     paymentData: null,
+  }));
+}
+
+function reconnectedId(id: string): string {
+  return `${id.slice(0, 1)}9${id.slice(2)}`;
+}
+
+function reconnected<Row extends { id: string; itemId: string }>(rows: Row[] = []): Row[] {
+  return rows.map((row) => ({
+    ...row,
+    id: reconnectedId(row.id),
+    itemId: FAKE_ITEM_BANCO_RECONNECTED,
+  }));
+}
+
+FAKE_ITEMS[FAKE_ITEM_BANCO_RECONNECTED] = {
+  id: FAKE_ITEM_BANCO_RECONNECTED,
+  connector: { id: 601, name: "Banco Fixture" },
+  status: "UPDATED",
+  lastUpdatedAt: "2026-09-18T09:16:00.000Z",
+};
+FAKE_ACCOUNTS[FAKE_ITEM_BANCO_RECONNECTED] = reconnected(FAKE_ACCOUNTS[FAKE_ITEM_BANCO_FIXTURE]);
+FAKE_INVESTMENTS[FAKE_ITEM_BANCO_RECONNECTED] = reconnected(
+  FAKE_INVESTMENTS[FAKE_ITEM_BANCO_FIXTURE],
+);
+for (const [accountId, rows] of Object.entries(FAKE_TRANSACTIONS)) {
+  FAKE_TRANSACTIONS[reconnectedId(accountId)] = rows.map((row) => ({
+    ...row,
+    id: reconnectedId(row.id),
+    accountId: reconnectedId(accountId),
   }));
 }
 

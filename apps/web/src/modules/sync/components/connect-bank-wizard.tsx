@@ -12,11 +12,13 @@ import { PageHeader } from "@/ui/page-header";
 import { initialActionState } from "@/lib/action-state";
 
 import { acceptConsentAction, connectProviderAction, type AcceptConsentState } from "../actions";
+import type { SyncFormState } from "../form-state";
 import { MEU_PLUGGY_URL, PLUGGY_DASHBOARD_URL, t } from "../strings";
 import { INSTITUTION_NAME_MAX_LENGTH, type ConnectProviderFormInput } from "../validation";
 import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentCheckbox } from "./consent-checkbox";
 import { ConsentTopics } from "./consent-topics";
+import { ItemIdField } from "./item-id-field";
 
 type Step =
   { kind: "consent" } | { kind: "guide"; consentId: string } | { kind: "form"; consentId: string };
@@ -34,7 +36,13 @@ const connectProvider = catchRejectedRequest(connectProviderAction);
 
 const initialConsentState: AcceptConsentState = initialActionState;
 
-function ConsentStep({ onAccepted }: { onAccepted: (consentId: string) => void }) {
+function ConsentStep({
+  householdId,
+  onAccepted,
+}: {
+  householdId: string;
+  onAccepted: (consentId: string) => void;
+}) {
   const [state, formAction, isPending] = useActionState(acceptConsentAction, initialConsentState);
 
   useEffect(() => {
@@ -45,6 +53,7 @@ function ConsentStep({ onAccepted }: { onAccepted: (consentId: string) => void }
 
   return (
     <form action={formAction}>
+      <input type="hidden" name="householdId" value={householdId} />
       <PageHeader overline={t.consent.overline} title={t.consent.title} />
       <div className="flex flex-col gap-4">
         <ConsentTopics headingLevel="h2" />
@@ -108,19 +117,24 @@ function GuideStep({ onBack, onContinue }: { onBack: () => void; onContinue: () 
 }
 
 function CredentialsStep({
+  householdId,
   consentId,
   guideHref,
   values,
   onChange,
   onBack,
 }: {
+  householdId: string;
   consentId: string;
   guideHref: string;
   values: ConnectionFormValues;
   onChange: (values: ConnectionFormValues) => void;
   onBack: () => void;
 }) {
-  const [state, formAction, isPending] = useActionState(connectProvider, initialActionState);
+  const [state, formAction, isPending] = useActionState<SyncFormState, FormData>(
+    connectProvider,
+    initialActionState,
+  );
   // Controlled: React resets an uncontrolled form after its action, even a
   // failed one.
   const field = (name: keyof ConnectionFormValues) => ({
@@ -134,6 +148,7 @@ function CredentialsStep({
 
   return (
     <form action={formAction}>
+      <input type="hidden" name="householdId" value={householdId} />
       <input type="hidden" name="consentId" value={consentId} />
       <PageHeader overline={t.form.overline} title={t.form.title} />
       <div className="flex flex-col gap-4">
@@ -149,7 +164,7 @@ function CredentialsStep({
           </Link>
         </p>
 
-        {state.status === "error" ? (
+        {state.status === "error" && !state.field ? (
           <Alert variant="destructive">
             <AlertDescription>{state.message}</AlertDescription>
           </Alert>
@@ -169,17 +184,16 @@ function CredentialsStep({
             required
           />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="providerItemId">{t.form.itemIdLabel}</Label>
-          <Input
-            {...field("providerItemId")}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="00000000-0000-0000-0000-000000000000"
-            required
-          />
-          <p className="text-muted-foreground text-xs">{t.form.itemIdHelp}</p>
-        </div>
+        <ItemIdField
+          id="providerItemId"
+          label={t.form.itemIdLabel}
+          help={t.form.itemIdHelp}
+          value={values.providerItemId}
+          onChange={(providerItemId) => {
+            onChange({ ...values, providerItemId });
+          }}
+          error={state.status === "error" && state.field ? state : null}
+        />
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="institutionName">{t.form.institutionNameLabel}</Label>
           <Input
@@ -203,7 +217,13 @@ function CredentialsStep({
   );
 }
 
-export function ConnectBankWizard({ guideHref }: { guideHref: string }) {
+export function ConnectBankWizard({
+  householdId,
+  guideHref,
+}: {
+  householdId: string;
+  guideHref: string;
+}) {
   const [step, setStep] = useState<Step>({ kind: "consent" });
   // Kept here so Back does not lose them. Memory only: the secret must never
   // reach browser storage.
@@ -232,6 +252,7 @@ export function ConnectBankWizard({ guideHref }: { guideHref: string }) {
       case "consent":
         return (
           <ConsentStep
+            householdId={householdId}
             onAccepted={(consentId) => {
               setStep({ kind: "guide", consentId });
             }}
@@ -251,6 +272,7 @@ export function ConnectBankWizard({ guideHref }: { guideHref: string }) {
       case "form":
         return (
           <CredentialsStep
+            householdId={householdId}
             consentId={step.consentId}
             guideHref={guideHref}
             values={formValues}

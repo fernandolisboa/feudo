@@ -9,10 +9,12 @@ import { DeleteConnectionDialog } from "./delete-connection-dialog";
 import { MoveAccountDialog } from "./move-account-dialog";
 import { RemoveCredentialsDialog } from "./remove-credentials-dialog";
 import { RenameConnectionDialog } from "./rename-connection-dialog";
+import { ReplaceItemDialog } from "./replace-item-dialog";
 import { parseSyncFailure } from "../sync-status";
 import { t } from "../strings";
 
 export function ConnectionsPanel({
+  householdId,
   connections,
   ownedAccounts,
   ownHouseholds,
@@ -20,6 +22,7 @@ export function ConnectionsPanel({
   credentialsSavedAt,
   timeZone,
 }: {
+  householdId: string;
   connections: ConnectionSummary[];
   ownedAccounts: OwnedAccount[];
   ownHouseholds: HouseholdSummary[];
@@ -42,7 +45,7 @@ export function ConnectionsPanel({
         </p>
         {hasCredentials ? (
           <div className="flex flex-wrap items-center gap-2">
-            <AddConnectionDialog />
+            <AddConnectionDialog key={householdId} householdId={householdId} />
             <RemoveCredentialsDialog />
           </div>
         ) : null}
@@ -84,11 +87,18 @@ export function ConnectionsPanel({
                   ownHouseholds={ownHouseholds}
                 />
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 <RenameConnectionDialog
                   connectionId={connection.id}
                   institutionName={connection.institutionName}
                 />
+                {hasCredentials ? (
+                  <ReplaceItemDialog
+                    connectionId={connection.id}
+                    institutionName={connection.institutionName}
+                    householdName={connection.defaultHouseholdName}
+                  />
+                ) : null}
                 <DeleteConnectionDialog
                   connectionId={connection.id}
                   institutionName={connection.institutionName}

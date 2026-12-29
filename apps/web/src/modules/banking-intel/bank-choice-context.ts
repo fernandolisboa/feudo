@@ -30,7 +30,6 @@ import {
   banksComparisonView,
   criterionLabel,
   loadHouseholdBankComparison,
-  positionLabel,
   type BanksComparisonView,
   accountTypeRequirementsLabel,
 } from "./page-props";
@@ -164,6 +163,13 @@ function profileFacts(figures: HouseholdFigures) {
   ];
 }
 
+// The ordinal place, not the shared one the screens show: a stored reading is
+// marked stale when this text changes.
+function factPosition(comparison: BankComparison, institutionId: string): string {
+  const index = comparison.reviewed.findIndex((score) => score.institutionId === institutionId);
+  return interpolate(t.candidates.rank, "{rank}", String(index + 1));
+}
+
 function scoreValue(source: BankChoiceFactsSource, score: BankScore): string {
   const strings = t.analysisFacts;
   return [
@@ -172,7 +178,7 @@ function scoreValue(source: BankChoiceFactsSource, score: BankScore): string {
       : [
           interpolate(strings.score, "{score}", String(score.score)),
           interpolateAll(strings.position, {
-            position: positionLabel(source.comparison, score.institutionId),
+            position: factPosition(source.comparison, score.institutionId),
             count: String(source.comparison.reviewed.length),
           }),
         ]),

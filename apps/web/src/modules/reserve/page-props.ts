@@ -10,7 +10,6 @@ import {
   localDateOf,
   yearMonthOf,
   type AverageFixedCostMonth,
-  type ReserveCoverage,
   type ReserveMarketRates,
   type ReserveTarget,
   type YearMonth,
@@ -36,6 +35,7 @@ import type { StatTileView } from "@/ui/stat-tile";
 import {
   buildCoverageTile,
   buildCoverageView,
+  buildCurrentReserveTile,
   buildPlacementViews,
   INSTITUTION_OPTIONS,
   type InstitutionOption,
@@ -67,6 +67,7 @@ export type MonthlyFixedCostRow = { monthLabel: string; amountLabel: string | nu
 export type ReserveNoticeView = { id: string; message: string };
 
 export type ReservePageProps = {
+  householdId: string;
   monthLabel: string;
   multiple: number;
   canManage: boolean;
@@ -126,20 +127,6 @@ function averageFixedCostTile(
     label: t.tiles.averageFixedCost,
     value,
     meta: interpolate(t.tiles.averageFixedCostPartial, "{months}", joinMonthLabels(monthsUsed)),
-  };
-}
-
-function currentReserveTile(coverage: ReserveCoverage, reserveCount: number): StatTileView {
-  if (reserveCount === 0) {
-    return { label: t.tiles.currentReserve, value: "—", meta: t.tiles.currentReserveMeta };
-  }
-  return {
-    label: t.tiles.currentReserve,
-    value: formatMoney({ amountCentavos: coverage.currentCentavos, currency: HOUSEHOLD_CURRENCY }),
-    meta:
-      reserveCount === 1
-        ? t.tiles.currentReserveOne
-        : interpolate(t.tiles.currentReserveCount, "{count}", String(reserveCount)),
   };
 }
 
@@ -253,6 +240,7 @@ export async function buildReservePageProps(
   const month = yearMonthOf(now, timeZone);
   const notice = await noticeView(scope, db, analysisStart);
   const base = {
+    householdId: scope.householdId,
     monthLabel: formatYearMonth(month),
     multiple,
     canManage,
@@ -316,6 +304,10 @@ export async function buildReservePageProps(
     averageFixedCostCentavos: target.averageFixedCostCentavos,
   });
   const coverageView = buildCoverageView(coverage, target.targetCentavos);
+  const marks = {
+    counted: reserveRows.length,
+    marked: positionRows.filter((row) => row.isReserve).length,
+  };
 
   return {
     ...base,
@@ -324,8 +316,8 @@ export async function buildReservePageProps(
     tiles: {
       target: targetTile(target),
       averageFixedCost: averageFixedCostTile(target, detail.average.monthsUsed),
-      currentReserve: currentReserveTile(coverage, reserveRows.length),
-      coverage: buildCoverageTile(coverageView, reserveRows.length),
+      currentReserve: buildCurrentReserveTile(coverage, marks),
+      coverage: buildCoverageTile(coverageView, marks),
     },
     coverage: reserveRows.length === 0 || target.targetCentavos <= 0 ? null : coverageView,
     monthlyFixedCosts,

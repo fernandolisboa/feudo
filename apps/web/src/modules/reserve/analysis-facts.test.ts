@@ -44,6 +44,7 @@ function position(tone: "suggest" | "warning" | null): ReservePositionView {
 
 function props(overrides: Partial<ReservePageProps> = {}): ReservePageProps {
   return {
+    householdId: "h-1",
     monthLabel: "outubro de 2026",
     multiple: 6,
     canManage: false,
@@ -121,7 +122,8 @@ describe("reserveAnalysisFacts", () => {
       },
       {
         key: "reserve.positions_needing_attention",
-        label: "Posições da reserva sem liquidez diária ou com liquidez desconhecida",
+        label:
+          "Posições da reserva sem liquidez diária, com liquidez desconhecida ou em moeda estrangeira",
         value: "1",
       },
       {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -15,90 +15,115 @@ import {
 } from "@/ui/dialog";
 import { Label } from "@/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
+import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
-import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 import type { HouseholdSummary } from "@/modules/households";
 
 import { moveAccountAction } from "../actions";
 import { t } from "../strings";
+import { catchRejectedRequest } from "./catch-rejected-request";
 
-export function MoveAccountDialog({
-  accountId,
-  accountName,
-  destinations,
-}: {
+const moveAccount = catchRejectedRequest(moveAccountAction);
+
+type MoveAccountDialogProps = {
   accountId: string;
   accountName: string;
   destinations: HouseholdSummary[];
-}) {
-  const [open, setOpen] = useState(false);
-  const [state, formAction, isPending] = useActionState(moveAccountAction, initialActionState);
-  const items = destinations.map((household) => ({ value: household.id, label: household.name }));
+};
 
-  useCloseOnSuccess(state, setOpen);
+export function MoveAccountDialog(props: MoveAccountDialogProps) {
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
         render={
           <Button
             type="button"
             variant="ghost"
-            aria-label={interpolate(t.connections.moveActionFor, "{account}", accountName)}
+            aria-label={interpolate(t.connections.moveActionFor, "{account}", props.accountName)}
           />
         }
       >
         {t.connections.moveAction}
       </DialogTrigger>
       <DialogContent>
-        <form action={formAction} className="flex flex-col gap-4">
-          <input type="hidden" name="accountId" value={accountId} />
-          <DialogHeader>
-            <DialogTitle>
-              {interpolate(t.connections.moveDialog.title, "{account}", accountName)}
-            </DialogTitle>
-            <DialogDescription>{t.connections.moveDialog.description}</DialogDescription>
-          </DialogHeader>
-
-          {state.status === "error" ? (
-            <Alert variant="destructive">
-              <AlertDescription>{state.message}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`move-account-${accountId}`}>{t.connections.moveDialog.label}</Label>
-            <Select name="householdId" items={items} defaultValue={items[0]?.value}>
-              <SelectTrigger id={`move-account-${accountId}`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {items.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setOpen(false);
-              }}
-            >
-              {t.connections.moveDialog.cancel}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {t.connections.moveDialog.submit}
-            </Button>
-          </DialogFooter>
-        </form>
+        <MoveAccountForm {...props} onClose={setOpen} holdWhile={holdWhile} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Lives inside DialogContent, so closing the dialog discards the last error.
+function MoveAccountForm({
+  accountId,
+  accountName,
+  destinations,
+  onClose,
+  holdWhile,
+}: MoveAccountDialogProps & {
+  onClose: (open: boolean) => void;
+  holdWhile: (isPending: boolean) => void;
+}) {
+  const [state, formAction, isPending] = useActionState(moveAccount, initialActionState);
+  useHoldDialog(holdWhile, isPending);
+  // An effect rather than useCloseOnSuccess, which would set the parent's state
+  // while this child renders.
+  useEffect(() => {
+    if (state.status === "success") {
+      onClose(false);
+    }
+  }, [state, onClose]);
+  const items = destinations.map((household) => ({ value: household.id, label: household.name }));
+
+  return (
+    <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="accountId" value={accountId} />
+      <DialogHeader>
+        <DialogTitle>
+          {interpolate(t.connections.moveDialog.title, "{account}", accountName)}
+        </DialogTitle>
+        <DialogDescription>{t.connections.moveDialog.description}</DialogDescription>
+      </DialogHeader>
+
+      {state.status === "error" ? (
+        <Alert variant="destructive">
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`move-account-${accountId}`}>{t.connections.moveDialog.label}</Label>
+        <Select name="householdId" items={items} defaultValue={items[0]?.value}>
+          <SelectTrigger id={`move-account-${accountId}`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {items.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isPending}
+          onClick={() => {
+            onClose(false);
+          }}
+        >
+          {t.connections.moveDialog.cancel}
+        </Button>
+        <Button type="submit" disabled={isPending}>
+          {isPending ? t.connections.moveDialog.submitting : t.connections.moveDialog.submit}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

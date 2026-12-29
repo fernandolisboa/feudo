@@ -1,3 +1,4 @@
+import { formatIsoDate } from "@/lib/format-date";
 import { interpolate } from "@/lib/interpolate";
 
 import { CONSENT_SCOPE_VERSION } from "../consent-text";
@@ -25,7 +26,7 @@ export function ConsentTopics({ headingLevel }: { headingLevel: "h2" | "h3" }) {
         </section>
       ))}
       <p className="text-muted-foreground text-xs">
-        {interpolate(t.consent.version, "{version}", CONSENT_SCOPE_VERSION)}
+        {interpolate(t.consent.version, "{version}", formatIsoDate(CONSENT_SCOPE_VERSION))}
       </p>
     </div>
   );

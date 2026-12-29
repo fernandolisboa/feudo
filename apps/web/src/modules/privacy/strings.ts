@@ -16,8 +16,16 @@ const en = {
   },
   arcaSummary: {
     sectionTitle: "Summary for Arca",
-    description:
-      "A JSON file to open in Arca, a separate app for planning a move abroad. It carries the balances of your accounts and investments in this household, with name and bank, and your average monthly income by type. A joint account goes in whole, including what someone else deposited. Transactions, CPF and other members' accounts are left out. Up to 10 downloads every 24 hours.",
+    description: "A JSON file to open in Arca, a separate app for planning a move abroad.",
+    carriesLabel: "Carries",
+    carries:
+      "The balances of your accounts and investments in this household, with name and bank, and your average monthly income by type.",
+    jointLabel: "Joint account",
+    joint: "Goes in whole, including what someone else deposited.",
+    leftOutLabel: "Left out",
+    leftOut: "Transactions, CPF and other members' accounts.",
+    limitLabel: "Limit",
+    limit: "Up to 10 times every 24 hours.",
     action: "Download summary for Arca",
     limitReached:
       "You already downloaded the summary 10 times in the last 24 hours. Try again later.",
@@ -157,7 +165,16 @@ const ptBR = {
   arcaSummary: {
     sectionTitle: "Resumo para o Arca",
     description:
-      "Um arquivo JSON para abrir no Arca, aplicativo separado para planejar uma mudança de país. Leva os saldos das suas contas e investimentos nesta casa, com nome e banco, e sua renda média mensal por tipo. Uma conta conjunta vai inteira, com o que outra pessoa depositou. Transações, CPF e contas de outros membros ficam de fora. Até 10 downloads a cada 24 horas.",
+      "Um arquivo JSON para abrir no Arca, aplicativo separado para planejar uma mudança de país.",
+    carriesLabel: "Leva",
+    carries:
+      "Os saldos das suas contas e investimentos nesta casa, com nome e banco, e sua renda média mensal por tipo.",
+    jointLabel: "Conta conjunta",
+    joint: "Vai inteira, com o que outra pessoa depositou.",
+    leftOutLabel: "Fica de fora",
+    leftOut: "Transações, CPF e contas de outros membros.",
+    limitLabel: "Limite",
+    limit: "Até 10 vezes a cada 24 horas.",
     action: "Baixar resumo para o Arca",
     limitReached:
       "Você já baixou o resumo 10 vezes nas últimas 24 horas. Tente de novo mais tarde.",

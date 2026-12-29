@@ -1,10 +1,14 @@
 import { cookies } from "next/headers";
+import { isAPIError } from "better-auth/api";
 import { parseSetCookieHeader, toCookieOptions } from "better-auth/cookies";
+import type { z } from "zod";
 
 import type { SimpleOutcome } from "@/lib/outcome";
 import { getAuth } from "./auth";
+import { readConfirmationToken } from "./confirmation-token";
 import { readAuthBaseUrl } from "./env";
 import { TERMS_VERSION } from "./terms";
+import type { confirmEmailFormSchema } from "./validation";
 import { withNextPath } from "./next-redirect";
 
 const AUTH_BASE_PATH = "/api/auth";
@@ -172,11 +176,65 @@ export async function signIn(input: SignInInput, requestHeaders: Headers): Promi
     return { status: "rate_limited" };
   }
 
+  // Better Auth answers EMAIL_NOT_VERIFIED only after the password matched, and
+  // confirmEmail below relies on that: no other refusal may read as it.
+  if (response.status === 403) {
+    const body = await readJson<{ code?: string }>(response);
+    return { status: body?.code === "EMAIL_NOT_VERIFIED" ? "email_not_verified" : "failed" };
+  }
+
   if (!response.ok) {
-    return { status: response.status === 403 ? "email_not_verified" : "invalid_credentials" };
+    return { status: response.status >= 500 ? "failed" : "invalid_credentials" };
   }
 
   return { status: "ok" };
+}
+
+export type ConfirmEmailInput = z.infer<typeof confirmEmailFormSchema>;
+
+export type ConfirmEmailOutcome = SimpleOutcome<
+  | "signed_in"
+  | "confirmed_without_session"
+  | "invalid_credentials"
+  | "invalid_token"
+  | "rate_limited"
+  | "failed"
+>;
+
+export async function confirmEmail(
+  { token, password }: ConfirmEmailInput,
+  requestHeaders: Headers,
+): Promise<ConfirmEmailOutcome> {
+  const claims = await readConfirmationToken(token);
+  if (!claims) {
+    return { status: "invalid_token" };
+  }
+  const credentials = { email: claims.email, password };
+
+  const attempt = await signIn(credentials, requestHeaders);
+  if (attempt.status !== "email_not_verified") {
+    return { status: attempt.status === "ok" ? "signed_in" : attempt.status };
+  }
+
+  try {
+    await getAuth().api.verifyEmail({ query: { token } });
+  } catch (error) {
+    if (isAPIError(error)) {
+      return { status: "invalid_token" };
+    }
+    logAuthHandlerError(error);
+    return { status: "failed" };
+  }
+
+  // Not through the handler: the limiter already counted this password attempt,
+  // and nextCookies() writes the session cookie for auth.api calls.
+  try {
+    await getAuth().api.signInEmail({ body: credentials, headers: requestHeaders });
+  } catch (error) {
+    logAuthHandlerError(error);
+    return { status: "confirmed_without_session" };
+  }
+  return { status: "signed_in" };
 }
 
 export type RequestEmailFlowOutcome = SimpleOutcome<"ok" | "rate_limited" | "failed">;

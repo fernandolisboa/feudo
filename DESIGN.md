@@ -170,7 +170,9 @@ the weights and how the score is computed.
 shadcn/ui primitives (mandatory, restyled by tokens): Button, Input, Label, Select (household
 switcher, reserve multiple, time zone), Tabs (segmented control), Dialog, DropdownMenu (row
 actions), Popover, Tooltip, Toast, Sheet (mobile menu), Table, Badge (tags), Progress, Skeleton,
-Collapsible (the phone's transaction filters), Form controls.
+Collapsible (the phone's transaction filters and a bank page's evidence blocks), Form controls.
+An evidence block's row is one full-width trigger, at least 44px: label and weight or condition on
+the left; score or status, household and stale badges on the right.
 
 Domain components (custom): AppShell, PageHeader, StatTile, SectionHeader, BarList,
 MonthlyBars (two-series SVG at real text size; the legend carries the values of the month under hover, focus or tap, the last one by default, plus last-month labels), AccountsTable, Notice, MonthSwitcher (the label opens a

@@ -4,6 +4,7 @@ import type { ReserveMarketRates } from "@feudo/core";
 import {
   buildCoverageTile,
   buildCoverageView,
+  buildCurrentReserveTile,
   buildPlacementViews,
   indicatorsLabel,
   resolveInstitutionId,
@@ -29,6 +30,7 @@ function row(overrides: Partial<ReservePositionRow> & { accountId: string }): Re
     currency: "BRL",
     rateType: null,
     ratePpm: null,
+    spreadPpm: null,
     acquisitionDate: null,
     holderDocumentHash: "holder",
     connectionLabel: "Banco Inter",
@@ -159,6 +161,15 @@ describe("buildPlacementViews", () => {
     });
   });
 
+  it("adds a CDI position's fixed spread to its yield", () => {
+    const yieldOf = (spreadPpm: number | null) =>
+      buildPlacementViews([{ ...CDB, ratePpm: 1_000_000, spreadPpm }], RATES, TODAY).ranking.top[0]
+        ?.netYieldLabel;
+
+    expect(yieldOf(null)).toBe("12,3% a.a. depois do IR");
+    expect(yieldOf(50_000)).toBe("17% a.a. depois do IR");
+  });
+
   it("labels the worst bracket when the acquisition date is unknown", () => {
     const views = buildPlacementViews([{ ...CDB, acquisitionDate: null }], RATES, TODAY);
     expect(views.positions[0]?.taxLabel).toBe("22,5%, data de aplicação desconhecida");
@@ -205,14 +216,14 @@ describe("buildCoverageTile", () => {
   );
 
   it("says why there is no share when the target is zero and positions exist", () => {
-    expect(buildCoverageTile(zeroTarget, 1)).toMatchObject({
+    expect(buildCoverageTile(zeroTarget, { counted: 1, marked: 1 })).toMatchObject({
       value: "—",
       meta: t.tiles.coverageZeroTarget,
     });
   });
 
   it("asks for positions only when there are none", () => {
-    expect(buildCoverageTile(zeroTarget, 0)).toMatchObject({
+    expect(buildCoverageTile(zeroTarget, { counted: 0, marked: 0 })).toMatchObject({
       value: "—",
       meta: t.tiles.coverageMeta,
     });
@@ -247,5 +258,41 @@ describe("buildCoverageView", () => {
         1_000_000,
       ).progressPercent,
     ).toBe(100);
+  });
+});
+
+describe("reserve accounts in foreign currency", () => {
+  const nothing = { currentCentavos: 0, percentBasisPoints: 0, monthsTenths: 0 };
+
+  it("warns on the position that it is not added up", () => {
+    const views = buildPlacementViews(
+      [row({ accountId: "usd", type: "checking", currency: "USD", isReserve: true })],
+      RATES,
+      TODAY,
+    );
+
+    expect(views.positions[0]?.advice).toEqual({
+      label: "está na reserva, mas não entra na soma por estar em moeda estrangeira",
+      tone: "warning",
+    });
+  });
+
+  it("does not ask for a mark that already exists", () => {
+    const view = buildCoverageView(nothing, 100_000);
+
+    expect(buildCurrentReserveTile(nothing, { counted: 0, marked: 1 })).toMatchObject({
+      value: "—",
+      meta: "A conta marcada está em moeda estrangeira e não entra na soma.",
+    });
+    expect(buildCurrentReserveTile(nothing, { counted: 0, marked: 2 }).meta).toBe(
+      "As contas marcadas estão em moeda estrangeira e não entram na soma.",
+    );
+    expect(buildCoverageTile(view, { counted: 0, marked: 2 })).toMatchObject({
+      value: "—",
+      meta: "Sem valor em reais para comparar com a meta.",
+    });
+    expect(buildCurrentReserveTile(nothing, { counted: 0, marked: 0 }).meta).toBe(
+      t.tiles.currentReserveMeta,
+    );
   });
 });
