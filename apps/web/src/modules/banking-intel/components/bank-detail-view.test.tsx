@@ -113,6 +113,8 @@ describe("BankDetailView", () => {
     expect(screen.getByText(t.detail.paymentInstitution)).not.toBeNull();
     const fees = screen.getByRole("listitem", { name: "Tarifas" });
     expect(within(fees).getByText("Sem tarifa de manutenção de conta.")).not.toBeNull();
+    expect(within(fees).queryByRole("link", { name: "bcb.gov.br" })).toBeNull();
+    fireEvent.click(within(fees).getByRole("button", { name: "Fontes (1)" }));
     expect(within(fees).getByRole("link", { name: "bcb.gov.br" }).getAttribute("href")).toBe(
       "https://www.bcb.gov.br/fis/tarifas",
     );
@@ -229,13 +231,32 @@ describe("BankDetailView card and fees", () => {
       expect(within(section).getByText(text)).not.toBeNull();
     }
     expect(within(section).getByText(`${t.cardCost.waiver.applies}:`)).not.toBeNull();
+    fireEvent.click(within(section).getByRole("button", { name: "Fontes (1)" }));
     expect(within(section).getByRole("link", { name: "example.com" })).not.toBeNull();
-    expect(within(section).queryByRole("button")).toBeNull();
   });
 
   it("leaves the section out for a bank without pricing", () => {
     render(<BankDetailView {...buildProps()} />);
 
     expect(screen.queryByRole("heading", { name: t.cardCost.detailTitle })).toBeNull();
+  });
+});
+
+describe("BankDetailView sources", () => {
+  it("tells apart two sources of the same site by their page", () => {
+    const source = (url: string) => ({ url, host: "banco.com.br", label: "fonte primária" });
+    const fees = {
+      ...FEES,
+      sources: [
+        source("https://banco.com.br/tarifas/"),
+        source("https://banco.com.br/ajuda/portabilidade"),
+      ],
+    };
+    render(<BankDetailView {...buildProps({ criteria: [fees] })} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Fontes (2)" }));
+
+    expect(screen.getByRole("link", { name: "banco.com.br/…/tarifas" })).not.toBeNull();
+    expect(screen.getByRole("link", { name: "banco.com.br/…/portabilidade" })).not.toBeNull();
   });
 });

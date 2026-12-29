@@ -385,7 +385,7 @@ async function buildBankDetailPageProps(
         label: accountTypeLabel(type),
         statusLabel: accountTypeStatusLabel(correctedStatus),
         referenceStatusLabel,
-        condition: entry.conditionPtBr ?? null,
+        condition: override ? null : (entry.conditionPtBr ?? null),
         summary: entry.summaryPtBr,
         sources: (entry.citations ?? []).map(sourceView),
         review: reviewView(entry.reviewedAt, today),

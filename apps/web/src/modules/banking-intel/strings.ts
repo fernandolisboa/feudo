@@ -4,6 +4,9 @@ const en = {
     candidate: "{bank} is the bank with a joint account that best fits the household's weights.",
     noCandidate: "No bank with a joint account has a score with these weights.",
     noneMeetsRequirements: "No bank has the account types you marked.",
+    topScore: "Highest score among banks with {types}: {bank}.",
+    heaviest: "What weighs most in a bank's score: {criteria}.",
+    criteriaEven: "You decide how much each criterion weighs in the score.",
   },
   criteria: {
     cardBenefits: { label: "Card benefits", help: "points, cashback, annual fee and perks" },
@@ -15,8 +18,8 @@ const en = {
     security: { label: "Security", help: "account protection and incident history" },
     fees: { label: "Fees", help: "what keeping the account and moving money costs" },
     lockIn: {
-      label: "Lock-in",
-      help: "how much the bank holds you back; 100 is the easiest to leave",
+      label: "Ease of leaving",
+      help: "how easy it is to leave the bank; 100 is the easiest",
     },
     publicReviews: { label: "Customer reviews", help: "Reclame Aqui and consumidor.gov.br" },
   },
@@ -45,6 +48,10 @@ const en = {
     median: "median",
     missingEvidence: "Insufficient evidence for: {criteria}.",
     noScore: "insufficient evidence",
+    emptyNoneMeets:
+      "No candidates: no reviewed bank passes the account-type filter. Set to optional in Criteria whatever you can do without.",
+    emptyNoScore: "No candidates: no bank that passes the filter has a score with these weights.",
+    emptyAction: "Criteria",
   },
   reviewed: {
     title: "All reviewed banks",
@@ -260,7 +267,7 @@ const en = {
       "The account is held by a payment institution, so the balance in it is not covered by the FGC.",
     criteriaTitle: "Criteria",
     weight: "Weight: {level} · {share}% of the score",
-    sources: "Sources",
+    sourcesCount: "Sources ({count})",
     primary: "primary source",
     secondary: "secondary source",
     checkedAt: "checked on {date}",
@@ -316,6 +323,9 @@ const ptBR = {
     candidate: "{bank} é o banco com conta conjunta que mais combina com os pesos da casa.",
     noCandidate: "Nenhum banco com conta conjunta tem nota com esses pesos.",
     noneMeetsRequirements: "Nenhum banco tem os tipos de conta que vocês marcaram.",
+    topScore: "Maior nota entre os que têm {types}: {bank}.",
+    heaviest: "O que mais pesa na nota dos bancos: {criteria}.",
+    criteriaEven: "Vocês decidem quanto cada critério pesa na nota.",
   },
   criteria: {
     cardBenefits: {
@@ -330,8 +340,8 @@ const ptBR = {
     security: { label: "Segurança", help: "proteção da conta e histórico de incidentes" },
     fees: { label: "Tarifas", help: "quanto custa manter a conta e movimentar dinheiro" },
     lockIn: {
-      label: "Aprisionamento",
-      help: "quanto o banco te prende; 100 é o mais fácil de sair",
+      label: "Facilidade de sair",
+      help: "quão fácil é deixar o banco; 100 é o mais fácil",
     },
     publicReviews: {
       label: "Avaliações de clientes",
@@ -363,6 +373,10 @@ const ptBR = {
     median: "mediana",
     missingEvidence: "Evidência insuficiente em: {criteria}.",
     noScore: "evidência insuficiente",
+    emptyNoneMeets:
+      "Sem candidatos: nenhum banco avaliado passa no filtro de tipos de conta. Em Critérios, deixem como opcional o que puder faltar.",
+    emptyNoScore: "Sem candidatos: nenhum banco que passa no filtro tem nota com esses pesos.",
+    emptyAction: "Critérios",
   },
   reviewed: {
     title: "Todos os bancos avaliados",
@@ -585,7 +599,7 @@ const ptBR = {
       "A conta fica numa instituição de pagamento, então o saldo parado nela não tem cobertura do FGC.",
     criteriaTitle: "Critérios",
     weight: "Peso: {level} · {share}% da nota",
-    sources: "Fontes",
+    sourcesCount: "Fontes ({count})",
     primary: "fonte primária",
     secondary: "fonte secundária",
     checkedAt: "consultada em {date}",

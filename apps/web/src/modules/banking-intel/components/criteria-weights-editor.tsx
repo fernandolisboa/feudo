@@ -229,7 +229,7 @@ function ComparisonOptionsEditor({
           {t.options.candidateCount}: {candidateCount}
         </span>
         <Slider
-          aria-label={t.options.candidateCount}
+          thumbLabel={t.options.candidateCount}
           min={CANDIDATE_COUNT_MIN}
           max={CANDIDATE_COUNT_MAX}
           step={1}
@@ -248,7 +248,7 @@ function ComparisonOptionsEditor({
           {t.options.proConMinDifference}: {proConMinDifference} {t.options.pointsSuffix}
         </span>
         <Slider
-          aria-label={t.options.proConMinDifference}
+          thumbLabel={t.options.proConMinDifference}
           min={PRO_CON_MIN_DIFFERENCE_MIN}
           max={PRO_CON_MIN_DIFFERENCE_MAX}
           step={PRO_CON_MIN_DIFFERENCE_STEP}

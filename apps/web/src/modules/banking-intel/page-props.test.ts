@@ -314,3 +314,62 @@ describe("banksComparisonView", () => {
     ).toBeNull();
   });
 });
+
+describe("page headlines and corrected account types", () => {
+  const options = { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true };
+  const stored = {
+    levels: DEFAULT_WEIGHT_LEVELS,
+    options: DEFAULT_COMPARISON_SETTINGS,
+    isCustom: false,
+  };
+
+  it("has Bancos talk about the score and Critérios about the weights", async () => {
+    getHouseholdCriteriaWeightsMock.mockResolvedValue(stored);
+
+    const view = await buildView({ householdId: "household-1" }, options);
+
+    expect(view.banksHeadline).toBe("Maior nota entre os que têm conta conjunta: bank-a.");
+    expect(view.criteriaHeadline).toBe("O que mais pesa na nota dos bancos: tarifas.");
+  });
+
+  it("joins tied heaviest criteria and stops listing them past three", async () => {
+    getHouseholdCriteriaWeightsMock.mockResolvedValue({
+      ...stored,
+      levels: { ...DEFAULT_WEIGHT_LEVELS, security: 5 },
+    });
+    const tied = await buildView({ householdId: "household-1" }, options);
+    getHouseholdCriteriaWeightsMock.mockResolvedValue({
+      ...stored,
+      levels: Object.fromEntries(BANK_PROFILE_CRITERIA.map((criterion) => [criterion, 3])),
+    });
+    const allEqual = await buildView({ householdId: "household-1" }, options);
+
+    expect(tied.criteriaHeadline).toBe("O que mais pesa na nota dos bancos: segurança e tarifas.");
+    expect(allEqual.criteriaHeadline).toBe(t.headline.criteriaEven);
+  });
+
+  it("drops the reference condition from an account type the household corrected", async () => {
+    getHouseholdCriteriaWeightsMock.mockResolvedValue(stored);
+    const reference = full[0];
+    if (!reference) throw new Error("missing fixture");
+    const original = reference.accountTypes;
+    reference.accountTypes = {
+      ...original,
+      joint: { ...original.joint, conditionPtBr: "parou de abrir" },
+    } as typeof original;
+    try {
+      const before = await buildView({ householdId: "household-1" }, options);
+      getHouseholdAccountTypeOverridesMock.mockResolvedValue([
+        accountTypeOverride("bank-a", true, "2026-10-01"),
+      ]);
+      const after = await buildView({ householdId: "household-1" }, options);
+      const line = (view: typeof before) =>
+        view.reviewed.find((row) => row.institutionId === "bank-a")?.offeredTypesLine;
+
+      expect(line(before)).toBe("conjunta (parou de abrir)");
+      expect(line(after)).toBe("conjunta");
+    } finally {
+      reference.accountTypes = original;
+    }
+  });
+});

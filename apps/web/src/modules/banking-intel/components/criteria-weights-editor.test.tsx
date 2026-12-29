@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const updateComparisonSettingsActionMock = vi.hoisted(() => vi.fn());
@@ -31,7 +32,7 @@ function weights(feesLevel: 0 | 1 | 2 | 3 | 4 | 5): CriterionWeightView[] {
     },
     {
       criterion: "lockIn",
-      label: "Aprisionamento",
+      label: "Facilidade de sair",
       help: "sair",
       level: 1,
       levelLabel: "Muito baixo",
@@ -103,5 +104,22 @@ describe("CriteriaWeightsEditor", () => {
     expect(postedForm.get("jointOnly")).toBeNull();
     expect(postedForm.get("jointInvestment")).toBeNull();
     expect(postedForm.get("mei")).toBeNull();
+  });
+
+  it("names both sliders for a screen reader", () => {
+    render(<CriteriaWeightsEditor weights={weights(4)} options={OPTIONS} weightsAreCustom />);
+
+    // getByRole computes no name for a thumb jsdom cannot lay out.
+    for (const name of [t.options.candidateCount, t.options.proConMinDifference]) {
+      expect(screen.getByLabelText(name).getAttribute("type")).toBe("range");
+    }
+  });
+
+  it("renders no inline script, which the CSP would block", () => {
+    const html = renderToString(
+      <CriteriaWeightsEditor weights={weights(4)} options={OPTIONS} weightsAreCustom />,
+    );
+
+    expect(html).not.toContain("<script");
   });
 });

@@ -196,6 +196,7 @@ export function BanksView({
   baselineNotice,
   unrecognizedNotice,
   overridesNotice,
+  emptyCandidates,
   candidates,
   reviewed,
   cardCost,
@@ -224,15 +225,27 @@ export function BanksView({
 
       <section className="mb-8">
         <SectionHeader title={t.candidates.title} />
-        <div
-          className={`bg-border grid gap-px overflow-hidden rounded-lg border ${
-            CANDIDATE_GRID_COLS[candidates.length] ?? "md:grid-cols-3"
-          }`}
-        >
-          {candidates.map((candidate) => (
-            <CandidateCard key={candidate.institutionId} candidate={candidate} />
-          ))}
-        </div>
+        {emptyCandidates ? (
+          <Notice
+            action={
+              <Button size="sm" variant="outline" render={<Link href={ROUTES.criteria} />}>
+                {t.candidates.emptyAction}
+              </Button>
+            }
+          >
+            {emptyCandidates}
+          </Notice>
+        ) : (
+          <div
+            className={`bg-border grid gap-px overflow-hidden rounded-lg border ${
+              CANDIDATE_GRID_COLS[candidates.length] ?? "md:grid-cols-3"
+            }`}
+          >
+            {candidates.map((candidate) => (
+              <CandidateCard key={candidate.institutionId} candidate={candidate} />
+            ))}
+          </div>
+        )}
       </section>
       <CardCostSection {...cardCost} />
       <ReviewedTable reviewed={reviewed} />

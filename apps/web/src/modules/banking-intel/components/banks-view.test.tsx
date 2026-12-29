@@ -16,6 +16,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
     baselineNotice: null,
     unrecognizedNotice: null,
     overridesNotice: null,
+    emptyCandidates: null,
     candidates: [
       {
         institutionId: "nubank",
@@ -43,7 +44,7 @@ function buildProps(overrides: Partial<BanksPageProps> = {}): BanksPageProps {
         scoreLabel: "76",
         review: { label: "Revisado em 01/03/2026", stale: true },
         pros: [],
-        cons: ["Aprisionamento: 40 contra 60 (Itaú)"],
+        cons: ["Facilidade de sair: 40 contra 60 (Itaú)"],
         emptyPros: interpolate(t.candidates.noPros, "{threshold}", "10"),
         emptyCons: interpolate(t.candidates.noCons, "{threshold}", "10"),
         missingEvidence: "Evidência insuficiente em: Qualidade do app, Segurança.",
@@ -311,5 +312,20 @@ describe("BanksView card cost", () => {
     const card = screen.getByRole("article", { name: candidate.name });
     expect(within(card).getByText(t.candidates.inUse)).not.toBeNull();
     expect(within(card).getByText("Cartão: R$ 414,00 por ano para vocês")).not.toBeNull();
+  });
+});
+
+describe("BanksView without candidates", () => {
+  it("says why the list is empty and leads to Critérios, instead of drawing a blank box", () => {
+    render(
+      <BanksView
+        {...buildProps({ candidates: [], emptyCandidates: t.candidates.emptyNoneMeets })}
+      />,
+    );
+
+    expect(screen.getByText(t.candidates.emptyNoneMeets)).not.toBeNull();
+    expect(screen.getByRole("link", { name: t.candidates.emptyAction }).getAttribute("href")).toBe(
+      "/criterios",
+    );
   });
 });
