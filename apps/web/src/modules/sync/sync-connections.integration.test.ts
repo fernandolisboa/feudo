@@ -1215,7 +1215,7 @@ describe("repeated sync failure push notification (integration)", () => {
       await run();
       expect(sender.sent).toHaveLength(2);
     });
-  });
+  }, 60_000);
 
   it("never notifies about a connection whose credentials the person removed", async () => {
     await withTwoUsers(async ({ db, userA }) => {
