@@ -18,7 +18,7 @@ function props(overrides: Partial<OverviewPageProps> = {}): OverviewPageProps {
     incomeCentavos: 1_240_000,
     spendingCentavos: 985_035,
     savingsRateBasisPoints: 2056,
-    uncategorized: { count: 4, amountLabel: "R$ 312,90", beforeCategorizationWindow: false },
+    uncategorized: { count: 4, amountLabel: "R$ 312,90", needsList: false },
     scheduled: { count: 0, outgoingLabel: null, incomingLabel: null },
     hasOtherCurrencyRows: false,
     tiles: {
@@ -118,7 +118,7 @@ describe("overviewAnalysisFacts", () => {
     const facts = overviewAnalysisFacts(
       props({
         savingsRateBasisPoints: null,
-        uncategorized: { count: 0, amountLabel: "", beforeCategorizationWindow: false },
+        uncategorized: { count: 0, amountLabel: "", needsList: false },
         hasOtherCurrencyRows: true,
         inProgress: true,
         tiles: {

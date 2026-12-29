@@ -10,10 +10,11 @@ import { StatTile } from "@/ui/stat-tile";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 
 import { ROUTES } from "@/lib/routes";
-import { transactionsHref, DEFAULT_TRANSACTIONS_PAGE_SIZE } from "../href";
+import { DEFAULT_TRANSACTIONS_PAGE_SIZE } from "../href";
 import { overviewHref } from "../overview-href";
 import type { OverviewPageProps } from "../overview-page-props";
 import { t } from "../strings";
+import { uncategorizedAction } from "../uncategorized-action";
 import { BarList } from "./bar-list";
 import { MonthlyBars } from "./monthly-bars";
 import { MonthSwitcher } from "./month-switcher";
@@ -77,28 +78,23 @@ function UncategorizedNotice({
   monthLabel,
   uncategorized,
 }: Pick<OverviewPageProps, "month" | "monthLabel" | "uncategorized">) {
-  const href = uncategorized.beforeCategorizationWindow
-    ? transactionsHref({
-        month,
-        range: null,
-        accountId: null,
-        page: 1,
-        uncategorizedOnly: true,
-        category: null,
-        kind: null,
-        search: null,
-        pageSize: DEFAULT_TRANSACTIONS_PAGE_SIZE,
-      })
-    : ROUTES.categorize;
+  const action = uncategorizedAction(uncategorized.needsList, {
+    month,
+    range: null,
+    accountId: null,
+    uncategorizedOnly: false,
+    category: null,
+    kind: null,
+    search: null,
+    pageSize: DEFAULT_TRANSACTIONS_PAGE_SIZE,
+  });
   const copy =
     uncategorized.count === 1 ? t.overview.uncategorized.one : t.overview.uncategorized.many;
   return (
     <Notice
       action={
-        <Button size="sm" render={<Link href={href} />}>
-          {uncategorized.beforeCategorizationWindow
-            ? t.uncategorized.showList
-            : t.uncategorized.show}
+        <Button size="sm" render={<Link href={action.href} />}>
+          {action.label}
         </Button>
       }
     >
@@ -123,7 +119,10 @@ function scheduledLine({ count, outgoingLabel, incomingLabel }: OverviewPageProp
     .filter((part) => part !== null)
     .join(` ${t.overview.scheduled.and} `);
   const copy = count === 1 ? t.overview.scheduled.one : t.overview.scheduled.many;
-  return interpolateAll(copy, { count: String(count), amounts });
+  return interpolateAll(copy, {
+    count: String(count),
+    amounts: amounts === "" ? "" : ` (${amounts})`,
+  });
 }
 
 export function OverviewSummary({
@@ -192,7 +191,7 @@ export function OverviewSummary({
         </section>
         <section>
           <SectionHeader title={t.overview.chart.title} />
-          <MonthlyBars points={series} />
+          <MonthlyBars key={month} points={series} />
         </section>
       </div>
     </>

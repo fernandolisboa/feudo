@@ -12,7 +12,6 @@ import {
   localDateOf,
   shiftYearMonth,
   splitScheduled,
-  startsBeforeCategorizationWindow,
   summarizeScheduled,
   summarizeUncategorized,
   yearMonthDayRange,
@@ -36,6 +35,7 @@ import type { StatTileView } from "@/ui/stat-tile";
 import { readHouseholdDashboardLines, toDashboardLines } from "./dashboard-lines";
 import { createHouseholdLedgerRepository } from "./repository";
 import { t } from "./strings";
+import { needsUncategorizedList } from "./uncategorized-action";
 import { overviewSearchParamsSchema, type OverviewSearchParams } from "./validation";
 
 export type { StatTileView };
@@ -74,7 +74,7 @@ export type OverviewPageProps = {
   incomeCentavos: number;
   spendingCentavos: number;
   savingsRateBasisPoints: number | null;
-  uncategorized: { count: number; amountLabel: string; beforeCategorizationWindow: boolean };
+  uncategorized: { count: number; amountLabel: string; needsList: boolean };
   scheduled: ScheduledView;
   hasOtherCurrencyRows: boolean;
   tiles: {
@@ -299,7 +299,11 @@ export async function buildOverviewPageProps(
     uncategorized: {
       count: uncategorizedSummary.count,
       amountLabel: uncategorizedSummary.totals.map(formatMoney).join(" + "),
-      beforeCategorizationWindow: startsBeforeCategorizationWindow(monthDays.from, currentMonth),
+      needsList: needsUncategorizedList({
+        scopeStart: monthDays.from,
+        currentMonth,
+        currencies: uncategorizedSummary.totals.map((total) => total.currency),
+      }),
     },
     scheduled: scheduledView(
       summarizeScheduled(scheduled.filter((row) => row.currency === HOUSEHOLD_CURRENCY)),

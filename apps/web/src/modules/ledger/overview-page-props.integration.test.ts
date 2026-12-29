@@ -230,7 +230,7 @@ describe("getOverviewPageProps (integration)", () => {
       expect(props.uncategorized).toEqual({
         count: 1,
         amountLabel: formatMoney({ amountCentavos: 12345, currency: "BRL" }),
-        beforeCategorizationWindow: false,
+        needsList: false,
       });
     });
   });
@@ -312,7 +312,7 @@ describe("getOverviewPageProps (integration)", () => {
       expect(props.uncategorized).toEqual({
         count: 1,
         amountLabel: formatMoney({ amountCentavos: 12345, currency: "BRL" }),
-        beforeCategorizationWindow: false,
+        needsList: false,
       });
       expect(props.hasOtherCurrencyRows).toBe(true);
     });
@@ -476,12 +476,12 @@ describe("getOverviewPageProps (integration)", () => {
       expect(propsA.uncategorized).toEqual({
         count: 1,
         amountLabel: formatMoney({ amountCentavos: 11111, currency: "BRL" }),
-        beforeCategorizationWindow: false,
+        needsList: false,
       });
       expect(propsB.uncategorized).toEqual({
         count: 1,
         amountLabel: formatMoney({ amountCentavos: 22222, currency: "BRL" }),
-        beforeCategorizationWindow: false,
+        needsList: false,
       });
     });
   });

@@ -52,6 +52,7 @@ export type CategorizableRow = {
   amountLabel: string;
   type: TransactionDirection;
   subcategoryValue: string | null;
+  isCategorized: boolean;
   isManual: boolean;
   isInternalTransfer: boolean;
   hasTransferMark: boolean;
@@ -102,7 +103,6 @@ export function CategorizeTransactionDialog({
             : undoLinkState.status === "error"
               ? undoLinkState.message
               : null;
-  const isCategorized = transaction.subcategoryValue !== null;
   const selectId = `categorize-${transaction.id}`;
   const patternId = `categorize-pattern-${transaction.id}`;
 
@@ -121,14 +121,14 @@ export function CategorizeTransactionDialog({
             variant="ghost"
             size="sm"
             aria-label={interpolate(
-              isCategorized ? t.categorize.changeFor : t.categorize.actionFor,
+              transaction.isCategorized ? t.categorize.changeFor : t.categorize.actionFor,
               "{description}",
               transaction.description,
             )}
           />
         }
       >
-        {isCategorized ? t.categorize.change : t.categorize.action}
+        {transaction.isCategorized ? t.categorize.change : t.categorize.action}
       </DialogTrigger>
       <DialogContent>
         <form action={formAction} className="flex flex-col gap-4">

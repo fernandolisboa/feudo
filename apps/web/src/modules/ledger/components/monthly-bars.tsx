@@ -25,7 +25,7 @@ function barHeight(value: number, maxValue: number): number {
   return (Math.max(value, 0) / maxValue) * PLOT_HEIGHT;
 }
 
-function SeriesName({ series, amount }: { series: "income" | "spending"; amount: string }) {
+function SeriesReadout({ series, amount }: { series: "income" | "spending"; amount: string }) {
   return (
     <span className="flex items-center gap-1.5">
       <span
@@ -38,15 +38,40 @@ function SeriesName({ series, amount }: { series: "income" | "spending"; amount:
   );
 }
 
-// Right-aligned on the chart's edge and stacked above the taller bar, so the
-// two can neither meet each other nor be cut at any width.
-function LastMonthLabel({ y, fill, label }: { y: number; fill: string; label: string }) {
+// Stacked above the taller bar and anchored on the chart's edge, so the two
+// can neither meet each other nor be cut at any width. A series of one month
+// sits on the left edge, so its labels grow rightwards instead.
+function EdgeLabel({
+  edge,
+  y,
+  fill,
+  label,
+}: {
+  edge: "left" | "right";
+  y: number;
+  fill: string;
+  label: string;
+}) {
+  const isLeft = edge === "left";
   return (
     <>
-      <text x="100%" dx={-11} y={y} textAnchor="end" fontSize={11} fill="var(--ink)">
+      <text
+        x={isLeft ? 0 : "100%"}
+        dx={isLeft ? 11 : -11}
+        y={y}
+        textAnchor={isLeft ? "start" : "end"}
+        fontSize={11}
+        fill="var(--ink)"
+      >
         {label}
       </text>
-      <circle cx="100%" cy={y - 4} r={3} transform="translate(-4 0)" fill={fill} />
+      <circle
+        cx={isLeft ? 0 : "100%"}
+        cy={y - 4}
+        r={3}
+        transform={`translate(${isLeft ? "4" : "-4"} 0)`}
+        fill={fill}
+      />
     </>
   );
 }
@@ -76,8 +101,8 @@ export function MonthlyBars({ points }: { points: MonthlyBarPointView[] }) {
         <div data-testid="chart-readout" className="text-muted-foreground mb-3 text-[12px]">
           <p>{shown.monthLabel}</p>
           <p className="flex flex-wrap items-center gap-x-4">
-            <SeriesName series="income" amount={shown.incomeAmountLabel} />
-            <SeriesName series="spending" amount={shown.spendingAmountLabel} />
+            <SeriesReadout series="income" amount={shown.incomeAmountLabel} />
+            <SeriesReadout series="spending" amount={shown.spendingAmountLabel} />
           </p>
         </div>
       ) : null}
@@ -120,12 +145,14 @@ export function MonthlyBars({ points }: { points: MonthlyBarPointView[] }) {
                 />
                 {isLast ? (
                   <>
-                    <LastMonthLabel
+                    <EdgeLabel
+                      edge={index === 0 ? "left" : "right"}
                       y={labelsBottom - LABEL_LINE}
                       fill="var(--chart-1)"
                       label={point.incomeCompactLabel}
                     />
-                    <LastMonthLabel
+                    <EdgeLabel
+                      edge={index === 0 ? "left" : "right"}
                       y={labelsBottom}
                       fill="var(--chart-2)"
                       label={point.spendingCompactLabel}

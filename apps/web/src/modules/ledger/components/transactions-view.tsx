@@ -19,6 +19,7 @@ import { TransactionsFilterBar } from "./transactions-filter-bar";
 import { TransactionsPageSizeSelect } from "./transactions-page-size-select";
 import { TransactionsTable } from "./transactions-table";
 import { t } from "../strings";
+import { uncategorizedAction } from "../uncategorized-action";
 
 function scopeToken(isRange: boolean): "{month}" | "{period}" {
   return isRange ? "{period}" : "{month}";
@@ -95,26 +96,6 @@ function totalsLine(totals: TransactionsPageProps["totals"]): string {
   return parts.join(" · ");
 }
 
-function categorizeAction(
-  route: TransactionsRouteBase,
-  beforeCategorizationWindow: boolean,
-): { href: string; label: string } {
-  if (!beforeCategorizationWindow) {
-    return { href: ROUTES.categorize, label: t.uncategorized.show };
-  }
-  return {
-    href: transactionsHref({
-      ...route,
-      page: 1,
-      uncategorizedOnly: true,
-      category: null,
-      kind: null,
-      search: null,
-    }),
-    label: t.uncategorized.showList,
-  };
-}
-
 function recordOnlyLine({ count, startLabel }: NonNullable<TransactionsPageProps["recordOnly"]>) {
   return interpolateAll(count === 1 ? t.totals.beforeStartOne : t.totals.beforeStartMany, {
     count: String(count),
@@ -164,7 +145,7 @@ export function TransactionsView({
     pageSize,
   };
   const scopeLabel = periodLabel ?? monthLabel;
-  const categorize = categorizeAction(route, uncategorized.beforeCategorizationWindow);
+  const categorize = uncategorizedAction(uncategorized.needsList, route);
   const emptyMessage =
     transactions.length === 0
       ? emptyStateMessage(

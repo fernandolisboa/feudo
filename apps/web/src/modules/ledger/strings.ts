@@ -490,8 +490,8 @@ const en = {
       many: "{count} transactions in {month} have no category yet ({amount}). They stay out of these numbers.",
     },
     scheduled: {
-      one: "1 transaction scheduled for the rest of the month ({amounts}). It does not count in these numbers yet.",
-      many: "{count} transactions scheduled for the rest of the month ({amounts}). They do not count in these numbers yet.",
+      one: "1 transaction scheduled for the rest of the month{amounts}. It does not count in these numbers yet.",
+      many: "{count} transactions scheduled for the rest of the month{amounts}. They do not count in these numbers yet.",
       outgoing: "{amount} going out",
       incoming: "{amount} coming in",
       and: "and",
@@ -937,8 +937,8 @@ const ptBR = {
       many: "{count} transações de {month} ainda estão sem categoria ({amount}). Elas ficam fora destes números.",
     },
     scheduled: {
-      one: "1 transação agendada até o fim do mês ({amounts}). Ela ainda não entra nestes números.",
-      many: "{count} transações agendadas até o fim do mês ({amounts}). Elas ainda não entram nestes números.",
+      one: "1 transação agendada até o fim do mês{amounts}. Ela ainda não entra nestes números.",
+      many: "{count} transações agendadas até o fim do mês{amounts}. Elas ainda não entram nestes números.",
       outgoing: "{amount} de saída",
       incoming: "{amount} de entrada",
       and: "e",

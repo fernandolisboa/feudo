@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -32,7 +32,7 @@ function buildProps(overrides: Partial<OverviewPageProps> = {}): OverviewPagePro
     incomeCentavos: 850000,
     spendingCentavos: 119280,
     savingsRateBasisPoints: 8597,
-    uncategorized: { count: 0, amountLabel: "R$ 0,00", beforeCategorizationWindow: false },
+    uncategorized: { count: 0, amountLabel: "R$ 0,00", needsList: false },
     scheduled: { count: 0, outgoingLabel: null, incomingLabel: null },
     hasOtherCurrencyRows: false,
     tiles: {
@@ -228,7 +228,7 @@ describe("OverviewSummary notices", () => {
     render(
       <Overview
         {...buildProps({
-          uncategorized: { count: 2, amountLabel: "R$ 150,00", beforeCategorizationWindow: false },
+          uncategorized: { count: 2, amountLabel: "R$ 150,00", needsList: false },
         })}
       />,
     );
@@ -246,7 +246,7 @@ describe("OverviewSummary notices", () => {
         {...buildProps({
           month: "2026-01",
           monthLabel: "janeiro de 2026",
-          uncategorized: { count: 1, amountLabel: "R$ 30,00", beforeCategorizationWindow: true },
+          uncategorized: { count: 1, amountLabel: "R$ 30,00", needsList: true },
         })}
       />,
     );
@@ -288,5 +288,51 @@ describe("OverviewSummary tiles", () => {
     expect(grid.parentElement?.classList).toContain("@container");
     expect(grid.className).not.toMatch(/\bmd:grid-cols/);
     expect(grid.className).toContain("@[44rem]:grid-cols-4");
+  });
+});
+
+describe("OverviewSummary chart and scheduled edge cases", () => {
+  const point = (month: "2026-08" | "2026-09" | "2026-10", monthLabel: string) => ({
+    month,
+    shortLabel: monthLabel.slice(0, 3),
+    monthLabel,
+    incomeCentavos: 100,
+    spendingCentavos: 50,
+    incomeAmountLabel: "R$ 1,00",
+    spendingAmountLabel: "R$ 0,50",
+    incomeCompactLabel: "1",
+    spendingCompactLabel: "0,5",
+  });
+
+  it("goes back to the viewed month's values when the month changes", () => {
+    const august = point("2026-08", "agosto de 2026");
+    const september = point("2026-09", "setembro de 2026");
+    const october = point("2026-10", "outubro de 2026");
+    const { rerender } = render(
+      <OverviewSummary {...buildProps({ series: [august, september] })} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^agosto de 2026:/ }));
+
+    rerender(
+      <OverviewSummary
+        {...buildProps({ month: "2026-10", series: [august, september, october] })}
+      />,
+    );
+
+    expect(screen.getByTestId("chart-readout").textContent).toContain("outubro de 2026");
+  });
+
+  it("says nothing in parentheses when what is scheduled adds up to nothing", () => {
+    render(
+      <Overview
+        {...buildProps({ scheduled: { count: 1, outgoingLabel: null, incomingLabel: null } })}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "1 transação agendada até o fim do mês. Ela ainda não entra nestes números.",
+      ),
+    ).not.toBeNull();
   });
 });

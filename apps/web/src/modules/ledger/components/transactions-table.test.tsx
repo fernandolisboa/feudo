@@ -37,6 +37,7 @@ function buildRow(overrides: Partial<TransactionRowView> = {}): TransactionRowVi
       amountLabel: "R$ 50,00",
       type: "debit",
       subcategoryValue: null,
+      isCategorized: false,
       isManual: false,
       isInternalTransfer: false,
       hasTransferMark: false,

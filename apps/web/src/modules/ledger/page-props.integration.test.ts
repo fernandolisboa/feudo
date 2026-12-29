@@ -238,7 +238,7 @@ describe("getTransactionsPageProps (integration)", () => {
       expect(props.uncategorized).toEqual({
         count: 1,
         amountLabel: formatMoney({ amountCentavos: 12345, currency: "BRL" }),
-        beforeCategorizationWindow: false,
+        needsList: false,
         sinceLabel: null,
       });
     });
@@ -1442,7 +1442,7 @@ describe("getTransactionsPageProps (integration)", () => {
       expect(props.uncategorized).toEqual({
         count: 3,
         amountLabel: formatMoney({ amountCentavos: 703_000, currency: "BRL" }),
-        beforeCategorizationWindow: false,
+        needsList: false,
         sinceLabel: null,
       });
     });

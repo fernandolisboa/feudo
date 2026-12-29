@@ -6,9 +6,7 @@ import {
   rulePatternFromDescription,
   shiftYearMonth,
   splitScheduled,
-  startsBeforeCategorizationWindow,
   summarizeLedger,
-  summarizeScheduled,
   summarizeUncategorized,
   type CurrencyAmount,
   type InternalTransfer,
@@ -36,6 +34,7 @@ import { encodeSubcategoryRef } from "./subcategory-ref";
 import { t } from "./strings";
 import { buildTaxonomyView, type TaxonomyView } from "./taxonomy-view";
 import { readFilteredTransactions } from "./transactions-read";
+import { needsUncategorizedList } from "./uncategorized-action";
 import type { TransactionsSearchParams } from "./validation";
 
 export type UncategorizedSummaryView = { count: number; amountLabel: string };
@@ -65,7 +64,7 @@ export type TransactionsPageProps = {
   monthHasTransactions: boolean;
   uncategorized: UncategorizedSummaryView & {
     sinceLabel: string | null;
-    beforeCategorizationWindow: boolean;
+    needsList: boolean;
   };
   scheduledCount: number;
   totals: TotalsView;
@@ -200,6 +199,7 @@ function toRowView(
           : row.categorization && label
             ? encodeSubcategoryRef(row.categorization.subcategory)
             : null,
+      isCategorized: row.categorization !== null,
       isManual: row.manual !== null,
       isInternalTransfer: row.internalTransfer !== null,
       hasTransferMark: row.transferMark !== null,
@@ -278,8 +278,8 @@ async function buildTransactionsPageProps(
   const countedFilteredRows = filteredRows.filter((row) => row.counted);
 
   const summary = summarizeUncategorized(
-    monthRows
-      .filter((row) => row.counted)
+    splitScheduled(monthRows, todayIso)
+      .posted.filter((row) => row.counted)
       .map((row) => ({
         categorization: row.categorization,
         amount: { amountCentavos: row.amountCentavos, currency: row.currency },
@@ -329,12 +329,13 @@ async function buildTransactionsPageProps(
       count: summary.count,
       amountLabel: summary.totals.map(formatMoney).join(" + "),
       sinceLabel: startWithin(analysisStart, range ?? yearMonthDayRange(month)),
-      beforeCategorizationWindow: startsBeforeCategorizationWindow(
-        range?.from ?? yearMonthDayRange(month).from,
+      needsList: needsUncategorizedList({
+        scopeStart: range?.from ?? yearMonthDayRange(month).from,
         currentMonth,
-      ),
+        currencies: summary.totals.map((total) => total.currency),
+      }),
     },
-    scheduledCount: summarizeScheduled(scheduled).count,
+    scheduledCount: scheduled.length,
     totals: {
       incomeLabel: amountsLabel(totals.income, totalsCurrency),
       spendingLabel: amountsLabel(totals.spending, totalsCurrency),

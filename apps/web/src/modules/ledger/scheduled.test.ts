@@ -108,6 +108,68 @@ describe("a transaction dated after today in the household's time zone", () => {
     expect(props.totals.spendingLabel).toBe(`R$${NBSP}200,00`);
     expect(props.scheduledCount).toBe(2);
   });
+
+  it("is left out of Transações' uncategorized notice, as on Visão geral", async () => {
+    seed();
+
+    const props = await getTransactionsPageProps(SESSION, {}, NOW);
+
+    expect(props.uncategorized.count).toBe(0);
+  });
+
+  it("is accounted for on Transações' totals line even when it is an internal transfer", async () => {
+    const transfer = ledgerRow({ id: "bill", date: "2026-10-20", kind: "transfer" });
+    readHouseholdLedgerMock.mockResolvedValue({
+      kinds: KINDS,
+      rules: [],
+      rows: [transfer],
+      padded: [transfer],
+    });
+
+    const props = await getTransactionsPageProps(SESSION, {}, NOW);
+
+    expect(props.scheduledCount).toBe(1);
+    expect(props.totals.transferCount).toBe(0);
+  });
+});
+
+describe("what Categorizar never lists", () => {
+  it("sends an uncategorized row in another currency to the list", async () => {
+    const dollars = ledgerRow({ id: "usd", currency: "USD", categorization: null, kind: null });
+    readHouseholdLedgerMock.mockResolvedValue({
+      kinds: KINDS,
+      rules: [],
+      rows: [dollars],
+      padded: [dollars],
+    });
+
+    const props = await getTransactionsPageProps(SESSION, {}, NOW);
+
+    expect(props.uncategorized).toMatchObject({ count: 1, needsList: true });
+  });
+});
+
+describe("whether a row already has a category", () => {
+  it("follows the category in effect, not what the dialog prefills", async () => {
+    const unmarked = ledgerRow({
+      id: "unmarked",
+      categorization: null,
+      kind: null,
+      manual: { type: "product", id: "transfers.own-accounts" },
+      transferMark: false,
+    });
+    readHouseholdLedgerMock.mockResolvedValue({
+      kinds: KINDS,
+      rules: [],
+      rows: [unmarked],
+      padded: [unmarked],
+    });
+
+    const props = await getTransactionsPageProps(SESSION, {}, NOW);
+
+    expect(props.transactions[0]?.categorize.subcategoryValue).not.toBeNull();
+    expect(props.transactions[0]?.categorize.isCategorized).toBe(false);
+  });
 });
 
 describe("a scope older than the categorization window", () => {
@@ -118,19 +180,19 @@ describe("a scope older than the categorization window", () => {
     const outside = { mes: "2026-03" };
 
     expect((await getOverviewPageProps(SESSION, inside, NOW)).uncategorized).toMatchObject({
-      beforeCategorizationWindow: false,
+      needsList: false,
     });
     expect((await getOverviewPageProps(SESSION, outside, NOW)).uncategorized).toMatchObject({
-      beforeCategorizationWindow: true,
+      needsList: true,
     });
     expect((await getTransactionsPageProps(SESSION, inside, NOW)).uncategorized).toMatchObject({
-      beforeCategorizationWindow: false,
+      needsList: false,
     });
     expect((await getTransactionsPageProps(SESSION, outside, NOW)).uncategorized).toMatchObject({
-      beforeCategorizationWindow: true,
+      needsList: true,
     });
     expect(
       (await getTransactionsPageProps(SESSION, { de: "2026-03-31" }, NOW)).uncategorized,
-    ).toMatchObject({ beforeCategorizationWindow: true });
+    ).toMatchObject({ needsList: true });
   });
 });

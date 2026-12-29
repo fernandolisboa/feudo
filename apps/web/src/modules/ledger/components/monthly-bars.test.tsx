@@ -121,6 +121,16 @@ describe("MonthlyBars", () => {
   });
 });
 
+describe("MonthlyBars with a single month", () => {
+  it("grows its labels rightwards from the left edge, where the only bars are", () => {
+    render(<MonthlyBars points={[point({ incomeCompactLabel: "123,5 mil" })]} />);
+
+    const label = screen.getByText("123,5 mil");
+    expect(label.getAttribute("text-anchor")).toBe("start");
+    expect(label.getAttribute("x")).toBe("0");
+  });
+});
+
 describe("MonthlyBars month values", () => {
   const points = [
     point({
