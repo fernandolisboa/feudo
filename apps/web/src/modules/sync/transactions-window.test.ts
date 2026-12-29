@@ -104,6 +104,12 @@ describe("accountReadWindow", () => {
     ).toMatchObject({ kind: "backfill", since: "2025-09-01" });
   });
 
+  it("honours a re-read that reaches further back than a new account's backfill", () => {
+    expect(
+      accountReadWindow({ ...base, hasHistory: false, wideRead: true, rereadSince: "2024-03-01" }),
+    ).toEqual({ kind: "backfill", since: "2024-03-01", createdSince: null });
+  });
+
   it("starts a wide read ninety days before now and keeps the created-since read", () => {
     expect(accountReadWindow({ ...base, wideRead: true })).toEqual({
       kind: "incremental",

@@ -61,12 +61,12 @@ export function accountReadWindow(input: {
 }): ReadWindow {
   const normal = normalReadWindow(input);
   const { rereadSince, wideRead, hasHistory, lastSyncedAt, now } = input;
-  if (!hasHistory) {
-    return normal;
-  }
-  // A re-read or a wide read only ever widens the dated read, so it can leave no gap.
+  // A re-read or a wide read only ever widens the dated read, so it can leave no
+  // gap. The wide read is for accounts whose rows it can check.
   const wideSince =
-    wideRead && lastSyncedAt !== null ? isoDateOnly(daysBefore(now, WIDE_READ_DAYS)) : null;
+    wideRead && hasHistory && lastSyncedAt !== null
+      ? isoDateOnly(daysBefore(now, WIDE_READ_DAYS))
+      : null;
   const since = [rereadSince, wideSince].reduce<string>(
     (earliest, widening) => (widening !== null && widening < earliest ? widening : earliest),
     normal.since,
