@@ -1,4 +1,4 @@
-// Every criterion reads "higher is better for the household": a lock-in score
+// Every criterion reads "higher is better for the household": a ease-of-leaving score
 // of 100 means the institution is the easiest to leave.
 export const BANK_PROFILE_CRITERIA = [
   "cardBenefits",

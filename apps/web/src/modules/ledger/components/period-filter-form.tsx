@@ -29,7 +29,7 @@ export function PeriodFilterForm({
       method="get"
       data-offline-read
       aria-label={t.period.label}
-      className="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 md:flex md:flex-none"
+      className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 md:flex md:flex-none"
     >
       {hiddenParams.map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { interpolate } from "@/lib/interpolate";
@@ -7,6 +8,7 @@ import {
   hasAcceptedCurrentTerms,
   redirectIfAccountDeletionPending,
   sanitizeNextPath,
+  SignedInAs,
   t,
   TERMS_ACCEPTANCE_ROUTE,
   TERMS_VERSION,
@@ -21,6 +23,8 @@ import {
   t as privacyT,
 } from "@/modules/privacy";
 import { ROUTES } from "@/lib/routes";
+
+export const metadata: Metadata = { title: `${t.acceptTerms.title} · Feudo` };
 
 export default async function AcceptTermsPage({
   searchParams,
@@ -54,6 +58,9 @@ export default async function AcceptTermsPage({
         </p>
         <div className="mt-6">
           <AcceptTermsForm next={nextPath} />
+        </div>
+        <div className="mt-4">
+          <SignedInAs email={session.email} next={nextPath ?? undefined} />
         </div>
         <p className="text-muted-foreground mt-6 text-sm">
           {session.householdId ? t.acceptTerms.refuse : t.acceptTerms.refuseWithoutHousehold}

@@ -8,7 +8,7 @@ import {
 } from "./categories/taxonomy";
 import { completeMonthsAverage, type MonthsAverage } from "./months-average";
 import { netForKind } from "./totals";
-import { shiftYearMonth, type YearMonth } from "./year-month";
+import { shiftYearMonth, yearMonthDayRange, type YearMonth } from "./year-month";
 
 export type DashboardLine = {
   month: YearMonth;
@@ -191,6 +191,12 @@ export function averageIncome(input: {
 
 export function dashboardMonthRange(month: YearMonth): { from: YearMonth; to: YearMonth } {
   return { from: shiftYearMonth(month, -AVERAGE_WINDOW_MONTHS), to: month };
+}
+
+// Guided categorization reads the dashboard window ending on the current
+// month, so anything older has to be categorized from the transaction list.
+export function startsBeforeCategorizationWindow(day: string, currentMonth: YearMonth): boolean {
+  return day < yearMonthDayRange(dashboardMonthRange(currentMonth).from).from;
 }
 
 // A household aggregates only its own currency (ADR-0002); a line synced

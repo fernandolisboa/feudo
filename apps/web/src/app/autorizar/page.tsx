@@ -5,7 +5,10 @@ import { interpolate } from "@/lib/interpolate";
 import { AuthShell, SwitchAccountButton } from "@/modules/auth";
 import { ArcaConsentForm, getArcaConsentPage, t } from "@/modules/privacy";
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: `${t.arcaConsent.pageTitle} · Feudo`,
+  robots: { index: false, follow: false },
+};
 
 export default async function AuthorizePage({
   searchParams,

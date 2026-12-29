@@ -121,6 +121,8 @@ export async function connectProviderAction(
       return { status: "error", message: t.errors.itemNotFound };
     case "already_connected":
       return { status: "error", message: t.errors.alreadyConnected };
+    case "reauthorization_required":
+      return { status: "error", message: t.errors.reauthorizationRequired };
     case "provider_unavailable":
       return { status: "error", message: t.errors.providerUnavailable };
     case "failed":
@@ -163,6 +165,8 @@ export async function addConnectionAction(
       return { status: "error", message: t.errors.itemNotFound };
     case "already_connected":
       return { status: "error", message: t.errors.alreadyConnected };
+    case "reauthorization_required":
+      return { status: "error", message: t.errors.reauthorizationRequired };
     case "provider_unavailable":
       return { status: "error", message: t.errors.providerUnavailable };
     case "failed":

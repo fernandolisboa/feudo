@@ -116,7 +116,7 @@ const en = {
         },
         {
           title: "Where to see it",
-          body: "The Last update column in Accounts shows when Feudo last read each account, and a notice appears when one has gone more than 48 hours without an update. Accounts flags with “Last sync failed” an account whose last sync did not go through, and a notice says why; the button then reads Try again. Your connections shows when each connection last synced.",
+          body: "The Last update column in Accounts shows when Meu Pluggy last fetched each account's data from the bank, and a notice appears when one has gone more than 48 hours without an update. Accounts flags with “Last sync failed” an account whose last sync did not go through, and a notice says why; the button then reads Try again. Your connections shows when each connection last synced.",
         },
         {
           title: "When a sync fails",
@@ -130,19 +130,19 @@ const en = {
       topics: [
         {
           title: "Finding a transaction",
-          body: "The screen opens on the current month. Use the arrows to change months and filter by account, category or kind, or search by description. The income and spending totals follow the filters.",
+          body: "The screen opens on the current month. Use the arrows to change months and filter by account, category or kind, or search by description. On a phone, the filters sit behind the Filters button and the search stays on screen. The income and spending totals follow the filters. A transaction dated after today is tagged Scheduled and counts in the totals only from its day on.",
         },
         {
           title: "Categorizing",
-          body: "Feudo recognizes many transactions on its own. For the rest, use Categorize and pick a subcategory. To do the same with every transaction whose description contains certain words, check the rule option: the rule becomes the household's, matches whole words, covers only incoming or only outgoing transactions (like the one you are categorizing) and applies to past and future transactions. Tick the amount option as well and the rule only takes transactions of that same amount (a few centavos of difference, as between installments, still count), which helps when the description is as generic as a Pix or a person's name. Back to automatic undoes a choice made by hand. When the household has an Anthropic key, the Categorize part offers Suggest categories with AI for the transactions without a suggestion; a suggestion only fills in the choice, and you check it and save.",
+          body: "Feudo recognizes many transactions on its own. For the rest, use Categorize and pick a subcategory; on a transaction that already has one, the button is Change. To do the same with every transaction whose description contains certain words, check the rule option: the rule becomes the household's, matches whole words, covers only incoming or only outgoing transactions (like the one you are categorizing) and applies to past and future transactions. Tick the amount option as well and the rule only takes transactions of that same amount (a few centavos of difference, as between installments, still count), which helps when the description is as generic as a Pix or a person's name. Back to automatic undoes a choice made by hand. When the household has an Anthropic key, the Categorize part offers Suggest categories with AI for the transactions without a suggestion; a suggestion only fills in the choice, and you check it and save.",
         },
         {
           title: "Transactions without a category",
-          body: "A transaction without a category counts in no total until it gets one. A notice above the list says how many there are in the month, and its button opens Categorize, where you go through them one by one.",
+          body: "A transaction without a category counts in no total until it gets one. A notice in the Overview and above the list says how many there are in the month, and its button opens Categorize, where you go through them one by one. Categorize reaches the current month and the six before it: for older months, or when some are in another currency, the button is See uncategorized and opens the list filtered to them.",
         },
         {
           title: "Transfers between the household's accounts are not spending",
-          body: "Money moving from one household account to another is not income or spending: it only changed place. Feudo pairs these transfers on its own (same amount, opposite directions, up to two business days apart) and leaves them out of the totals. When it misses one, use the Categorize button on that transaction in the list and mark it under Internal transfer.",
+          body: "Money moving from one household account to another is not income or spending: it only changed place. Feudo pairs these transfers on its own (same amount, opposite directions, up to two business days apart) and leaves them out of the totals. When it misses one, use the Categorize or Change button on that transaction in the list and mark it under Internal transfer.",
         },
         {
           title: "Linking two transactions on the same account",
@@ -186,7 +186,7 @@ const en = {
         },
         {
           title: "Parts and charts",
-          body: "Finances has three parts: Overview, Accounts and Reserve. In the Overview, Spending by category shows where the money went in the month, and Month by month compares the income and spending of up to six months. Transfers, transactions without a category and accounts in other currencies stay out of every number. Accounts and Your connections live under Accounts.",
+          body: "Finances has three parts: Overview, Accounts and Reserve. In the Overview, Spending by category shows where the money went in the month, and Month by month compares the income and spending of up to six months. Transfers, transactions without a category, scheduled transactions (dated after today) and accounts in other currencies stay out of every number; the Overview shows the scheduled ones apart. Accounts and Your connections live under Accounts.",
         },
       ],
     },
@@ -409,7 +409,7 @@ const ptBR = {
         },
         {
           title: "Onde acompanhar",
-          body: "Em Contas, a coluna Atualização mostra quando o Feudo leu cada conta pela última vez, e um aviso aparece quando alguma passa de 48 horas sem atualização. O aviso “Última sincronização falhou” marca a conta cuja última leitura não deu certo, e outro aviso explica o motivo; o botão passa a se chamar Tentar de novo. Suas conexões mostra quando cada conexão foi sincronizada pela última vez.",
+          body: "Em Contas, a coluna Atualização mostra quando o Meu Pluggy buscou os dados de cada conta no banco pela última vez, e um aviso aparece quando alguma passa de 48 horas sem atualização. O aviso “Última sincronização falhou” marca a conta cuja última leitura não deu certo, e outro aviso explica o motivo; o botão passa a se chamar Tentar de novo. Suas conexões mostra quando cada conexão foi sincronizada pela última vez.",
         },
         {
           title: "Quando a sincronização falha",
@@ -423,19 +423,19 @@ const ptBR = {
       topics: [
         {
           title: "Encontrar uma transação",
-          body: "A tela abre no mês atual. Use as setas para trocar de mês e filtre por conta, categoria ou tipo, ou busque pela descrição. Os totais de renda e gastos acompanham os filtros.",
+          body: "A tela abre no mês atual. Use as setas para trocar de mês e filtre por conta, categoria ou tipo, ou busque pela descrição. No celular, os filtros ficam atrás do botão Filtros e a busca continua à vista. Os totais de renda e gastos acompanham os filtros. Uma transação com data depois de hoje aparece como Agendado e só entra nos totais a partir do dia dela.",
         },
         {
           title: "Categorizar",
-          body: "O Feudo reconhece muitas transações sozinho. Para as outras, use Categorizar e escolha uma subcategoria. Para fazer o mesmo com toda transação cuja descrição tenha certas palavras, marque a opção de regra: ela passa a valer para a casa inteira, procura palavras inteiras, vale só para entradas ou só para saídas (como a transação que você está categorizando) e se aplica às transações passadas e futuras. Se marcar também a opção do valor, a regra só pega transações com aquele mesmo valor (uns poucos centavos de diferença, como entre parcelas, ainda contam), o que ajuda quando a descrição é genérica, como um Pix ou o nome de uma pessoa. Voltar ao automático desfaz uma escolha feita à mão. Quando a casa tem uma chave da Anthropic, a parte Categorizar oferece Sugerir categorias com IA para as transações sem sugestão; a sugestão só preenche a escolha, e você confere e salva.",
+          body: "O Feudo reconhece muitas transações sozinho. Para as outras, use Categorizar e escolha uma subcategoria; numa transação que já tem categoria, o botão é Alterar. Para fazer o mesmo com toda transação cuja descrição tenha certas palavras, marque a opção de regra: ela passa a valer para a casa inteira, procura palavras inteiras, vale só para entradas ou só para saídas (como a transação que você está categorizando) e se aplica às transações passadas e futuras. Se marcar também a opção do valor, a regra só pega transações com aquele mesmo valor (uns poucos centavos de diferença, como entre parcelas, ainda contam), o que ajuda quando a descrição é genérica, como um Pix ou o nome de uma pessoa. Voltar ao automático desfaz uma escolha feita à mão. Quando a casa tem uma chave da Anthropic, a parte Categorizar oferece Sugerir categorias com IA para as transações sem sugestão; a sugestão só preenche a escolha, e você confere e salva.",
         },
         {
           title: "Transações sem categoria",
-          body: "Uma transação sem categoria fica fora de todos os totais até ganhar uma. Um aviso acima da lista diz quantas existem no mês, e o botão dele abre a parte Categorizar, onde você resolve uma por uma.",
+          body: "Uma transação sem categoria fica fora de todos os totais até ganhar uma. Um aviso na Visão geral e acima da lista diz quantas existem no mês, e o botão dele abre a parte Categorizar, onde você resolve uma por uma. Categorizar alcança o mês atual e os seis anteriores: em meses mais antigos, ou quando há transações em outra moeda, o botão é Ver sem categoria e abre a lista filtrada nelas.",
         },
         {
           title: "Transferência entre contas da casa não é gasto",
-          body: "Dinheiro que passa de uma conta da casa para outra não é renda nem gasto: só mudou de lugar. O Feudo agrupa essas transferências automaticamente (mesmo valor, sentidos opostos, até dois dias úteis de diferença) e as deixa fora dos totais. Quando ele deixar passar alguma, toque no botão Categorizar da própria transação, na lista, e marque em Transferência interna.",
+          body: "Dinheiro que passa de uma conta da casa para outra não é renda nem gasto: só mudou de lugar. O Feudo agrupa essas transferências automaticamente (mesmo valor, sentidos opostos, até dois dias úteis de diferença) e as deixa fora dos totais. Quando ele deixar passar alguma, toque no botão Categorizar ou Alterar da própria transação, na lista, e marque em Transferência interna.",
         },
         {
           title: "Vincular duas transações da mesma conta",
@@ -479,7 +479,7 @@ const ptBR = {
         },
         {
           title: "Partes e gráficos",
-          body: "Finanças tem três partes: Visão geral, Contas e Reserva. Na Visão geral, Gastos por categoria mostra para onde foi o dinheiro no mês, e Mês a mês compara renda e gastos de até seis meses. Transferências, transações sem categoria e contas em outras moedas ficam fora de todos os números. Contas e Suas conexões ficam na parte Contas.",
+          body: "Finanças tem três partes: Visão geral, Contas e Reserva. Na Visão geral, Gastos por categoria mostra para onde foi o dinheiro no mês, e Mês a mês compara renda e gastos de até seis meses. Transferências, transações sem categoria, transações agendadas (com data depois de hoje) e contas em outras moedas ficam fora de todos os números; as agendadas aparecem à parte na Visão geral. Contas e Suas conexões ficam na parte Contas.",
         },
       ],
     },

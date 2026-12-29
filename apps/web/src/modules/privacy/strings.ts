@@ -29,6 +29,7 @@ const en = {
     "arca.names": "Names of the banks and accounts",
   },
   arcaConsent: {
+    pageTitle: "Authorize access",
     title: "{app} wants to read your data",
     household: "Household: {household}",
     account: "Account: {name} ({email})",
@@ -168,6 +169,7 @@ const ptBR = {
     "arca.names": "Nomes dos bancos e das contas",
   },
   arcaConsent: {
+    pageTitle: "Autorizar acesso",
     title: "O {app} quer ler seus dados",
     household: "Casa: {household}",
     account: "Conta: {name} ({email})",

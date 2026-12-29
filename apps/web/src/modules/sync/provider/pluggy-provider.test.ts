@@ -19,6 +19,7 @@ import {
 const hasher = createDocumentHasher("unit-test-document-hash-key-with-32-chars!!");
 const credentials = { clientId: "client-id", clientSecret: "client-secret" };
 const CHECKING_ACCOUNT_FIXTURE = "a1000000-0000-4000-8000-000000000001";
+const CHECKING = { providerAccountId: CHECKING_ACCOUNT_FIXTURE, currency: "BRL" };
 
 type Route = (url: URL, init: RequestInit | undefined) => Response | Promise<Response>;
 
@@ -156,6 +157,7 @@ describe("createPluggyProvider", () => {
         institutionName: "Banco Fixture",
         institutionProviderId: "601",
         lastUpdatedAt: new Date("2026-09-18T09:10:00.000Z"),
+        needsReauthorization: false,
       },
     });
     await expect(client.describeConnection("missing")).resolves.toEqual({ status: "not_found" });
@@ -172,10 +174,7 @@ describe("createPluggyProvider", () => {
     ]);
     const positions = await client.listInvestmentPositions(FAKE_ITEM_BANCO_FIXTURE);
     expect(positions.map((position) => position.productType)).toEqual(["CDB", "LCI"]);
-    const transactions = await client.listTransactionsSince(
-      "a1000000-0000-4000-8000-000000000001",
-      "2026-09-01",
-    );
+    const transactions = await client.listTransactionsSince(CHECKING, "2026-09-01");
     expect(transactions).toHaveLength(3);
   });
 
@@ -248,7 +247,7 @@ describe("createPluggyProvider", () => {
         }),
       ),
     );
-    const transactions = await client.listTransactionsSince(CHECKING_ACCOUNT_FIXTURE, "2026-09-01");
+    const transactions = await client.listTransactionsSince(CHECKING, "2026-09-01");
     expect(transactions.map((transaction) => transaction.providerTransactionId)).toEqual(
       fixtures.map((fixture) => fixture.id),
     );
@@ -257,7 +256,7 @@ describe("createPluggyProvider", () => {
 
   it("asks for transactions by date, never through the retired paged endpoint", async () => {
     const client = await authenticatedClient(fakeFetch(apiRoute()));
-    await client.listTransactionsSince(CHECKING_ACCOUNT_FIXTURE, "2026-09-01");
+    await client.listTransactionsSince(CHECKING, "2026-09-01");
     const call = recordedCalls.find((recorded) => recorded.url.includes("transactions"));
     const asked = new URL(call?.url ?? "https://example.invalid");
     expect(asked.pathname).toBe("/v2/transactions");
@@ -272,9 +271,7 @@ describe("createPluggyProvider", () => {
         }),
       ),
     );
-    await expect(
-      client.listTransactionsSince(CHECKING_ACCOUNT_FIXTURE, "2026-09-01"),
-    ).resolves.toEqual([]);
+    await expect(client.listTransactionsSince(CHECKING, "2026-09-01")).resolves.toEqual([]);
   });
 
   it("refuses an empty cursor rather than reading it as the end of a listing", async () => {
@@ -285,9 +282,9 @@ describe("createPluggyProvider", () => {
         }),
       ),
     );
-    await expect(
-      client.listTransactionsSince(CHECKING_ACCOUNT_FIXTURE, "2026-09-01"),
-    ).rejects.toThrow(ProviderResponseShapeError);
+    await expect(client.listTransactionsSince(CHECKING, "2026-09-01")).rejects.toThrow(
+      ProviderResponseShapeError,
+    );
   });
 
   it("names the fields that did not match, collapsing an array index", async () => {
@@ -306,7 +303,7 @@ describe("createPluggyProvider", () => {
       ),
     );
     const thrown: unknown = await client
-      .listTransactionsSince(CHECKING_ACCOUNT_FIXTURE, "2026-09-01")
+      .listTransactionsSince(CHECKING, "2026-09-01")
       .catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(ProviderResponseShapeError);
     if (!(thrown instanceof ProviderResponseShapeError)) {
@@ -325,9 +322,9 @@ describe("createPluggyProvider", () => {
     );
     // The sync log keeps only what precedes the first slash, because the rest
     // of a provider path is an item id. A versioned path would log the version.
-    await expect(
-      client.listTransactionsSince(CHECKING_ACCOUNT_FIXTURE, "2026-09-01"),
-    ).rejects.toMatchObject({ endpoint: "transactions" });
+    await expect(client.listTransactionsSince(CHECKING, "2026-09-01")).rejects.toMatchObject({
+      endpoint: "transactions",
+    });
   });
 
   it("raises ProviderResponseShapeError when a cursor carries no after value", async () => {
@@ -338,9 +335,9 @@ describe("createPluggyProvider", () => {
         }),
       ),
     );
-    await expect(
-      client.listTransactionsSince(CHECKING_ACCOUNT_FIXTURE, "2026-09-01"),
-    ).rejects.toThrow(ProviderResponseShapeError);
+    await expect(client.listTransactionsSince(CHECKING, "2026-09-01")).rejects.toThrow(
+      ProviderResponseShapeError,
+    );
   });
 
   it("succeeds when a cursor listing ends exactly at the cap", async () => {
@@ -356,9 +353,7 @@ describe("createPluggyProvider", () => {
         }),
       ),
     );
-    await expect(
-      client.listTransactionsSince(CHECKING_ACCOUNT_FIXTURE, "2026-09-01"),
-    ).resolves.toEqual([]);
+    await expect(client.listTransactionsSince(CHECKING, "2026-09-01")).resolves.toEqual([]);
   });
 
   it("raises ProviderListingTooLongError rather than truncating an endless listing", async () => {
@@ -373,9 +368,9 @@ describe("createPluggyProvider", () => {
         }),
       ),
     );
-    await expect(
-      client.listTransactionsSince(CHECKING_ACCOUNT_FIXTURE, "2026-09-01"),
-    ).rejects.toThrow(ProviderListingTooLongError);
+    await expect(client.listTransactionsSince(CHECKING, "2026-09-01")).rejects.toThrow(
+      ProviderListingTooLongError,
+    );
   });
 
   it("raises ProviderResponseShapeError when a cursor does not move", async () => {
@@ -386,9 +381,9 @@ describe("createPluggyProvider", () => {
         }),
       ),
     );
-    await expect(
-      client.listTransactionsSince(CHECKING_ACCOUNT_FIXTURE, "2026-09-01"),
-    ).rejects.toThrow(ProviderResponseShapeError);
+    await expect(client.listTransactionsSince(CHECKING, "2026-09-01")).rejects.toThrow(
+      ProviderResponseShapeError,
+    );
   });
 
   it("raises ProviderResponseShapeError when the server echoes the same page", async () => {
@@ -506,8 +501,37 @@ describe("createPluggyProvider", () => {
     await client.describeConnection(FAKE_ITEM_BANCO_FIXTURE);
     await client.listAccounts(FAKE_ITEM_BANCO_FIXTURE);
     await client.listInvestmentPositions(FAKE_ITEM_BANCO_FIXTURE);
-    await client.listTransactionsSince(CHECKING_ACCOUNT_FIXTURE, "2026-09-01");
+    await client.listTransactionsSince(CHECKING, "2026-09-01");
     const afterAuth = recordedCalls.filter((call) => !call.url.endsWith("/auth"));
     expect(afterAuth.map((call) => call.method)).toEqual(afterAuth.map(() => "GET"));
+  });
+});
+
+describe("late postings and removed transactions", () => {
+  const listing = () => fakeFetch(apiRoute({ "/v2/transactions": () => json({ results: [] }) }));
+  const asked = () =>
+    recordedCalls
+      .filter((call) => call.url.includes("/v2/transactions"))
+      .map((call) => new URL(call.url).searchParams);
+
+  it("asks for what was created since an instant, without a date window", async () => {
+    const client = await authenticatedClient(listing());
+    await client.listTransactionsCreatedSince(CHECKING, new Date("2026-09-15T06:07:08.999Z"));
+    const [query] = asked();
+    expect(query?.get("accountId")).toBe(CHECKING_ACCOUNT_FIXTURE);
+    expect(query?.get("createdAtFrom")).toBe("2026-09-15T06:07:08.000Z");
+    expect(query?.has("dateFrom")).toBe(false);
+  });
+
+  it("asks for transactions by id in chunks of 100, without a date window", async () => {
+    const client = await authenticatedClient(listing());
+    const ids = Array.from({ length: 201 }, (_, index) => `tx-${String(index)}`);
+    await client.findTransactions(CHECKING, ids);
+    const queries = asked();
+    expect(queries.map((query) => query.get("ids")?.split(",").length)).toEqual([100, 100, 1]);
+    expect(queries.flatMap((query) => query.get("ids")?.split(",") ?? [])).toEqual(ids);
+    expect(queries.every((query) => !query.has("dateFrom") && !query.has("createdAtFrom"))).toBe(
+      true,
+    );
   });
 });

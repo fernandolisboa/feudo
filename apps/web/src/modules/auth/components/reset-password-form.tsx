@@ -27,7 +27,7 @@ function useStripTokenFromUrl(): void {
   }, []);
 }
 
-export function ResetPasswordForm({ token }: { token: string }) {
+export function ResetPasswordForm({ token, next }: { token: string; next?: string | null }) {
   const [state, formAction, isPending] = useActionState(
     refuseWhenOffline(resetPasswordAction, t.errors.offline),
     initialActionState,
@@ -37,6 +37,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="token" value={token} />
+      {next ? <input type="hidden" name="next" value={next} /> : null}
 
       {state.status === "error" ? (
         <Alert variant="destructive">

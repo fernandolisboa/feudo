@@ -17,8 +17,16 @@ const getHouseholdAccountTypeOverridesMock = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/ledger", () => ({ getHouseholdAverages: vi.fn() }));
 vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: vi.fn() }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
+vi.mock("./card-cost-view", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./card-cost-view")>()),
+  loadHouseholdFigures: vi.fn(),
+  buildCardCostView: vi.fn(),
+  cardCostLine: () => null,
+}));
 vi.mock("@/modules/households", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/households")>()),
+  getViewerRole: vi.fn().mockResolvedValue("owner"),
+  householdScope: () => ({ householdId: "household-1" }),
   getHouseholdSettings: getHouseholdSettingsMock,
 }));
 vi.mock("./service", () => ({
@@ -74,6 +82,9 @@ full.push(fullProfile("bank-a", "offered"), fullProfile("bank-b", "not-offered")
 import {
   accountTypeFilterSummary,
   banksComparisonView,
+  criterionLabel,
+  getBanksPageProps,
+  getCriteriaPageProps,
   loadHouseholdBankComparison,
 } from "./page-props";
 import { t } from "./strings";
@@ -312,5 +323,95 @@ describe("banksComparisonView", () => {
     expect(
       props.reviewed.find((row) => row.institutionId === "bank-b")?.offeredTypesLine,
     ).toBeNull();
+  });
+});
+
+describe("page headlines and corrected account types", () => {
+  const options = { now: new Date("2026-10-14T12:00:00.000Z"), canManage: true };
+  const stored = {
+    levels: DEFAULT_WEIGHT_LEVELS,
+    options: DEFAULT_COMPARISON_SETTINGS,
+    isCustom: false,
+  };
+
+  it("has Bancos talk about the score and Critérios about the weights", async () => {
+    getHouseholdCriteriaWeightsMock.mockResolvedValue(stored);
+
+    const view = await buildView({ householdId: "household-1" }, options);
+
+    expect(view.banksHeadline).toBe("Maior nota entre os que têm conta conjunta: bank-a.");
+    expect(view.criteriaHeadline).toBe("O que mais pesa na nota dos bancos: tarifas.");
+  });
+
+  it("joins tied heaviest criteria and stops listing them past three", async () => {
+    getHouseholdCriteriaWeightsMock.mockResolvedValue({
+      ...stored,
+      levels: { ...DEFAULT_WEIGHT_LEVELS, security: 5 },
+    });
+    const tied = await buildView({ householdId: "household-1" }, options);
+    getHouseholdCriteriaWeightsMock.mockResolvedValue({
+      ...stored,
+      levels: Object.fromEntries(BANK_PROFILE_CRITERIA.map((criterion) => [criterion, 3])),
+    });
+    const allEqual = await buildView({ householdId: "household-1" }, options);
+
+    expect(tied.criteriaHeadline).toBe("O que mais pesa na nota dos bancos: segurança e tarifas.");
+    expect(allEqual.criteriaHeadline).toBe(t.headline.criteriaEven);
+  });
+
+  it("drops the reference condition from an account type the household corrected", async () => {
+    getHouseholdCriteriaWeightsMock.mockResolvedValue(stored);
+    const reference = full[0];
+    if (!reference) throw new Error("missing fixture");
+    const original = reference.accountTypes;
+    reference.accountTypes = {
+      ...original,
+      joint: { ...original.joint, conditionPtBr: "parou de abrir" },
+    } as typeof original;
+    try {
+      const before = await buildView({ householdId: "household-1" }, options);
+      getHouseholdAccountTypeOverridesMock.mockResolvedValue([
+        accountTypeOverride("bank-a", true, "2026-10-01"),
+      ]);
+      const after = await buildView({ householdId: "household-1" }, options);
+      const line = (view: typeof before) =>
+        view.reviewed.find((row) => row.institutionId === "bank-a")?.offeredTypesLine;
+
+      expect(line(before)).toBe("conjunta (parou de abrir)");
+      expect(line(after)).toBe("conjunta");
+    } finally {
+      reference.accountTypes = original;
+    }
+  });
+
+  it("sends each page its own headline", async () => {
+    getHouseholdCriteriaWeightsMock.mockResolvedValue(stored);
+    const session = {} as Parameters<typeof getBanksPageProps>[0];
+
+    const banks = await getBanksPageProps(session, options.now);
+    const criteria = await getCriteriaPageProps(session, options.now);
+
+    expect(banks.headline).toMatch(/^Maior nota/);
+    expect(criteria.headline).toMatch(/^O que mais pesa/);
+    expect(banks.emptyCandidates).toBeNull();
+  });
+
+  it("explains an empty candidate list", async () => {
+    getHouseholdCriteriaWeightsMock.mockResolvedValue({
+      ...stored,
+      options: {
+        ...DEFAULT_COMPARISON_SETTINGS,
+        accountTypeFilter: { ...DEFAULT_ACCOUNT_TYPE_FILTER, mei: "required" },
+      },
+    });
+
+    const view = await buildView({ householdId: "household-1" }, options);
+
+    expect(view.emptyCandidates).toBe(t.candidates.emptyNoneMeets);
+    expect(view.banksHeadline).toBe(t.headline.noneMeetsRequirements);
+  });
+
+  it("calls the criterion by the name that reads the right way round", () => {
+    expect(criterionLabel("lockIn")).toBe("Facilidade de sair");
   });
 });

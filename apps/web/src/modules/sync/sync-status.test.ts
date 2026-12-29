@@ -11,6 +11,10 @@ describe("parseSyncFailure", () => {
     expect(parseSyncFailure(failure)).toBe(failure);
   });
 
+  it("knows an expired authorization at the bank", () => {
+    expect(parseSyncFailure("reauthorization_required")).toBe("reauthorization_required");
+  });
+
   it("reads a value it does not know as a failure without a specific cause", () => {
     expect(parseSyncFailure("ProviderUnavailableError")).toBe("failed");
     expect(parseSyncFailure("")).toBe("failed");

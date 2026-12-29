@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -32,7 +32,8 @@ function buildProps(overrides: Partial<OverviewPageProps> = {}): OverviewPagePro
     incomeCentavos: 850000,
     spendingCentavos: 119280,
     savingsRateBasisPoints: 8597,
-    uncategorized: { count: 0, amountLabel: "R$ 0,00" },
+    uncategorized: { count: 0, amountLabel: "R$ 0,00", needsList: false },
+    scheduled: { count: 0, outgoingLabel: null, incomingLabel: null },
     hasOtherCurrencyRows: false,
     tiles: {
       income: { label: t.overview.tiles.income, value: "R$ 8.500,00", meta: null },
@@ -177,12 +178,6 @@ describe("OverviewHeader and OverviewSummary", () => {
     ).not.toBeNull();
   });
 
-  it("leaves the uncategorized notice to the app-wide one", () => {
-    render(<Overview {...buildProps({ uncategorized: { count: 2, amountLabel: "R$ 150,00" } })} />);
-
-    expect(screen.queryByRole("status")).toBeNull();
-  });
-
   it("shows a calm sentence instead of an empty bar list when nothing was categorized", () => {
     render(<Overview {...buildProps({ categorySpending: [] })} />);
 
@@ -225,5 +220,119 @@ describe("Overview near the analysis start", () => {
     render(<Overview {...buildProps()} />);
 
     expect(screen.queryByText(/^Contando a partir de/)).toBeNull();
+  });
+});
+
+describe("OverviewSummary notices", () => {
+  it("says how much is left without a category and leads to guided categorization", () => {
+    render(
+      <Overview
+        {...buildProps({
+          uncategorized: { count: 2, amountLabel: "R$ 150,00", needsList: false },
+        })}
+      />,
+    );
+
+    const notice = screen.getByRole("status");
+    expect(notice.textContent).toContain("2 transações de setembro de 2026");
+    expect(notice.textContent).toContain("R$ 150,00");
+    const link = within(notice).getByRole("link", { name: "Categorizar uma a uma" });
+    expect(link.getAttribute("href")).toBe("/transacoes/categorizar");
+  });
+
+  it("leads a month older than the categorization window to its uncategorized list", () => {
+    render(
+      <Overview
+        {...buildProps({
+          month: "2026-01",
+          monthLabel: "janeiro de 2026",
+          uncategorized: { count: 1, amountLabel: "R$ 30,00", needsList: true },
+        })}
+      />,
+    );
+
+    const link = within(screen.getByRole("status")).getByRole("link", {
+      name: "Ver sem categoria",
+    });
+    expect(link.getAttribute("href")).toBe("/transacoes?mes=2026-01&categoria=sem");
+  });
+
+  it("shows no notice when everything has a category", () => {
+    render(<Overview {...buildProps()} />);
+
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("shows what is scheduled for the rest of the month apart from the totals", () => {
+    render(
+      <Overview
+        {...buildProps({
+          scheduled: { count: 3, outgoingLabel: "R$ 300,00", incomingLabel: "R$ 50,00" },
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "3 transações agendadas até o fim do mês (R$ 300,00 de saída e R$ 50,00 de entrada). Elas ainda não entram nestes números.",
+      ),
+    ).not.toBeNull();
+  });
+});
+
+describe("OverviewSummary tiles", () => {
+  it("goes to four columns by the width of its own box, not the screen's", () => {
+    render(<Overview {...buildProps()} />);
+
+    const grid = screen.getByTestId("overview-tiles");
+    expect(grid.parentElement?.classList).toContain("@container");
+    expect(grid.className).not.toMatch(/\bmd:grid-cols/);
+    expect(grid.className).toContain("@[44rem]:grid-cols-4");
+  });
+});
+
+describe("OverviewSummary chart and scheduled edge cases", () => {
+  const point = (month: "2026-08" | "2026-09" | "2026-10", monthLabel: string) => ({
+    month,
+    shortLabel: monthLabel.slice(0, 3),
+    monthLabel,
+    incomeCentavos: 100,
+    spendingCentavos: 50,
+    incomeAmountLabel: "R$ 1,00",
+    spendingAmountLabel: "R$ 0,50",
+    incomeCompactLabel: "1",
+    spendingCompactLabel: "0,5",
+  });
+
+  it("goes back to the viewed month's values when the month changes", () => {
+    const august = point("2026-08", "agosto de 2026");
+    const september = point("2026-09", "setembro de 2026");
+    const october = point("2026-10", "outubro de 2026");
+    const { rerender } = render(
+      <OverviewSummary {...buildProps({ series: [august, september] })} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^agosto de 2026:/ }));
+
+    rerender(
+      <OverviewSummary
+        {...buildProps({ month: "2026-10", series: [august, september, october] })}
+      />,
+    );
+
+    expect(screen.getByTestId("chart-readout").textContent).toContain("outubro de 2026");
+  });
+
+  it("says nothing in parentheses when what is scheduled adds up to nothing", () => {
+    render(
+      <Overview
+        {...buildProps({ scheduled: { count: 1, outgoingLabel: null, incomingLabel: null } })}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "1 transação agendada até o fim do mês. Ela ainda não entra nestes números.",
+      ),
+    ).not.toBeNull();
   });
 });

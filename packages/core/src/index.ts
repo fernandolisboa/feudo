@@ -132,6 +132,7 @@ export type {
 export { resolveLedger } from "./ledger/transfers/resolve-ledger";
 
 export { summarizeLedger } from "./ledger/totals";
+export { signedAmountCentavos } from "./ledger/signed-amount";
 
 export type { AverageCardSpend, CardSpendLine } from "./ledger/card-spend";
 export { averageCardSpend } from "./ledger/card-spend";
@@ -152,7 +153,11 @@ export {
   averageIncome,
   buildLedgerDashboard,
   dashboardMonthRange,
+  startsBeforeCategorizationWindow,
 } from "./ledger/dashboard";
+
+export type { ScheduledSummary } from "./ledger/scheduled";
+export { isScheduled, splitScheduled, summarizeScheduled } from "./ledger/scheduled";
 
 export { formatBasisPointsPercent, formatCompactReais } from "./money/format";
 

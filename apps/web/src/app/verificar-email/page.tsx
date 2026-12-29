@@ -1,16 +1,47 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { interpolateAll } from "@/lib/interpolate";
 
-import { AuthShell, ResendVerificationForm, sanitizeNextPath, t } from "@/modules/auth";
+import {
+  AuthShell,
+  ResendVerificationByEmailForm,
+  ResendVerificationForm,
+  sanitizeNextPath,
+  t,
+  withNextPath,
+} from "@/modules/auth";
+
+export const metadata: Metadata = { title: `${t.verifyEmail.title} · Feudo` };
+
+const linkClassName = "text-brand hover:text-brand-hover underline underline-offset-4";
 
 export default async function VerifyEmailPage({
   searchParams,
 }: {
-  searchParams: Promise<{ email?: string; next?: string }>;
+  searchParams: Promise<{ email?: string; link?: string; next?: string }>;
 }) {
-  const { email, next } = await searchParams;
+  const { email, link, next } = await searchParams;
   const nextPath = sanitizeNextPath(next);
+
+  if (link === "expirado") {
+    return (
+      <AuthShell title={t.verifyEmail.title}>
+        <p className="text-sm">{t.verifyEmail.linkExpired}</p>
+        <div className="mt-4">
+          <ResendVerificationByEmailForm next={nextPath} />
+        </div>
+        <div className="mt-4 flex flex-col gap-2 text-sm">
+          <Link href={withNextPath("/entrar", nextPath)} className={linkClassName}>
+            {t.verifyEmail.backToSignIn}
+          </Link>
+          <Link href={withNextPath("/registrar", nextPath)} className={linkClassName}>
+            {t.verifyEmail.signUpAgain}
+          </Link>
+        </div>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell title={t.verifyEmail.title}>
@@ -20,15 +51,17 @@ export default async function VerifyEmailPage({
           <div className="mt-4">
             <ResendVerificationForm email={email} next={nextPath} />
           </div>
+          <p className="mt-4 text-sm">
+            <Link href={withNextPath("/entrar", nextPath)} className={linkClassName}>
+              {t.verifyEmail.backToSignIn}
+            </Link>
+          </p>
         </>
       ) : (
         <>
           <p className="text-sm">{t.verifyEmail.bodyMissingEmail}</p>
           <p className="mt-4 text-sm">
-            <Link
-              href="/entrar"
-              className="text-brand hover:text-brand-hover underline underline-offset-4"
-            >
+            <Link href={withNextPath("/entrar", nextPath)} className={linkClassName}>
               {t.verifyEmail.backToSignIn}
             </Link>
           </p>

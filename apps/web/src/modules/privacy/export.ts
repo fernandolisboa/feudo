@@ -63,6 +63,7 @@ export type ExportDocument = {
     createdAt: string;
     lastSyncedAt: string | null;
     lastSyncAttemptedAt: string | null;
+    providerUpdatedAt: string | null;
     lastSyncError: string | null;
     consentId: string;
   }>;
@@ -97,6 +98,7 @@ export type ExportDocument = {
     type: string;
     counterpartType: string | null;
     syncedAt: string;
+    removedAt: string | null;
   }>;
   annotations: {
     categorizations: Array<{
@@ -259,6 +261,7 @@ export async function buildExportDocument(
       createdAt: connection.createdAt.toISOString(),
       lastSyncedAt: isoOrNull(connection.lastSyncedAt),
       lastSyncAttemptedAt: isoOrNull(connection.lastSyncAttemptedAt),
+      providerUpdatedAt: isoOrNull(connection.providerUpdatedAt),
       lastSyncError: connection.lastSyncError,
       consentId: connection.consentId,
     })),
@@ -293,6 +296,7 @@ export async function buildExportDocument(
       type: transaction.type,
       counterpartType: transaction.counterpartType,
       syncedAt: transaction.syncedAt.toISOString(),
+      removedAt: isoOrNull(transaction.removedAt),
     })),
     annotations: {
       categorizations: ledger.categorizations.map((categorization) => ({

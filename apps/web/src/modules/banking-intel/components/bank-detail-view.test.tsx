@@ -15,6 +15,8 @@ vi.mock("../actions", () => ({
   resolveAccountTypeOverrideAction: resolveAccountTypeOverrideActionMock,
 }));
 
+vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: vi.fn() }));
+
 import type {
   AccountTypeDetailView,
   BankDetailPageProps,
@@ -22,6 +24,7 @@ import type {
 } from "../bank-detail-props";
 import { t } from "../strings";
 import { BankDetailView } from "./bank-detail-view";
+import { sourceLinkLabels } from "../bank-detail-props";
 
 const FEES: CriterionDetailView = {
   criterion: "fees",
@@ -35,7 +38,7 @@ const FEES: CriterionDetailView = {
   sources: [
     {
       url: "https://www.bcb.gov.br/fis/tarifas",
-      host: "bcb.gov.br",
+      linkLabel: "bcb.gov.br",
       label: "fonte primária · consultada em 09/09/2026",
     },
   ],
@@ -113,6 +116,8 @@ describe("BankDetailView", () => {
     expect(screen.getByText(t.detail.paymentInstitution)).not.toBeNull();
     const fees = screen.getByRole("listitem", { name: "Tarifas" });
     expect(within(fees).getByText("Sem tarifa de manutenção de conta.")).not.toBeNull();
+    expect(within(fees).queryByRole("link", { name: "bcb.gov.br" })).toBeNull();
+    fireEvent.click(within(fees).getByRole("button", { name: /^Fontes \(1\)/ }));
     expect(within(fees).getByRole("link", { name: "bcb.gov.br" }).getAttribute("href")).toBe(
       "https://www.bcb.gov.br/fis/tarifas",
     );
@@ -206,7 +211,7 @@ describe("BankDetailView card and fees", () => {
     packageLabel: "R$ 16,00 por mês",
     notes: ["Nota do cartão."],
     summary: "Resumo das tarifas.",
-    sources: [{ url: "https://example.com/tarifas", host: "example.com", label: "fonte" }],
+    sources: [{ url: "https://example.com/tarifas", linkLabel: "example.com", label: "fonte" }],
     review: { label: "Revisado em 27/12/2026", stale: false },
   };
 
@@ -229,13 +234,33 @@ describe("BankDetailView card and fees", () => {
       expect(within(section).getByText(text)).not.toBeNull();
     }
     expect(within(section).getByText(`${t.cardCost.waiver.applies}:`)).not.toBeNull();
+    fireEvent.click(within(section).getByRole("button", { name: /^Fontes \(1\)/ }));
     expect(within(section).getByRole("link", { name: "example.com" })).not.toBeNull();
-    expect(within(section).queryByRole("button")).toBeNull();
   });
 
   it("leaves the section out for a bank without pricing", () => {
     render(<BankDetailView {...buildProps()} />);
 
     expect(screen.queryByRole("heading", { name: t.cardCost.detailTitle })).toBeNull();
+  });
+});
+
+describe("BankDetailView sources", () => {
+  it("names every link in a list apart, by page and then by number", () => {
+    const linkLabels = sourceLinkLabels([
+      "https://www.banco.com.br/tarifas/",
+      "https://banco.com.br/ajuda/portabilidade",
+      "https://banco.com.br/tarifas.asp?tipo=conta",
+      "https://banco.com.br/tarifas.asp?tipo=cartao",
+      "https://outro.com.br/pagina",
+    ]);
+
+    expect(linkLabels).toEqual([
+      "banco.com.br/…/tarifas",
+      "banco.com.br/…/portabilidade",
+      "banco.com.br/…/tarifas.asp (1)",
+      "banco.com.br/…/tarifas.asp (2)",
+      "outro.com.br",
+    ]);
   });
 });

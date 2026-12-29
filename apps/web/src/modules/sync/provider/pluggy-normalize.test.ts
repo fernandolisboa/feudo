@@ -42,7 +42,26 @@ describe("normalizeItem", () => {
       institutionName: "Banco Fixture",
       institutionProviderId: "601",
       lastUpdatedAt: new Date("2026-09-18T09:10:00.000Z"),
+      needsReauthorization: false,
     });
+  });
+
+  it.each(["LOGIN_ERROR", " login_error "])(
+    "says an item with status %j needs reauthorization",
+    (status) => {
+      const item = { id: "x", connector: { id: 1, name: "N" }, status, lastUpdatedAt: null };
+      expect(normalizeItem(item).needsReauthorization).toBe(true);
+    },
+  );
+
+  it("reads an unparseable lastUpdatedAt as unknown", () => {
+    const item = {
+      id: "x",
+      connector: { id: 1, name: "N" },
+      status: "UPDATED",
+      lastUpdatedAt: "not-a-date",
+    };
+    expect(normalizeItem(item).lastUpdatedAt).toBeNull();
   });
 
   it("keeps a never-synced item's lastUpdatedAt null", () => {
@@ -218,7 +237,7 @@ describe("normalizeTransaction", () => {
   const transactions = FAKE_TRANSACTIONS["a1000000-0000-4000-8000-000000000001"] ?? [];
 
   it("hashes the payer of a credit as the counterpart", () => {
-    expect(normalizeTransaction(requireAt(transactions, 0), hasher)).toEqual({
+    expect(normalizeTransaction(requireAt(transactions, 0), hasher, "BRL")).toEqual({
       providerTransactionId: "c1000000-0000-4000-8000-000000000001",
       providerAccountId: "a1000000-0000-4000-8000-000000000001",
       date: "2026-09-15",
@@ -234,7 +253,7 @@ describe("normalizeTransaction", () => {
   });
 
   it("hashes the receiver of a debit as the counterpart", () => {
-    expect(normalizeTransaction(requireAt(transactions, 1), hasher)).toMatchObject({
+    expect(normalizeTransaction(requireAt(transactions, 1), hasher, "BRL")).toMatchObject({
       type: "debit",
       amountCentavos: -98050,
       counterpartType: "cnpj",
@@ -243,7 +262,7 @@ describe("normalizeTransaction", () => {
   });
 
   it("leaves the counterpart null when there is no payment data", () => {
-    expect(normalizeTransaction(requireAt(transactions, 2), hasher)).toMatchObject({
+    expect(normalizeTransaction(requireAt(transactions, 2), hasher, "BRL")).toMatchObject({
       counterpartType: null,
       counterpartDocumentHash: null,
     });
@@ -295,7 +314,7 @@ describe("normalizeTransaction", () => {
       },
     });
 
-    expect(normalizeTransaction(installment, hasher)).toMatchObject({
+    expect(normalizeTransaction(installment, hasher, "BRL")).toMatchObject({
       date: "2020-10-14",
       occurredAt: null,
       amountCentavos: 15920,
@@ -316,7 +335,7 @@ describe("normalizeTransaction", () => {
         currencyCode: "BRL",
         paymentData,
       });
-      expect(normalizeTransaction(transaction, hasher)).toMatchObject({
+      expect(normalizeTransaction(transaction, hasher, "BRL")).toMatchObject({
         providerTransactionId: "tx-null-counterpart",
         counterpartType: null,
         counterpartDocumentHash: null,
@@ -338,7 +357,7 @@ describe("normalizeTransaction", () => {
       currencyCode: "BRL",
       paymentData: null,
     });
-    expect(normalizeTransaction(transaction, hasher).occurredAt).toBeNull();
+    expect(normalizeTransaction(transaction, hasher, "BRL").occurredAt).toBeNull();
   });
 
   it("treats a midnight-UTC timestamp spelled with an explicit +00:00 offset as a plain date", () => {
@@ -352,7 +371,7 @@ describe("normalizeTransaction", () => {
       currencyCode: "BRL",
       paymentData: null,
     });
-    expect(normalizeTransaction(transaction, hasher).occurredAt).toBeNull();
+    expect(normalizeTransaction(transaction, hasher, "BRL").occurredAt).toBeNull();
   });
 
   it("treats a midnight-UTC timestamp with microsecond precision as a plain date", () => {
@@ -366,7 +385,7 @@ describe("normalizeTransaction", () => {
       currencyCode: "BRL",
       paymentData: null,
     });
-    expect(normalizeTransaction(transaction, hasher).occurredAt).toBeNull();
+    expect(normalizeTransaction(transaction, hasher, "BRL").occurredAt).toBeNull();
   });
 
   it("treats a bare YYYY-MM-DD date as a plain date, not an instant", () => {
@@ -380,7 +399,7 @@ describe("normalizeTransaction", () => {
       currencyCode: "BRL",
       paymentData: null,
     });
-    expect(normalizeTransaction(transaction, hasher)).toMatchObject({
+    expect(normalizeTransaction(transaction, hasher, "BRL")).toMatchObject({
       date: "2026-09-02",
       occurredAt: null,
     });
@@ -398,9 +417,58 @@ describe("normalizeTransaction", () => {
       currencyCode: "BRL",
       paymentData: null,
     });
-    expect(normalizeTransaction(transaction, hasher)).toMatchObject({
+    expect(normalizeTransaction(transaction, hasher, "BRL")).toMatchObject({
       date: "2026-09-01",
       occurredAt: new Date(pixAt2330SaoPauloOn31August),
     });
+  });
+});
+
+describe("normalizeTransaction in another currency than the account's", () => {
+  const purchase = (overrides: Record<string, unknown>) =>
+    pluggyTransactionSchema.parse({
+      id: "tx-international",
+      accountId: "acc-1",
+      date: "2026-09-02",
+      description: "Compra internacional",
+      type: "DEBIT",
+      amount: -20,
+      currencyCode: "USD",
+      ...overrides,
+    });
+
+  it("stores the amount in the account's currency, keeping the original sign", () => {
+    expect(
+      normalizeTransaction(purchase({ amountInAccountCurrency: 108.4 }), hasher, "BRL"),
+    ).toMatchObject({ amountCentavos: -10840, currency: "BRL" });
+    expect(
+      normalizeTransaction(
+        purchase({ amount: 20, amountInAccountCurrency: -108.4 }),
+        hasher,
+        "BRL",
+      ),
+    ).toMatchObject({ amountCentavos: 10840, currency: "BRL" });
+  });
+
+  it.each([undefined, null, 0])(
+    "keeps the original amount and currency when the converted one is %s",
+    (amountInAccountCurrency) => {
+      expect(
+        normalizeTransaction(purchase({ amountInAccountCurrency }), hasher, "BRL"),
+      ).toMatchObject({ amountCentavos: -2000, currency: "USD" });
+    },
+  );
+
+  it("uses the amount itself when the currencies match", () => {
+    expect(
+      normalizeTransaction(purchase({ amountInAccountCurrency: 99 }), hasher, "USD"),
+    ).toMatchObject({ amountCentavos: -2000, currency: "USD" });
+  });
+});
+
+describe("rate indexes", () => {
+  it.each(["IGPM", "IGP-M"])("does not treat %s as inflation-linked like IPCA", (rateType) => {
+    const fixture = requireAt(bancoInvestments, 0);
+    expect(normalizeInvestment({ ...fixture, rateType }, hasher).rateType).toBe("other");
   });
 });

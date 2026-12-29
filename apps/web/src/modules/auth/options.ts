@@ -21,6 +21,7 @@ import type { Database } from "@/platform/db/client";
 import { createRuntimeSettings, type RuntimeSettings } from "@/platform/runtime-settings";
 import { scheduleBackgroundTask } from "./background-tasks";
 import { clearActiveHouseholdOnSessions } from "./clear-active-household";
+import { buildExistingSignUpEmail } from "./email/existing-sign-up-email";
 import { buildInvitationEmail } from "./email/invitation-email";
 import { buildMagicLinkEmail } from "./email/magic-link-email";
 import { buildResetPasswordEmail } from "./email/reset-password-email";
@@ -32,6 +33,8 @@ import { getEmailSender } from "./email/select";
 import { reserveEmailQuota } from "./email-quota";
 import { readAuthBaseUrl } from "./env";
 import { hasPendingInvitation, INVITATION_RATE_LIMITED_CODE } from "./invitations";
+import { offerNewPasswordAfter } from "./magic-link-url";
+import { hasPasswordSignIn } from "./password-sign-in";
 import { resolveRegistrationMode } from "./registration-mode";
 import { TERMS_VERSION } from "./terms";
 import { markTimingFloorRequestStart, waitForTimingFloor } from "./timing-floor";
@@ -389,6 +392,16 @@ export function buildAuthOptions(
           logSendFailure("reset-password", error);
         }
         return Promise.resolve();
+      },
+      onExistingUserSignUp: async ({ user }) => {
+        try {
+          const email = buildExistingSignUpEmail(baseURL, user.emailVerified);
+          if (await reserveEmailQuota(db, user.id, "auth")) {
+            await emailSender.send({ to: user.email, ...email });
+          }
+        } catch (error) {
+          logSendFailure("existing-sign-up", error);
+        }
       },
       // The token just consumed to reach this callback is already gone
       // (consumeVerificationValue deletes it); any other outstanding
@@ -779,9 +792,14 @@ export function buildAuthOptions(
           // becoming a synchronous exception, so it cannot short-circuit the
           // known branch ahead of the unknown one's fast return above.
           try {
+            // Signing in by link proves the mailbox, so Better Auth drops a
+            // password set before that proof.
+            const removesPassword =
+              !existing.user.emailVerified && (await hasPasswordSignIn(db, existing.user.id));
             const magicLinkEmail = buildMagicLinkEmail(
-              url,
+              removesPassword ? offerNewPasswordAfter(url) : url,
               describeExpiryPtBR(MAGIC_LINK_EXPIRES_IN_SECONDS),
+              removesPassword,
             );
             // This plugin awaits sendMagicLink directly (it never routes
             // through runInBackgroundOrAwait), so awaiting the send here would

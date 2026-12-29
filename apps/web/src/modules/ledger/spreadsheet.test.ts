@@ -59,6 +59,23 @@ function csvLines(csv: string): string[] {
   return csv.slice(1).split("\r\n");
 }
 
+describe("toSpreadsheetRows amount sign", () => {
+  it("takes the sign from the type, so a card purchase stored positive leaves as money out", () => {
+    const rows = toSpreadsheetRows(
+      [
+        ledgerRow({ amountCentavos: 4990, type: "debit", accountType: "credit_card" }),
+        ledgerRow({ id: "tx-2", amountCentavos: -4990, type: "credit" }),
+      ],
+      TAXONOMY,
+    );
+
+    expect(rows.map((entry) => entry.amountCentavos)).toEqual([-4990, 4990]);
+    const lines = csvLines(toCsv(rows));
+    expect(lines[1]).toContain(";-49,90;");
+    expect(lines[2]).toContain(";49,90;");
+  });
+});
+
 describe("toSpreadsheetRows", () => {
   it("labels a categorized row with its category, subcategory and kind in pt-BR", () => {
     const groceries = TAXONOMY.categories
