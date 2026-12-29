@@ -117,15 +117,15 @@ export class ConnectionNotOwnedError extends Error {
   }
 }
 
-// Every method is scoped by the user closed over at construction (ADR-0001):
-// none takes a user id, and a connection id is only ever honoured after the
-// row is re-read under that same scope.
 const REMOVED_RECHECK_LIMIT = 200;
 
 function providerIdsOf(rows: { providerTransactionId: string }[]): string[] {
   return rows.map((row) => row.providerTransactionId);
 }
 
+// Every method is scoped by the user closed over at construction (ADR-0001):
+// none takes a user id, and a connection id is only ever honoured after the
+// row is re-read under that same scope.
 export function createSyncUserRepository(scope: UserScope) {
   async function requireOwnedConnection(
     db: Database,
