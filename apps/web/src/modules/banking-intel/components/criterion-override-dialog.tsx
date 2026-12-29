@@ -27,6 +27,7 @@ import { t } from "../strings";
 import { OVERRIDE_NOTE_MAX_LENGTH, OVERRIDE_SOURCE_URL_MAX_LENGTH } from "../validation";
 
 export function CriterionOverrideDialog({
+  householdId,
   institutionId,
   bankName,
   criterion,
@@ -35,6 +36,7 @@ export function CriterionOverrideDialog({
   triggerLabel,
   defaults,
 }: {
+  householdId: string;
   institutionId: string;
   bankName: string;
   criterion: BankProfileCriterion;
@@ -72,6 +74,7 @@ export function CriterionOverrideDialog({
             </Alert>
           ) : null}
 
+          <input type="hidden" name="householdId" value={householdId} />
           <input type="hidden" name="institutionId" value={institutionId} />
           <input type="hidden" name="criterion" value={criterion} />
           <input type="hidden" name="seenReviewedAt" value={seenReviewedAt} />

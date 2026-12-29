@@ -73,6 +73,7 @@ const JOINT: AccountTypeDetailView = {
 
 function buildProps(overrides: Partial<BankDetailPageProps> = {}): BankDetailPageProps {
   return {
+    householdId: "h-1",
     institutionId: "nubank",
     name: "Nubank",
     tags: ["vocês já usam"],
@@ -144,6 +145,7 @@ describe("BankDetailView", () => {
     fireEvent.click(within(joint).getByRole("button", { name: t.detail.keepOwn }));
     await waitFor(() => {
       expect(resolveAccountTypeOverrideActionMock).toHaveBeenCalledWith(
+        "h-1",
         "nubank",
         "joint",
         "keepOwn",
@@ -164,6 +166,7 @@ describe("BankDetailView", () => {
     fireEvent.click(within(joint).getByRole("button", { name: t.accountTypes.undo }));
     await waitFor(() => {
       expect(resolveAccountTypeOverrideActionMock).toHaveBeenCalledWith(
+        "h-1",
         "nubank",
         "joint",
         "useReference",

@@ -67,6 +67,7 @@ export type MonthlyFixedCostRow = { monthLabel: string; amountLabel: string | nu
 export type ReserveNoticeView = { id: string; message: string };
 
 export type ReservePageProps = {
+  householdId: string;
   monthLabel: string;
   multiple: number;
   canManage: boolean;
@@ -253,6 +254,7 @@ export async function buildReservePageProps(
   const month = yearMonthOf(now, timeZone);
   const notice = await noticeView(scope, db, analysisStart);
   const base = {
+    householdId: scope.householdId,
     monthLabel: formatYearMonth(month),
     multiple,
     canManage,

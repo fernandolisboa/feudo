@@ -44,6 +44,7 @@ function position(tone: "suggest" | "warning" | null): ReservePositionView {
 
 function props(overrides: Partial<ReservePageProps> = {}): ReservePageProps {
   return {
+    householdId: "h-1",
     monthLabel: "outubro de 2026",
     multiple: 6,
     canManage: false,

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../actions", () => ({
@@ -7,7 +7,7 @@ vi.mock("../actions", () => ({
   removeAiKeyAction: vi.fn(),
 }));
 
-import { saveAiSettingsAction } from "../actions";
+import { removeAiKeyAction, saveAiSettingsAction } from "../actions";
 import type { AiSettingsSectionProps } from "../page-props";
 import { t } from "../strings";
 import { AiSettingsSection } from "./ai-settings-section";
@@ -17,6 +17,7 @@ function props(
 ): AiSettingsSectionProps {
   return {
     status: "available",
+    householdId: "h-1",
     canManage: true,
     hasKey: false,
     apiKeyLast4: null,
@@ -77,6 +78,22 @@ describe("AiSettingsSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect((await screen.findByRole("status")).textContent).toBe(t.aiSettings.outcomes.saved);
+    expect(vi.mocked(saveAiSettingsAction).mock.calls[0]?.[1].get("householdId")).toBe("h-1");
+  });
+
+  it("removes the key of the household the screen was rendered for", async () => {
+    vi.mocked(removeAiKeyAction).mockResolvedValue({ status: "success", message: "ok" });
+    render(<AiSettingsSection {...props({ hasKey: true, apiKeyLast4: "9xyz" })} />);
+
+    fireEvent.click(screen.getByRole("button", { name: t.aiSettings.removeAction }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: t.aiSettings.removeDialog.confirm }),
+    );
+
+    await waitFor(() => {
+      expect(removeAiKeyAction).toHaveBeenCalledWith("h-1");
+    });
   });
 
   it("offers to remove the key only once one is registered", () => {

@@ -18,7 +18,15 @@ import { ReservePositionsTable } from "./reserve-positions-table";
 
 const HEAD_CLASS = "text-muted-foreground text-[11px] tracking-wide uppercase";
 
-function ReserveMultipleActions({ multiple, canManage }: { multiple: number; canManage: boolean }) {
+function ReserveMultipleActions({
+  householdId,
+  multiple,
+  canManage,
+}: {
+  householdId: string;
+  multiple: number;
+  canManage: boolean;
+}) {
   if (!canManage) {
     return (
       <span className="text-[14px] tabular-nums">
@@ -27,7 +35,7 @@ function ReserveMultipleActions({ multiple, canManage }: { multiple: number; can
       </span>
     );
   }
-  return <ReserveMultipleSelect multiple={multiple} />;
+  return <ReserveMultipleSelect householdId={householdId} multiple={multiple} />;
 }
 
 function MonthlyFixedCostTable({ rows }: { rows: ReservePageProps["monthlyFixedCosts"] }) {
@@ -59,6 +67,7 @@ function MonthlyFixedCostTable({ rows }: { rows: ReservePageProps["monthlyFixedC
 }
 
 export function ReserveView({
+  householdId,
   monthLabel,
   multiple,
   canManage,
@@ -79,7 +88,13 @@ export function ReserveView({
       <PageHeader
         overline={`${t.overline} · ${monthLabel}`}
         title={headline}
-        actions={<ReserveMultipleActions multiple={multiple} canManage={canManage} />}
+        actions={
+          <ReserveMultipleActions
+            householdId={householdId}
+            multiple={multiple}
+            canManage={canManage}
+          />
+        }
       />
 
       {notice ? <ReserveNoticePanel id={notice.id} message={notice.message} /> : null}

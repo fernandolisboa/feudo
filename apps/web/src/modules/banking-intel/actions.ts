@@ -6,6 +6,7 @@ import {
   canManageHouseholdSettings,
   getViewerRole,
   householdScope,
+  refuseStaleScreen,
   requireHouseholdSession,
 } from "@/modules/households";
 
@@ -43,12 +44,16 @@ import { bankHref } from "./bank-identity";
 
 // Every write on the Bancos screens is the owner's or an admin's, checked on
 // the server against the session's household (CLAUDE.md, security).
-async function managerContext(): Promise<{ scope: HouseholdScope; db: Database } | null> {
+async function managerContext(
+  householdId: unknown,
+): Promise<{ scope: HouseholdScope; db: Database } | ActionState> {
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(householdId, session);
+  if (stale) return stale;
   const db = getDb();
   return canManageHouseholdSettings(await getViewerRole(session, db))
     ? { scope: householdScope(session), db }
-    : null;
+    : { status: "error", message: t.errors.notAllowed };
 }
 
 // Weights, the account-type filter and corrections change the comparison that
@@ -58,8 +63,6 @@ function revalidateComparison(): void {
     revalidatePath(path);
   }
 }
-
-const NOT_ALLOWED: ActionState = { status: "error", message: t.errors.notAllowed };
 
 export async function updateComparisonSettingsAction(
   _prevState: ActionState,
@@ -75,8 +78,8 @@ export async function updateComparisonSettingsAction(
       break;
   }
 
-  const context = await managerContext();
-  if (context === null) return NOT_ALLOWED;
+  const context = await managerContext(formData.get("householdId"));
+  if ("status" in context) return context;
 
   const outcome = await setHouseholdCriteriaWeights(
     context.scope,
@@ -105,8 +108,8 @@ export async function updateAccountTypeFilterAction(
     return { status: "error", message: t.errors.invalidInput };
   }
 
-  const context = await managerContext();
-  if (context === null) return NOT_ALLOWED;
+  const context = await managerContext(formData.get("householdId"));
+  if ("status" in context) return context;
 
   const outcome = await setHouseholdAccountTypeFilter(context.scope, parsed.value, context.db);
   switch (outcome.status) {
@@ -118,9 +121,9 @@ export async function updateAccountTypeFilterAction(
   }
 }
 
-export async function resetCriteriaWeightsAction(): Promise<ActionState> {
-  const context = await managerContext();
-  if (context === null) return NOT_ALLOWED;
+export async function resetCriteriaWeightsAction(householdId: string): Promise<ActionState> {
+  const context = await managerContext(householdId);
+  if ("status" in context) return context;
 
   const outcome = await resetHouseholdCriteriaWeights(context.scope, context.db);
   switch (outcome.status) {
@@ -151,8 +154,8 @@ export async function saveCriterionOverrideAction(
       break;
   }
 
-  const context = await managerContext();
-  if (context === null) return NOT_ALLOWED;
+  const context = await managerContext(formData.get("householdId"));
+  if ("status" in context) return context;
 
   const outcome = await saveCriterionOverride(context.scope, parsed.value, context.db);
   switch (outcome.status) {
@@ -168,6 +171,7 @@ export async function saveCriterionOverrideAction(
 // household's correction and keeping it are the same authorization and the
 // same target, they differ only in what is written.
 export async function resolveCriterionOverrideAction(
+  householdId: string,
   institutionId: string,
   criterion: BankProfileCriterion,
   decision: OverrideDecision,
@@ -180,8 +184,8 @@ export async function resolveCriterionOverrideAction(
     return { status: "error", message: t.errors.invalidInput };
   }
 
-  const context = await managerContext();
-  if (context === null) return NOT_ALLOWED;
+  const context = await managerContext(householdId);
+  if ("status" in context) return context;
 
   const { scope, db } = context;
   const outcome =
@@ -214,8 +218,8 @@ export async function saveAccountTypeOverrideAction(
       break;
   }
 
-  const context = await managerContext();
-  if (context === null) return NOT_ALLOWED;
+  const context = await managerContext(formData.get("householdId"));
+  if ("status" in context) return context;
 
   const outcome = await saveAccountTypeOverride(context.scope, parsed.value, context.db);
   switch (outcome.status) {
@@ -230,6 +234,7 @@ export async function saveAccountTypeOverrideAction(
 // One action for both answers to "Feudo has a newer review", mirroring
 // resolveCriterionOverrideAction above for an account-type correction.
 export async function resolveAccountTypeOverrideAction(
+  householdId: string,
   institutionId: string,
   accountType: AccountType,
   decision: OverrideDecision,
@@ -242,8 +247,8 @@ export async function resolveAccountTypeOverrideAction(
     return { status: "error", message: t.errors.invalidInput };
   }
 
-  const context = await managerContext();
-  if (context === null) return NOT_ALLOWED;
+  const context = await managerContext(householdId);
+  if ("status" in context) return context;
 
   const { scope, db } = context;
   const outcome =

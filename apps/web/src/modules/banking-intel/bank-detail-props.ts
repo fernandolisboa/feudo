@@ -122,6 +122,7 @@ export type CardPricingView = {
 };
 
 export type BankDetailPageProps = {
+  householdId: string;
   institutionId: string;
   name: string;
   tags: string[];
@@ -344,6 +345,7 @@ async function buildBankDetailPageProps(
   const corrected = profiles.find((profile) => profile.institutionId === institutionId);
 
   return {
+    householdId: scope.householdId,
     institutionId,
     name: institution.name,
     tags: bankTags(comparison, institutionId),

@@ -8,11 +8,15 @@ import { AccountTypeFilterPanel, AccountTypeFilterReadOnly } from "./account-typ
 import { CriteriaWeightsEditor } from "./criteria-weights-editor";
 
 function WeightsSection({
+  householdId,
   canManage,
   weightsAreCustom,
   weights,
   options,
-}: Pick<CriteriaPageProps, "canManage" | "weightsAreCustom" | "weights" | "options">) {
+}: Pick<
+  CriteriaPageProps,
+  "householdId" | "canManage" | "weightsAreCustom" | "weights" | "options"
+>) {
   return (
     <section className="mb-8">
       <SectionHeader
@@ -25,6 +29,7 @@ function WeightsSection({
       />
       {canManage ? (
         <CriteriaWeightsEditor
+          householdId={householdId}
           weights={weights}
           options={options}
           weightsAreCustom={weightsAreCustom}
@@ -57,6 +62,7 @@ function WeightsSection({
 }
 
 export function CriteriaView({
+  householdId,
   headline,
   accountTypeFilterSummary,
   accountTypeFilter,
@@ -73,12 +79,13 @@ export function CriteriaView({
 
       <div className="mb-8">
         {canManage ? (
-          <AccountTypeFilterPanel filter={accountTypeFilter} />
+          <AccountTypeFilterPanel householdId={householdId} filter={accountTypeFilter} />
         ) : (
           <AccountTypeFilterReadOnly filter={accountTypeFilter} />
         )}
       </div>
       <WeightsSection
+        householdId={householdId}
         canManage={canManage}
         weightsAreCustom={weightsAreCustom}
         weights={weights}

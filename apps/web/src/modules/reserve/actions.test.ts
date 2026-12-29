@@ -11,7 +11,8 @@ const revalidatePathMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
-vi.mock("@/modules/households", () => ({
+vi.mock("@/modules/households", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/households")>()),
   requireHouseholdSession: requireHouseholdSessionMock,
   getViewerRole: getViewerRoleMock,
   canManageHouseholdSettings: (role: string) => role === "owner" || role === "admin",
@@ -42,6 +43,7 @@ beforeEach(() => {
 
 function formDataWith(entries: Record<string, string>): FormData {
   const formData = new FormData();
+  formData.set("householdId", "household-1");
   for (const [key, value] of Object.entries(entries)) {
     formData.set(key, value);
   }

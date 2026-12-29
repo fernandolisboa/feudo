@@ -15,6 +15,7 @@ import { AccountTypeCorrectionDialog } from "./account-type-correction-dialog";
 
 function defaultProps() {
   return {
+    householdId: "h-1",
     institutionId: "nubank",
     bankName: "Nubank",
     accountType: "joint" as const,
@@ -83,6 +84,7 @@ describe("AccountTypeCorrectionDialog", () => {
       expect(saveAccountTypeOverrideActionMock).toHaveBeenCalledTimes(1);
     });
     const postedForm = saveAccountTypeOverrideActionMock.mock.calls[0]?.[1] as FormData;
+    expect(postedForm.get("householdId")).toBe("h-1");
     expect(postedForm.get("institutionId")).toBe("nubank");
     expect(postedForm.get("accountType")).toBe("joint");
     expect(postedForm.get("seenReviewedAt")).toBe("2026-10-01");

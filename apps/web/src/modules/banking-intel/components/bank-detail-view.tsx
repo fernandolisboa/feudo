@@ -110,11 +110,13 @@ function PricingSection({ pricing }: { pricing: CardPricingView }) {
 
 function CriterionBlock({
   item,
+  householdId,
   institutionId,
   bankName,
   canManage,
 }: {
   item: CriterionDetailView;
+  householdId: string;
   institutionId: string;
   bankName: string;
   canManage: boolean;
@@ -156,6 +158,7 @@ function CriterionBlock({
           {override.outdatedHint ? <Notice>{override.outdatedHint}</Notice> : null}
           {canManage ? (
             <OverrideActions
+              householdId={householdId}
               institutionId={institutionId}
               criterion={item.criterion}
               seenReviewedAt={item.referenceReviewedAt}
@@ -182,6 +185,7 @@ function CriterionBlock({
         <ReviewLine review={item.review} />
         {canManage ? (
           <CriterionOverrideDialog
+            householdId={householdId}
             institutionId={institutionId}
             bankName={bankName}
             criterion={item.criterion}
@@ -198,11 +202,13 @@ function CriterionBlock({
 
 function AccountTypeBlock({
   item,
+  householdId,
   institutionId,
   bankName,
   canManage,
 }: {
   item: AccountTypeDetailView;
+  householdId: string;
   institutionId: string;
   bankName: string;
   canManage: boolean;
@@ -239,6 +245,7 @@ function AccountTypeBlock({
           {override.outdatedHint ? <Notice>{override.outdatedHint}</Notice> : null}
           {canManage ? (
             <AccountTypeOverrideActions
+              householdId={householdId}
               institutionId={institutionId}
               accountType={item.type}
               seenReviewedAt={item.referenceReviewedAt}
@@ -265,6 +272,7 @@ function AccountTypeBlock({
         <ReviewLine review={item.review} />
         {canManage ? (
           <AccountTypeCorrectionDialog
+            householdId={householdId}
             institutionId={institutionId}
             bankName={bankName}
             accountType={item.type}
@@ -325,6 +333,7 @@ export function BankDetailView(props: BankDetailPageProps) {
             <CriterionBlock
               key={item.criterion}
               item={item}
+              householdId={props.householdId}
               institutionId={institutionId}
               bankName={name}
               canManage={canManage}
@@ -343,6 +352,7 @@ export function BankDetailView(props: BankDetailPageProps) {
             <AccountTypeBlock
               key={item.type}
               item={item}
+              householdId={props.householdId}
               institutionId={institutionId}
               bankName={name}
               canManage={canManage}

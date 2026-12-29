@@ -56,7 +56,7 @@ function Description() {
   );
 }
 
-function RemoveKeyDialog() {
+function RemoveKeyDialog({ householdId }: { householdId: string }) {
   const [open, setOpen] = useState(false);
   const { errorMessage, isPending, run } = useActionInTransition(t.aiSettings.outcomes.failed);
   const copy = t.aiSettings.removeDialog;
@@ -94,7 +94,7 @@ function RemoveKeyDialog() {
             disabled={isPending}
             onClick={() => {
               run(async () => {
-                const result = await removeAiKeyAction();
+                const result = await removeAiKeyAction(householdId);
                 if (result.status === "success") {
                   setOpen(false);
                 }
@@ -167,6 +167,7 @@ export function AiSettingsSection(props: AiSettingsSectionProps) {
   }
 
   const {
+    householdId,
     canManage,
     hasKey,
     apiKeyLast4,
@@ -201,6 +202,7 @@ export function AiSettingsSection(props: AiSettingsSectionProps) {
 
   return (
     <form action={formAction} className="flex max-w-prose flex-col gap-4">
+      <input type="hidden" name="householdId" value={householdId} />
       <Description />
 
       {state.status === "error" ? (
@@ -260,7 +262,7 @@ export function AiSettingsSection(props: AiSettingsSectionProps) {
         <Button type="submit" disabled={isPending}>
           {t.aiSettings.save}
         </Button>
-        {hasKey ? <RemoveKeyDialog /> : null}
+        {hasKey ? <RemoveKeyDialog householdId={householdId} /> : null}
       </div>
     </form>
   );

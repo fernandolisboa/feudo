@@ -21,7 +21,13 @@ const ITEMS = Array.from(
   },
 );
 
-export function ReserveMultipleSelect({ multiple }: { multiple: number }) {
+export function ReserveMultipleSelect({
+  householdId,
+  multiple,
+}: {
+  householdId: string;
+  multiple: number;
+}) {
   const { errorMessage, isPending, run } = useActionInTransition(t.errors.failed);
 
   const triggerId = useId();
@@ -31,6 +37,7 @@ export function ReserveMultipleSelect({ multiple }: { multiple: number }) {
       return;
     }
     const formData = new FormData();
+    formData.set("householdId", householdId);
     formData.set("reserveMultiple", value);
     run(() => updateReserveMultipleAction(initialActionState, formData));
   }

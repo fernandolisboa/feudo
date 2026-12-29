@@ -64,12 +64,24 @@ afterEach(() => {
 describe("CriteriaWeightsEditor", () => {
   it("follows new props after a rerender, instead of freezing at what it first mounted with", () => {
     const { rerender } = render(
-      <CriteriaWeightsEditor weights={weights(4)} options={OPTIONS} weightsAreCustom />,
+      <CriteriaWeightsEditor
+        householdId="h-1"
+        weights={weights(4)}
+        options={OPTIONS}
+        weightsAreCustom
+      />,
     );
 
     expect(screen.getByText("80% da nota")).not.toBeNull();
 
-    rerender(<CriteriaWeightsEditor weights={weights(2)} options={OPTIONS} weightsAreCustom />);
+    rerender(
+      <CriteriaWeightsEditor
+        householdId="h-1"
+        weights={weights(2)}
+        options={OPTIONS}
+        weightsAreCustom
+      />,
+    );
 
     expect(screen.queryByText("80% da nota")).toBeNull();
     expect(screen.getByText("67% da nota")).not.toBeNull();
@@ -80,7 +92,14 @@ describe("CriteriaWeightsEditor", () => {
       status: "error",
       message: t.errors.failed,
     });
-    render(<CriteriaWeightsEditor weights={weights(5)} options={OPTIONS} weightsAreCustom />);
+    render(
+      <CriteriaWeightsEditor
+        householdId="h-1"
+        weights={weights(5)}
+        options={OPTIONS}
+        weightsAreCustom
+      />,
+    );
 
     fireEvent.change(firstSlider(), { target: { value: "4" } });
 
@@ -96,6 +115,7 @@ describe("CriteriaWeightsEditor", () => {
       expect(updateComparisonSettingsActionMock).toHaveBeenCalledTimes(2);
     });
     const postedForm = updateComparisonSettingsActionMock.mock.calls[1]?.[1] as FormData;
+    expect(postedForm.get("householdId")).toBe("h-1");
     expect(postedForm.get("candidateCount")).toBe("5");
     expect(postedForm.get("fees")).toBe("5");
     expect(postedForm.get("lockIn")).toBe("1");
@@ -107,7 +127,14 @@ describe("CriteriaWeightsEditor", () => {
   });
 
   it("names both sliders for a screen reader", () => {
-    render(<CriteriaWeightsEditor weights={weights(4)} options={OPTIONS} weightsAreCustom />);
+    render(
+      <CriteriaWeightsEditor
+        householdId="h-1"
+        weights={weights(4)}
+        options={OPTIONS}
+        weightsAreCustom
+      />,
+    );
 
     // getByRole computes no name for a thumb jsdom cannot lay out.
     for (const name of [t.options.candidateCount, t.options.proConMinDifference]) {
@@ -117,7 +144,12 @@ describe("CriteriaWeightsEditor", () => {
 
   it("renders no inline script, which the CSP would block", () => {
     const html = renderToString(
-      <CriteriaWeightsEditor weights={weights(4)} options={OPTIONS} weightsAreCustom />,
+      <CriteriaWeightsEditor
+        householdId="h-1"
+        weights={weights(4)}
+        options={OPTIONS}
+        weightsAreCustom
+      />,
     );
 
     expect(html).not.toContain("<script");
@@ -130,7 +162,14 @@ describe("CriteriaWeightsEditor", () => {
         finish = resolve;
       }),
     );
-    render(<CriteriaWeightsEditor weights={weights(4)} options={OPTIONS} weightsAreCustom />);
+    render(
+      <CriteriaWeightsEditor
+        householdId="h-1"
+        weights={weights(4)}
+        options={OPTIONS}
+        weightsAreCustom
+      />,
+    );
     const slider = firstSlider();
     fireEvent.focus(slider);
     slider.focus();

@@ -6,6 +6,7 @@ import {
   canManageHouseholdSettings,
   getViewerRole,
   householdScope,
+  refuseStaleScreen,
   requireHouseholdSession,
 } from "@/modules/households";
 
@@ -32,6 +33,8 @@ export async function updateReserveMultipleAction(
   }
 
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) return stale;
   const db = getDb();
   const viewerRole = await getViewerRole(session, db);
   if (!canManageHouseholdSettings(viewerRole)) {

@@ -30,6 +30,7 @@ function quotaText(remaining: number, limit: number): string {
 }
 
 export function SuggestCategoriesButton({
+  householdId,
   pendingCount,
   remaining,
   limit,
@@ -51,6 +52,7 @@ export function SuggestCategoriesButton({
         })}
       </p>
       <form action={formAction}>
+        <input type="hidden" name="householdId" value={householdId} />
         <Button type="submit" variant="outline" disabled={isPending || remaining === 0}>
           <Sparkles
             aria-hidden

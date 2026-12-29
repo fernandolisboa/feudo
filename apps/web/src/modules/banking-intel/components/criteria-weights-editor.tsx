@@ -97,10 +97,12 @@ function effectiveLevels(state: EditorState): WeightLevels {
 // (a reset, a rejected save, another admin saving first) without being
 // derived from props again.
 export function CriteriaWeightsEditor({
+  householdId,
   weights,
   options,
   weightsAreCustom,
 }: {
+  householdId: string;
   weights: CriterionWeightView[];
   options: ComparisonOptionsView;
   weightsAreCustom: boolean;
@@ -132,7 +134,9 @@ export function CriteriaWeightsEditor({
 
   function save(next: EditorState) {
     setDraft(next);
-    run(() => updateComparisonSettingsAction(initialActionState, toFormData(next)));
+    const formData = toFormData(next);
+    formData.set("householdId", householdId);
+    run(() => updateComparisonSettingsAction(initialActionState, formData));
   }
 
   return (
@@ -184,7 +188,7 @@ export function CriteriaWeightsEditor({
             size="sm"
             disabled={isPending}
             onClick={() => {
-              run(() => resetCriteriaWeightsAction());
+              run(() => resetCriteriaWeightsAction(householdId));
             }}
           >
             {t.weights.reset}

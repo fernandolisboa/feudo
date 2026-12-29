@@ -155,7 +155,7 @@ export type CriteriaPageProps = Pick<
   | "options"
   | "accountTypeFilter"
   | "accountTypeFilterSummary"
->;
+> & { householdId: string };
 
 export function criterionLabel(criterion: BankProfileCriterion): string {
   return t.criteria[criterion].label;
@@ -506,6 +506,7 @@ export async function getCriteriaPageProps(
   } = banksComparisonView(loaded, canManageHouseholdSettings(viewerRole));
   await recordFinancialDataAccess(session, "banks");
   return {
+    householdId: session.householdId,
     headline,
     canManage,
     weightsAreCustom,

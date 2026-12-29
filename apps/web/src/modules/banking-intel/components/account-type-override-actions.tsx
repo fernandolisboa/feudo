@@ -13,11 +13,13 @@ import { t } from "../strings";
 // one, the only thing to do is undo its correction. Mirrors OverrideActions
 // for a criterion correction.
 export function AccountTypeOverrideActions({
+  householdId,
   institutionId,
   accountType,
   seenReviewedAt,
   outdated,
 }: {
+  householdId: string;
   institutionId: string;
   accountType: AccountType;
   seenReviewedAt: string;
@@ -26,7 +28,13 @@ export function AccountTypeOverrideActions({
   const { errorMessage, isPending, run } = useActionInTransition(t.errors.failed);
   const decide = (decision: "useReference" | "keepOwn") => {
     run(() =>
-      resolveAccountTypeOverrideAction(institutionId, accountType, decision, seenReviewedAt),
+      resolveAccountTypeOverrideAction(
+        householdId,
+        institutionId,
+        accountType,
+        decision,
+        seenReviewedAt,
+      ),
     );
   };
 

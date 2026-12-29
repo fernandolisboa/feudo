@@ -28,6 +28,7 @@ import { t } from "../strings";
 import { OVERRIDE_NOTE_MAX_LENGTH, OVERRIDE_SOURCE_URL_MAX_LENGTH } from "../validation";
 
 export function AccountTypeCorrectionDialog({
+  householdId,
   institutionId,
   bankName,
   accountType,
@@ -36,6 +37,7 @@ export function AccountTypeCorrectionDialog({
   triggerLabel,
   defaults,
 }: {
+  householdId: string;
   institutionId: string;
   bankName: string;
   accountType: AccountType;
@@ -80,6 +82,7 @@ export function AccountTypeCorrectionDialog({
             </Alert>
           ) : null}
 
+          <input type="hidden" name="householdId" value={householdId} />
           <input type="hidden" name="institutionId" value={institutionId} />
           <input type="hidden" name="accountType" value={accountType} />
           <input type="hidden" name="seenReviewedAt" value={seenReviewedAt} />

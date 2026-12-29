@@ -312,6 +312,7 @@ export async function readAiCategorySuggestions(
 }
 
 export type SuggestCategoriesButtonProps = {
+  householdId: string;
   pendingCount: number;
   remaining: number;
   limit: number;
@@ -331,6 +332,7 @@ export async function getSuggestCategoriesButtonProps(
   const localDay = await householdLocalDay(getDb(), scope, new Date());
   const used = await repository.countRunsOn(getDb(), localDay);
   return {
+    householdId: scope.householdId,
     pendingCount,
     remaining: Math.max(0, CATEGORY_SUGGESTION_RUNS_PER_DAY - used),
     limit: CATEGORY_SUGGESTION_RUNS_PER_DAY,
