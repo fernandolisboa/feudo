@@ -111,13 +111,13 @@ function EvidenceBlock({
             ref={triggerRef}
             className="flex w-full items-start gap-2 self-stretch py-3 text-left md:min-h-11 [&>svg]:mt-1.5 [&>svg]:shrink-0"
           >
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5 self-baseline">
               <span className="font-heading text-[18px]">{label}</span>
               {detail ? (
                 <span className="text-muted-foreground text-[12px] tabular-nums">{detail}</span>
               ) : null}
             </span>
-            <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-1 text-right">
+            <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-1 self-baseline text-right">
               {value}
               {corrected ? <Badge variant="secondary">{t.detail.householdScore}</Badge> : null}
               <StaleBadge review={review} />
@@ -155,9 +155,7 @@ export function CriterionBlock({
       detail={item.weightLabel}
       value={
         item.scored ? (
-          <span className="font-heading text-[26px] leading-none tabular-nums">
-            {item.scoreLabel}
-          </span>
+          <span className="font-heading text-[26px] tabular-nums">{item.scoreLabel}</span>
         ) : (
           <span className="text-muted-foreground text-[13px]">{item.scoreLabel}</span>
         )
@@ -254,7 +252,7 @@ export function AccountTypeBlock({
     <EvidenceBlock
       label={item.label}
       detail={item.condition}
-      value={<span className="font-heading text-[18px] leading-none">{item.statusLabel}</span>}
+      value={<span className="font-heading text-[18px]">{item.statusLabel}</span>}
       corrected={override !== null}
       review={item.review}
       defaultOpen={Boolean(override?.outdatedHint)}

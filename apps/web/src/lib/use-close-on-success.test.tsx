@@ -57,4 +57,21 @@ describe("useCloseOnSuccess", () => {
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
   });
+
+  it("does not close again when a re-render brings a new callback for the same answer", () => {
+    const close = vi.fn();
+    function Form({ state }: { state: ActionState }) {
+      useCloseOnSuccess(state, (open) => {
+        close(open);
+      });
+      return null;
+    }
+    const { rerender } = render(<Form state={SAVED} />);
+
+    rerender(<Form state={SAVED} />);
+
+    expect(close).toHaveBeenCalledTimes(1);
+    rerender(<Form state={{ ...SAVED }} />);
+    expect(close).toHaveBeenCalledTimes(2);
+  });
 });
