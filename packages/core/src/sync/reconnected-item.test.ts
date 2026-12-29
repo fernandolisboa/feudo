@@ -131,6 +131,17 @@ describe("matching transactions of one account", () => {
     ]);
   });
 
+  it("gives each of two same-day transfers of one amount to its own person, whatever the order", () => {
+    const before = [row("2026-01-05", 5000, "PIX JOAO"), row("2026-01-05", 5000, "PIX MARIA")];
+    const maria = row("2026-01-05", 5000, "PIX MARIA SOUZA");
+    const joao = row("2026-01-05", 5000, "PIX JOAO SILVA");
+
+    expect(transactionPairs(before, [maria, joao])).toEqual([
+      [before[0]?.key, joao.key],
+      [before[1]?.key, maria.key],
+    ]);
+  });
+
   it("leaves rewritten rows of the same day and amount unmatched when the sides differ", () => {
     const before = [row("2026-01-05", 100, "AAA"), row("2026-01-05", 100, "BBB")];
 
@@ -315,6 +326,41 @@ describe("how much proves the item", () => {
     );
 
     expect(matched(result)[1]).toMatchObject({ incomingKey: "new-card", missing: [bought.key] });
+  });
+
+  it("refuses a same-named card whose first row is another purchase, the old card gone", () => {
+    const checking = history();
+    const old = [row("2026-12-21", 100, "POSTO"), row("2026-12-22", 200, "CINEMA")];
+
+    expect(
+      matchReconnectedItem(
+        [stored("old", checking), stored("old-card", old, card)],
+        [
+          account("new", renamed(checking)),
+          account("new-card", [row("2026-12-20", 300, "LIVRARIA")], card),
+        ],
+        WINDOW_START,
+      ),
+    ).toEqual({ status: "different_accounts" });
+  });
+
+  it.each([
+    ["more than five days away", row("2026-12-21", 101, "HOTEL")],
+    ["of the other direction", row("2026-12-27", 101, "HOTEL", { type: "credit" })],
+    ["in another currency", row("2026-12-27", 101, "HOTEL", { currency: "USD" })],
+  ])("does not take a row %s for a revision of the unmatched one", (_label, listed) => {
+    const checking = history();
+
+    expect(
+      matchReconnectedItem(
+        [stored("old", checking), stored("old-card", [row("2026-12-27", 100, "HOTEL")], card)],
+        [
+          account("new", renamed(checking)),
+          account("new-card", [row("2026-12-20", 7, "OUTRA"), listed], card),
+        ],
+        WINDOW_START,
+      ),
+    ).toEqual({ status: "different_accounts" });
   });
 
   it("refuses one account whose only row differs, under the same name", () => {
@@ -556,6 +602,31 @@ describe("matching accounts", () => {
     );
 
     expect(pairsOf(result)).toEqual([["old-1", "new-1"]]);
+  });
+
+  it("refuses when a closed account would be reopened in place of an open one with rows", () => {
+    const first = history();
+    const second = [row("2026-01-07", 7000, "HOTEL"), row("2026-01-09", 8000, "VOO")];
+
+    expect(
+      matchReconnectedItem(
+        [stored("old-closed", first, { closed: true }), stored("old-open", second)],
+        [account("new", renamed(first))],
+        WINDOW_START,
+      ),
+    ).toEqual({ status: "different_accounts" });
+  });
+
+  it("leaves out an open account with rows that the new item no longer lists", () => {
+    const first = history();
+
+    const result = matchReconnectedItem(
+      [stored("old", first), stored("old-gone", [row("2026-01-07", 7000, "HOTEL")])],
+      [account("new", renamed(first))],
+      WINDOW_START,
+    );
+
+    expect(pairsOf(result)).toEqual([["old", "new"]]);
   });
 
   it("keeps an account whose id the provider kept", () => {

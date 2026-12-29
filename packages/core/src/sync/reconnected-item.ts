@@ -134,6 +134,13 @@ function matchTransactions(stored: readonly Row[], incoming: readonly Row[]): Tr
         (row) => `${dayKey(row)}|${foldDescription(row.description)}`,
         () => true,
       ),
+    () =>
+      pairUniquely(
+        olds,
+        news,
+        (before, after) =>
+          before.date === after.date && similarDescriptions(before.description, after.description),
+      ),
     // As many on each side are interchangeable for money, whatever they say.
     () => pairInOrder(olds, news, dayKey, (before, after) => before === after),
     () => pairUniquely(olds, news, redated),
@@ -205,15 +212,29 @@ function provesItself(candidate: Candidate): boolean {
   );
 }
 
-// Either its transactions say it is another account, which takes more than a
-// row or two, or the new item may still be loading this one.
+// Whether the incoming rows hold this one with its amount or date revised.
+function revisedIn(row: Row, incoming: readonly Row[]): boolean {
+  return incoming.some(
+    (each) => each.type === row.type && each.currency === row.currency && redated(row, each),
+  );
+}
+
+// Either its transactions say it is another account, or the new item may still
+// be loading this one. A row or two cannot be judged by how many agree, so each
+// one gone has to be there revised.
 function ruledOutByRows(candidate: Candidate): boolean {
-  if (!hasRows(candidate.stored)) {
+  const { stored, incoming, overlap, missing } = candidate;
+  if (!hasRows(stored)) {
     return false;
   }
-  return (
-    candidate.incoming.transactions.length === 0 ||
-    (candidate.overlap >= ENOUGH_ROWS_ALONE && !agrees(candidate))
+  if (incoming.transactions.length === 0) {
+    return true;
+  }
+  if (overlap >= ENOUGH_ROWS_ALONE) {
+    return !agrees(candidate);
+  }
+  return stored.transactions.some(
+    (row) => missing.includes(row.key) && !revisedIn(row, incoming.transactions),
   );
 }
 
@@ -326,13 +347,23 @@ export function matchReconnectedItem(
       hasRows(old) &&
       incoming.some((fresh) => !claimed.has(fresh) && fresh.type === old.type),
   );
+  // A closed account taken while an open one of its type is left over says the
+  // item is an earlier one, whose accounts are not these.
+  const reopenedInstead = stored.some(
+    (old) =>
+      !taken.has(old) &&
+      !old.closed &&
+      hasRows(old) &&
+      [...taken.keys()].some((other) => other.closed && other.type === old.type),
+  );
   // With nothing but attributes to go by, the two items must be the same list,
   // investments bought since apart.
   const unprovenLeftover =
     proven.size === 0 &&
     (stored.some((old) => !old.closed && !taken.has(old)) ||
       incoming.some((fresh) => !claimed.has(fresh) && fresh.type !== "investment"));
-  if (taken.size === 0 || unprovenHistory || countedTwice || unprovenLeftover) {
+  const refused = unprovenHistory || countedTwice || reopenedInstead || unprovenLeftover;
+  if (taken.size === 0 || refused) {
     return { status: "different_accounts" };
   }
 
