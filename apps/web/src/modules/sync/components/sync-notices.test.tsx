@@ -32,6 +32,7 @@ function account(overrides: Partial<HouseholdAccount>): HouseholdAccount {
     closedAt: null,
     connectionSyncedAt: new Date("2026-10-01T09:10:00Z"),
     lastSyncError: null,
+    providerUpdatedAt: null,
     ...overrides,
   };
 }
@@ -57,7 +58,9 @@ describe("SyncNotices", () => {
     ]);
 
     expect(
-      screen.getByText("2 contas desta casa estão sem atualização há mais de 48 horas."),
+      screen.getByText(
+        "2 contas desta casa estão sem atualização há mais de 48 horas. Confira a conexão no Meu Pluggy.",
+      ),
     ).toBeDefined();
   });
 
@@ -84,5 +87,13 @@ describe("SyncNotices", () => {
     expect(
       screen.getByText(/A última sincronização de Nubank \(Bia\) falhou: o Meu Pluggy recusou/),
     ).toBeDefined();
+  });
+
+  it("says the authorization expired and what to do about it", () => {
+    renderNotices([account({ lastSyncError: "reauthorization_required" })]);
+
+    expect(screen.getByRole("status").textContent).toContain(
+      "a autorização no Meu Pluggy venceu ou foi recusada pelo banco. Quem conectou precisa reautorizar em meu.pluggy.ai; se o Item ID mudar, é preciso adicionar a conexão de novo.",
+    );
   });
 });

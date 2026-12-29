@@ -116,7 +116,7 @@ const en = {
         },
         {
           title: "Where to see it",
-          body: "The Last update column in Accounts shows when Feudo last read each account, and a notice appears when one has gone more than 48 hours without an update. Accounts flags with “Last sync failed” an account whose last sync did not go through, and a notice says why; the button then reads Try again. Your connections shows when each connection last synced.",
+          body: "The Last update column in Accounts shows when Meu Pluggy last updated each account from the bank, and a notice appears when one has gone more than 48 hours without an update. Accounts flags with “Last sync failed” an account whose last sync did not go through, and a notice says why; the button then reads Try again. Your connections shows when each connection last synced.",
         },
         {
           title: "When a sync fails",
@@ -409,7 +409,7 @@ const ptBR = {
         },
         {
           title: "Onde acompanhar",
-          body: "Em Contas, a coluna Atualização mostra quando o Feudo leu cada conta pela última vez, e um aviso aparece quando alguma passa de 48 horas sem atualização. O aviso “Última sincronização falhou” marca a conta cuja última leitura não deu certo, e outro aviso explica o motivo; o botão passa a se chamar Tentar de novo. Suas conexões mostra quando cada conexão foi sincronizada pela última vez.",
+          body: "Em Contas, a coluna Atualização mostra quando o Meu Pluggy atualizou cada conta no banco pela última vez, e um aviso aparece quando alguma passa de 48 horas sem atualização. O aviso “Última sincronização falhou” marca a conta cuja última leitura não deu certo, e outro aviso explica o motivo; o botão passa a se chamar Tentar de novo. Suas conexões mostra quando cada conexão foi sincronizada pela última vez.",
         },
         {
           title: "Quando a sincronização falha",

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   closedLabel,
+  displayedAsOf,
   describeFreshness,
   freshnessLabel,
   isStale,
@@ -59,7 +60,12 @@ describe("isStale", () => {
   const lastRead = new Date("2026-09-29T09:00:00Z");
 
   it("calls data stale only once the connection's last read is more than 48 hours old", () => {
-    const account = { syncedAt: lastRead, closedAt: null, connectionSyncedAt: lastRead };
+    const account = {
+      syncedAt: lastRead,
+      closedAt: null,
+      connectionSyncedAt: lastRead,
+      providerUpdatedAt: null,
+    };
 
     expect(isStale(account, new Date(lastRead.getTime() + STALE_AFTER_MS))).toBe(false);
     expect(isStale(account, new Date(lastRead.getTime() + STALE_AFTER_MS + 1))).toBe(true);
@@ -70,21 +76,48 @@ describe("isStale", () => {
       syncedAt: new Date("2026-09-01T09:00:00Z"),
       closedAt: null,
       connectionSyncedAt: new Date("2026-10-01T09:00:00Z"),
+      providerUpdatedAt: null,
     };
 
     expect(isStale(account, new Date("2026-10-01T15:00:00Z"))).toBe(false);
   });
 
   it("falls back to the account's own stamp when the connection has none", () => {
-    const account = { syncedAt: lastRead, closedAt: null, connectionSyncedAt: null };
+    const account = {
+      syncedAt: lastRead,
+      closedAt: null,
+      connectionSyncedAt: null,
+      providerUpdatedAt: null,
+    };
 
     expect(isStale(account, new Date(lastRead.getTime() + STALE_AFTER_MS + 1))).toBe(true);
   });
 
   it("never flags a closed account, even once its connection stops syncing", () => {
-    const account = { syncedAt: lastRead, closedAt: lastRead, connectionSyncedAt: lastRead };
+    const account = {
+      syncedAt: lastRead,
+      closedAt: lastRead,
+      connectionSyncedAt: lastRead,
+      providerUpdatedAt: null,
+    };
 
     expect(isStale(account, new Date(lastRead.getTime() + 30 * STALE_AFTER_MS))).toBe(false);
+  });
+});
+
+describe("what instant an account's data is as of", () => {
+  const syncedAt = new Date("2026-10-05T09:00:00Z");
+  const providerUpdatedAt = new Date("2026-10-01T09:00:00Z");
+
+  it("shows when the provider last read the bank, not when Feudo asked", () => {
+    expect(displayedAsOf({ syncedAt, providerUpdatedAt })).toEqual(providerUpdatedAt);
+    expect(displayedAsOf({ syncedAt, providerUpdatedAt: null })).toEqual(syncedAt);
+  });
+
+  it("calls an account stale when the provider stopped reading the bank, however often Feudo syncs", () => {
+    const account = { syncedAt, closedAt: null, connectionSyncedAt: syncedAt, providerUpdatedAt };
+
+    expect(isStale(account, syncedAt)).toBe(true);
   });
 });
 

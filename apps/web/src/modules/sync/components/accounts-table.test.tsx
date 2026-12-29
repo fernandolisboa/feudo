@@ -36,6 +36,7 @@ const base: HouseholdAccount = {
   closedAt: null,
   connectionSyncedAt: new Date("2026-10-01T09:10:00Z"),
   lastSyncError: null,
+  providerUpdatedAt: null,
 };
 
 describe("AccountsTable freshness", () => {

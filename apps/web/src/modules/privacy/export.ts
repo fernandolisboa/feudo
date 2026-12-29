@@ -97,6 +97,7 @@ export type ExportDocument = {
     type: string;
     counterpartType: string | null;
     syncedAt: string;
+    removedAt: string | null;
   }>;
   annotations: {
     categorizations: Array<{
@@ -293,6 +294,7 @@ export async function buildExportDocument(
       type: transaction.type,
       counterpartType: transaction.counterpartType,
       syncedAt: transaction.syncedAt.toISOString(),
+      removedAt: isoOrNull(transaction.removedAt),
     })),
     annotations: {
       categorizations: ledger.categorizations.map((categorization) => ({

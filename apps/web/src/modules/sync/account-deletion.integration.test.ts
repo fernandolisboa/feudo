@@ -9,7 +9,7 @@ import {
   destroyProviderCredentials,
 } from "./account-deletion";
 import { listConnectionsToSync, listHouseholdConnectionsToSync } from "./repository";
-import { bankAccount, bankConnection, providerCredential } from "./schema";
+import { bankAccount, bankConnection, bankTransaction, providerCredential } from "./schema";
 import { seedSyncedConnection, seedTransaction } from "./test/seed-synced-connection";
 import { joinHousehold, withTwoUsers } from "./test/with-two-users";
 
@@ -39,6 +39,26 @@ describe("sync side of account deletion (integration)", () => {
           (row) => row.id,
         ),
       ).toEqual([connectionB.connectionId]);
+    });
+  });
+
+  it("does not count a month that only holds transactions the provider removed", async () => {
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await seedSyncedConnection(db, userA, {
+        household: { householdId: householdA },
+        transactions: [
+          seedTransaction({ providerTransactionId: "t1", date: "2026-08-02" }),
+          seedTransaction({ providerTransactionId: "t2", date: "2026-06-01" }),
+        ],
+      });
+      await db
+        .update(bankTransaction)
+        .set({ removedAt: new Date() })
+        .where(eq(bankTransaction.providerTransactionId, "t2"));
+
+      const loss = (await describeHouseholdDataLoss(db, userA.session)).get(householdA);
+
+      expect(loss?.months).toEqual(["2026-08"]);
     });
   });
 

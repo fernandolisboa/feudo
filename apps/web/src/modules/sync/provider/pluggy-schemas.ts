@@ -79,6 +79,7 @@ export const pluggyTransactionSchema = z
     type: z.enum(["DEBIT", "CREDIT"]),
     amount: z.number(),
     currencyCode: z.string().min(1),
+    amountInAccountCurrency: z.number().nullable().optional(),
     category: z.string().nullable().optional(),
     paymentData: z
       .object({

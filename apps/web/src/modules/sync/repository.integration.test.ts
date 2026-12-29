@@ -137,7 +137,7 @@ describe("sync user-scoped repository isolation (integration)", () => {
       expect(
         await moveSeededAccount(db, userB, accountOfA?.id ?? "", userB.session.householdId),
       ).toBe("not_found");
-      await expect(repositoryB.hasTransactions(db, connectionId)).rejects.toThrow(
+      await expect(repositoryB.listAccountsWithHistory(db, connectionId)).rejects.toThrow(
         ConnectionNotOwnedError,
       );
       expect(await repositoryB.deleteConnection(db, connectionId)).toBe(false);

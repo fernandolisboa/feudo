@@ -343,7 +343,7 @@ export function createSyncUserRepository(scope: UserScope) {
     async markSynced(
       db: Database,
       connectionId: string,
-      result: { syncedAt: Date; error: string | null },
+      result: { syncedAt: Date; error: string | null; providerUpdatedAt?: Date | null },
     ): Promise<void> {
       await requireOwnedConnection(db, connectionId);
       await db
@@ -351,6 +351,7 @@ export function createSyncUserRepository(scope: UserScope) {
         .set({
           lastSyncedAt: result.syncedAt,
           lastSyncError: result.error,
+          ...(result.providerUpdatedAt ? { providerUpdatedAt: result.providerUpdatedAt } : {}),
           ...(result.error === null ? { consecutiveSyncFailures: 0 } : {}),
         })
         .where(eq(bankConnection.id, connectionId));
@@ -459,19 +460,85 @@ export function createSyncUserRepository(scope: UserScope) {
       return closed.length;
     },
 
-    // Whether the ledger already holds history for this connection, which is
-    // what decides the backfill window: a connection can carry a successful
-    // sync time and no transactions at all, because connections made before
-    // the transactions table shipped stored only accounts.
-    async hasTransactions(db: Database, connectionId: string): Promise<boolean> {
+    // The provider accounts whose ledger already holds rows, removed ones
+    // included: what decides each account's read window. A connection can carry
+    // a successful sync time and no transactions at all, and an account can be
+    // new on an old connection.
+    async listAccountsWithHistory(db: Database, connectionId: string): Promise<Set<string>> {
       await requireOwnedConnection(db, connectionId);
-      const [row] = await db
-        .select({ id: bankTransaction.id })
+      const rows = await db
+        .selectDistinct({ providerAccountId: bankAccount.providerAccountId })
         .from(bankTransaction)
         .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
-        .where(eq(bankAccount.connectionId, connectionId))
-        .limit(1);
-      return row !== undefined;
+        .where(eq(bankAccount.connectionId, connectionId));
+      return new Set(rows.map((row) => row.providerAccountId));
+    },
+
+    // The provider ids of one account's rows dated on or after `since` and not
+    // yet removed: what a read of that window is checked against.
+    async listLiveTransactionIds(
+      db: Database,
+      connectionId: string,
+      providerAccountId: string,
+      since: string,
+    ): Promise<string[]> {
+      await requireOwnedConnection(db, connectionId);
+      const rows = await db
+        .select({ providerTransactionId: bankTransaction.providerTransactionId })
+        .from(bankTransaction)
+        .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
+        .where(
+          and(
+            eq(bankAccount.connectionId, connectionId),
+            eq(bankAccount.providerAccountId, providerAccountId),
+            gte(bankTransaction.date, since),
+            isNull(bankTransaction.removedAt),
+          ),
+        );
+      return rows.map((row) => row.providerTransactionId);
+    },
+
+    // Marks, never deletes, so a row keeps its category, marks and links.
+    async markTransactionsRemoved(
+      db: Database,
+      connectionId: string,
+      removals: { providerAccountId: string; providerTransactionIds: string[] }[],
+      options: { removedAt: Date },
+    ): Promise<void> {
+      await requireOwnedConnection(db, connectionId);
+      for (const removal of removals) {
+        await db
+          .update(bankTransaction)
+          .set({ removedAt: options.removedAt })
+          .where(
+            and(
+              inArray(bankTransaction.providerTransactionId, removal.providerTransactionIds),
+              isNull(bankTransaction.removedAt),
+              inArray(
+                bankTransaction.accountId,
+                db
+                  .select({ id: bankAccount.id })
+                  .from(bankAccount)
+                  .where(
+                    and(
+                      eq(bankAccount.connectionId, connectionId),
+                      eq(bankAccount.providerAccountId, removal.providerAccountId),
+                    ),
+                  ),
+              ),
+            ),
+          );
+      }
+    },
+
+    // Only while it still holds the value this run read, so a re-read requested
+    // in the meantime is left for the next one.
+    async clearRereadSince(db: Database, connectionId: string, readValue: string): Promise<void> {
+      await requireOwnedConnection(db, connectionId);
+      await db
+        .update(bankConnection)
+        .set({ rereadSince: null })
+        .where(and(eq(bankConnection.id, connectionId), eq(bankConnection.rereadSince, readValue)));
     },
 
     // A transaction lands under the account row this connection holds for its
@@ -531,6 +598,7 @@ export function createSyncUserRepository(scope: UserScope) {
               counterpartType: sql`excluded.counterpart_type`,
               counterpartDocumentHash: sql`excluded.counterpart_document_hash`,
               syncedAt: sql`excluded.synced_at`,
+              removedAt: sql`null`,
             },
           });
       }
@@ -624,7 +692,7 @@ export function createSyncUserRepository(scope: UserScope) {
     // and never overwritten again: an intervening failure of another kind, or
     // a narrowed sync that succeeds with no new transactions, leaves it in
     // place. It simply stops being read once the ledger actually holds a
-    // transaction for this connection (hasTransactions becomes true).
+    // transaction for each of its accounts (listAccountsWithHistory).
     // Idempotent: a connection that already has a narrowed window keeps it.
     async narrowFirstSync(db: Database, connectionId: string, since: string): Promise<void> {
       await requireOwnedConnection(db, connectionId);
@@ -650,6 +718,7 @@ export type ConnectionToSync = {
   lastSyncedAt: Date | null;
   firstSyncSince: string | null;
   lastSyncError: string | null;
+  rereadSince: string | null;
 };
 
 // Not scoped: the daily job's work list (ADR-0005). A user whose account
@@ -675,6 +744,7 @@ export async function listConnectionsToSync(db: Database): Promise<ConnectionToS
       lastSyncedAt: bankConnection.lastSyncedAt,
       firstSyncSince: bankConnection.firstSyncSince,
       lastSyncError: bankConnection.lastSyncError,
+      rereadSince: bankConnection.rereadSince,
     })
     .from(bankConnection)
     .innerJoin(user, eq(user.id, bankConnection.userId))
@@ -702,6 +772,7 @@ export async function listHouseholdConnectionsToSync(
       lastSyncedAt: bankConnection.lastSyncedAt,
       firstSyncSince: bankConnection.firstSyncSince,
       lastSyncError: bankConnection.lastSyncError,
+      rereadSince: bankConnection.rereadSince,
     })
     .from(bankConnection)
     .innerJoin(user, eq(user.id, bankConnection.userId))
@@ -799,6 +870,7 @@ export type HouseholdAccount = {
   syncedAt: Date;
   closedAt: Date | null;
   connectionSyncedAt: Date | null;
+  providerUpdatedAt: Date | null;
   lastSyncError: string | null;
 };
 
@@ -830,6 +902,7 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
           syncedAt: bankAccount.syncedAt,
           closedAt: bankAccount.closedAt,
           connectionSyncedAt: bankConnection.lastSyncedAt,
+          providerUpdatedAt: bankConnection.providerUpdatedAt,
           lastSyncError: bankConnection.lastSyncError,
         })
         .from(bankAccount)

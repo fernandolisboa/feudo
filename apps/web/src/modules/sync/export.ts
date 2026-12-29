@@ -96,6 +96,7 @@ export async function getSyncExportData(session: CurrentSession) {
           type: bankTransaction.type,
           counterpartType: bankTransaction.counterpartType,
           syncedAt: bankTransaction.syncedAt,
+          removedAt: bankTransaction.removedAt,
         })
         .from(bankTransaction)
         .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))

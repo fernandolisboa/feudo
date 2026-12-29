@@ -1,0 +1,607 @@
+import { eq } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
+
+import { householdScope } from "@/modules/households";
+import { internalTransferMark, transactionCategorization } from "@/modules/ledger/schema";
+import { silentNotifier } from "@/modules/notifications/test/fake-push-sender";
+import { encryptSecret, PROVIDER_CREDENTIALS_PURPOSE } from "@/platform/crypto";
+
+import {
+  ProviderListingTooLongError,
+  ProviderReadAbortedError,
+  ProviderUnavailableError,
+  type DataProvider,
+  type NormalizedTransaction,
+} from "./provider/provider";
+import { ConnectionNotOwnedError, createSyncUserRepository } from "./repository";
+import { bankAccount, bankConnection, bankTransaction } from "./schema";
+import { addConnection, syncAllConnections, type SyncDeps } from "./service";
+import { seedAccount, seedSyncedConnection, seedTransaction } from "./test/seed-synced-connection";
+import { withTwoUsers, type TwoUsers } from "./test/with-two-users";
+import { transactionsSince } from "./transactions-window";
+
+import type { Database } from "@/platform/db/client";
+
+const ENCRYPTION_KEY = "integration-test-encryption-key-with-32-chars";
+const ITEM = "scripted-item-fixture";
+const LAST_SYNC = new Date("2026-09-20T06:00:00.000Z");
+const NOW = new Date("2026-09-22T06:00:00.000Z");
+const INCREMENTAL_FROM = "2026-09-13";
+const PROVIDER_READ_BANK_AT = new Date("2026-09-21T23:00:00.000Z");
+
+type Call =
+  | { read: "since"; account: string; since: string }
+  | { read: "createdSince"; account: string; since: string }
+  | { read: "find"; account: string; ids: string[] }
+  | { read: "accounts" };
+
+type Bank = {
+  itemMissing: boolean;
+  needsReauthorization: boolean;
+  lastUpdatedAt: Date | null;
+  accountIds: string[];
+  posted: NormalizedTransaction[];
+  created: NormalizedTransaction[];
+  calls: Call[];
+  failSince: Map<string, Error>;
+  failFind: Error | null;
+  onListAccounts: (() => Promise<void>) | null;
+};
+
+function bank(overrides: Partial<Bank> = {}): Bank {
+  return {
+    itemMissing: false,
+    needsReauthorization: false,
+    lastUpdatedAt: PROVIDER_READ_BANK_AT,
+    accountIds: ["acc-1"],
+    posted: [],
+    created: [],
+    calls: [],
+    failSince: new Map(),
+    failFind: null,
+    onListAccounts: null,
+    ...overrides,
+  };
+}
+
+const account = (providerAccountId: string) =>
+  seedAccount({ providerAccountId, providerItemId: ITEM });
+
+function providerOf(state: Bank): DataProvider {
+  return {
+    name: "fake",
+    authenticate: () =>
+      Promise.resolve({
+        status: "ok",
+        client: {
+          describeConnection: (itemId) =>
+            Promise.resolve(
+              state.itemMissing
+                ? { status: "not_found" }
+                : {
+                    status: "ok",
+                    connection: {
+                      providerItemId: itemId,
+                      institutionName: "Banco Fixture",
+                      institutionProviderId: "601",
+                      lastUpdatedAt: state.lastUpdatedAt,
+                      needsReauthorization: state.needsReauthorization,
+                    },
+                  },
+            ),
+          listAccounts: async () => {
+            state.calls.push({ read: "accounts" });
+            await state.onListAccounts?.();
+            return state.needsReauthorization ? [] : state.accountIds.map(account);
+          },
+          listInvestmentPositions: () => Promise.resolve([]),
+          listTransactionsSince: ({ providerAccountId }, since) => {
+            state.calls.push({ read: "since", account: providerAccountId, since });
+            const failure = state.failSince.get(providerAccountId);
+            if (failure) {
+              return Promise.reject(failure);
+            }
+            return Promise.resolve(
+              state.posted.filter(
+                (row) => row.providerAccountId === providerAccountId && row.date >= since,
+              ),
+            );
+          },
+          listTransactionsCreatedSince: ({ providerAccountId }, since) => {
+            state.calls.push({
+              read: "createdSince",
+              account: providerAccountId,
+              since: since.toISOString(),
+            });
+            return Promise.resolve(
+              state.created.filter((row) => row.providerAccountId === providerAccountId),
+            );
+          },
+          findTransactions: ({ providerAccountId }, ids) => {
+            state.calls.push({ read: "find", account: providerAccountId, ids });
+            if (state.failFind) {
+              return Promise.reject(state.failFind);
+            }
+            return Promise.resolve(
+              state.posted.filter(
+                (row) =>
+                  row.providerAccountId === providerAccountId &&
+                  ids.includes(row.providerTransactionId),
+              ),
+            );
+          },
+        },
+      }),
+  };
+}
+
+function depsOf(state: Bank): SyncDeps {
+  return { provider: providerOf(state), encryptionKey: ENCRYPTION_KEY, notifier: silentNotifier };
+}
+
+async function saveCredentials(db: Database, user: TwoUsers["userA"]): Promise<void> {
+  await createSyncUserRepository(user.scope).saveCredential(db, {
+    provider: "pluggy",
+    ciphertext: encryptSecret(
+      JSON.stringify({ clientId: "id", clientSecret: "secret" }),
+      ENCRYPTION_KEY,
+      PROVIDER_CREDENTIALS_PURPOSE,
+      user.scope.userId,
+    ),
+    validatedAt: NOW,
+  });
+}
+
+const tx = (id: string, date: string, overrides: Partial<NormalizedTransaction> = {}) =>
+  seedTransaction({ providerTransactionId: id, date, ...overrides });
+
+async function seeded(
+  db: Database,
+  user: TwoUsers["userA"],
+  transactions: NormalizedTransaction[],
+  accountIds: string[] = ["acc-1"],
+): Promise<string> {
+  await saveCredentials(db, user);
+  const { connectionId } = await seedSyncedConnection(db, user, {
+    household: householdScope(user.session),
+    itemId: ITEM,
+    syncedAt: LAST_SYNC,
+    accounts: accountIds.map(account),
+    transactions,
+  });
+  return connectionId;
+}
+
+function run(db: Database, state: Bank) {
+  return syncAllConnections(db, depsOf(state), {
+    now: NOW,
+    deadline: new Date(Date.now() + 5 * 60_000),
+  });
+}
+
+async function rowsOf(db: Database, connectionId: string) {
+  const rows = await db
+    .select({
+      id: bankTransaction.id,
+      providerId: bankTransaction.providerTransactionId,
+      date: bankTransaction.date,
+      description: bankTransaction.description,
+      removedAt: bankTransaction.removedAt,
+    })
+    .from(bankTransaction)
+    .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
+    .where(eq(bankAccount.connectionId, connectionId));
+  return new Map(rows.map((row) => [row.providerId, row]));
+}
+
+async function connectionRow(db: Database, connectionId: string) {
+  const [row] = await db.select().from(bankConnection).where(eq(bankConnection.id, connectionId));
+  if (!row) {
+    throw new Error("connection missing");
+  }
+  return row;
+}
+
+async function setRereadSince(db: Database, connectionId: string, since: string): Promise<void> {
+  await db
+    .update(bankConnection)
+    .set({ rereadSince: since })
+    .where(eq(bankConnection.id, connectionId));
+}
+
+const transactionReads = (state: Bank) =>
+  state.calls.filter((call) => call.read === "since" || call.read === "createdSince");
+
+describe("late postings", () => {
+  it("reads what was created since a week before the last sync, then the dated window", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
+      const late = tx("late", "2026-07-01");
+      const state = bank({ posted: [tx("known", "2026-09-19")], created: [late] });
+
+      await run(db, state);
+
+      expect(transactionReads(state)).toEqual([
+        { read: "createdSince", account: "acc-1", since: "2026-09-13T06:00:00.000Z" },
+        { read: "since", account: "acc-1", since: INCREMENTAL_FROM },
+      ]);
+      expect((await rowsOf(db, connectionId)).get("late")?.date).toBe("2026-07-01");
+    });
+  });
+
+  it("lets the dated read win over the created one for the same id", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
+      const state = bank({
+        created: [tx("known", "2026-09-19", { description: "FIRST" })],
+        posted: [tx("known", "2026-09-19", { description: "SETTLED" })],
+      });
+
+      await run(db, state);
+
+      expect((await rowsOf(db, connectionId)).get("known")?.description).toBe("SETTLED");
+    });
+  });
+
+  it("reads the backfill window for an account new on an old connection", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await seeded(db, userA, [tx("known", "2026-09-19")]);
+      const state = bank({
+        accountIds: ["acc-1", "acc-new"],
+        posted: [tx("known", "2026-09-19")],
+      });
+
+      await run(db, state);
+
+      expect(transactionReads(state).filter((call) => call.account === "acc-new")).toEqual([
+        { read: "since", account: "acc-new", since: transactionsSince(NOW, null) },
+      ]);
+    });
+  });
+
+  it("narrows the next backfill when an account reading it offers too long a listing", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
+      const state = bank({
+        accountIds: ["acc-1", "acc-new"],
+        posted: [tx("known", "2026-09-19")],
+        failSince: new Map([["acc-new", new ProviderListingTooLongError("transactions")]]),
+      });
+
+      await run(db, state);
+
+      expect((await connectionRow(db, connectionId)).firstSyncSince).toBe("2026-08-01");
+    });
+  });
+
+  it("does not narrow when every account was reading incrementally", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
+      const state = bank({
+        failSince: new Map([["acc-1", new ProviderListingTooLongError("transactions")]]),
+      });
+
+      await run(db, state);
+
+      expect((await connectionRow(db, connectionId)).firstSyncSince).toBeNull();
+    });
+  });
+
+  it("reads the backfill window and no created-since when a connection never synced", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
+      await db
+        .update(bankConnection)
+        .set({ lastSyncedAt: null })
+        .where(eq(bankConnection.id, connectionId));
+      const state = bank({ posted: [tx("known", "2026-09-19")] });
+
+      await run(db, state);
+
+      expect(transactionReads(state)).toEqual([
+        { read: "since", account: "acc-1", since: transactionsSince(NOW, null) },
+      ]);
+    });
+  });
+});
+
+describe("removed transactions", () => {
+  it("marks a row the provider no longer has, and leaves older rows alone", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [
+        tx("gone", "2026-09-19"),
+        tx("kept", "2026-09-18"),
+        tx("old", "2026-08-01"),
+      ]);
+      const state = bank({ posted: [tx("kept", "2026-09-18")] });
+
+      await run(db, state);
+
+      expect(state.calls).toContainEqual({ read: "find", account: "acc-1", ids: ["gone"] });
+      const rows = await rowsOf(db, connectionId);
+      expect(rows.get("gone")?.removedAt).toEqual(NOW);
+      expect(rows.get("kept")?.removedAt).toBeNull();
+      expect(rows.get("old")?.removedAt).toBeNull();
+    });
+  });
+
+  it("redates, rather than removes, a row found again by id", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("moved", "2026-09-19")]);
+      const state = bank({ posted: [tx("moved", "2026-09-01")] });
+
+      await run(db, state);
+
+      const row = (await rowsOf(db, connectionId)).get("moved");
+      expect(row).toMatchObject({ date: "2026-09-01", removedAt: null });
+    });
+  });
+
+  it("removes nothing when the confirmation fails, and still stores the rest", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("gone", "2026-09-19")]);
+      const state = bank({
+        posted: [tx("fresh", "2026-09-21")],
+        failFind: new ProviderUnavailableError("down", 503),
+      });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      const result = await run(db, state);
+
+      expect(result).toMatchObject({ synced: 1, failed: 0 });
+      const rows = await rowsOf(db, connectionId);
+      expect(rows.get("gone")?.removedAt).toBeNull();
+      expect(rows.has("fresh")).toBe(true);
+      expect(warn.mock.calls.flat()).toEqual([
+        `sync: confirming connection ${connectionId}'s removed transactions failed, none marked`,
+      ]);
+      warn.mockRestore();
+    });
+  });
+
+  it("aborts the connection when the confirmation is cut by the run deadline", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("gone", "2026-09-19")]);
+      const state = bank({
+        posted: [tx("fresh", "2026-09-21")],
+        failFind: new ProviderReadAbortedError("v2/transactions"),
+      });
+
+      const result = await run(db, state);
+
+      expect(result).toMatchObject({ synced: 0, failed: 1 });
+      const rows = await rowsOf(db, connectionId);
+      expect(rows.get("gone")?.removedAt).toBeNull();
+      expect(rows.has("fresh")).toBe(false);
+    });
+  });
+
+  it("keeps the row and its manual category and mark, which return when the id reappears", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("flaky", "2026-09-19")]);
+      const before = (await rowsOf(db, connectionId)).get("flaky");
+      if (!before) throw new Error("seed failed");
+      await db.insert(transactionCategorization).values({
+        transactionId: before.id,
+        productSubcategoryId: "food.groceries",
+        categorizedByUserId: userA.id,
+      });
+      await db.insert(internalTransferMark).values({
+        transactionId: before.id,
+        isInternalTransfer: true,
+        markedByUserId: userA.id,
+      });
+      const annotations = async () => [
+        (
+          await db
+            .select()
+            .from(transactionCategorization)
+            .where(eq(transactionCategorization.transactionId, before.id))
+        ).length,
+        (
+          await db
+            .select()
+            .from(internalTransferMark)
+            .where(eq(internalTransferMark.transactionId, before.id))
+        ).length,
+      ];
+
+      await run(db, bank());
+      expect((await rowsOf(db, connectionId)).get("flaky")?.removedAt).toEqual(NOW);
+      expect(await annotations()).toEqual([1, 1]);
+
+      await run(db, bank({ posted: [tx("flaky", "2026-09-19")] }));
+      expect((await rowsOf(db, connectionId)).get("flaky")).toMatchObject({
+        id: before.id,
+        removedAt: null,
+      });
+      expect(await annotations()).toEqual([1, 1]);
+    });
+  });
+
+  it("never lists or marks another user's transactions", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      const own = await seeded(db, userA, [tx("shared-id", "2026-09-19")]);
+      const other = await seeded(db, userB, [tx("shared-id", "2026-09-19")]);
+      const repository = createSyncUserRepository(userA.scope);
+
+      await expect(
+        repository.listLiveTransactionIds(db, other, "acc-1", "2026-09-01"),
+      ).rejects.toThrow(ConnectionNotOwnedError);
+      await expect(
+        repository.markTransactionsRemoved(
+          db,
+          other,
+          [{ providerAccountId: "acc-1", providerTransactionIds: ["shared-id"] }],
+          { removedAt: NOW },
+        ),
+      ).rejects.toThrow(ConnectionNotOwnedError);
+      await repository.markTransactionsRemoved(
+        db,
+        own,
+        [{ providerAccountId: "acc-1", providerTransactionIds: ["shared-id"] }],
+        { removedAt: NOW },
+      );
+
+      expect((await rowsOf(db, own)).get("shared-id")?.removedAt).toEqual(NOW);
+      expect((await rowsOf(db, other)).get("shared-id")?.removedAt).toBeNull();
+    });
+  });
+});
+
+describe("an expired authorization", () => {
+  it("reads nothing else, closes and removes nothing, and keeps the last sync time", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
+      const state = bank({ needsReauthorization: true, accountIds: [] });
+
+      const result = await run(db, state);
+
+      expect(result).toMatchObject({ synced: 0, failed: 1 });
+      expect(state.calls).toEqual([]);
+      const connection = await connectionRow(db, connectionId);
+      expect(connection.lastSyncError).toBe("reauthorization_required");
+      expect(connection.lastSyncedAt).toEqual(LAST_SYNC);
+      const [stored] = await db
+        .select()
+        .from(bankAccount)
+        .where(eq(bankAccount.connectionId, connectionId));
+      expect(stored).toMatchObject({ closedAt: null, balanceCentavos: 123456 });
+      expect((await rowsOf(db, connectionId)).get("known")?.removedAt).toBeNull();
+    });
+  });
+
+  it("reports an item the provider no longer answers for as unavailable", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, []);
+      const state = bank({ itemMissing: true });
+
+      await run(db, state);
+
+      expect(state.calls).toEqual([]);
+      expect((await connectionRow(db, connectionId)).lastSyncError).toBe("provider_unavailable");
+    });
+  });
+
+  it("refuses to add a connection that needs reauthorization", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await saveCredentials(db, userA);
+      const state = bank({ needsReauthorization: true });
+
+      const outcome = await addConnection(
+        { providerItemId: ITEM },
+        userA.session,
+        db,
+        depsOf(state),
+      );
+
+      expect(outcome.status).toBe("reauthorization_required");
+      expect(state.calls).toEqual([]);
+      expect(await db.select().from(bankConnection)).toEqual([]);
+    });
+  });
+});
+
+describe("when the provider last read the bank", () => {
+  it("is stored on creation and by every sync, keeping the last known one", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await saveCredentials(db, userA);
+      const added = await addConnection(
+        { providerItemId: ITEM },
+        userA.session,
+        db,
+        depsOf(bank()),
+      );
+      if (added.status !== "ok") throw new Error("expected ok");
+      expect((await connectionRow(db, added.connectionId)).providerUpdatedAt).toEqual(
+        PROVIDER_READ_BANK_AT,
+      );
+
+      const later = new Date("2026-09-22T02:00:00.000Z");
+      await run(db, bank({ lastUpdatedAt: later }));
+      expect((await connectionRow(db, added.connectionId)).providerUpdatedAt).toEqual(later);
+
+      await run(db, bank({ lastUpdatedAt: null }));
+      expect((await connectionRow(db, added.connectionId)).providerUpdatedAt).toEqual(later);
+    });
+  });
+});
+
+describe("a requested re-read", () => {
+  it("is never asked for by itself: nothing outside the 7-day window is requested", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
+      const state = bank({ posted: [tx("known", "2026-09-19")] });
+
+      await run(db, state);
+
+      expect(transactionReads(state)).toEqual([
+        { read: "createdSince", account: "acc-1", since: "2026-09-13T06:00:00.000Z" },
+        { read: "since", account: "acc-1", since: INCREMENTAL_FROM },
+      ]);
+      expect((await connectionRow(db, connectionId)).rereadSince).toBeNull();
+    });
+  });
+
+  it("reads every account from that date, reconciles the whole window and clears itself", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [
+        tx("old-gone", "2026-03-10"),
+        tx("older", "2026-02-10"),
+      ]);
+      await setRereadSince(db, connectionId, "2026-03-01");
+      const state = bank({ accountIds: ["acc-1", "acc-new"] });
+
+      await run(db, state);
+
+      expect(transactionReads(state)).toEqual([
+        { read: "since", account: "acc-1", since: "2026-03-01" },
+        { read: "since", account: "acc-new", since: "2026-03-01" },
+      ]);
+      const rows = await rowsOf(db, connectionId);
+      expect(rows.get("old-gone")?.removedAt).toEqual(NOW);
+      expect(rows.get("older")?.removedAt).toBeNull();
+      expect((await connectionRow(db, connectionId)).rereadSince).toBeNull();
+    });
+  });
+
+  it("is kept when another one was requested while this one ran", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
+      await setRereadSince(db, connectionId, "2026-03-01");
+      const state = bank({
+        posted: [tx("known", "2026-09-19")],
+        onListAccounts: () => setRereadSince(db, connectionId, "2026-01-01"),
+      });
+
+      await run(db, state);
+
+      expect((await connectionRow(db, connectionId)).rereadSince).toBe("2026-01-01");
+    });
+  });
+
+  it.each([
+    ["listing_too_long", new ProviderListingTooLongError("transactions"), null],
+    ["too_slow", new ProviderReadAbortedError("v2/transactions"), null],
+    ["provider_unavailable", new ProviderUnavailableError("down"), "2026-03-01"],
+  ])("after a %s failure holds %s", async (_label, failure, remaining) => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("known", "2026-09-19")]);
+      await setRereadSince(db, connectionId, "2026-03-01");
+      const state = bank({ failSince: new Map([["acc-1", failure]]) });
+      // The deadline abort is too_slow only with a full slice, which the
+      // first connection of an unhurried run has.
+      const clock = () => NOW;
+
+      await syncAllConnections(db, depsOf(state), {
+        now: NOW,
+        clock,
+        deadline: new Date(NOW.getTime() + 5 * 60_000),
+      });
+
+      const connection = await connectionRow(db, connectionId);
+      expect(connection.rereadSince).toBe(remaining);
+      expect(connection.firstSyncSince).toBeNull();
+    });
+  });
+});

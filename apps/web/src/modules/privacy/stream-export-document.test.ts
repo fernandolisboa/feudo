@@ -140,6 +140,7 @@ function transaction(id: string): ExportDocument["transactions"][number] {
     type: "debit",
     counterpartType: null,
     syncedAt: "2026-01-02T00:00:00.000Z",
+    removedAt: null,
   };
 }
 

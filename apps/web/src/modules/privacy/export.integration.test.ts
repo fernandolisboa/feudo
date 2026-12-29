@@ -14,7 +14,7 @@ import {
 } from "@/modules/ledger/schema";
 import { reserveMark } from "@/modules/reserve/schema";
 import { userTour } from "@/modules/shell/schema";
-import { bankAccount, providerCredential } from "@/modules/sync/schema";
+import { bankAccount, bankTransaction, providerCredential } from "@/modules/sync/schema";
 import {
   seedAccount,
   seedSyncedConnection,
@@ -348,6 +348,22 @@ describe("buildExportDocument (integration)", () => {
       expect(JSON.stringify(document)).not.toContain("token-bia");
       expect(JSON.stringify(document)).not.toContain("bia-agent");
       expect(JSON.stringify(document)).not.toContain("bancos");
+    });
+  });
+
+  it("keeps a transaction the provider removed, saying when", async () => {
+    await withTestDb(async (db) => {
+      const { ana, anaTransactionId } = await seedCasa(db);
+      const removedAt = new Date("2026-10-01T06:00:00.000Z");
+      const exported = async () =>
+        (await buildExportDocument(ana.session, NOW)).transactions.map((t) => t.removedAt);
+
+      expect(await exported()).toEqual([null]);
+      await db
+        .update(bankTransaction)
+        .set({ removedAt })
+        .where(eq(bankTransaction.id, anaTransactionId));
+      expect(await exported()).toEqual([removedAt.toISOString()]);
     });
   });
 
