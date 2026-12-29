@@ -39,3 +39,12 @@ Ranking "where to keep the emergency reserve" has to be explainable to a househo
 - **Other exclusions**: a position in a currency other than BRL is excluded ("foreign currency"), shows no yield (the IPCA measures inflation in reais only) and never counts toward coverage, which sums BRL balances only; a contract rate the provider did not send excludes the position ("rate unknown"), and so does a missing Central Bank series it depends on, IPCA included for every position ("market data unavailable").
 - **The screen** shows the top three as the ranking and the rest under "também avaliados", ranked ones with their place, excluded ones with every reason that applies.
 - **Closed positions** (amended 2026-10-22, #102): a position a successful sync stops listing, such as a fully redeemed investment, is closed (`bank_account.closed_at`, CONTEXT.md "Closed account"). It leaves the positions, the ranking and the coverage, and cannot be marked; its existing mark is kept and applies again if the provider lists it again.
+
+## Amendment 2026-12-29: how the two provider rate fields yield
+
+Pluggy quotes fixed income in two fields: `rate` is the percentage of the index and `fixedAnnualRate` the fixed yearly part ("100% CDI + 5%" is 100 and 5; "IPCA + 10%" is 100 and 10). Feudo had read `rate` as the IPCA spread and dropped the CDI spread. The formulas, with `CDI`, `IPCA` and the spread as yearly fractions and `p` as the share of CDI:
+
+- Percentage of CDI: `(1 + p × ((1 + CDI)^(1/252) − 1))^252 × (1 + spread) − 1`, where the spread (`bank_account.spread_ppm`) is zero when the provider sends none.
+- Inflation-linked: `(1 + IPCA) × (1 + spread) − 1`, where the spread is `bank_account.rate_ppm`.
+
+A shape Feudo cannot read is unknown rather than guessed: a percentage of IPCA other than 100, an IPCA position with no fixed part, or a CDI position with no percentage stores no rate and is excluded as "rate unknown". Stored rows are corrected by the next sync.

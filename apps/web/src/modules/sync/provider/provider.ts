@@ -25,6 +25,7 @@ export const normalizedAccountSchema = z.object({
   currency: currencySchema,
   holderDocumentHash: z.string().min(1).nullable(),
   ratePpm: z.number().int().nullable(),
+  spreadPpm: z.number().int().nullable(),
   rateType: z.enum(RATE_TYPES).nullable(),
   dueDate: isoDateSchema.nullable(),
   acquisitionDate: isoDateSchema.nullable(),
@@ -59,6 +60,8 @@ export type ProviderConnection = {
   institutionProviderId: string;
   lastUpdatedAt: Date | null;
   needsReauthorization: boolean;
+  // The provider is still reading the bank: what it lists now can be partial.
+  isUpdating: boolean;
 };
 
 export type TransactionsAccount = Pick<NormalizedAccount, "providerAccountId" | "currency">;

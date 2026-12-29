@@ -21,6 +21,7 @@ export function seedAccount(overrides: Partial<NormalizedAccount> = {}): Normali
     currency: "BRL",
     holderDocumentHash: null,
     ratePpm: null,
+    spreadPpm: null,
     rateType: null,
     dueDate: null,
     acquisitionDate: null,

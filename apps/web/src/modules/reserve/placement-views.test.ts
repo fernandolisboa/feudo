@@ -30,6 +30,7 @@ function row(overrides: Partial<ReservePositionRow> & { accountId: string }): Re
     currency: "BRL",
     rateType: null,
     ratePpm: null,
+    spreadPpm: null,
     acquisitionDate: null,
     holderDocumentHash: "holder",
     connectionLabel: "Banco Inter",
@@ -158,6 +159,15 @@ describe("buildPlacementViews", () => {
       asksInstitution: false,
       automaticInstitutionName: null,
     });
+  });
+
+  it("adds a CDI position's fixed spread to its yield", () => {
+    const yieldOf = (spreadPpm: number | null) =>
+      buildPlacementViews([{ ...CDB, ratePpm: 1_000_000, spreadPpm }], RATES, TODAY).ranking.top[0]
+        ?.netYieldLabel;
+
+    expect(yieldOf(null)).toBe("12,3% a.a. depois do IR");
+    expect(yieldOf(50_000)).toBe("17% a.a. depois do IR");
   });
 
   it("labels the worst bracket when the acquisition date is unknown", () => {

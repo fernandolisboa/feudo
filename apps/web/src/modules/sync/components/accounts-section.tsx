@@ -21,6 +21,7 @@ function accountsHeadline(count: number): string {
 }
 
 export function AccountsSection({
+  householdId,
   domesticAccounts,
   foreignAccounts,
   connections,
@@ -55,6 +56,7 @@ export function AccountsSection({
           <>
             <SyncNotices accounts={householdAccounts} now={now} />
             <ManualSyncControl
+              householdId={householdId}
               remaining={manualSyncQuota.remaining}
               limit={manualSyncQuota.limit}
               hasFailures={householdAccounts.some((account) => account.lastSyncError !== null)}
@@ -91,6 +93,7 @@ export function AccountsSection({
       <section className="mt-8">
         <SectionHeader title={t.connections.sectionTitle} />
         <ConnectionsPanel
+          householdId={householdId}
           connections={connections}
           ownedAccounts={ownedAccounts}
           ownHouseholds={ownHouseholds}

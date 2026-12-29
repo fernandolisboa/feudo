@@ -26,6 +26,7 @@ export function describingAnyItem(provider: DataProvider): DataProvider {
                     institutionProviderId: "601",
                     lastUpdatedAt: null,
                     needsReauthorization: false,
+                    isUpdating: false,
                   },
                 };
           },

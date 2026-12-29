@@ -6,12 +6,16 @@ import { pageMetadata } from "@/modules/shell";
 export const metadata = pageMetadata("connectBank");
 
 export default async function ConnectBankPage() {
-  await requireHouseholdSession();
+  const session = await requireHouseholdSession();
 
   return (
     <div className="max-w-2xl">
       <ConnectBankErrorBoundary>
-        <ConnectBankWizard guideHref={MEU_PLUGGY_GUIDE_HREF} />
+        <ConnectBankWizard
+          key={session.householdId}
+          householdId={session.householdId}
+          guideHref={MEU_PLUGGY_GUIDE_HREF}
+        />
       </ConnectBankErrorBoundary>
     </div>
   );

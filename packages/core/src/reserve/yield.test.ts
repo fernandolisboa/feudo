@@ -42,6 +42,53 @@ describe("percentageOfCdiToAnnual", () => {
   });
 });
 
+describe("a fixed spread on a share of CDI", () => {
+  it("compounds over the CDI share", () => {
+    expect(percentageOfCdiToAnnual(149_000, 1_000_000, 50_000)).toBe(206_450);
+    expect(
+      grossAnnualYield(
+        "contract",
+        { rateType: "percentage_of_cdi", ratePpm: 1_000_000, spreadPpm: 50_000 },
+        RATES,
+      ),
+    ).toEqual({ status: "ok", annualPpm: 206_450 });
+  });
+
+  it("changes nothing when it is zero or absent", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 400_000 }),
+        fc.integer({ min: 0, max: 2_000_000 }),
+        (cdi, share) => {
+          const position = { rateType: "percentage_of_cdi", ratePpm: share } as const;
+          const plain = { status: "ok", annualPpm: percentageOfCdiToAnnual(cdi, share) };
+          const rates = { ...RATES, cdiAnnualPpm: cdi };
+          for (const spreadPpm of [null, 0]) {
+            expect(grossAnnualYield("contract", { ...position, spreadPpm }, rates)).toEqual(plain);
+          }
+        },
+      ),
+    );
+  });
+
+  it("is non-decreasing in the spread", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 400_000 }),
+        fc.integer({ min: 0, max: 2_000_000 }),
+        fc.integer({ min: -100_000, max: 400_000 }),
+        fc.integer({ min: -100_000, max: 400_000 }),
+        (cdi, share, a, b) => {
+          const [low, high] = a <= b ? [a, b] : [b, a];
+          expect(percentageOfCdiToAnnual(cdi, share, low)).toBeLessThanOrEqual(
+            percentageOfCdiToAnnual(cdi, share, high),
+          );
+        },
+      ),
+    );
+  });
+});
+
 describe("inflationLinkedToAnnual", () => {
   it("compounds the spread over the 12-month IPCA", () => {
     expect(inflationLinkedToAnnual(52_000, 60_000)).toBe(115_120);
@@ -62,14 +109,18 @@ describe("poupancaAnnual", () => {
 
 describe("grossAnnualYield", () => {
   it("earns nothing on a balance with no yield rule", () => {
-    expect(grossAnnualYield("none", { rateType: null, ratePpm: null }, RATES)).toEqual({
+    expect(
+      grossAnnualYield("none", { rateType: null, spreadPpm: null, ratePpm: null }, RATES),
+    ).toEqual({
       status: "ok",
       annualPpm: 0,
     });
   });
 
   it("uses the effective Selic for Tesouro Selic, whatever rate the provider sent", () => {
-    expect(grossAnnualYield("selic", { rateType: "other", ratePpm: 1_000_000 }, RATES)).toEqual({
+    expect(
+      grossAnnualYield("selic", { rateType: "other", spreadPpm: null, ratePpm: 1_000_000 }, RATES),
+    ).toEqual({
       status: "ok",
       annualPpm: 150_000,
     });
@@ -77,27 +128,51 @@ describe("grossAnnualYield", () => {
 
   it("reads a fixed annual rate as is", () => {
     expect(
-      grossAnnualYield("contract", { rateType: "fixed_annual", ratePpm: 125_000 }, RATES),
+      grossAnnualYield(
+        "contract",
+        { rateType: "fixed_annual", spreadPpm: null, ratePpm: 125_000 },
+        RATES,
+      ),
     ).toEqual({ status: "ok", annualPpm: 125_000 });
   });
 
   it("converts % of CDI and IPCA+ to annual nominal", () => {
     expect(
-      grossAnnualYield("contract", { rateType: "percentage_of_cdi", ratePpm: 1_100_000 }, RATES),
+      grossAnnualYield(
+        "contract",
+        { rateType: "percentage_of_cdi", spreadPpm: null, ratePpm: 1_100_000 },
+        RATES,
+      ),
     ).toEqual({ status: "ok", annualPpm: 165_065 });
     expect(
-      grossAnnualYield("contract", { rateType: "inflation_linked", ratePpm: 60_000 }, RATES),
+      grossAnnualYield(
+        "contract",
+        { rateType: "inflation_linked", spreadPpm: null, ratePpm: 60_000 },
+        RATES,
+      ),
     ).toEqual({ status: "ok", annualPpm: 115_120 });
   });
 
   it("reports an unknown rate when the contract gives none it can read", () => {
-    expect(grossAnnualYield("contract", { rateType: null, ratePpm: 100_000 }, RATES)).toEqual({
+    expect(
+      grossAnnualYield("contract", { rateType: null, spreadPpm: null, ratePpm: 100_000 }, RATES),
+    ).toEqual({
       status: "rate_unknown",
     });
     expect(
-      grossAnnualYield("contract", { rateType: "fixed_annual", ratePpm: null }, RATES),
+      grossAnnualYield(
+        "contract",
+        { rateType: "fixed_annual", spreadPpm: null, ratePpm: null },
+        RATES,
+      ),
     ).toEqual({ status: "rate_unknown" });
-    expect(grossAnnualYield("contract", { rateType: "other", ratePpm: 1_000_000 }, RATES)).toEqual({
+    expect(
+      grossAnnualYield(
+        "contract",
+        { rateType: "other", spreadPpm: null, ratePpm: 1_000_000 },
+        RATES,
+      ),
+    ).toEqual({
       status: "rate_unknown",
     });
   });
@@ -110,17 +185,25 @@ describe("grossAnnualYield", () => {
       ipca12MonthPpm: null,
     };
     const unavailable = { status: "market_data_unavailable" };
-    expect(grossAnnualYield("poupanca", { rateType: null, ratePpm: null }, empty)).toEqual(
-      unavailable,
-    );
-    expect(grossAnnualYield("selic", { rateType: null, ratePpm: null }, empty)).toEqual(
-      unavailable,
-    );
     expect(
-      grossAnnualYield("contract", { rateType: "percentage_of_cdi", ratePpm: 1_000_000 }, empty),
+      grossAnnualYield("poupanca", { rateType: null, spreadPpm: null, ratePpm: null }, empty),
     ).toEqual(unavailable);
     expect(
-      grossAnnualYield("contract", { rateType: "inflation_linked", ratePpm: 60_000 }, empty),
+      grossAnnualYield("selic", { rateType: null, spreadPpm: null, ratePpm: null }, empty),
+    ).toEqual(unavailable);
+    expect(
+      grossAnnualYield(
+        "contract",
+        { rateType: "percentage_of_cdi", spreadPpm: null, ratePpm: 1_000_000 },
+        empty,
+      ),
+    ).toEqual(unavailable);
+    expect(
+      grossAnnualYield(
+        "contract",
+        { rateType: "inflation_linked", spreadPpm: null, ratePpm: 60_000 },
+        empty,
+      ),
     ).toEqual(unavailable);
   });
 });

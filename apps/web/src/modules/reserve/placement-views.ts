@@ -244,6 +244,7 @@ export function buildPlacementViews(
       currency: row.currency,
       rateType: row.rateType,
       ratePpm: row.ratePpm,
+      spreadPpm: row.spreadPpm,
       acquisitionDate: row.acquisitionDate,
       holderDocumentHash: row.holderDocumentHash,
       institutionId: resolveInstitutionId(row),

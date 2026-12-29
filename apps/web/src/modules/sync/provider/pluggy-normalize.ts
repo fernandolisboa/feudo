@@ -70,12 +70,14 @@ function hashOrNull(hasher: DocumentHasher, document: string | null | undefined)
 }
 
 export function normalizeItem(item: PluggyItem): ProviderConnection {
+  const status = item.status.trim().toUpperCase();
   return {
     providerItemId: item.id,
     institutionName: item.connector.name,
     institutionProviderId: String(item.connector.id),
     lastUpdatedAt: instantOrNull(item.lastUpdatedAt),
-    needsReauthorization: item.status.trim().toUpperCase() === "LOGIN_ERROR",
+    needsReauthorization: status === "LOGIN_ERROR",
+    isUpdating: status === "UPDATING",
   };
 }
 
@@ -122,6 +124,7 @@ export function normalizeAccount(
       currency: currencyOf(account.currencyCode),
       holderDocumentHash: hashOrNull(hasher, account.taxNumber),
       ratePpm: null,
+      spreadPpm: null,
       rateType: null,
       dueDate: null,
       acquisitionDate: null,
@@ -153,11 +156,7 @@ function rateTypeOf(investment: PluggyInvestment): RateType | null {
   return "other";
 }
 
-function ratePpmOf(investment: PluggyInvestment, rateType: RateType | null): number | null {
-  const percent =
-    rateType === "fixed_annual" && typeof investment.fixedAnnualRate === "number"
-      ? investment.fixedAnnualRate
-      : investment.rate;
+function percentToPpm(percent: number | null | undefined): number | null {
   if (typeof percent !== "number" || !Number.isFinite(percent)) {
     return null;
   }
@@ -168,6 +167,32 @@ function ratePpmOf(investment: PluggyInvestment, rateType: RateType | null): num
       return null;
     }
     throw error;
+  }
+}
+
+// Pluggy quotes fixed income in two fields: `rate` is the percentage of the
+// index and `fixedAnnualRate` the fixed yearly part ("100% CDI + 5%",
+// "IPCA + 10%"). A shape Feudo cannot read is unknown, never guessed.
+function ratesOf(
+  investment: PluggyInvestment,
+  rateType: RateType | null,
+): Pick<NormalizedAccount, "ratePpm" | "spreadPpm"> {
+  const { rate, fixedAnnualRate } = investment;
+  switch (rateType) {
+    case "inflation_linked": {
+      const wholeIndex = typeof rate !== "number" || rate === 100;
+      return { ratePpm: wholeIndex ? percentToPpm(fixedAnnualRate) : null, spreadPpm: null };
+    }
+    case "percentage_of_cdi": {
+      const ratePpm = percentToPpm(rate);
+      const hasSpread = ratePpm !== null && fixedAnnualRate !== 0;
+      return { ratePpm, spreadPpm: hasSpread ? percentToPpm(fixedAnnualRate) : null };
+    }
+    case "fixed_annual":
+      return { ratePpm: percentToPpm(fixedAnnualRate ?? rate), spreadPpm: null };
+    case "other":
+    case null:
+      return { ratePpm: percentToPpm(rate), spreadPpm: null };
   }
 }
 
@@ -187,7 +212,7 @@ export function normalizeInvestment(
       balanceCentavos: decimalToCentavos(investment.balance),
       currency: currencyOf(investment.currencyCode),
       holderDocumentHash: hashOrNull(hasher, investment.taxNumber),
-      ratePpm: ratePpmOf(investment, rateType),
+      ...ratesOf(investment, rateType),
       rateType,
       dueDate: isoDateOnly(investment.dueDate),
       acquisitionDate: isoDateOnly(investment.purchaseDate),

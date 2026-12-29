@@ -356,6 +356,23 @@ describe("buildExportDocument (integration)", () => {
     });
   });
 
+  it("says when each connection's Item ID was replaced", async () => {
+    await withTestDb(async (db) => {
+      const { ana } = await seedCasa(db);
+      const itemReplacedAt = new Date("2026-10-02T06:00:00.000Z");
+      await db
+        .update(bankConnection)
+        .set({ itemReplacedAt })
+        .where(eq(bankConnection.userId, ana.id));
+
+      const document = await buildExportDocument(ana.session, NOW);
+
+      expect(document.bankConnections.map((connection) => connection.itemReplacedAt)).toEqual([
+        itemReplacedAt.toISOString(),
+      ]);
+    });
+  });
+
   it("says when the provider last read the bank of each connection", async () => {
     await withTestDb(async (db) => {
       const { ana } = await seedCasa(db);

@@ -426,7 +426,10 @@ describe("syncAllConnections (integration)", () => {
       await syncAllConnections(db, deps, { now: NOW, deadline: ampleDeadline() });
       await db
         .update(bankConnection)
-        .set({ lastSyncedAt: new Date("2026-09-30T06:00:00.000Z") })
+        .set({
+          lastSyncedAt: new Date("2026-09-30T06:00:00.000Z"),
+          wideReadAttemptedAt: new Date("2026-09-30T06:00:00.000Z"),
+        })
         .where(eq(bankConnection.id, connectionId));
 
       const windows: string[] = [];
