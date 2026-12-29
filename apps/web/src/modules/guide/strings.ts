@@ -82,7 +82,7 @@ const en = {
         },
         {
           title: "Start of calculations",
-          body: "In Settings, under People, an owner or admin can set the day calculations count from, for example the day you started sharing money. Earlier transactions stay listed and can still be categorized, but they count in no total, average, reserve target or analyst reading. The average fixed cost uses only full months since that day. Count everything removes the date.",
+          body: "In Settings, under Preferences, an owner or admin can set the day calculations count from, for example the day you started sharing money. Earlier transactions stay listed and can still be categorized, but they count in no total, average, reserve target or analyst reading. The average fixed cost uses only full months since that day. Count everything removes the date.",
         },
         {
           title: "No household",
@@ -94,11 +94,11 @@ const en = {
         },
         {
           title: "When someone leaves",
-          body: "A member who leaves or is removed takes along the accounts they connected: those accounts leave the household and wait, with no household, until that person moves them. If the last member leaves, the household is deleted.",
+          body: "A member who leaves or is removed takes along the accounts they connected: those accounts leave the household and wait, with no household, until that person moves them. If the last member leaves, that asks for the household to be deleted: there are 7 days to restore it, and the accounts are left with no household only once it is erased.",
         },
         {
           title: "Deleting the household",
-          body: "The owner can delete the household in Settings, under Privacy. It disappears for everyone at once, and for 7 days the owner can restore it there. Meanwhile each person can still move their own accounts to another household in Your connections; once the 7 days are over the household is erased, and the accounts still in it are left with no household, with their transactions, until their owner moves them.",
+          body: "The owner can delete the household in Settings, under Privacy. It disappears for everyone at once, and for 7 days the owner can restore it there or on the create household screen. Meanwhile each person can still move their own accounts to another household in Your connections; once the 7 days are over the household is erased, and the accounts still in it are left with no household, with their transactions, until their owner moves them.",
         },
         {
           title: "Bank name",
@@ -375,7 +375,7 @@ const ptBR = {
         },
         {
           title: "Início dos cálculos",
-          body: "Em Configurações, na parte Pessoas, o responsável ou um administrador pode definir a partir de que dia os cálculos contam, por exemplo o dia em que vocês passaram a dividir o dinheiro. O que veio antes continua listado e pode ser categorizado, mas não entra em totais, médias, meta da reserva nem leitura do analista. O custo fixo médio usa só meses completos a partir desse dia. Contar tudo remove a data.",
+          body: "Em Configurações, na parte Preferências, o responsável ou um administrador pode definir a partir de que dia os cálculos contam, por exemplo o dia em que vocês passaram a dividir o dinheiro. O que veio antes continua listado e pode ser categorizado, mas não entra em totais, médias, meta da reserva nem leitura do analista. O custo fixo médio usa só meses completos a partir desse dia. Contar tudo remove a data.",
         },
         {
           title: "Sem casa",
@@ -387,11 +387,11 @@ const ptBR = {
         },
         {
           title: "Quando alguém sai da casa",
-          body: "Quem sai ou é removido leva consigo as contas que conectou: elas saem da casa e ficam sem casa até essa pessoa movê-las. Se o último membro sair, a casa é excluída.",
+          body: "Quem sai ou é removido leva consigo as contas que conectou: elas saem da casa e ficam sem casa até essa pessoa movê-las. Se a última pessoa sair, isso vale como pedir a exclusão da casa: há 7 dias para restaurá-la, e as contas só ficam sem casa quando ela for apagada.",
         },
         {
           title: "Excluir a casa",
-          body: "O responsável pode excluir a casa em Configurações, na parte Privacidade. Ela some para todos na hora e, por 7 dias, o responsável pode restaurá-la ali mesmo. Enquanto isso, cada pessoa ainda pode mover as próprias contas para outra casa em Suas conexões; passados os 7 dias, a casa é apagada, e as contas que ficaram nela ficam sem casa, com as transações, até quem as conectou movê-las.",
+          body: "O responsável pode excluir a casa em Configurações, na parte Privacidade. Ela some para todos na hora e, por 7 dias, o responsável pode restaurá-la ali mesmo ou na tela de criar casa. Enquanto isso, cada pessoa ainda pode mover as próprias contas para outra casa em Suas conexões; passados os 7 dias, a casa é apagada, e as contas que ficaram nela ficam sem casa, com as transações, até quem as conectou movê-las.",
         },
         {
           title: "Nome do banco",

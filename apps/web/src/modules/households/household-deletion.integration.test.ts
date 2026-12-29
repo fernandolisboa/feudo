@@ -17,7 +17,12 @@ import {
 import { signUpVerifiedUser } from "@/modules/auth/test/sign-up-verified-user";
 import { bankAccount, bankConnection } from "@/modules/sync/schema";
 import { seedSyncedConnection } from "@/modules/sync/test/seed-synced-connection";
-import { joinHousehold, withTwoUsers, type SeededUser } from "@/modules/sync/test/with-two-users";
+import {
+  joinHousehold,
+  seedUser,
+  withTwoUsers,
+  type SeededUser,
+} from "@/modules/sync/test/with-two-users";
 import { withTestDb } from "@/platform/db/test/harness";
 
 import type { Database } from "@/platform/db/client";
@@ -29,7 +34,7 @@ import {
   restoreHousehold,
 } from "./household-deletion";
 import { lockMembershipScope } from "./membership-scope";
-import { createHousehold, listHouseholds } from "./service";
+import { createHousehold, listHouseholds, switchHousehold } from "./service";
 
 process.env.BETTER_AUTH_SECRET ??= "integration-test-secret-integration-test-secret";
 process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
@@ -290,6 +295,44 @@ describe("household deletion through Better Auth sessions (integration)", () => 
       expect((await listHouseholds(headers)).map((household) => household.id)).toEqual([
         created.householdId,
       ]);
+    });
+  });
+
+  it("opens the restored household over the one the owner fell back to", async () => {
+    await withTestDb(async (db) => {
+      const headers = await signUpVerifiedUser(db, {
+        name: "Dona",
+        email: "duas-casas@example.com",
+        password: "correct-horse",
+      });
+      currentHeaders.value = headers;
+      const created = await createHousehold(
+        { name: "Casa", timeZone: "America/Sao_Paulo", reserveMultiple: 6 },
+        await getCurrentSession(),
+        db,
+        headers,
+      );
+      const session = await getCurrentSession();
+      if (created.status !== "ok" || !session) {
+        throw new Error("household not created");
+      }
+      const otherId = crypto.randomUUID();
+      await db
+        .insert(organization)
+        .values({ id: otherId, name: "Outra", slug: otherId, createdAt: new Date() });
+      await seedUser(db, "Outro", otherId);
+      await joinHousehold(db, session.userId, otherId, "member");
+      await requestHouseholdDeletion(
+        { ...session, householdId: created.householdId },
+        db,
+        new Date(),
+      );
+      expect((await getCurrentSession())?.householdId).toBe(otherId);
+
+      await restoreHousehold(created.householdId, session, db);
+      expect(await switchHousehold(created.householdId, headers)).toEqual({ status: "ok" });
+
+      expect((await getCurrentSession())?.householdId).toBe(created.householdId);
     });
   });
 });

@@ -4,7 +4,6 @@ import { PageHeader } from "@/ui/page-header";
 import { SectionHeader } from "@/ui/section-header";
 import { Skeleton } from "@/ui/skeleton";
 import {
-  AnalysisStartForm,
   getPeoplePageProps,
   InviteMemberDialog,
   MembersTable,
@@ -21,27 +20,25 @@ export const metadata = pageMetadata("people");
 async function PeopleContent({ session }: { session: HouseholdSession }) {
   const people = await getPeoplePageProps(session);
   const { members, viewerRole, canManage, invitations, timeZone } = people;
+  const { householdId, householdName, restorableUntil } = people;
 
   return (
     <>
       <section>
         <SectionHeader
           title={t.casa.membersSectionTitle}
-          actions={canManage ? <InviteMemberDialog /> : undefined}
+          actions={
+            canManage ? (
+              <InviteMemberDialog householdId={householdId} householdName={householdName} />
+            ) : undefined
+          }
         />
         <MembersTable
           members={members}
           currentUserId={session.userId}
           viewerRole={viewerRole}
           timeZone={timeZone}
-        />
-      </section>
-      <section className="mt-8">
-        <SectionHeader title={t.casa.analysisStart.sectionTitle} />
-        <AnalysisStartForm
-          analysisStart={people.analysisStart}
-          todayIso={people.todayIso}
-          canManage={canManage}
+          household={{ id: householdId, name: householdName, restorableUntil }}
         />
       </section>
       {canManage ? (

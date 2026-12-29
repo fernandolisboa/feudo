@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const updateMemberRoleActionMock = vi.hoisted(() => vi.fn());
@@ -26,6 +26,8 @@ afterEach(() => {
   transferOwnershipActionMock.mockReset();
 });
 
+const household = { id: "h-1", name: "Casa $& Azul", restorableUntil: "10/10/2026" };
+
 const soleOwner: HouseholdMember = {
   id: "member-1",
   userId: "user-1",
@@ -43,6 +45,7 @@ describe("MemberRowActions", () => {
         currentUserId="user-1"
         viewerRole="owner"
         isLastMember={true}
+        household={household}
       />,
     );
 
@@ -50,8 +53,18 @@ describe("MemberRowActions", () => {
     const leaveItem = await screen.findByText(t.casa.rowActions.leave);
     fireEvent.click(leaveItem);
 
-    const warning = await screen.findByText(t.casa.leaveDialog.lastMemberDescription);
-    expect(warning.textContent).toContain("As contas que você conectou continuam suas, sem casa");
+    expect((await screen.findByRole("heading")).textContent).toBe("Sair de Casa $& Azul?");
+    expect(
+      screen.getByText(
+        "Você é a última pessoa nesta casa: ao sair, você pede a exclusão dela. Até 10/10/2026, dá para restaurá-la em Configurações, na parte Privacidade, ou na tela de criar casa; depois disso, ela é apagada de vez. As contas que você conectou continuam suas.",
+      ),
+    ).not.toBeNull();
+
+    leaveHouseholdActionMock.mockResolvedValue({ status: "error", message: "Não deu." });
+    fireEvent.click(screen.getByRole("button", { name: t.casa.leaveDialog.confirm }));
+    await waitFor(() => {
+      expect(leaveHouseholdActionMock).toHaveBeenCalledWith("h-1");
+    });
   });
 
   it("hides every action for the owner when another member is still present", () => {
@@ -61,6 +74,7 @@ describe("MemberRowActions", () => {
         currentUserId="user-1"
         viewerRole="owner"
         isLastMember={false}
+        household={household}
       />,
     );
 
@@ -81,6 +95,7 @@ describe("MemberRowActions", () => {
         currentUserId="user-1"
         viewerRole="owner"
         isLastMember={false}
+        household={household}
       />,
     );
 

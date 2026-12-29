@@ -102,4 +102,14 @@ describe("DeleteAccountSection", () => {
     expect(screen.queryByText(/Seu cadastro fica oculto/)).toBeNull();
     expect(screen.getByRole("button", { name: "Excluir meu cadastro" })).toBeTruthy();
   });
+
+  it("says in one short paragraph what the person needs before asking", () => {
+    render(<DeleteAccountSection {...props} />);
+
+    expect(
+      screen.getByText(
+        "Você sai de todos os aparelhos e suas credenciais do Meu Pluggy são destruídas na hora. Por 7 dias, dá para cancelar entrando de novo; depois disso, seu cadastro, suas conexões e as transações delas são apagados de todas as casas.",
+      ),
+    ).toBeTruthy();
+  });
 });

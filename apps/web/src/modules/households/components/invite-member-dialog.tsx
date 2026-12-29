@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { UserPlus } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -18,81 +18,120 @@ import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { initialActionState } from "@/lib/action-state";
-import { useCloseOnSuccess } from "@/lib/use-close-on-success";
+import { interpolate } from "@/lib/interpolate";
 
 import { inviteMemberAction } from "../actions";
 import { t } from "../strings";
-import { INVITABLE_ROLES } from "../validation";
+import { INVITABLE_ROLES, type InvitableRole } from "../validation";
 
 const ROLE_ITEMS = INVITABLE_ROLES.map((role) => ({ value: role, label: t.casa.roles[role] }));
 
-export function InviteMemberDialog() {
-  const [open, setOpen] = useState(false);
-  const [state, formAction, isPending] = useActionState(inviteMemberAction, initialActionState);
+type InviteMemberDialogProps = { householdId: string; householdName: string };
 
-  useCloseOnSuccess(state, setOpen);
+export function InviteMemberDialog(props: InviteMemberDialogProps) {
+  const [open, setOpen] = useState(false);
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        setOpen(nextOpen);
-      }}
-    >
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button type="button" data-tour="household.invite" />}>
         <UserPlus className="size-4" />
         {t.casa.inviteAction}
       </DialogTrigger>
       <DialogContent>
-        <form action={formAction} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>{t.casa.inviteDialog.title}</DialogTitle>
-            <DialogDescription>{t.casa.inviteDialog.description}</DialogDescription>
-          </DialogHeader>
-
-          {state.status === "error" ? (
-            <Alert variant="destructive">
-              <AlertDescription>{state.message}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="invite-email">{t.casa.inviteDialog.emailLabel}</Label>
-            <Input id="invite-email" name="email" type="email" autoComplete="off" required />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="invite-role">{t.casa.inviteDialog.roleLabel}</Label>
-            <Select name="role" items={ROLE_ITEMS} defaultValue="member">
-              <SelectTrigger id="invite-role">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ROLE_ITEMS.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setOpen(false);
-              }}
-            >
-              {t.casa.inviteDialog.cancel}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {t.casa.inviteDialog.submit}
-            </Button>
-          </DialogFooter>
-        </form>
+        <InviteMemberForm {...props} onOpenChange={setOpen} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Lives inside DialogContent, so closing the dialog discards what was typed and
+// the last error.
+function InviteMemberForm({
+  householdId,
+  householdName,
+  onOpenChange,
+}: InviteMemberDialogProps & { onOpenChange: (open: boolean) => void }) {
+  const [state, formAction, isPending] = useActionState(inviteMemberAction, initialActionState);
+  // An effect, so an invite sent before the dialog was closed and reopened
+  // does not close the new one.
+  useEffect(() => {
+    if (state.status === "success") {
+      onOpenChange(false);
+    }
+  }, [state, onOpenChange]);
+  // Controlled: React resets an uncontrolled form after its action, even a
+  // failed one.
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<InvitableRole>("member");
+
+  return (
+    <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="householdId" value={householdId} />
+      <DialogHeader>
+        <DialogTitle>{interpolate(t.casa.inviteDialog.title, "{name}", householdName)}</DialogTitle>
+        <DialogDescription>{t.casa.inviteDialog.description}</DialogDescription>
+      </DialogHeader>
+
+      {state.status === "error" ? (
+        <Alert variant="destructive">
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="invite-email">{t.casa.inviteDialog.emailLabel}</Label>
+        <Input
+          id="invite-email"
+          name="email"
+          type="email"
+          autoComplete="off"
+          required
+          value={email}
+          onChange={(event) => {
+            setEmail(event.target.value);
+          }}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="invite-role">{t.casa.inviteDialog.roleLabel}</Label>
+        <Select
+          name="role"
+          items={ROLE_ITEMS}
+          value={role}
+          onValueChange={(value) => {
+            if (value !== null) {
+              setRole(value);
+            }
+          }}
+        >
+          <SelectTrigger id="invite-role">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ROLE_ITEMS.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            onOpenChange(false);
+          }}
+        >
+          {t.casa.inviteDialog.cancel}
+        </Button>
+        <Button type="submit" disabled={isPending}>
+          {t.casa.inviteDialog.submit}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

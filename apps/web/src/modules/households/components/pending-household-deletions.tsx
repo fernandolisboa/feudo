@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { interpolateAll } from "@/lib/interpolate";
 import { useActionInTransition } from "@/lib/use-action-in-transition";
+import { clearOfflineCopies } from "@/platform/pwa/offline-copies";
 
 import { restoreHouseholdAction } from "../actions";
 import { t } from "../strings";
@@ -45,7 +46,10 @@ export function PendingHouseholdDeletions({
               size="sm"
               disabled={isPending}
               onClick={() => {
-                run(() => restoreHouseholdAction(household.id));
+                run(async () => {
+                  await clearOfflineCopies();
+                  return restoreHouseholdAction(household.id);
+                });
               }}
             >
               {copy.restore}
