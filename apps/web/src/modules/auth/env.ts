@@ -83,6 +83,10 @@ export function isFakeEmailProvider(env: AuthEnv = process.env): boolean {
   return readEmailProvider(env) === "fake";
 }
 
+export function readAuthSecret(env: AuthEnv = process.env): string | undefined {
+  return env.BETTER_AUTH_SECRET;
+}
+
 const DEFAULT_LOCAL_BASE_URL = "http://localhost:3000";
 
 // Preview deployments never set BETTER_AUTH_URL (it would have to be pinned per

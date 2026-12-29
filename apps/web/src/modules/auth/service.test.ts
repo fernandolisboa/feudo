@@ -1,23 +1,30 @@
+import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const handlerMock = vi.fn();
 const signOutMock = vi.fn();
 const getSessionMock = vi.fn();
+const verifyEmailMock = vi.fn();
+const readTokenMock = vi.hoisted(() => vi.fn());
+
+vi.mock("./confirmation-token", () => ({ readConfirmationToken: readTokenMock }));
 
 vi.mock("./auth", () => ({
   getAuth: () => ({
     handler: handlerMock,
-    api: { signOut: signOutMock, getSession: getSessionMock },
+    api: { signOut: signOutMock, getSession: getSessionMock, verifyEmail: verifyEmailMock },
   }),
 }));
 
-const { resendVerification, signIn, signOut, signUp } = await import("./service");
+const { confirmEmail, resendVerification, signIn, signOut, signUp } = await import("./service");
 
 beforeEach(() => {
   handlerMock.mockReset();
   signOutMock.mockReset();
   getSessionMock.mockReset();
   getSessionMock.mockResolvedValue(null);
+  verifyEmailMock.mockReset().mockResolvedValue({ status: true });
+  readTokenMock.mockReset().mockResolvedValue({ email: "ana@example.com", userId: "user-1" });
   process.env.REGISTRATION_MODE = "open";
   process.env.BETTER_AUTH_URL = "http://localhost:3000";
 });
@@ -172,5 +179,85 @@ describe("service boundary error handling", () => {
       headers: requestHeaders,
       query: { disableRefresh: true },
     });
+  });
+});
+
+const answer = (status: number, body: unknown = {}) =>
+  new Response(JSON.stringify(body), { status });
+const unconfirmed = () => answer(403, { code: "EMAIL_NOT_VERIFIED" });
+const confirmation = { token: "tok", password: "correct-horse" };
+
+async function sentEmail(call: number): Promise<unknown> {
+  const request = handlerMock.mock.calls[call]?.[0] as Request;
+  return ((await request.json()) as { email: unknown }).email;
+}
+
+describe("signIn refusals", () => {
+  it("says email_not_verified only for that refusal, not for any other 403", async () => {
+    handlerMock.mockResolvedValueOnce(unconfirmed());
+    handlerMock.mockResolvedValueOnce(answer(403, { code: "INVALID_ORIGIN" }));
+    const input = { email: "ana@example.com", password: "x" };
+
+    expect(await signIn(input, new Headers())).toEqual({ status: "email_not_verified" });
+    expect(await signIn(input, new Headers())).toEqual({ status: "failed" });
+  });
+});
+
+describe("confirmEmail", () => {
+  it("confirms only after the password passed, then signs in with the token's email", async () => {
+    handlerMock.mockResolvedValueOnce(unconfirmed());
+    handlerMock.mockResolvedValueOnce(answer(200));
+
+    expect(await confirmEmail(confirmation, new Headers())).toEqual({ status: "signed_in" });
+    expect(verifyEmailMock).toHaveBeenCalledExactlyOnceWith({ query: { token: "tok" } });
+    expect(await sentEmail(0)).toBe("ana@example.com");
+    expect(await sentEmail(1)).toBe("ana@example.com");
+  });
+
+  it("just signs in a sign-up already confirmed", async () => {
+    handlerMock.mockResolvedValueOnce(answer(200));
+
+    expect(await confirmEmail(confirmation, new Headers())).toEqual({ status: "signed_in" });
+    expect(verifyEmailMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [401, {}, "invalid_credentials"],
+    [403, { code: "INVALID_ORIGIN" }, "failed"],
+    [429, {}, "rate_limited"],
+    [500, {}, "failed"],
+  ])("confirms nothing when sign-in answers %i %j", async (status, body, outcome) => {
+    handlerMock.mockResolvedValueOnce(answer(status, body));
+
+    expect(await confirmEmail(confirmation, new Headers())).toEqual({ status: outcome });
+    expect(verifyEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("sends to sign-in when the confirmation worked and the sign-in after it did not", async () => {
+    handlerMock.mockResolvedValueOnce(unconfirmed());
+    handlerMock.mockResolvedValueOnce(answer(429));
+
+    expect(await confirmEmail(confirmation, new Headers())).toEqual({
+      status: "confirmed_without_session",
+    });
+  });
+
+  it("never tries a password for a token it cannot read", async () => {
+    readTokenMock.mockResolvedValue(null);
+
+    expect(await confirmEmail(confirmation, new Headers())).toEqual({ status: "invalid_token" });
+    expect(handlerMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [new APIError("UNAUTHORIZED"), "invalid_token"],
+    [new Error("database down"), "failed"],
+  ])("reports a confirmation that threw %s", async (error, outcome) => {
+    handlerMock.mockResolvedValueOnce(unconfirmed());
+    verifyEmailMock.mockRejectedValueOnce(error);
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    expect(await confirmEmail(confirmation, new Headers())).toEqual({ status: outcome });
+    consoleErrorSpy.mockRestore();
   });
 });

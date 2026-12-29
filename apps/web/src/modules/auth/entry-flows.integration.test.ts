@@ -31,10 +31,11 @@ function linkIn(text: string): URL {
   return new URL(match[0]);
 }
 
-async function register(email: string): Promise<string> {
+async function register(email: string, next?: string): Promise<string> {
   const outcome = await signUp(
     { name: "Entry Flow", email, password: "correct-horse", termsAccepted: true },
     new Headers(),
+    next,
   );
   return outcome.status;
 }
@@ -53,13 +54,14 @@ describe("signing up with an email that already has a sign-up", () => {
       await register(email);
       await verify(email);
 
-      expect(await register(email)).toBe("ok");
+      expect(await register(email, invitePath)).toBe("ok");
 
       const sent = await waitForLastFakeSentEmail(getDb(), email, {
         subject: t.existingSignUpEmail.subject,
       });
-      expect(sent.text).toContain("http://localhost:3000/entrar");
-      expect(sent.text).toContain("http://localhost:3000/esqueci-a-senha");
+      const query = `?next=${encodeURIComponent(invitePath)}`;
+      expect(sent.text).toContain(`http://localhost:3000/entrar${query}`);
+      expect(sent.text).toContain(`http://localhost:3000/esqueci-a-senha${query}`);
     });
   });
 
@@ -68,13 +70,15 @@ describe("signing up with an email that already has a sign-up", () => {
       const email = "taken-unverified@example.com";
       await register(email);
 
-      expect(await register(email)).toBe("ok");
+      expect(await register(email, invitePath)).toBe("ok");
 
       const sent = await waitForLastFakeSentEmail(getDb(), email, {
         subject: t.existingSignUpEmail.subject,
       });
-      expect(sent.text).toContain("http://localhost:3000/entrar/link-magico");
-      expect(sent.text).not.toContain("verify-email");
+      expect(sent.text).toContain(
+        `http://localhost:3000/entrar/link-magico?next=${encodeURIComponent(invitePath)}`,
+      );
+      expect(sent.text).not.toContain("verificar-email");
     });
   });
 });
