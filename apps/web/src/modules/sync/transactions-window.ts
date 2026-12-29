@@ -23,10 +23,53 @@ export function transactionsSince(now: Date, lastSyncedAt: Date | null): string 
   return isoDateOnly(overlapStart(lastSyncedAt));
 }
 
-// A posting can be new at the provider yet carry a date older than any
-// window, so incremental syncs also ask for what was created since then.
-export function createdTransactionsSince(lastSyncedAt: Date): Date {
-  return overlapStart(lastSyncedAt);
+function later<Value extends Date | string>(a: Value, b: Value): Value {
+  return a > b ? a : b;
+}
+
+export type ReadWindow = {
+  kind: "backfill" | "incremental";
+  since: string;
+  createdSince: Date | null;
+};
+
+export function accountReadWindow(input: {
+  hasHistory: boolean;
+  now: Date;
+  lastSyncedAt: Date | null;
+  firstSyncSince: string | null;
+  rereadSince: string | null;
+  connectedAt: Date;
+}): ReadWindow {
+  const normal = normalReadWindow(input);
+  const { rereadSince } = input;
+  // A re-read only ever widens the dated read, so it can leave no gap.
+  return rereadSince !== null && rereadSince < normal.since
+    ? { ...normal, since: rereadSince }
+    : normal;
+}
+
+function normalReadWindow({
+  hasHistory,
+  now,
+  lastSyncedAt,
+  firstSyncSince,
+  connectedAt,
+}: Parameters<typeof accountReadWindow>[0]): ReadWindow {
+  const twelveMonths = transactionsSince(now, null);
+  if (!hasHistory) {
+    // An old narrowing date must not widen a new account's read years later.
+    const since = firstSyncSince ? later(firstSyncSince, twelveMonths) : twelveMonths;
+    return { kind: "backfill", since, createdSince: null };
+  }
+  // A posting can be new at the provider yet older than any dated window.
+  // Everything there was "created" the day the connection was, so asking from
+  // before it would list the whole history again.
+  return {
+    kind: "incremental",
+    since: transactionsSince(now, lastSyncedAt),
+    createdSince: lastSyncedAt ? later(overlapStart(lastSyncedAt), connectedAt) : null,
+  };
 }
 
 // A first sync that kept failing on the twelve-month window (a listing too

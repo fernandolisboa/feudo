@@ -50,8 +50,8 @@ function isDeadlineAbort(error: string | null): boolean {
   return error !== null && (DEADLINE_ABORT_FAILURES as readonly string[]).includes(error);
 }
 
-// Whether a first sync (no history yet) that just ended with `status` should
-// narrow its window to the previous month. `listing_too_long` and `too_slow`
+// Whether a sync reading the backfill window for at least one account, having
+// just ended with `status`, should narrow that window to the previous month. `listing_too_long` and `too_slow`
 // always do; a lone `timed_out` does not, since it only says this connection
 // landed late in the queue once — but a `timed_out` whose own previous
 // attempt (read from the row before this run overwrites it) was itself

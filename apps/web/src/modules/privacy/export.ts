@@ -63,6 +63,7 @@ export type ExportDocument = {
     createdAt: string;
     lastSyncedAt: string | null;
     lastSyncAttemptedAt: string | null;
+    providerUpdatedAt: string | null;
     lastSyncError: string | null;
     consentId: string;
   }>;
@@ -260,6 +261,7 @@ export async function buildExportDocument(
       createdAt: connection.createdAt.toISOString(),
       lastSyncedAt: isoOrNull(connection.lastSyncedAt),
       lastSyncAttemptedAt: isoOrNull(connection.lastSyncAttemptedAt),
+      providerUpdatedAt: isoOrNull(connection.providerUpdatedAt),
       lastSyncError: connection.lastSyncError,
       consentId: connection.consentId,
     })),

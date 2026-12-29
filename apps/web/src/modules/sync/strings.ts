@@ -142,7 +142,7 @@ const en = {
       invalid_credentials:
         "Meu Pluggy refused the credentials. The person who connected it needs to remove them and enter them again.",
       reauthorization_required:
-        "the authorization in Meu Pluggy expired or was refused by the bank. The person who connected it needs to authorize again at meu.pluggy.ai; if the Item ID changes, the connection has to be added again.",
+        "the authorization in Meu Pluggy expired or was refused by the bank. The person who connected it needs to authorize again at meu.pluggy.ai; if the Item ID changes, add the new connection and delete the old one, so nothing counts twice.",
       provider_unavailable: "Meu Pluggy did not answer. Try again later.",
       listing_too_long: "Meu Pluggy returned too much data to read at once. Try again later.",
       timed_out: "the read did not fit in the time available. Try again.",
@@ -221,7 +221,7 @@ const en = {
     itemNotFound: "No connection with this Item ID was found in your Meu Pluggy account.",
     alreadyConnected: "This connection is already in Feudo.",
     reauthorizationRequired:
-      "The authorization for this connection expired or was refused by the bank. Authorize again at meu.pluggy.ai; if the Item ID changes, use the new one.",
+      "The authorization for this connection expired or was refused by the bank. Authorize again at meu.pluggy.ai; if the Item ID changes, add the new connection and delete the old one, so nothing counts twice.",
     providerUnavailable: "Meu Pluggy did not answer. Try again in a few minutes.",
     rateLimited:
       "Too many connection attempts. Wait 15 minutes before trying again: every attempt in the meantime restarts the wait.",
@@ -382,7 +382,7 @@ const ptBR = {
       invalid_credentials:
         "o Meu Pluggy recusou as credenciais. Quem conectou precisa removê-las e informá-las de novo.",
       reauthorization_required:
-        "a autorização no Meu Pluggy venceu ou foi recusada pelo banco. Quem conectou precisa reautorizar em meu.pluggy.ai; se o Item ID mudar, é preciso adicionar a conexão de novo.",
+        "a autorização no Meu Pluggy venceu ou foi recusada pelo banco. Quem conectou precisa reautorizar em meu.pluggy.ai; se o Item ID mudar, é preciso adicionar a conexão nova e excluir a antiga, para nada contar duas vezes.",
       provider_unavailable: "o Meu Pluggy não respondeu. Tente de novo mais tarde.",
       listing_too_long:
         "o Meu Pluggy devolveu dados demais para ler de uma vez. Tente de novo mais tarde.",
@@ -461,7 +461,7 @@ const ptBR = {
     itemNotFound: "Nenhuma conexão com esse Item ID foi encontrada na sua conta do Meu Pluggy.",
     alreadyConnected: "Essa conexão já está no Feudo.",
     reauthorizationRequired:
-      "A autorização dessa conexão venceu ou foi recusada pelo banco. Reautorize em meu.pluggy.ai; se o Item ID mudar, use o novo.",
+      "A autorização dessa conexão venceu ou foi recusada pelo banco. Reautorize em meu.pluggy.ai; se o Item ID mudar, adicione a conexão nova e exclua a antiga, para nada contar duas vezes.",
     providerUnavailable: "O Meu Pluggy não respondeu. Tente de novo em alguns minutos.",
     rateLimited:
       "Muitas tentativas de conexão. Espere 15 minutos antes de tentar de novo: cada tentativa nesse meio-tempo recomeça a espera.",

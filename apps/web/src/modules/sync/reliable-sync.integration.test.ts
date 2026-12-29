@@ -24,6 +24,7 @@ import type { Database } from "@/platform/db/client";
 
 const ENCRYPTION_KEY = "integration-test-encryption-key-with-32-chars";
 const ITEM = "scripted-item-fixture";
+const CONNECTED_AT = new Date("2026-01-05T10:00:00.000Z");
 const LAST_SYNC = new Date("2026-09-20T06:00:00.000Z");
 const NOW = new Date("2026-09-22T06:00:00.000Z");
 const INCREMENTAL_FROM = "2026-09-13";
@@ -45,6 +46,7 @@ type Bank = {
   calls: Call[];
   failSince: Map<string, Error>;
   failFind: Error | null;
+  failCreated: Error | null;
   onListAccounts: (() => Promise<void>) | null;
 };
 
@@ -59,6 +61,7 @@ function bank(overrides: Partial<Bank> = {}): Bank {
     calls: [],
     failSince: new Map(),
     failFind: null,
+    failCreated: null,
     onListAccounts: null,
     ...overrides,
   };
@@ -113,6 +116,9 @@ function providerOf(state: Bank): DataProvider {
               account: providerAccountId,
               since: since.toISOString(),
             });
+            if (state.failCreated) {
+              return Promise.reject(state.failCreated);
+            }
             return Promise.resolve(
               state.created.filter((row) => row.providerAccountId === providerAccountId),
             );
@@ -169,6 +175,10 @@ async function seeded(
     accounts: accountIds.map(account),
     transactions,
   });
+  await db
+    .update(bankConnection)
+    .set({ createdAt: CONNECTED_AT })
+    .where(eq(bankConnection.id, connectionId));
   return connectionId;
 }
 
@@ -305,6 +315,61 @@ describe("late postings", () => {
   });
 });
 
+describe("a created-since listing that is too long", () => {
+  it("is given up on, so a narrowed connection still syncs by date", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, []);
+      await db
+        .update(bankConnection)
+        .set({ firstSyncSince: "2026-08-01" })
+        .where(eq(bankConnection.id, connectionId));
+      await run(db, bank({ posted: [tx("first", "2026-09-19")] }));
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      const result = await run(
+        db,
+        bank({
+          posted: [tx("first", "2026-09-19"), tx("next", "2026-09-21")],
+          failCreated: new ProviderListingTooLongError("transactions"),
+        }),
+      );
+
+      expect(result).toMatchObject({ synced: 1, failed: 0 });
+      expect((await rowsOf(db, connectionId)).has("next")).toBe(true);
+      expect(warn.mock.calls.flat()).toEqual([
+        `sync: connection ${connectionId}'s transactions created-since listing exceeded the page cap, reading by date only`,
+      ]);
+      warn.mockRestore();
+    });
+  });
+
+  it("is the only read forgiven: other failures of it still fail the connection", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await seeded(db, userA, [tx("known", "2026-09-19")]);
+      const state = bank({ failCreated: new ProviderUnavailableError("down") });
+
+      expect(await run(db, state)).toMatchObject({ synced: 0, failed: 1 });
+    });
+  });
+});
+
+describe("an account whose rows were all removed", () => {
+  it("still reads incrementally", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await seeded(db, userA, [tx("gone", "2026-09-19")]);
+      await db.update(bankTransaction).set({ removedAt: CONNECTED_AT });
+      const state = bank();
+
+      await run(db, state);
+
+      expect(transactionReads(state)).toEqual([
+        { read: "createdSince", account: "acc-1", since: "2026-09-13T06:00:00.000Z" },
+        { read: "since", account: "acc-1", since: INCREMENTAL_FROM },
+      ]);
+    });
+  });
+});
+
 describe("removed transactions", () => {
   it("marks a row the provider no longer has, and leaves older rows alone", async () => {
     await withTwoUsers(async ({ db, userA }) => {
@@ -353,7 +418,7 @@ describe("removed transactions", () => {
       expect(rows.get("gone")?.removedAt).toBeNull();
       expect(rows.has("fresh")).toBe(true);
       expect(warn.mock.calls.flat()).toEqual([
-        `sync: confirming connection ${connectionId}'s removed transactions failed, none marked`,
+        `sync: confirming removed transactions of one account of connection ${connectionId} failed, none marked (ProviderUnavailableError status=503)`,
       ]);
       warn.mockRestore();
     });
@@ -419,6 +484,105 @@ describe("removed transactions", () => {
     });
   });
 
+  it("finds a row that was replaced under a new id dated before the window", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("first-id", "2026-09-02")]);
+      const replacement = tx("second-id", "2026-09-03");
+      const state = bank({ posted: [replacement], created: [replacement] });
+
+      await run(db, state);
+
+      const rows = await rowsOf(db, connectionId);
+      expect(rows.get("first-id")?.removedAt).toEqual(NOW);
+      expect(rows.get("second-id")?.removedAt).toBeNull();
+    });
+  });
+
+  it("looks a week either side of an old new row, and no further", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await seeded(db, userA, [
+        tx("week-before", "2026-08-03"),
+        tx("week-after", "2026-08-17"),
+        tx("too-early", "2026-08-02"),
+        tx("too-late", "2026-08-18"),
+      ]);
+      const late = tx("late", "2026-08-10");
+      const state = bank({ posted: [late], created: [late] });
+
+      await run(db, state);
+
+      const asked = state.calls.flatMap((call) => (call.read === "find" ? call.ids : []));
+      expect(asked.sort()).toEqual(["week-after", "week-before"]);
+    });
+  });
+
+  it("brings back a removed row that reappears outside both windows", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [tx("back", "2026-09-14")]);
+      const before = (await rowsOf(db, connectionId)).get("back");
+      if (!before) throw new Error("seed failed");
+      await db.insert(transactionCategorization).values({
+        transactionId: before.id,
+        productSubcategoryId: "food.groceries",
+        categorizedByUserId: userA.id,
+      });
+      await run(db, bank());
+      expect((await rowsOf(db, connectionId)).get("back")?.removedAt).toEqual(NOW);
+
+      const state = bank({ posted: [tx("back", "2026-06-01")] });
+      await run(db, state);
+
+      expect(state.calls).toContainEqual({ read: "find", account: "acc-1", ids: ["back"] });
+      expect((await rowsOf(db, connectionId)).get("back")).toMatchObject({
+        id: before.id,
+        date: "2026-06-01",
+        removedAt: null,
+      });
+      expect(
+        await db
+          .select()
+          .from(transactionCategorization)
+          .where(eq(transactionCategorization.transactionId, before.id)),
+      ).toHaveLength(1);
+    });
+  });
+
+  it("keeps the original removal date, and stops asking after 60 days", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA, [
+        tx("recent", "2026-09-19"),
+        tx("ancient", "2026-09-18"),
+      ]);
+      const removedAt = new Date("2026-08-01T06:00:00.000Z");
+      const setRemovedAt = (providerId: string, value: Date) =>
+        db
+          .update(bankTransaction)
+          .set({ removedAt: value })
+          .where(eq(bankTransaction.providerTransactionId, providerId));
+      await setRemovedAt("recent", removedAt);
+      await setRemovedAt("ancient", new Date("2026-07-01T06:00:00.000Z"));
+      const state = bank();
+
+      await run(db, state);
+
+      expect(state.calls.filter((call) => call.read === "find")).toEqual([
+        { read: "find", account: "acc-1", ids: ["recent"] },
+      ]);
+      expect((await rowsOf(db, connectionId)).get("recent")?.removedAt).toEqual(removedAt);
+    });
+  });
+
+  it("asks for nothing by id when nothing is missing", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await seeded(db, userA, [tx("known", "2026-09-19")]);
+      const state = bank({ posted: [tx("known", "2026-09-19")] });
+
+      await run(db, state);
+
+      expect(state.calls.filter((call) => call.read === "find")).toEqual([]);
+    });
+  });
+
   it("never lists or marks another user's transactions", async () => {
     await withTwoUsers(async ({ db, userA, userB }) => {
       const own = await seeded(db, userA, [tx("shared-id", "2026-09-19")]);
@@ -426,8 +590,14 @@ describe("removed transactions", () => {
       const repository = createSyncUserRepository(userA.scope);
 
       await expect(
-        repository.listLiveTransactionIds(db, other, "acc-1", "2026-09-01"),
+        repository.listLiveTransactionIds(db, other, "acc-1", { since: "2026-09-01", around: [] }),
       ).rejects.toThrow(ConnectionNotOwnedError);
+      await expect(
+        repository.listRemovedTransactionIds(db, other, "acc-1", CONNECTED_AT),
+      ).rejects.toThrow(ConnectionNotOwnedError);
+      await expect(repository.clearRereadSince(db, other, "2026-03-01")).rejects.toThrow(
+        ConnectionNotOwnedError,
+      );
       await expect(
         repository.markTransactionsRemoved(
           db,
@@ -555,8 +725,9 @@ describe("a requested re-read", () => {
       await run(db, state);
 
       expect(transactionReads(state)).toEqual([
+        { read: "createdSince", account: "acc-1", since: "2026-09-13T06:00:00.000Z" },
         { read: "since", account: "acc-1", since: "2026-03-01" },
-        { read: "since", account: "acc-new", since: "2026-03-01" },
+        { read: "since", account: "acc-new", since: transactionsSince(NOW, null) },
       ]);
       const rows = await rowsOf(db, connectionId);
       expect(rows.get("old-gone")?.removedAt).toEqual(NOW);

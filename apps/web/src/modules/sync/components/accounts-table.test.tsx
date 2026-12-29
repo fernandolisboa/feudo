@@ -65,6 +65,23 @@ describe("AccountsTable freshness", () => {
   });
 });
 
+describe("AccountsTable data age", () => {
+  it("shows when the provider last read the bank, not when Feudo asked", () => {
+    render(
+      <AccountsTable
+        accounts={[{ ...base, providerUpdatedAt: new Date("2026-09-27T09:10:00Z") }]}
+        viewerUserId="someone-else"
+        timeZone="America/Sao_Paulo"
+        now={NOW}
+        analysisStart={null}
+      />,
+    );
+
+    expect(screen.getByText("27/09/2026, 06:10").className).toContain("text-warning");
+    expect(screen.queryByText("hoje, 06:10")).toBeNull();
+  });
+});
+
 describe("AccountsTable closed accounts", () => {
   it("says when an account was found closed instead of its frozen last update", () => {
     const stale = new Date("2026-09-10T09:10:00Z");

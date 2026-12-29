@@ -294,6 +294,25 @@ describe("household accounts repository isolation (integration)", () => {
     });
   });
 
+  it("says when the provider last read the bank", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await connectFor(db, userA);
+      const providerUpdatedAt = new Date("2026-09-18T09:10:00.000Z");
+      await createSyncUserRepository(userA.scope).markSynced(db, connectionId, {
+        syncedAt: new Date(),
+        error: null,
+        providerUpdatedAt,
+      });
+
+      const [listed] = await createHouseholdAccountsRepository(
+        householdScope(userA.session),
+        userA.scope,
+      ).list(db);
+
+      expect(listed?.providerUpdatedAt).toEqual(providerUpdatedAt);
+    });
+  });
+
   it("relabels only when the account is in the scoped household and the caller owns its connection", async () => {
     await withTwoUsers(async ({ db, userA, userB }) => {
       await connectFor(db, userA);

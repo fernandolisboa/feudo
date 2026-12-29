@@ -145,4 +145,65 @@ describe("a transaction the provider removed", () => {
       expect(await links.listConfirmedLinks(db)).toEqual([replacement]);
     });
   });
+
+  it("keeps its hidden link when another household names the surviving leg", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      const ids = await seed(db, userA);
+      const linksA = createTransactionLinkRepository(householdScope(userA.session));
+      const linksB = createTransactionLinkRepository(householdScope(userB.session));
+      const pair = { debitTransactionId: ids.debit, creditTransactionId: ids.credit };
+      await linksA.confirm(db, { ...pair, kind: "offset" }, userA.id);
+      await setRemoved(db, ids.debit, REMOVED_AT);
+
+      expect(
+        await linksB.confirm(
+          db,
+          { debitTransactionId: ids.otherDebit, creditTransactionId: ids.credit, kind: "offset" },
+          userB.id,
+        ),
+      ).toBe("not_found");
+
+      await setRemoved(db, ids.debit, null);
+      expect(await linksA.listConfirmedLinks(db)).toEqual([{ ...pair, kind: "offset" }]);
+    });
+  });
+
+  it("keeps its hidden link when another household confirms a pair of its own", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      const ids = await seed(db, userA);
+      await seedSyncedConnection(db, userB, {
+        household: householdScope(userB.session),
+        itemId: "item-b",
+        accounts: [seedAccount()],
+        transactions: [
+          seedTransaction({ providerTransactionId: "b-debit", amountCentavos: -100 }),
+          seedTransaction({
+            providerTransactionId: "b-credit",
+            type: "credit",
+            amountCentavos: 100,
+          }),
+        ],
+      });
+      const linksA = createTransactionLinkRepository(householdScope(userA.session));
+      const linksB = createTransactionLinkRepository(householdScope(userB.session));
+      const pair = { debitTransactionId: ids.debit, creditTransactionId: ids.credit };
+      await linksA.confirm(db, { ...pair, kind: "offset" }, userA.id);
+      await setRemoved(db, ids.debit, REMOVED_AT);
+
+      expect(
+        await linksB.confirm(
+          db,
+          {
+            debitTransactionId: await transactionIdFor(db, "b-debit"),
+            creditTransactionId: await transactionIdFor(db, "b-credit"),
+            kind: "offset",
+          },
+          userB.id,
+        ),
+      ).toBe("ok");
+
+      await setRemoved(db, ids.debit, null);
+      expect(await linksA.listConfirmedLinks(db)).toEqual([{ ...pair, kind: "offset" }]);
+    });
+  });
 });

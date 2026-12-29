@@ -8,6 +8,7 @@ import {
   or,
   sql,
   TransactionRollbackError,
+  type SQL,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -172,45 +173,30 @@ export function createTransactionLinkRepository(scope: HouseholdScope) {
 
   // A link with a removed leg is hidden, yet would still hold its other leg
   // against a new one (a transaction is in at most one link), so confirming a
-  // pair of live transactions replaces it.
+  // pair replaces it. A refused confirm rolls this back.
   async function dropHiddenLinks(db: Database, input: ConfirmLinkInput): Promise<void> {
     const legs = [input.debitTransactionId, input.creditTransactionId];
-    const own = db
-      .select({ id: bankTransaction.id })
-      .from(bankTransaction)
-      .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
-      .where(eq(bankAccount.householdId, scope.householdId));
-    const ownLive = db
-      .select({ id: bankTransaction.id })
-      .from(bankTransaction)
-      .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
-      .where(
-        and(
-          eq(bankAccount.householdId, scope.householdId),
-          isNull(bankTransaction.removedAt),
-          inArray(bankTransaction.id, legs),
-        ),
-      );
-    const removed = db
-      .select({ id: bankTransaction.id })
-      .from(bankTransaction)
-      .where(isNotNull(bankTransaction.removedAt));
+    const own = (condition?: SQL) =>
+      db
+        .select({ id: bankTransaction.id })
+        .from(bankTransaction)
+        .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
+        .where(and(eq(bankAccount.householdId, scope.householdId), condition));
+    const ownRemoved = own(isNotNull(bankTransaction.removedAt));
     await db
       .delete(transactionLink)
       .where(
         and(
           or(
-            and(
-              inArray(transactionLink.debitTransactionId, ownLive),
-              inArray(transactionLink.creditTransactionId, removed),
-            ),
-            and(
-              inArray(transactionLink.creditTransactionId, ownLive),
-              inArray(transactionLink.debitTransactionId, removed),
-            ),
+            inArray(transactionLink.debitTransactionId, legs),
+            inArray(transactionLink.creditTransactionId, legs),
           ),
-          inArray(transactionLink.debitTransactionId, own),
-          inArray(transactionLink.creditTransactionId, own),
+          inArray(transactionLink.debitTransactionId, own()),
+          inArray(transactionLink.creditTransactionId, own()),
+          or(
+            inArray(transactionLink.debitTransactionId, ownRemoved),
+            inArray(transactionLink.creditTransactionId, ownRemoved),
+          ),
         ),
       );
   }

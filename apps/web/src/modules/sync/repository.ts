@@ -8,9 +8,12 @@ import {
   inArray,
   isNull,
   lt,
+  lte,
+  or,
   notExists,
   notInArray,
   sql,
+  type SQL,
 } from "drizzle-orm";
 
 import { member, organization, user } from "@/modules/auth/schema";
@@ -144,6 +147,26 @@ export function createSyncUserRepository(scope: UserScope) {
       .where(and(eq(bankConnection.id, connectionId), eq(bankConnection.userId, scope.userId)))
       .limit(1);
     return rows[0];
+  }
+
+  async function selectTransactionIds(
+    db: Database,
+    connectionId: string,
+    providerAccountId: string,
+    condition: SQL | undefined,
+  ): Promise<string[]> {
+    const rows = await db
+      .select({ providerTransactionId: bankTransaction.providerTransactionId })
+      .from(bankTransaction)
+      .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
+      .where(
+        and(
+          eq(bankAccount.connectionId, connectionId),
+          eq(bankAccount.providerAccountId, providerAccountId),
+          condition,
+        ),
+      );
+    return rows.map((row) => row.providerTransactionId);
   }
 
   return {
@@ -474,28 +497,42 @@ export function createSyncUserRepository(scope: UserScope) {
       return new Set(rows.map((row) => row.providerAccountId));
     },
 
-    // The provider ids of one account's rows dated on or after `since` and not
-    // yet removed: what a read of that window is checked against.
     async listLiveTransactionIds(
       db: Database,
       connectionId: string,
       providerAccountId: string,
-      since: string,
+      dated: { since: string; around: { from: string; to: string }[] },
     ): Promise<string[]> {
       await requireOwnedConnection(db, connectionId);
-      const rows = await db
-        .select({ providerTransactionId: bankTransaction.providerTransactionId })
-        .from(bankTransaction)
-        .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
-        .where(
-          and(
-            eq(bankAccount.connectionId, connectionId),
-            eq(bankAccount.providerAccountId, providerAccountId),
-            gte(bankTransaction.date, since),
-            isNull(bankTransaction.removedAt),
+      return selectTransactionIds(
+        db,
+        connectionId,
+        providerAccountId,
+        and(
+          isNull(bankTransaction.removedAt),
+          or(
+            gte(bankTransaction.date, dated.since),
+            ...dated.around.map((range) =>
+              and(gte(bankTransaction.date, range.from), lte(bankTransaction.date, range.to)),
+            ),
           ),
-        );
-      return rows.map((row) => row.providerTransactionId);
+        ),
+      );
+    },
+
+    async listRemovedTransactionIds(
+      db: Database,
+      connectionId: string,
+      providerAccountId: string,
+      removedSince: Date,
+    ): Promise<string[]> {
+      await requireOwnedConnection(db, connectionId);
+      return selectTransactionIds(
+        db,
+        connectionId,
+        providerAccountId,
+        gte(bankTransaction.removedAt, removedSince),
+      );
     },
 
     // Marks, never deletes, so a row keeps its category, marks and links.
@@ -687,8 +724,8 @@ export function createSyncUserRepository(scope: UserScope) {
         .where(eq(bankConnection.id, connectionId));
     },
 
-    // Sticky narrowing memory (#84): set once, the first time a first sync
-    // (no history yet) qualifies (sync-status.ts's shouldNarrowFirstSync),
+    // Sticky narrowing memory (#84): set once, the first time a sync reading the
+    // backfill window for at least one account qualifies (sync-status.ts's shouldNarrowFirstSync),
     // and never overwritten again: an intervening failure of another kind, or
     // a narrowed sync that succeeds with no new transactions, leaves it in
     // place. It simply stops being read once the ledger actually holds a
@@ -719,6 +756,7 @@ export type ConnectionToSync = {
   firstSyncSince: string | null;
   lastSyncError: string | null;
   rereadSince: string | null;
+  createdAt: Date;
 };
 
 // Not scoped: the daily job's work list (ADR-0005). A user whose account
@@ -745,6 +783,7 @@ export async function listConnectionsToSync(db: Database): Promise<ConnectionToS
       firstSyncSince: bankConnection.firstSyncSince,
       lastSyncError: bankConnection.lastSyncError,
       rereadSince: bankConnection.rereadSince,
+      createdAt: bankConnection.createdAt,
     })
     .from(bankConnection)
     .innerJoin(user, eq(user.id, bankConnection.userId))
@@ -773,6 +812,7 @@ export async function listHouseholdConnectionsToSync(
       firstSyncSince: bankConnection.firstSyncSince,
       lastSyncError: bankConnection.lastSyncError,
       rereadSince: bankConnection.rereadSince,
+      createdAt: bankConnection.createdAt,
     })
     .from(bankConnection)
     .innerJoin(user, eq(user.id, bankConnection.userId))

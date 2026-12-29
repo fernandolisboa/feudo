@@ -14,7 +14,12 @@ import {
 } from "@/modules/ledger/schema";
 import { reserveMark } from "@/modules/reserve/schema";
 import { userTour } from "@/modules/shell/schema";
-import { bankAccount, bankTransaction, providerCredential } from "@/modules/sync/schema";
+import {
+  bankAccount,
+  bankConnection,
+  bankTransaction,
+  providerCredential,
+} from "@/modules/sync/schema";
 import {
   seedAccount,
   seedSyncedConnection,
@@ -348,6 +353,24 @@ describe("buildExportDocument (integration)", () => {
       expect(JSON.stringify(document)).not.toContain("token-bia");
       expect(JSON.stringify(document)).not.toContain("bia-agent");
       expect(JSON.stringify(document)).not.toContain("bancos");
+    });
+  });
+
+  it("says when the provider last read the bank of each connection", async () => {
+    await withTestDb(async (db) => {
+      const { ana } = await seedCasa(db);
+      const providerUpdatedAt = new Date("2026-10-02T06:00:00.000Z");
+      const exported = async () =>
+        (await buildExportDocument(ana.session, NOW)).bankConnections.map(
+          (connection) => connection.providerUpdatedAt,
+        );
+
+      expect(await exported()).toEqual([null]);
+      await db
+        .update(bankConnection)
+        .set({ providerUpdatedAt })
+        .where(eq(bankConnection.userId, ana.id));
+      expect(await exported()).toEqual([providerUpdatedAt.toISOString()]);
     });
   });
 

@@ -9,7 +9,7 @@ import {
   lockMembershipScope,
 } from "@/modules/households";
 import { createNotifierFromEnv, type Notifier } from "@/modules/notifications";
-import { localDateOf } from "@feudo/core";
+import { localDateOf, shiftIsoDate } from "@feudo/core";
 
 import { errorName } from "@/lib/error-name";
 import type { Outcome, SimpleOutcome } from "@/lib/outcome";
@@ -56,9 +56,10 @@ import { scopeForUser, userScope } from "./scope";
 import type { ConnectionSyncFailure } from "./sync-status";
 import { reachedRepeatedFailure, shouldNarrowFirstSync } from "./sync-status";
 import {
-  createdTransactionsSince,
+  accountReadWindow,
   narrowedFirstSyncSince,
   transactionsSince,
+  type ReadWindow,
 } from "./transactions-window";
 import type {
   AddConnectionFormInput,
@@ -210,9 +211,14 @@ type ConnectionFailure =
 
 type EstablishedConnection = { connectionId: string; accountsCount: number };
 
-type ReadWindow = { since: string; createdSince: Date | null };
+type AccountPlan = { account: TransactionsAccount; window: ReadWindow };
 
-type AccountRead = { account: TransactionsAccount; since: string; ids: Set<string> };
+type AccountRead = {
+  account: TransactionsAccount;
+  since: string;
+  ids: Set<string>;
+  createdBeforeWindow: string[];
+};
 
 type ConnectionSnapshot = {
   accounts: NormalizedAccount[];
@@ -220,35 +226,74 @@ type ConnectionSnapshot = {
   reads: AccountRead[];
 };
 
-// Investment positions are accounts of type "investment" in Feudo's shape
-// (ADR-0005) but not accounts at the provider: their movements live behind
-// another endpoint and are not part of the ledger yet, so only the accounts
-// that hold transactions are asked for them. Where both reads return an id,
-// the dated one comes later and wins.
-async function readConnection(
+async function listProviderAccounts(
   client: ProviderClient,
   providerItemId: string,
-  windowFor: (account: TransactionsAccount) => ReadWindow,
-): Promise<ConnectionSnapshot> {
-  const accounts = [
+): Promise<NormalizedAccount[]> {
+  return [
     ...(await client.listAccounts(providerItemId)),
     ...(await client.listInvestmentPositions(providerItemId)),
   ];
+}
+
+// Investment positions are accounts of type "investment" in Feudo's shape
+// (ADR-0005) but not accounts at the provider: their movements live behind
+// another endpoint and are not part of the ledger yet, so only the accounts
+// that hold transactions are asked for them.
+function planReads(
+  accounts: NormalizedAccount[],
+  windowFor: (account: TransactionsAccount) => ReadWindow,
+): AccountPlan[] {
+  const ledgerAccounts = new Map(
+    accounts
+      .filter((account) => account.type !== "investment")
+      .map((account) => [account.providerAccountId, account]),
+  );
+  return [...ledgerAccounts.values()].map((account) => ({ account, window: windowFor(account) }));
+}
+
+// Only this read may be given up on: a connection whose whole history was
+// "created" lately would otherwise never sync again.
+async function readCreatedSince(
+  client: ProviderClient,
+  account: TransactionsAccount,
+  since: Date,
+  connectionLabel: string,
+): Promise<NormalizedTransaction[]> {
+  try {
+    return await client.listTransactionsCreatedSince(account, since);
+  } catch (error) {
+    if (!(error instanceof ProviderListingTooLongError)) {
+      throw error;
+    }
+    console.warn(
+      `sync: connection ${connectionLabel}'s ${endpointCollection(error.endpoint)} created-since listing exceeded the page cap, reading by date only`,
+    );
+    return [];
+  }
+}
+
+// Where both reads return an id, the dated one comes later and wins.
+async function readTransactions(
+  client: ProviderClient,
+  accounts: NormalizedAccount[],
+  plan: AccountPlan[],
+  connectionLabel: string,
+): Promise<ConnectionSnapshot> {
   const transactions: NormalizedTransaction[] = [];
   const reads: AccountRead[] = [];
-  const seen = new Set<string>();
-  for (const account of accounts) {
-    if (account.type === "investment" || seen.has(account.providerAccountId)) {
-      continue;
-    }
-    seen.add(account.providerAccountId);
-    const { since, createdSince } = windowFor(account);
-    const rows = createdSince
-      ? await client.listTransactionsCreatedSince(account, createdSince)
+  for (const { account, window } of plan) {
+    const created = window.createdSince
+      ? await readCreatedSince(client, account, window.createdSince, connectionLabel)
       : [];
-    rows.push(...(await client.listTransactionsSince(account, since)));
+    const rows = [...created, ...(await client.listTransactionsSince(account, window.since))];
     transactions.push(...rows);
-    reads.push({ account, since, ids: new Set(rows.map((row) => row.providerTransactionId)) });
+    reads.push({
+      account,
+      since: window.since,
+      ids: new Set(rows.map((row) => row.providerTransactionId)),
+      createdBeforeWindow: created.map((row) => row.date).filter((date) => date < window.since),
+    });
   }
   return { accounts, transactions, reads };
 }
@@ -258,48 +303,62 @@ type Removals = {
   removals: { providerAccountId: string; providerTransactionIds: string[] }[];
 };
 
-// A stored row inside the window that neither read returned is asked for by
-// id: found, it was only redated; not found, the provider removed it. A failed
-// confirmation removes nothing from that account this run.
-async function findRemovedTransactions(
+const REPLACEMENT_DATE_SPREAD_DAYS = 7;
+const REMOVED_RECHECK_DAYS = 60;
+
+// A stored row that neither read returned is asked for by id when it should
+// have been there: dated inside the window, or near a newly created row dated
+// before it (the provider replaces a changed transaction under a new id).
+// Found, it was only redated; not found, the provider removed it. Rows removed
+// lately are asked for too, since an id can come back. A failed lookup changes
+// nothing for that account this run.
+async function reconcileTransactions(
   client: ProviderClient,
   repository: SyncUserRepository,
   db: Database,
   connectionId: string,
   reads: AccountRead[],
+  now: Date,
 ): Promise<Removals> {
+  const removedSince = new Date(now.getTime() - REMOVED_RECHECK_DAYS * 24 * 60 * 60 * 1000);
   const result: Removals = { found: [], removals: [] };
-  for (const { account, since, ids } of reads) {
-    const stored = await repository.listLiveTransactionIds(
+  for (const { account, since, ids, createdBeforeWindow } of reads) {
+    const { providerAccountId } = account;
+    const live = await repository.listLiveTransactionIds(db, connectionId, providerAccountId, {
+      since,
+      around: [...new Set(createdBeforeWindow)].map((date) => ({
+        from: shiftIsoDate(date, -REPLACEMENT_DATE_SPREAD_DAYS),
+        to: shiftIsoDate(date, REPLACEMENT_DATE_SPREAD_DAYS),
+      })),
+    });
+    const removed = await repository.listRemovedTransactionIds(
       db,
       connectionId,
-      account.providerAccountId,
-      since,
+      providerAccountId,
+      removedSince,
     );
-    const unlisted = stored.filter((id) => !ids.has(id));
-    if (unlisted.length === 0) {
+    const missing = live.filter((id) => !ids.has(id));
+    const asked = [...missing, ...removed.filter((id) => !ids.has(id))];
+    if (asked.length === 0) {
       continue;
     }
     let found: NormalizedTransaction[];
     try {
-      found = await client.findTransactions(account, unlisted);
+      found = await client.findTransactions(account, asked);
     } catch (error) {
       if (!isProviderFailure(error)) {
         throw error;
       }
       console.warn(
-        `sync: confirming connection ${connectionId}'s removed transactions failed, none marked`,
+        `sync: confirming removed transactions of one account of connection ${connectionId} failed, none marked (${providerFailureDetail(error)})`,
       );
       continue;
     }
     result.found.push(...found);
     const foundIds = new Set(found.map((row) => row.providerTransactionId));
-    const gone = unlisted.filter((id) => !foundIds.has(id));
+    const gone = missing.filter((id) => !foundIds.has(id));
     if (gone.length > 0) {
-      result.removals.push({
-        providerAccountId: account.providerAccountId,
-        providerTransactionIds: gone,
-      });
+      result.removals.push({ providerAccountId, providerTransactionIds: gone });
     }
   }
   return result;
@@ -337,12 +396,13 @@ async function establishConnection(
     if (described.connection.needsReauthorization) {
       return { status: "reauthorization_required" };
     }
-    const since = transactionsSince(syncedAt, null);
+    const read = async (since: string) => {
+      const accounts = await listProviderAccounts(client, input.providerItemId);
+      const plan = planReads(accounts, () => ({ kind: "backfill", since, createdSince: null }));
+      return readTransactions(client, accounts, plan, "being added");
+    };
     try {
-      snapshot = await readConnection(client, input.providerItemId, () => ({
-        since,
-        createdSince: null,
-      }));
+      snapshot = await read(transactionsSince(syncedAt, null));
     } catch (error) {
       // A listing too long to page through on the usual twelve-month window
       // is retried once, narrowed to the previous month (#84): without this,
@@ -352,8 +412,7 @@ async function establishConnection(
       // months and hitting the same wall on its own first run.
       if (error instanceof ProviderListingTooLongError) {
         narrowedSince = narrowedFirstSyncSince(syncedAt);
-        const narrowed = { since: narrowedSince, createdSince: null };
-        snapshot = await readConnection(client, input.providerItemId, () => narrowed);
+        snapshot = await read(narrowedSince);
       } else {
         throw error;
       }
@@ -728,8 +787,8 @@ async function providerSessionFor(
 
 // Feudo never asks the provider to re-read the bank: Meu Pluggy refreshes
 // the connection every 24 hours on its own and a proxy item cannot be
-// updated without the user's MFA (ADR-0005). Each account's window is decided
-// by whether its ledger already holds history, not by the last sync time.
+// updated without the user's MFA (ADR-0005). Each account's window depends on
+// whether its ledger already holds history (accountReadWindow).
 // An expired authorization answers every read with an empty list, so it is
 // checked before anything else is read: nothing may be closed or removed.
 async function syncConnection(
@@ -745,9 +804,10 @@ async function syncConnection(
   let removed: Removals;
   let described: ProviderConnection;
   let readsBackfill = false;
+  const mayNarrow = () => rereadSince === null && readsBackfill;
   try {
     const history = await repository.listAccountsWithHistory(db, connection.id);
-    readsBackfill = rereadSince === null && history.size === 0;
+    readsBackfill = history.size === 0;
     const outcome = await client.describeConnection(connection.providerItemId);
     if (outcome.status === "not_found") {
       return { status: "provider_unavailable" };
@@ -756,25 +816,27 @@ async function syncConnection(
     if (described.needsReauthorization) {
       return { status: "reauthorization_required" };
     }
-    snapshot = await readConnection(client, connection.providerItemId, (account) => {
-      if (rereadSince !== null) {
-        return { since: rereadSince, createdSince: null };
-      }
-      if (!history.has(account.providerAccountId)) {
-        readsBackfill = true;
-        return {
-          since: connection.firstSyncSince ?? transactionsSince(now, null),
-          createdSince: null,
-        };
-      }
-      return {
-        since: transactionsSince(now, connection.lastSyncedAt),
-        createdSince: connection.lastSyncedAt
-          ? createdTransactionsSince(connection.lastSyncedAt)
-          : null,
-      };
-    });
-    removed = await findRemovedTransactions(client, repository, db, connection.id, snapshot.reads);
+    const accounts = await listProviderAccounts(client, connection.providerItemId);
+    const plan = planReads(accounts, (account) =>
+      accountReadWindow({
+        hasHistory: history.has(account.providerAccountId),
+        now,
+        lastSyncedAt: connection.lastSyncedAt,
+        firstSyncSince: connection.firstSyncSince,
+        rereadSince,
+        connectedAt: connection.createdAt,
+      }),
+    );
+    readsBackfill = plan.some(({ window }) => window.kind === "backfill");
+    snapshot = await readTransactions(client, accounts, plan, connection.id);
+    removed = await reconcileTransactions(
+      client,
+      repository,
+      db,
+      connection.id,
+      snapshot.reads,
+      now,
+    );
   } catch (error) {
     if (error instanceof ConnectionNotOwnedError) {
       throw error;
@@ -784,7 +846,7 @@ async function syncConnection(
       console.warn(
         `sync: reading connection ${connection.id} was aborted by the run deadline (${status})`,
       );
-      if (readsBackfill && shouldNarrowFirstSync(status, connection.lastSyncError)) {
+      if (mayNarrow() && shouldNarrowFirstSync(status, connection.lastSyncError)) {
         await repository.narrowFirstSync(db, connection.id, narrowedFirstSyncSince(now));
       }
       // A re-read too big to finish would otherwise replace the daily read forever.
@@ -797,7 +859,7 @@ async function syncConnection(
       console.warn(
         `sync: connection ${connection.id}'s ${endpointCollection(error.endpoint)} listing exceeded the page cap`,
       );
-      if (readsBackfill && shouldNarrowFirstSync("listing_too_long", connection.lastSyncError)) {
+      if (mayNarrow() && shouldNarrowFirstSync("listing_too_long", connection.lastSyncError)) {
         await repository.narrowFirstSync(db, connection.id, narrowedFirstSyncSince(now));
       }
       if (rereadSince !== null) {
