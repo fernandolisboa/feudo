@@ -154,7 +154,7 @@ describe("AccountsTable pages and cards", () => {
       "Rótulo",
       "Conectada por",
       "Atualização",
-      "Saldo",
+      "aside",
       "actions",
     ]);
     expect(cells[0]?.textContent).toBe("Conta correnteItaú · Conta corrente");
@@ -267,4 +267,44 @@ describe("AccountsTable joint accounts", () => {
     });
     expect(screen.queryByText("Não deu.")).toBeNull();
   });
+});
+
+describe("AccountsTable card balances", () => {
+  function balanceCell(account: Partial<HouseholdAccount>) {
+    render(
+      <AccountsTable
+        accounts={[{ ...base, ...account }]}
+        viewerUserId="someone-else"
+        timeZone="America/Sao_Paulo"
+        now={NOW}
+        analysisStart={null}
+      />,
+    );
+    const cell = screen.getAllByRole("cell")[4];
+    return cell?.textContent.replace(/\s/g, " ");
+  }
+
+  it("shows what a card owes as negative and names it the used limit", () => {
+    expect(balanceCell({ type: "credit_card", balanceCentavos: 221_090 })).toBe(
+      "-R$ 2.210,90Limite usado",
+    );
+    expect(screen.getByText("Limite usado").className).toContain("text-muted-foreground");
+    expect(screen.getByText("Limite usado").className).toContain("text-[12px]");
+    expect(screen.getByText("Limite usado").className).toContain("font-sans");
+  });
+
+  it("shows a settled card as zero, never as minus zero", () => {
+    expect(balanceCell({ type: "credit_card", balanceCentavos: 0 })).toBe("R$ 0,00");
+  });
+
+  it("shows a card paid in excess as positive", () => {
+    expect(balanceCell({ type: "credit_card", balanceCentavos: -5_000 })).toBe("R$ 50,00");
+  });
+
+  it.each(["checking", "savings", "investment"] as const)(
+    "leaves a %s balance as stored",
+    (type) => {
+      expect(balanceCell({ type, balanceCentavos: 221_090 })).toBe("R$ 2.210,90");
+    },
+  );
 });

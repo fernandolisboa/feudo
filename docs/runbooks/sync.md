@@ -77,7 +77,9 @@ concurrent submit of the same Item ID is reported as already connected.
 - **Remover credenciais** (`removeCredentials`): deletes the `provider_credential` row and nothing
   else. Sync stops (nothing left to authenticate with); connections and accounts stay until deleted.
 - **Excluir conexão** (`deleteConnection`): deletes the connection, its accounts (cascade) and, in
-  the same transaction, its consent row (a consent backs exactly one connection).
+  the same transaction, its consent row (a consent backs exactly one connection). It also erases the
+  accounts' transactions, hand-picked categories, internal-transfer marks, links and reserve marks;
+  none can be restored.
 - **Renomear** (`renameConnection`): "Suas conexões" also offers a rename action at any time, for
   the same reason the wizard offers the field: a MeuPluggy connection's own name is never the bank.
   Only `bank_connection.institution_name` changes; nothing is sent to Meu Pluggy.

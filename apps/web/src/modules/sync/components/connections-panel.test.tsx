@@ -105,3 +105,27 @@ describe("ConnectionsPanel sync failure", () => {
     ).toBeDefined();
   });
 });
+
+describe("ConnectionsPanel deletion", () => {
+  it("says what deleting a connection loses and what connecting again brings back", async () => {
+    renderPanel([{ id: "house-a", name: "Casa A" }]);
+
+    fireEvent.click(screen.getByRole("button", { name: t.connections.deleteAction }));
+    const dialog = await screen.findByRole("dialog");
+    const description = document.getElementById(dialog.getAttribute("aria-describedby") ?? "");
+    const paragraphs = [...(description?.querySelectorAll("p") ?? [])];
+    expect(paragraphs).toHaveLength(2);
+    expect(description?.closest("p")).toBeNull();
+    const text = paragraphs.map((paragraph) => paragraph.textContent).join(" ");
+
+    for (const phrase of [
+      "sem como desfazer",
+      "as transações, as categorias escolhidas à mão",
+      "as marcações (transferência interna, conta conjunta, reserva) e os vínculos.",
+      "voltam só as contas que o Meu Pluggy ainda lista e, no máximo, os últimos 12 meses de transações.",
+      "Nada muda no Meu Pluggy.",
+    ]) {
+      expect(text).toContain(phrase);
+    }
+  });
+});

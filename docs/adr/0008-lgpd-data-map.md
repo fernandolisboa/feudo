@@ -118,3 +118,7 @@ A person can authorize Arca to read the summary above directly (ADR-0016, #190).
 - **Where.** Arca is hosted in the United States, so a read is an international transfer; the policy names it.
 - **Export.** Lists the connection (app, household, scopes, when), never a token.
 - **Texts.** Terms and policy moved to `TERMS_VERSION` 2026-12-28.4, so everyone accepts them again. The bank-connection consent text is unchanged.
+
+## Amendment 2026-12-29: the consent text in topics
+
+- The bank-connection consent text is shown in topics with headings, its sentences unchanged; the stored text includes the headings, so the consent scope version is `2026-12-29`. Nobody is asked again.
