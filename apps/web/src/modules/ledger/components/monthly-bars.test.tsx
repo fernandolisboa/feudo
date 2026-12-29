@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { MonthlyBarPointView } from "../overview-page-props";
@@ -89,6 +89,77 @@ describe("MonthlyBars", () => {
     render(<MonthlyBars points={[point({})]} />);
 
     const chart = screen.getByRole("img", { name: "Renda e gastos de setembro de 2026" });
-    expect(chart.getAttribute("viewBox")).toBe("0 0 600 158");
+    const slot = chart.querySelector("svg");
+    expect(Number.parseFloat(slot?.getAttribute("width") ?? "")).toBeCloseTo(100 / 6);
+  });
+
+  it("draws without a scaling viewBox, so text keeps its real size at any width", () => {
+    render(<MonthlyBars points={[point({})]} />);
+
+    const chart = screen.getByRole("img", { name: "Renda e gastos de setembro de 2026" });
+    expect(chart.getAttribute("viewBox")).toBeNull();
+    expect(chart.getAttribute("width")).toBe("100%");
+  });
+
+  it("never lands the last month's two labels on each other, even with equal values", () => {
+    render(
+      <MonthlyBars
+        points={[
+          point({
+            incomeCentavos: 500000,
+            spendingCentavos: 500000,
+            incomeCompactLabel: "5 mil",
+            spendingCompactLabel: "5,0 mil",
+          }),
+        ]}
+      />,
+    );
+
+    const incomeY = Number(screen.getByText("5 mil").getAttribute("y"));
+    const spendingY = Number(screen.getByText("5,0 mil").getAttribute("y"));
+    expect(Math.abs(incomeY - spendingY)).toBeGreaterThanOrEqual(13);
+  });
+});
+
+describe("MonthlyBars month values", () => {
+  const points = [
+    point({
+      month: "2026-08",
+      shortLabel: "ago",
+      monthLabel: "agosto de 2026",
+      incomeAmountLabel: "R$ 7.000,00",
+      spendingAmountLabel: "R$ 900,00",
+    }),
+    point({}),
+  ];
+
+  function readout() {
+    return screen.getByTestId("chart-readout").textContent;
+  }
+
+  it("shows the last month's values until another one is picked", () => {
+    render(<MonthlyBars points={points} />);
+
+    expect(readout()).toContain("setembro de 2026");
+    expect(readout()).toContain("R$ 8.500,00");
+    expect(readout()).toContain("R$ 1.192,80");
+  });
+
+  it.each([
+    ["hover", fireEvent.mouseEnter],
+    ["keyboard focus", fireEvent.focus],
+    ["tap", fireEvent.click],
+  ])("shows a previous month's values on %s", (_, pick) => {
+    render(<MonthlyBars points={points} />);
+
+    pick(
+      screen.getByRole("button", {
+        name: "agosto de 2026: renda R$ 7.000,00, gastos R$ 900,00",
+      }),
+    );
+
+    expect(readout()).toContain("agosto de 2026");
+    expect(readout()).toContain("R$ 7.000,00");
+    expect(readout()).toContain("R$ 900,00");
   });
 });

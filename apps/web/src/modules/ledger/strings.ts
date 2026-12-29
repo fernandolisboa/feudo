@@ -515,6 +515,7 @@ const en = {
       month: "Month",
       accessibleName: "Income and spending from {from} to {to}",
       accessibleNameOne: "Income and spending in {from}",
+      monthValues: "{month}: income {income}, spending {spending}",
     },
     empty: {
       noAccounts: "Connect a bank to see the household's spending here.",
@@ -957,6 +958,7 @@ const ptBR = {
       month: "Mês",
       accessibleName: "Renda e gastos de {from} a {to}",
       accessibleNameOne: "Renda e gastos de {from}",
+      monthValues: "{month}: renda {income}, gastos {spending}",
     },
     empty: {
       noAccounts: "Conecte um banco para ver os gastos da casa aqui.",
