@@ -58,3 +58,17 @@ Provider ids no longer serve only to deduplicate. `listAccounts` plus `listInves
 ## Amendment 2026-12-28: "Sincronizar agora" moved to Contas
 
 "Sincronizar agora" is on Finanças > Contas (`/financas/contas`), and the `maxDuration` that covers the manual sync budget is exported by `app/(app)/financas/contas/page.tsx`. Which connections it reads, under whose credentials, and its limits are unchanged.
+
+## Amendment 2026-12-29: late postings, removed transactions, expired authorization
+
+Three facts about Pluggy change what a read means. A posting new at the provider can carry an old date, so only `createdAtFrom` finds every new one. Pluggy deletes a transaction whose data changed too much and creates another id, and a deleted one can return under the same id. An item whose Meu Pluggy authorization expired says `LOGIN_ERROR` and answers every read with an empty list.
+
+- The client gains two reads: transactions created since an instant, and transactions by id. Windows are per account: one with rows in the ledger reads both, one without reads the backfill window.
+- A sync describes the item first. `LOGIN_ERROR` fails the connection as `reauthorization_required` before anything else is read, so that empty answer closes and removes nothing. The wizard refuses such an item. This qualifies the 2026-10-22 amendment: a successful read is the whole list only for an item that is authorized.
+- A stored row inside the dated window that no read returns, and that is not found by id, is stamped `bank_transaction.removed_at` and hidden from every reader but the data export; it is never deleted. A failed lookup removes nothing. Confirming a new link for the surviving leg of a hidden link replaces it, since a transaction is in at most one link.
+- Freshness is the item's `lastUpdatedAt` (`bank_connection.provider_updated_at`), not when Feudo read the snapshot.
+- `bank_connection.reread_since`, set only by an operator, makes one sync read further back.
+- An international purchase is stored in the account's currency when Pluggy gives `amountInAccountCurrency`.
+- Only IPCA rates are `inflation_linked`; IGP indexes are `other`.
+
+Migration `0042_reliable_sync.sql` is additive: three nullable columns.
