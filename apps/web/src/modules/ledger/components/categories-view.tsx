@@ -23,7 +23,12 @@ function ruleLabel(rule: RuleRow): string {
   return rule.amountLabel === null ? rule.pattern : `${rule.pattern} · ${rule.amountLabel}`;
 }
 
-export function CategoriesView({ categories, rules, suggestions }: CategoriesPageProps) {
+export function CategoriesView({
+  householdId,
+  categories,
+  rules,
+  suggestions,
+}: CategoriesPageProps) {
   return (
     <>
       {suggestions.length > 0 ? (
@@ -52,7 +57,11 @@ export function CategoriesView({ categories, rules, suggestions }: CategoriesPag
                 <div className="-ml-2.5 flex flex-wrap items-start gap-1 sm:ml-0">
                   <FormActionButton
                     action={changeSubcategoryKindAction}
-                    fields={{ subcategory: suggestion.subcategoryValue, kind: "fixed" }}
+                    fields={{
+                      householdId,
+                      subcategory: suggestion.subcategoryValue,
+                      kind: "fixed",
+                    }}
                     label={t.categoriesPage.suggestions.action}
                     ariaLabel={interpolate(
                       t.categoriesPage.suggestions.actionFor,
@@ -62,7 +71,7 @@ export function CategoriesView({ categories, rules, suggestions }: CategoriesPag
                   />
                   <FormActionButton
                     action={dismissFixedSuggestionAction}
-                    fields={{ subcategory: suggestion.subcategoryValue }}
+                    fields={{ householdId, subcategory: suggestion.subcategoryValue }}
                     label={t.categoriesPage.suggestions.dismiss}
                     ariaLabel={interpolate(
                       t.categoriesPage.suggestions.dismissFor,
@@ -136,6 +145,7 @@ export function CategoriesView({ categories, rules, suggestions }: CategoriesPag
           title={t.categoriesPage.subcategoriesTitle}
           actions={
             <AddSubcategoryDialog
+              householdId={householdId}
               categories={categories.map(({ categoryId, label }) => ({ categoryId, label }))}
             />
           }
@@ -162,6 +172,7 @@ export function CategoriesView({ categories, rules, suggestions }: CategoriesPag
                       ) : null}
                     </span>
                     <KindSelect
+                      householdId={householdId}
                       subcategoryValue={subcategory.value}
                       subcategoryLabel={subcategory.label}
                       kind={subcategory.kind}

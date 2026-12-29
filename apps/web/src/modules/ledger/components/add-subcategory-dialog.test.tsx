@@ -14,6 +14,11 @@ afterEach(() => {
   addSubcategoryAction.mockReset();
 });
 
+const PROPS = {
+  householdId: "household-1",
+  categories: [{ categoryId: "shopping" as const, label: "Compras" }],
+};
+
 const DUPLICATE = { status: "error", message: t.errors.duplicateSubcategory };
 
 function open() {
@@ -22,7 +27,7 @@ function open() {
 
 async function failWithName(name: string) {
   addSubcategoryAction.mockResolvedValue(DUPLICATE);
-  render(<AddSubcategoryDialog categories={[{ categoryId: "shopping", label: "Compras" }]} />);
+  render(<AddSubcategoryDialog {...PROPS} />);
   open();
   await screen.findByRole("dialog");
   fireEvent.change(screen.getByLabelText(t.categoriesPage.addDialog.name), {
@@ -56,6 +61,7 @@ describe("AddSubcategoryDialog", () => {
       name: "Presentes",
       categoryId: "shopping",
       kind: "variable",
+      householdId: "household-1",
     });
   });
 
@@ -75,7 +81,7 @@ describe("AddSubcategoryDialog", () => {
 
   it("closes once the subcategory is created", async () => {
     addSubcategoryAction.mockResolvedValue({ status: "success", message: "ok" });
-    render(<AddSubcategoryDialog categories={[{ categoryId: "shopping", label: "Compras" }]} />);
+    render(<AddSubcategoryDialog {...PROPS} />);
     open();
     await screen.findByRole("dialog");
     fireEvent.change(screen.getByLabelText(t.categoriesPage.addDialog.name), {
@@ -96,7 +102,7 @@ describe("AddSubcategoryDialog", () => {
         finish = resolve;
       }),
     );
-    render(<AddSubcategoryDialog categories={[{ categoryId: "shopping", label: "Compras" }]} />);
+    render(<AddSubcategoryDialog {...PROPS} />);
     open();
     await screen.findByRole("dialog");
     fireEvent.change(screen.getByLabelText(t.categoriesPage.addDialog.name), {

@@ -105,6 +105,7 @@ describe("guided tour targets", () => {
   it("renders every target of the categories tour, even before the household has rules", () => {
     const { container } = render(
       <CategoriesView
+        householdId="household-1"
         rules={[]}
         suggestions={[]}
         categories={[

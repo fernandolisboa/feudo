@@ -14,10 +14,12 @@ import { t } from "../strings";
 const items = KINDS.map((kind) => ({ value: kind, label: t.kinds[kind] }));
 
 export function KindSelect({
+  householdId,
   subcategoryValue,
   subcategoryLabel,
   kind,
 }: {
+  householdId: string;
   subcategoryValue: string;
   subcategoryLabel: string;
   kind: Kind;
@@ -29,6 +31,7 @@ export function KindSelect({
       return;
     }
     const formData = new FormData();
+    formData.set("householdId", householdId);
     formData.set("subcategory", subcategoryValue);
     formData.set("kind", value);
     run(() => changeSubcategoryKindAction(initialActionState, formData));

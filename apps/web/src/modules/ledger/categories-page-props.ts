@@ -39,6 +39,7 @@ export type FixedSuggestionRow = {
 };
 
 export type CategoriesPageProps = {
+  householdId: string;
   categories: CategoryView[];
   rules: RuleRow[];
   suggestions: FixedSuggestionRow[];
@@ -111,6 +112,7 @@ async function buildCategoriesPageProps(
   });
 
   return {
+    householdId: session.householdId,
     categories: taxonomy.categories,
     rules: orderRules(rules).flatMap((rule): RuleRow[] => {
       const target = taxonomy.labelOf(rule.subcategory);

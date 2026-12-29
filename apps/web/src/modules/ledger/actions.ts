@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
 import { interpolateAll } from "@/lib/interpolate";
-import { requireHouseholdSession } from "@/modules/households";
+import { refuseStaleScreen, requireHouseholdSession } from "@/modules/households";
 
 import { ROUTES } from "@/lib/routes";
 import {
@@ -180,6 +180,10 @@ export async function addSubcategoryAction(
     return { status: "error", message: t.errors.invalidInput };
   }
   const session = await requireHouseholdSession();
+  const refusal = refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
+  }
   const outcome = await addSubcategory(parsed.data, session, getDb());
 
   switch (outcome.status) {
@@ -205,6 +209,10 @@ export async function changeSubcategoryKindAction(
     return { status: "error", message: t.errors.invalidInput };
   }
   const session = await requireHouseholdSession();
+  const refusal = refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
+  }
   return stateFor(
     await changeSubcategoryKind(parsed.data, session, getDb()),
     t.categoriesPage.kindChanged,
@@ -222,6 +230,10 @@ export async function dismissFixedSuggestionAction(
     return { status: "error", message: t.errors.invalidInput };
   }
   const session = await requireHouseholdSession();
+  const refusal = refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
+  }
   return stateFor(
     await dismissFixedSuggestion(parsed.data.subcategory, session, getDb()),
     t.categoriesPage.suggestions.dismissed,
