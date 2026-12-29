@@ -21,6 +21,8 @@ The `sync` module talks to a `DataProvider`. `authenticate(credentials)` validat
 
 **Normalized shapes.** Account: provider id, institution id, type (`checking | savings | credit_card | investment`), subtype or product type (for example CDB, LCI, LCA, poupança, Tesouro Selic, savings box), name, balance (integer centavos plus currency), holder document as a keyed hash (ADR-0008), and for investment types: rate, rate type (`percentage of CDI | fixed annual | inflation-linked | other`), due date, acquisition date (nullable, when the provider exposes one). Transaction: provider id, account id, date, amount, currency, description, provider category, type, counterpart type, counterpart document as a keyed hash (nullable).
 
+(Amended 2026-12-29: investment accounts also carry a nullable spread, the fixed yearly part on top of a percentage of CDI; for an inflation-linked position the rate is itself the fixed part over IPCA. See ADR-0009's amendment of the same date.)
+
 Bank connections, provider credentials and synced accounts are owned by the `sync` module, which exposes assignment of an account to a household as a single operation; `households`, `ledger` and `reserve` never write these tables.
 
 Sync runs automatically once a day and can be triggered manually up to three times per day per household, through Vercel Cron hitting bearer-protected route handlers, with no queue. The unit of work is the bank connection (user-owned); the daily job iterates connections, and a manual trigger from a household re-reads the connections whose accounts are assigned to it, counting against that household's quota. Feudo's cadence is therefore how often it reads, not how often the bank is read: that is Meu Pluggy's own daily refresh.

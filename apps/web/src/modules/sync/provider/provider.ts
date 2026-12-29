@@ -25,6 +25,7 @@ export const normalizedAccountSchema = z.object({
   currency: currencySchema,
   holderDocumentHash: z.string().min(1).nullable(),
   ratePpm: z.number().int().nullable(),
+  spreadPpm: z.number().int().nullable(),
   rateType: z.enum(RATE_TYPES).nullable(),
   dueDate: isoDateSchema.nullable(),
   acquisitionDate: isoDateSchema.nullable(),

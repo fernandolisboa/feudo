@@ -51,6 +51,7 @@ const unassigned: OwnedAccount = {
 function renderPanel(ownHouseholds: { id: string; name: string }[]) {
   render(
     <ConnectionsPanel
+      householdId="house-a"
       connections={[connection]}
       ownedAccounts={[assigned, unassigned]}
       ownHouseholds={ownHouseholds}
@@ -89,6 +90,7 @@ describe("ConnectionsPanel sync failure", () => {
   it("says why the connection's last sync failed", () => {
     render(
       <ConnectionsPanel
+        householdId="house-a"
         connections={[{ ...connection, lastSyncError: "provider_unavailable" }]}
         ownedAccounts={[]}
         ownHouseholds={[]}

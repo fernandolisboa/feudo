@@ -14,6 +14,7 @@ import {
 } from "@/ui/dropdown-menu";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
+import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 import { MIN_CALENDAR_DATE } from "@/lib/calendar-date";
 import { blockWriteWhenOffline } from "@/lib/offline-writes";
@@ -69,11 +70,11 @@ function SharedSinceForm({
         />
       </div>
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>
           {t.accounts.sharedDialog.cancel}
         </Button>
         <Button type="submit" disabled={isPending}>
-          {t.accounts.sharedDialog.submit}
+          {isPending ? t.accounts.sharedDialog.submitting : t.accounts.sharedDialog.submit}
         </Button>
       </DialogFooter>
     </form>
@@ -104,7 +105,8 @@ export function AccountRowActions({
   todayIso: string;
 }) {
   const [state, formAction, isPending] = useActionState(relabelAccountAction, initialActionState);
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
+  useHoldDialog(holdWhile, isPending);
   const [dismissedState, setDismissedState] = useState(state);
   const shared = label === "shared";
   const dateAction = shared ? t.accounts.rowActions.changeDate : t.accounts.rowActions.markShared;
@@ -113,7 +115,7 @@ export function AccountRowActions({
 
   function changeOpen(next: boolean) {
     setDismissedState(state);
-    setOpen(next);
+    onOpenChange(next);
   }
 
   useCloseOnSuccess(state, setOpen);

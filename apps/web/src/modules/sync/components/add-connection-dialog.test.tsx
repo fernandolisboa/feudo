@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { formatIsoDate } from "@/lib/format-date";
 import { CONSENT_SCOPE_VERSION, currentConsentScopeText } from "../consent-text";
 import { t } from "../strings";
 
@@ -47,7 +48,7 @@ async function fillAndFail() {
 
 describe("AddConnectionDialog", () => {
   it("sends the optional bank name as institutionName", async () => {
-    render(<AddConnectionDialog />);
+    render(<AddConnectionDialog householdId="house-a" />);
 
     fireEvent.click(screen.getByRole("button", { name: t.connections.addAction }));
 
@@ -57,7 +58,7 @@ describe("AddConnectionDialog", () => {
   });
 
   it("keeps the Item ID, bank name and consent after an error", async () => {
-    render(<AddConnectionDialog />);
+    render(<AddConnectionDialog householdId="house-a" />);
     await fillAndFail();
 
     expect(itemId().value).toBe(ITEM_ID);
@@ -75,7 +76,7 @@ describe("AddConnectionDialog", () => {
   });
 
   it("discards what was typed and the last error when closed", async () => {
-    render(<AddConnectionDialog />);
+    render(<AddConnectionDialog householdId="house-a" />);
     await fillAndFail();
 
     fireEvent.click(screen.getByRole("button", { name: t.connections.addDialog.cancel }));
@@ -92,7 +93,7 @@ describe("AddConnectionDialog", () => {
 
   it("closes once the connection is added", async () => {
     addMock.mockResolvedValue({ status: "success", message: "Conexão adicionada." });
-    render(<AddConnectionDialog />);
+    render(<AddConnectionDialog householdId="house-a" />);
     await openDialog();
     fireEvent.change(itemId(), { target: { value: ITEM_ID } });
     fireEvent.click(consent());
@@ -105,7 +106,7 @@ describe("AddConnectionDialog", () => {
   });
 
   it("keeps what was typed when the request itself fails", async () => {
-    render(<AddConnectionDialog />);
+    render(<AddConnectionDialog householdId="house-a" />);
     await openDialog();
     addMock.mockRejectedValue(new TypeError("Failed to fetch"));
     fireEvent.change(itemId(), { target: { value: ITEM_ID } });
@@ -119,7 +120,7 @@ describe("AddConnectionDialog", () => {
   });
 
   it("offers the consent text above the checkbox, closed until asked for", async () => {
-    render(<AddConnectionDialog />);
+    render(<AddConnectionDialog householdId="house-a" />);
     await openDialog();
     const trigger = screen.getByRole("button", { name: "Ler o texto de consentimento" });
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
@@ -143,8 +144,51 @@ describe("AddConnectionDialog", () => {
       .join(" ");
     expect(shown.replace(/\s+/g, " ")).toBe(currentConsentScopeText().replace(/\s+/g, " "));
     expect(
-      screen.getByText(`Versão do texto de consentimento: ${CONSENT_SCOPE_VERSION}`),
+      screen.getByText(`Versão do texto de consentimento: ${formatIsoDate(CONSENT_SCOPE_VERSION)}`),
     ).toBeDefined();
     expect(addMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("AddConnectionDialog household", () => {
+  it("sends the household on screen", async () => {
+    render(<AddConnectionDialog householdId="house-a" />);
+    await fillAndFail();
+
+    const formData = (addMock.mock.calls[0] as [unknown, FormData])[1];
+    expect(formData.get("householdId")).toBe("house-a");
+  });
+});
+
+describe("AddConnectionDialog Item ID error", () => {
+  async function submitRefused(field?: "providerItemId") {
+    addMock.mockResolvedValue({ status: "error", message: "Não deu.", field });
+    await openDialog();
+    fireEvent.change(itemId(), { target: { value: ITEM_ID } });
+    fireEvent.click(consent());
+    fireEvent.click(screen.getByRole("button", { name: t.connections.addDialog.submit }));
+    return screen.findByRole("alert");
+  }
+
+  it("ties the message to the field and moves focus there", async () => {
+    render(<AddConnectionDialog householdId="house-a" />);
+
+    const alert = await submitRefused("providerItemId");
+
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(itemId().getAttribute("aria-invalid")).toBe("true");
+    expect(itemId().getAttribute("aria-describedby")).toBe(alert.id);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(itemId());
+    });
+  });
+
+  it("leaves the field alone for an error about something else", async () => {
+    render(<AddConnectionDialog householdId="house-a" />);
+
+    await submitRefused();
+
+    expect(itemId().getAttribute("aria-invalid")).toBeNull();
+    expect(itemId().getAttribute("aria-describedby")).toBeNull();
   });
 });

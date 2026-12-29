@@ -89,6 +89,7 @@ describe("normalizeAccount", () => {
       currency: "BRL",
       holderDocumentHash: hasher(FAKE_HOLDER_DOCUMENT),
       ratePpm: null,
+      spreadPpm: null,
       rateType: null,
       dueDate: null,
       acquisitionDate: null,
@@ -143,6 +144,7 @@ describe("normalizeInvestment", () => {
       currency: "BRL",
       holderDocumentHash: hasher(FAKE_HOLDER_DOCUMENT),
       ratePpm: 1_100_000,
+      spreadPpm: null,
       rateType: "percentage_of_cdi",
       dueDate: "2028-01-15",
       acquisitionDate: "2025-02-01",
@@ -188,16 +190,50 @@ describe("normalizeInvestment", () => {
     });
   });
 
-  it("maps an IPCA-linked rate and a fund with no rate at all", () => {
-    const ipca: PluggyInvestment = {
-      ...requireAt(bancoInvestments, 0),
-      rate: 6.2,
-      rateType: "IPCA",
-    };
-    expect(normalizeInvestment(ipca, hasher)).toMatchObject({
-      rateType: "inflation_linked",
-      ratePpm: 62_000,
-    });
+  const fixedIncome = (
+    fields: Pick<PluggyInvestment, "rate" | "rateType" | "fixedAnnualRate">,
+  ): PluggyInvestment => ({ ...requireAt(bancoInvestments, 0), ...fields });
+
+  it.each([
+    ["100% CDI + 5%", 100, 5, 1_000_000, 50_000],
+    ["30% CDI + 10,5%", 30, 10.5, 300_000, 105_000],
+    ["110% CDI", 110, null, 1_100_000, null],
+    ["110% CDI with a zero fixed part", 110, 0, 1_100_000, null],
+  ])(
+    "reads %s as a share of CDI with its fixed spread",
+    (_name, rate, fixed, ratePpm, spreadPpm) => {
+      expect(
+        normalizeInvestment(fixedIncome({ rate, rateType: "CDI", fixedAnnualRate: fixed }), hasher),
+      ).toMatchObject({ rateType: "percentage_of_cdi", ratePpm, spreadPpm });
+    },
+  );
+
+  it("leaves a CDI position with no percentage unknown, spread included", () => {
+    expect(
+      normalizeInvestment(fixedIncome({ rate: null, rateType: "CDI", fixedAnnualRate: 5 }), hasher),
+    ).toMatchObject({ rateType: "percentage_of_cdi", ratePpm: null, spreadPpm: null });
+  });
+
+  it.each([
+    ["IPCA + 10%", 100, 10, 100_000],
+    ["IPCA + 6,2% with no percentage", null, 6.2, 62_000],
+  ])("reads %s from the fixed annual part", (_name, rate, fixed, ratePpm) => {
+    expect(
+      normalizeInvestment(fixedIncome({ rate, rateType: "IPCA", fixedAnnualRate: fixed }), hasher),
+    ).toMatchObject({ rateType: "inflation_linked", ratePpm, spreadPpm: null });
+  });
+
+  it.each([
+    ["a percentage of IPCA other than 100", 120, 6],
+    ["no fixed part", 100, null],
+    ["a fixed part in exponential notation", 100, 1e-7],
+  ])("does not guess an IPCA rate from %s", (_name, rate, fixed) => {
+    expect(
+      normalizeInvestment(fixedIncome({ rate, rateType: "IPCA", fixedAnnualRate: fixed }), hasher),
+    ).toMatchObject({ rateType: "inflation_linked", ratePpm: null, spreadPpm: null });
+  });
+
+  it("gives a fund with no rate at all none", () => {
     const fund: PluggyInvestment = {
       id: "f1",
       itemId: FAKE_ITEM_BANCO_FIXTURE,
@@ -216,19 +252,8 @@ describe("normalizeInvestment", () => {
       productType: "MUTUAL_FUND",
       rateType: null,
       ratePpm: null,
+      spreadPpm: null,
       currency: "BRL",
-    });
-  });
-
-  it("yields a null rate rather than throwing for a rate Number#toString renders in exponential notation", () => {
-    const tinyRate: PluggyInvestment = {
-      ...requireAt(bancoInvestments, 0),
-      rate: 1e-7,
-      rateType: "IPCA",
-    };
-    expect(normalizeInvestment(tinyRate, hasher)).toMatchObject({
-      rateType: "inflation_linked",
-      ratePpm: null,
     });
   });
 });

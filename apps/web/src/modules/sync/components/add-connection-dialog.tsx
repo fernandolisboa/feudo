@@ -17,27 +17,30 @@ import {
 } from "@/ui/dialog";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
+import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 
 import { addConnectionAction } from "../actions";
+import type { SyncFormState } from "../form-state";
 import { t } from "../strings";
 import { INSTITUTION_NAME_MAX_LENGTH } from "../validation";
 import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentCheckbox } from "./consent-checkbox";
 import { ConsentTopics } from "./consent-topics";
+import { ItemIdField } from "./item-id-field";
 
 const addConnection = catchRejectedRequest(addConnectionAction);
 
-export function AddConnectionDialog() {
-  const [open, setOpen] = useState(false);
+export function AddConnectionDialog({ householdId }: { householdId: string }) {
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger render={<Button type="button" variant="outline" />}>
         <Plus className="size-4" />
         {t.connections.addAction}
       </DialogTrigger>
       <DialogContent>
-        <AddConnectionForm onOpenChange={setOpen} />
+        <AddConnectionForm householdId={householdId} onClose={setOpen} holdWhile={holdWhile} />
       </DialogContent>
     </Dialog>
   );
@@ -45,15 +48,27 @@ export function AddConnectionDialog() {
 
 // Lives inside DialogContent, so closing the dialog discards what was typed and
 // the last error.
-function AddConnectionForm({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
-  const [state, formAction, isPending] = useActionState(addConnection, initialActionState);
+function AddConnectionForm({
+  householdId,
+  onClose,
+  holdWhile,
+}: {
+  householdId: string;
+  onClose: (open: boolean) => void;
+  holdWhile: (isPending: boolean) => void;
+}) {
+  const [state, formAction, isPending] = useActionState<SyncFormState, FormData>(
+    addConnection,
+    initialActionState,
+  );
+  useHoldDialog(holdWhile, isPending);
   // An effect rather than useCloseOnSuccess, which would set the parent's state
   // while this child renders.
   useEffect(() => {
     if (state.status === "success") {
-      onOpenChange(false);
+      onClose(false);
     }
-  }, [state, onOpenChange]);
+  }, [state, onClose]);
   // Controlled: React resets an uncontrolled form after its action, even a
   // failed one.
   const [providerItemId, setProviderItemId] = useState("");
@@ -61,32 +76,25 @@ function AddConnectionForm({ onOpenChange }: { onOpenChange: (open: boolean) => 
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="householdId" value={householdId} />
       <DialogHeader>
         <DialogTitle>{t.connections.addDialog.title}</DialogTitle>
         <DialogDescription>{t.connections.addDialog.description}</DialogDescription>
       </DialogHeader>
 
-      {state.status === "error" ? (
+      {state.status === "error" && !state.field ? (
         <Alert variant="destructive">
           <AlertDescription>{state.message}</AlertDescription>
         </Alert>
       ) : null}
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="add-connection-item-id">{t.connections.addDialog.itemIdLabel}</Label>
-        <Input
-          id="add-connection-item-id"
-          name="providerItemId"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="00000000-0000-0000-0000-000000000000"
-          required
-          value={providerItemId}
-          onChange={(event) => {
-            setProviderItemId(event.target.value);
-          }}
-        />
-      </div>
+      <ItemIdField
+        id="add-connection-item-id"
+        label={t.connections.addDialog.itemIdLabel}
+        value={providerItemId}
+        onChange={setProviderItemId}
+        error={state.status === "error" && state.field ? state : null}
+      />
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="add-connection-institution-name">{t.form.institutionNameLabel}</Label>
@@ -123,14 +131,15 @@ function AddConnectionForm({ onOpenChange }: { onOpenChange: (open: boolean) => 
         <Button
           type="button"
           variant="outline"
+          disabled={isPending}
           onClick={() => {
-            onOpenChange(false);
+            onClose(false);
           }}
         >
           {t.connections.addDialog.cancel}
         </Button>
         <Button type="submit" disabled={isPending}>
-          {t.connections.addDialog.submit}
+          {isPending ? t.connections.addDialog.submitting : t.connections.addDialog.submit}
         </Button>
       </DialogFooter>
     </form>

@@ -32,6 +32,7 @@ function account(overrides: Partial<NormalizedAccount> = {}): NormalizedAccount 
     currency: "BRL",
     holderDocumentHash: null,
     ratePpm: null,
+    spreadPpm: null,
     rateType: null,
     dueDate: null,
     acquisitionDate: null,
@@ -219,6 +220,35 @@ describe("sync user-scoped repository isolation (integration)", () => {
         userA.scope,
       ).list(db);
       expect(row).toMatchObject({ balanceCentavos: 777, closedAt: null });
+    });
+  });
+
+  it("corrects an IPCA spread stored as 100% on the next sync, in the same row", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const repository = createSyncUserRepository(userA.scope);
+      const position = { type: "investment", rateType: "inflation_linked" } as const;
+      const connectionId = await connectFor(db, userA, {
+        accounts: [account({ ...position, ratePpm: 1_000_000 })],
+      });
+      const stored = () =>
+        db
+          .select({
+            id: bankAccount.id,
+            ratePpm: bankAccount.ratePpm,
+            spreadPpm: bankAccount.spreadPpm,
+          })
+          .from(bankAccount)
+          .where(eq(bankAccount.connectionId, connectionId));
+      const [before] = await stored();
+
+      await repository.upsertAccounts(
+        db,
+        connectionId,
+        [account({ ...position, ratePpm: 100_000, spreadPpm: 50_000 })],
+        { syncedAt: new Date() },
+      );
+
+      expect(await stored()).toEqual([{ id: before?.id, ratePpm: 100_000, spreadPpm: 50_000 }]);
     });
   });
 

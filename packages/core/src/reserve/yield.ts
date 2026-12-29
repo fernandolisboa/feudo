@@ -34,11 +34,17 @@ function toPpm(value: number): RatePpm {
 }
 
 // 252-business-day convention (ADR-0009): a position paying p% of CDI earns
-// p% of each day's CDI, compounded over the year.
-export function percentageOfCdiToAnnual(cdiAnnualPpm: RatePpm, percentagePpm: RatePpm): RatePpm {
+// p% of each day's CDI, compounded over the year; a fixed yearly spread on top
+// ("100% CDI + 5%") compounds over that result.
+export function percentageOfCdiToAnnual(
+  cdiAnnualPpm: RatePpm,
+  percentagePpm: RatePpm,
+  spreadPpm: RatePpm = 0,
+): RatePpm {
   const cdiDaily = Math.pow(1 + fraction(cdiAnnualPpm), 1 / BUSINESS_DAYS_PER_YEAR) - 1;
   const positionDaily = cdiDaily * fraction(percentagePpm);
-  return toPpm(Math.pow(1 + positionDaily, BUSINESS_DAYS_PER_YEAR) - 1);
+  const share = Math.pow(1 + positionDaily, BUSINESS_DAYS_PER_YEAR) - 1;
+  return toPpm(spreadPpm === 0 ? share : (1 + share) * (1 + fraction(spreadPpm)) - 1);
 }
 
 export function inflationLinkedToAnnual(ipca12MonthPpm: RatePpm, spreadPpm: RatePpm): RatePpm {
@@ -52,9 +58,14 @@ export function poupancaAnnual(selicTargetPpm: RatePpm): RatePpm {
   return toPpm(fraction(selicTargetPpm) * fraction(POUPANCA_SELIC_SHARE_PPM));
 }
 
+export type ContractRate = {
+  rateType: RateType | null;
+  ratePpm: RatePpm | null;
+  spreadPpm: RatePpm | null;
+};
+
 function contractYield(
-  rateType: RateType | null,
-  ratePpm: RatePpm | null,
+  { rateType, ratePpm, spreadPpm }: ContractRate,
   rates: ReserveMarketRates,
 ): GrossYield {
   if (ratePpm === null || rateType === null) {
@@ -66,7 +77,10 @@ function contractYield(
     case "percentage_of_cdi":
       return rates.cdiAnnualPpm === null
         ? { status: "market_data_unavailable" }
-        : { status: "ok", annualPpm: percentageOfCdiToAnnual(rates.cdiAnnualPpm, ratePpm) };
+        : {
+            status: "ok",
+            annualPpm: percentageOfCdiToAnnual(rates.cdiAnnualPpm, ratePpm, spreadPpm ?? 0),
+          };
     case "inflation_linked":
       return rates.ipca12MonthPpm === null
         ? { status: "market_data_unavailable" }
@@ -80,7 +94,7 @@ function contractYield(
 // was quoted in (ADR-0009): "% of CDI" is one input form, not the basis.
 export function grossAnnualYield(
   rule: ReserveProduct["yield"],
-  position: { rateType: RateType | null; ratePpm: RatePpm | null },
+  position: ContractRate,
   rates: ReserveMarketRates,
 ): GrossYield {
   switch (rule) {
@@ -95,7 +109,7 @@ export function grossAnnualYield(
         ? { status: "market_data_unavailable" }
         : { status: "ok", annualPpm: rates.selicAnnualPpm };
     case "contract":
-      return contractYield(position.rateType, position.ratePpm, rates);
+      return contractYield(position, rates);
   }
 }
 

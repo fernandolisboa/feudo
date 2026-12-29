@@ -19,10 +19,12 @@ function quotaText(remaining: number, limit: number): string {
 }
 
 export function ManualSyncControl({
+  householdId,
   remaining,
   limit,
   hasFailures,
 }: {
+  householdId: string;
   remaining: number;
   limit: number;
   hasFailures: boolean;
@@ -35,6 +37,7 @@ export function ManualSyncControl({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-muted-foreground text-[13px]">{quotaText(remaining, limit)}</p>
         <form action={formAction}>
+          <input type="hidden" name="householdId" value={householdId} />
           <Button type="submit" variant="outline" disabled={isPending || remaining === 0}>
             <RefreshCw
               aria-hidden

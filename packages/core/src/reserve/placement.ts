@@ -29,6 +29,7 @@ export type ReservePositionInput = {
   currency: string;
   rateType: RateType | null;
   ratePpm: RatePpm | null;
+  spreadPpm: RatePpm | null;
   acquisitionDate: string | null;
   holderDocumentHash: string | null;
   institutionId: string | null;

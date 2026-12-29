@@ -15,6 +15,7 @@ import {
 } from "@/ui/dialog";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
+import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
 
@@ -28,15 +29,15 @@ type RenameConnectionDialogProps = { connectionId: string; institutionName: stri
 const renameConnection = catchRejectedRequest(renameConnectionAction);
 
 export function RenameConnectionDialog(props: RenameConnectionDialogProps) {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>
         {t.connections.renameAction}
       </DialogTrigger>
       <DialogContent>
-        <RenameConnectionForm {...props} onOpenChange={setOpen} />
+        <RenameConnectionForm {...props} onClose={setOpen} holdWhile={holdWhile} />
       </DialogContent>
     </Dialog>
   );
@@ -47,16 +48,21 @@ export function RenameConnectionDialog(props: RenameConnectionDialogProps) {
 function RenameConnectionForm({
   connectionId,
   institutionName,
-  onOpenChange,
-}: RenameConnectionDialogProps & { onOpenChange: (open: boolean) => void }) {
+  onClose,
+  holdWhile,
+}: RenameConnectionDialogProps & {
+  onClose: (open: boolean) => void;
+  holdWhile: (isPending: boolean) => void;
+}) {
   const [state, formAction, isPending] = useActionState(renameConnection, initialActionState);
+  useHoldDialog(holdWhile, isPending);
   // An effect rather than useCloseOnSuccess, which would set the parent's state
   // while this child renders.
   useEffect(() => {
     if (state.status === "success") {
-      onOpenChange(false);
+      onClose(false);
     }
-  }, [state, onOpenChange]);
+  }, [state, onClose]);
   // Controlled: React resets an uncontrolled form after its action, even a
   // failed one.
   const [name, setName] = useState(institutionName);
@@ -98,14 +104,15 @@ function RenameConnectionForm({
         <Button
           type="button"
           variant="outline"
+          disabled={isPending}
           onClick={() => {
-            onOpenChange(false);
+            onClose(false);
           }}
         >
           {t.connections.renameDialog.cancel}
         </Button>
         <Button type="submit" disabled={isPending}>
-          {t.connections.renameDialog.submit}
+          {isPending ? t.connections.renameDialog.submitting : t.connections.renameDialog.submit}
         </Button>
       </DialogFooter>
     </form>

@@ -18,6 +18,7 @@ const account = (id: string) => ({ id, lastSyncError: null }) as Account;
 function renderSection(overrides: Partial<AccountsSectionProps> = {}) {
   return render(
     <AccountsSection
+      householdId="house-a"
       domesticAccounts={[]}
       foreignAccounts={[]}
       connections={[]}

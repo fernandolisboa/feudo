@@ -73,6 +73,7 @@ export async function getSyncExportData(session: CurrentSession) {
           label: bankAccount.label,
           sharedSince: bankAccount.sharedSince,
           ratePpm: bankAccount.ratePpm,
+          spreadPpm: bankAccount.spreadPpm,
           rateType: bankAccount.rateType,
           dueDate: bankAccount.dueDate,
           acquisitionDate: bankAccount.acquisitionDate,

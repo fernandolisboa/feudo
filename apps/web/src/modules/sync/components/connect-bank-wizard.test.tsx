@@ -73,7 +73,9 @@ function expectStandardHeader(step: number, title: string) {
 
 describe("ConnectBankWizard", () => {
   it("links the credentials step to the guide it is given, in a new tab", async () => {
-    const { container } = render(<ConnectBankWizard guideHref="/como-usar#meu-pluggy" />);
+    const { container } = render(
+      <ConnectBankWizard householdId="house-a" guideHref="/como-usar#meu-pluggy" />,
+    );
 
     await act(() => {
       fireEvent.submit(container.querySelector("form") as HTMLFormElement);
@@ -87,7 +89,7 @@ describe("ConnectBankWizard", () => {
   });
 
   it("heads each step with the standard page header", async () => {
-    render(<ConnectBankWizard guideHref="/como-usar" />);
+    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
     expectStandardHeader(1, t.consent.title);
 
     await acceptConsent();
@@ -98,7 +100,7 @@ describe("ConnectBankWizard", () => {
   });
 
   it("shows the consent in topics, each under its own heading", () => {
-    render(<ConnectBankWizard guideHref="/como-usar" />);
+    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
 
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "O que o Feudo lê",
@@ -116,10 +118,13 @@ describe("ConnectBankWizard", () => {
       screen.getByText(/^Só quando alguém da casa.*usam a chave da Anthropic da própria casa\.$/),
     ).toBeDefined();
     expect(CONSENT_SCOPE_VERSION).toBe("2026-12-29");
+    expect(screen.getByText("Versão do texto de consentimento: 29/12/2026")).toBeDefined();
   });
 
   it("stores as consent text exactly what the screen shows, headings included", () => {
-    const { container } = render(<ConnectBankWizard guideHref="/como-usar" />);
+    const { container } = render(
+      <ConnectBankWizard householdId="house-a" guideHref="/como-usar" />,
+    );
 
     const shown = [...container.querySelectorAll("h2, h2 ~ p, h2 ~ ul > li")]
       .map((element) => element.textContent)
@@ -135,7 +140,7 @@ describe("ConnectBankWizard", () => {
       consentId: "",
       message: "Não deu.",
     } as never);
-    render(<ConnectBankWizard guideHref="/como-usar" />);
+    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
     const checkbox = screen.getByRole("checkbox");
     fireEvent.click(checkbox);
     fireEvent.click(screen.getByRole("button", { name: t.consent.continue }));
@@ -151,7 +156,7 @@ describe("ConnectBankWizard", () => {
   });
 
   it("moves focus and the scroll to each new step, not on first render", async () => {
-    render(<ConnectBankWizard guideHref="/como-usar" />);
+    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
     expect(document.activeElement).toBe(document.body);
     expect(scrollMock).not.toHaveBeenCalled();
 
@@ -175,7 +180,7 @@ describe("ConnectBankWizard", () => {
 
   it("keeps what was typed after an error", async () => {
     connectMock.mockResolvedValue({ status: "error", message: "Não deu." });
-    render(<ConnectBankWizard guideHref="/como-usar" />);
+    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
     await acceptConsent();
     openForm();
     typeCredentials();
@@ -196,7 +201,7 @@ describe("ConnectBankWizard", () => {
 
   it("keeps the four fields when the request itself fails", async () => {
     connectMock.mockRejectedValue(new TypeError("Failed to fetch"));
-    render(<ConnectBankWizard guideHref="/como-usar" />);
+    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
     await acceptConsent();
     openForm();
     typeCredentials();
@@ -208,7 +213,7 @@ describe("ConnectBankWizard", () => {
   });
 
   it("keeps what was typed across Back to the guide and to the consent", async () => {
-    render(<ConnectBankWizard guideHref="/como-usar" />);
+    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
     await acceptConsent();
     openForm();
     typeCredentials();
@@ -222,5 +227,51 @@ describe("ConnectBankWizard", () => {
     await acceptConsent();
     openForm();
     expectCredentials();
+  });
+});
+
+describe("ConnectBankWizard household", () => {
+  const sentHousehold = (mock: typeof connectMock) =>
+    (mock.mock.calls[0] as unknown as [unknown, FormData])[1].get("householdId");
+
+  it("sends the household on screen with the consent and with the credentials", async () => {
+    connectMock.mockResolvedValue({ status: "error", message: "Não deu." });
+    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+
+    await acceptConsent();
+    openForm();
+    typeCredentials();
+    await act(() => {
+      fireEvent.submit(document.querySelector("form") as HTMLFormElement);
+      return Promise.resolve();
+    });
+
+    expect(sentHousehold(acceptMock as unknown as typeof connectMock)).toBe("house-a");
+    expect(sentHousehold(connectMock)).toBe("house-a");
+  });
+});
+
+describe("ConnectBankWizard Item ID error", () => {
+  it("ties the message and the help to the field and moves focus there", async () => {
+    connectMock.mockResolvedValue({
+      status: "error",
+      message: "Não deu.",
+      field: "providerItemId",
+    });
+    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    await acceptConsent();
+    openForm();
+    typeCredentials();
+
+    fireEvent.click(screen.getByRole("button", { name: t.form.submit }));
+    const alert = await screen.findByRole("alert");
+
+    const input = screen.getByLabelText<HTMLInputElement>(t.form.itemIdLabel);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")).toBe(`${alert.id} providerItemId-help`);
+    expect(document.getElementById("providerItemId-help")?.textContent).toBe(t.form.itemIdHelp);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(input);
+    });
   });
 });

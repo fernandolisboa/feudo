@@ -8,9 +8,10 @@ import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
 import { errorName } from "@/lib/error-name";
 import { interpolate } from "@/lib/interpolate";
-import { requireHouseholdSession } from "@/modules/households";
+import { refuseStaleScreen, requireHouseholdSession } from "@/modules/households";
 
 import { InvalidDataProviderError, MissingSecretError } from "./env";
+import type { SyncFormState } from "./form-state";
 import {
   acceptConsent,
   addConnection,
@@ -50,6 +51,16 @@ function institutionNameInput(formData: FormData): string {
   return typeof value === "string" ? value : "";
 }
 
+function itemIdError(message: string): SyncFormState {
+  return { status: "error", message, field: "providerItemId" };
+}
+
+function invalidFormState(issues: { path: PropertyKey[] }[]): SyncFormState {
+  return issues.every((issue) => issue.path[0] === "providerItemId")
+    ? itemIdError(t.errors.malformedItemId)
+    : { status: "error", message: t.errors.invalidInput };
+}
+
 export type AcceptConsentState = ActionState | { status: "accepted"; consentId: string };
 
 export async function acceptConsentAction(
@@ -60,6 +71,10 @@ export async function acceptConsentAction(
     return { status: "error", message: t.errors.invalidInput };
   }
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) {
+    return stale;
+  }
   const outcome = await acceptConsent(session, getDb());
 
   switch (outcome.status) {
@@ -88,7 +103,7 @@ function isActionState(value: SyncDeps | ActionState): value is ActionState {
 export async function connectProviderAction(
   _prevState: ActionState,
   formData: FormData,
-): Promise<ActionState> {
+): Promise<SyncFormState> {
   const parsed = connectProviderFormSchema.safeParse({
     consentId: formData.get("consentId"),
     clientId: formData.get("clientId"),
@@ -97,7 +112,7 @@ export async function connectProviderAction(
     institutionName: institutionNameInput(formData),
   });
   if (!parsed.success) {
-    return { status: "error", message: t.errors.invalidInput };
+    return invalidFormState(parsed.error.issues);
   }
 
   const deps = syncDepsOrMisconfigured();
@@ -105,6 +120,10 @@ export async function connectProviderAction(
     return deps;
   }
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) {
+    return stale;
+  }
   const outcome = await connectProvider(parsed.data, session, getDb(), deps);
 
   switch (outcome.status) {
@@ -118,11 +137,11 @@ export async function connectProviderAction(
     case "invalid_credentials":
       return { status: "error", message: t.errors.invalidCredentials };
     case "item_not_found":
-      return { status: "error", message: t.errors.itemNotFound };
+      return itemIdError(t.errors.itemNotFound);
     case "already_connected":
-      return { status: "error", message: t.errors.alreadyConnected };
+      return itemIdError(t.errors.alreadyConnected);
     case "reauthorization_required":
-      return { status: "error", message: t.errors.reauthorizationRequired };
+      return itemIdError(t.errors.reauthorizationRequired);
     case "provider_unavailable":
       return { status: "error", message: t.errors.providerUnavailable };
     case "failed":
@@ -133,12 +152,15 @@ export async function connectProviderAction(
 export async function addConnectionAction(
   _prevState: ActionState,
   formData: FormData,
-): Promise<ActionState> {
+): Promise<SyncFormState> {
   const parsed = addConnectionFormSchema.safeParse({
     providerItemId: formData.get("providerItemId"),
     institutionName: institutionNameInput(formData),
   });
-  if (!parsed.success || formData.get("accepted") !== "on") {
+  if (!parsed.success) {
+    return invalidFormState(parsed.error.issues);
+  }
+  if (formData.get("accepted") !== "on") {
     return { status: "error", message: t.errors.invalidInput };
   }
 
@@ -147,6 +169,10 @@ export async function addConnectionAction(
     return deps;
   }
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) {
+    return stale;
+  }
   const outcome = await addConnection(parsed.data, session, getDb(), deps);
 
   switch (outcome.status) {
@@ -162,11 +188,11 @@ export async function addConnectionAction(
     case "invalid_credentials":
       return { status: "error", message: t.errors.invalidCredentials };
     case "item_not_found":
-      return { status: "error", message: t.errors.itemNotFound };
+      return itemIdError(t.errors.itemNotFound);
     case "already_connected":
-      return { status: "error", message: t.errors.alreadyConnected };
+      return itemIdError(t.errors.alreadyConnected);
     case "reauthorization_required":
-      return { status: "error", message: t.errors.reauthorizationRequired };
+      return itemIdError(t.errors.reauthorizationRequired);
     case "provider_unavailable":
       return { status: "error", message: t.errors.providerUnavailable };
     case "failed":
@@ -296,12 +322,19 @@ export async function moveAccountAction(
   }
 }
 
-export async function syncNowAction(): Promise<ActionState> {
+export async function syncNowAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const deps = syncDepsOrMisconfigured();
   if (isActionState(deps)) {
     return deps;
   }
   const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) {
+    return stale;
+  }
   let outcome: HouseholdSyncOutcome;
   try {
     outcome = await runHouseholdSyncNow(session, getDb(), deps);
