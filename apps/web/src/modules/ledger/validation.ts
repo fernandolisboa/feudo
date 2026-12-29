@@ -161,6 +161,10 @@ export const changeKindFormSchema = z.object({
 });
 export type ChangeKindFormInput = z.infer<typeof changeKindFormSchema>;
 
+export const dismissFixedSuggestionFormSchema = z.object({
+  subcategory: subcategoryRefSchema,
+});
+
 export const transferMarkFormSchema = z.object({
   transactionId: idSchema,
   value: z.enum(["true", "false"]).transform((value) => value === "true"),

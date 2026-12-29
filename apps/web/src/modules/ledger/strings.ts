@@ -471,6 +471,9 @@ const en = {
       item: "{subcategory}: “{description}”",
       action: "Mark as fixed",
       actionFor: "Mark {subcategory} as fixed",
+      dismiss: "Not a fixed cost",
+      dismissFor: "Not a fixed cost: {subcategory}",
+      dismissed: "This suggestion will not come back.",
     },
   },
   rules: {
@@ -930,6 +933,9 @@ const ptBR = {
       item: "{subcategory}: “{description}”",
       action: "Marcar como fixo",
       actionFor: "Marcar {subcategory} como fixo",
+      dismiss: "Não é custo fixo",
+      dismissFor: "Não é custo fixo: {subcategory}",
+      dismissed: "Essa sugestão não volta a aparecer.",
     },
   },
   rules: {

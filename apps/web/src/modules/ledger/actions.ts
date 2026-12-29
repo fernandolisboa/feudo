@@ -14,6 +14,7 @@ import {
   changeSubcategoryKind,
   clearInternalTransferMark,
   deferCategorization,
+  dismissFixedSuggestion,
   markInternalTransfer,
   removeRule,
   resetTransactionCategory,
@@ -34,6 +35,7 @@ import {
   changeKindFormSchema,
   confirmAllLinksFormSchema,
   confirmLinkFormSchema,
+  dismissFixedSuggestionFormSchema,
   linkPairFormSchema,
   RULE_PATTERN_MAX_LENGTH,
   RULE_PATTERN_MIN_LENGTH,
@@ -205,6 +207,23 @@ export async function changeSubcategoryKindAction(
   return stateFor(
     await changeSubcategoryKind(parsed.data, session, getDb()),
     t.categoriesPage.kindChanged,
+  );
+}
+
+export async function dismissFixedSuggestionAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = dismissFixedSuggestionFormSchema.safeParse({
+    subcategory: formData.get("subcategory"),
+  });
+  if (!parsed.success) {
+    return { status: "error", message: t.errors.invalidInput };
+  }
+  const session = await requireHouseholdSession();
+  return stateFor(
+    await dismissFixedSuggestion(parsed.data.subcategory, session, getDb()),
+    t.categoriesPage.suggestions.dismissed,
   );
 }
 

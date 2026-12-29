@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 
-import { member } from "@/modules/auth/schema";
+import { member, organization } from "@/modules/auth/schema";
 import { householdScope } from "@/modules/households";
 import {
   moveSeededAccount,
@@ -12,7 +12,12 @@ import { joinHousehold, withTwoUsers } from "@/modules/sync/test/with-two-users"
 
 import { createCategorizationRepository } from "./categorization-repository";
 import { createHouseholdLedgerRepository } from "./repository";
-import { categorizationDeferral, categorizationRule, transactionCategorization } from "./schema";
+import {
+  categorizationDeferral,
+  categorizationRule,
+  fixedSuggestionDismissal,
+  transactionCategorization,
+} from "./schema";
 import { transactionIdFor } from "./test/transaction-id-for";
 
 import type { Database } from "@/platform/db/client";
@@ -754,6 +759,53 @@ describe("categorization repository (integration)", () => {
       const repoB = createCategorizationRepository({ householdId: householdB });
       expect(await repoB.listDeferredTransactionIds(db)).toEqual(new Set());
       expect(await repoA.defer(db, transactionId)).toBe("not_found");
+    });
+  });
+
+  it("dismisses a fixed-cost suggestion once per household and target, and only there", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      const repoA = createCategorizationRepository(householdScope(userA.session));
+      const repoB = createCategorizationRepository(householdScope(userB.session));
+      const own = await repoA.addHouseholdSubcategory(db, {
+        categoryId: "shopping",
+        name: "Presentes",
+        kind: "variable",
+      });
+      if (own.status !== "ok") {
+        throw new Error("setup failed");
+      }
+      const product = { type: "product", id: "food.groceries" } as const;
+      const household = { type: "household", id: own.id } as const;
+
+      for (const target of [product, household]) {
+        expect(await repoA.dismissFixedSuggestion(db, target)).toBe("ok");
+        expect(await repoA.dismissFixedSuggestion(db, target)).toBe("ok");
+      }
+
+      expect(await repoA.listFixedSuggestionDismissals(db)).toHaveLength(2);
+      expect(await repoA.listFixedSuggestionDismissals(db)).toEqual(
+        expect.arrayContaining([product, household]),
+      );
+      expect(await repoB.listFixedSuggestionDismissals(db)).toEqual([]);
+
+      expect(await repoB.dismissFixedSuggestion(db, household)).toBe("not_found");
+      expect(await repoB.listFixedSuggestionDismissals(db)).toEqual([]);
+      expect(await repoB.dismissFixedSuggestion(db, product)).toBe("ok");
+      expect(await db.select().from(fixedSuggestionDismissal)).toHaveLength(3);
+    });
+  });
+
+  it("drops a household's dismissals with the household", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA, householdB }) => {
+      for (const user of [userA, userB]) {
+        const repository = createCategorizationRepository(householdScope(user.session));
+        await repository.dismissFixedSuggestion(db, { type: "product", id: "food.groceries" });
+      }
+
+      await db.delete(organization).where(eq(organization.id, householdA));
+
+      const left = await db.select().from(fixedSuggestionDismissal);
+      expect(left.map((row) => row.householdId)).toEqual([householdB]);
     });
   });
 });

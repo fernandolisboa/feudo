@@ -8,6 +8,7 @@ vi.mock("../actions", () => ({
   addSubcategoryAction: vi.fn(),
   changeSubcategoryKindAction: vi.fn(),
   removeRuleAction: vi.fn(),
+  dismissFixedSuggestionAction: vi.fn(),
 }));
 
 import type { RuleRow } from "../categories-page-props";
@@ -71,5 +72,32 @@ describe("CategoriesView rules", () => {
     );
 
     expect(screen.getAllByText(t.categoriesPage.ruleTable.tooBroad)).toHaveLength(1);
+  });
+});
+
+describe("CategoriesView fixed-cost suggestions", () => {
+  it("offers to mark as fixed or to say it is not, naming the subcategory in both", () => {
+    render(
+      <CategoriesView
+        categories={[]}
+        rules={[]}
+        suggestions={[
+          {
+            subcategoryValue: "product:food.groceries",
+            subcategoryLabel: "Mercado",
+            description: "SUPERMERCADO EXEMPLO",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Marcar Mercado como fixo" })).toBeTruthy();
+    const dismiss = screen.getByRole("button", { name: "Não é custo fixo: Mercado" });
+    expect(dismiss.textContent).toBe("Não é custo fixo");
+    const form = dismiss.closest("form");
+    if (!form) throw new Error("form missing");
+    expect(new FormData(form).get("subcategory")).toBe("product:food.groceries");
+    expect(form.closest("li")?.className).toContain("flex-col");
+    expect(form.closest("li")?.className).toContain("sm:flex-row");
   });
 });
