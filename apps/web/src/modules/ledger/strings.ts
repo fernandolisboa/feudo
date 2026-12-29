@@ -390,6 +390,11 @@ const en = {
     dismissFor: "Mark {description} and {counterpartDescription} as not a link",
     confirmAllOffset: "Link all {count} “one cancels the other” pairs",
     confirmAllFunding: "Link all {count} “inflow covered a payment” pairs",
+    empty: {
+      body: "When money in and money out of the same amount, on the same account and day, look connected, the suggestion shows up here.",
+      viewTransactions: "See transactions",
+      noAccountsBody: "Connect a bank to see link suggestions here.",
+    },
     confirmedOne: "1 pair linked.",
     confirmedMany: "{count} pairs linked.",
     confirmedPartial:
@@ -843,6 +848,11 @@ const ptBR = {
     dismissFor: "Dizer que {description} e {counterpartDescription} não são um vínculo",
     confirmAllOffset: "Vincular os {count} pares em que “uma anula a outra”",
     confirmAllFunding: "Vincular os {count} pares em que “a entrada cobriu o pagamento”",
+    empty: {
+      body: "Quando uma entrada e uma saída do mesmo valor, na mesma conta e no mesmo dia, parecerem ligadas, a sugestão aparece aqui.",
+      viewTransactions: "Ver transações",
+      noAccountsBody: "Conecte um banco para ver as sugestões de vínculo aqui.",
+    },
     confirmedOne: "1 par vinculado.",
     confirmedMany: "{count} pares vinculados.",
     confirmedPartial:

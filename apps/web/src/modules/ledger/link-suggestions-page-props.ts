@@ -3,8 +3,11 @@ import type { TransactionLinkKind } from "@feudo/core";
 import { recordFinancialDataAccess } from "@/modules/audit";
 import { formatIsoDate } from "@/lib/format-date";
 import type { HouseholdSession } from "@/modules/households";
+import { householdScope } from "@/modules/households";
+import { getDb } from "@/platform/db/client";
 
 import { transactionAmountLabel } from "./amount-label";
+import { householdHasAccounts } from "./dashboard-lines";
 import { computeLinkSuggestions } from "./link-suggestions";
 import { t } from "./strings";
 
@@ -23,6 +26,7 @@ export type LinkSuggestionRow = {
 export type LinkSuggestionsProps = {
   items: LinkSuggestionRow[];
   pendingCount: number;
+  hasAccounts: boolean;
 };
 
 // Everything the Vínculos page renders: computeLinkSuggestions' same window
@@ -33,7 +37,10 @@ export async function getLinkSuggestionsProps(
   session: HouseholdSession,
   now: Date = new Date(),
 ): Promise<LinkSuggestionsProps> {
-  const { rowById, suggestions } = await computeLinkSuggestions(session, now);
+  const [{ rowById, suggestions }, hasAccounts] = await Promise.all([
+    computeLinkSuggestions(session, now),
+    householdHasAccounts(getDb(), householdScope(session)),
+  ]);
 
   const items: LinkSuggestionRow[] = suggestions.flatMap((link): LinkSuggestionRow[] => {
     const debit = rowById.get(link.debitTransactionId);
@@ -57,5 +64,5 @@ export async function getLinkSuggestionsProps(
   });
 
   await recordFinancialDataAccess(session, "transactions");
-  return { items, pendingCount: items.length };
+  return { items, pendingCount: items.length, hasAccounts };
 }

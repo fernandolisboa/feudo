@@ -490,3 +490,11 @@ describe("GuidedCategorizationView after an error", () => {
     expect(retry.get("subcategory")).toBe("product:food.groceries");
   });
 });
+
+describe("GuidedCategorizationView's progress", () => {
+  it("names the progress bar with the visible count", () => {
+    render(<GuidedCategorizationView {...props({ items: [item({ deferred: false })] })} />);
+
+    expect(screen.getByRole("progressbar", { name: "0 de 1 categorizadas" })).toBeTruthy();
+  });
+});

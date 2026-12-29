@@ -10,7 +10,7 @@ import { Checkbox } from "@/ui/checkbox";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 import { PageHeader } from "@/ui/page-header";
-import { Progress } from "@/ui/progress";
+import { Progress, ProgressLabel } from "@/ui/progress";
 import {
   Select,
   SelectContent,
@@ -289,7 +289,7 @@ export function GuidedCategorizationView({
       ) : (
         <div className="flex max-w-2xl flex-col gap-4">
           <Progress value={total > 0 ? Math.round((done / total) * 100) : 0}>
-            <span className="text-muted-foreground text-xs tabular-nums">
+            <ProgressLabel className="text-muted-foreground text-xs font-normal tabular-nums">
               {interpolateAll(t.guided.progress, {
                 done: String(done),
                 total: String(total),
@@ -297,7 +297,7 @@ export function GuidedCategorizationView({
               {deferred.length > 0
                 ? ` · ${countLine(deferred.length, t.guided.deferredCountOne, t.guided.deferredCountMany)}`
                 : null}
-            </span>
+            </ProgressLabel>
           </Progress>
           {suggestSlot}
           {current ? (

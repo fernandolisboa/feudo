@@ -22,6 +22,10 @@ vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/modules/ledger/categorization-window", () => ({
   readCategorizationWindow: readCategorizationWindowMock,
 }));
+vi.mock("@/modules/ledger/dashboard-lines", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/ledger/dashboard-lines")>()),
+  householdHasAccounts: vi.fn().mockResolvedValue(true),
+}));
 vi.mock("@/modules/ledger/transaction-link-repository", () => ({
   createTransactionLinkRepository: () => ({ listDismissals: listDismissalsMock }),
 }));
