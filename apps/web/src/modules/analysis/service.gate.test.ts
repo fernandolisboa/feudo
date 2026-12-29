@@ -30,6 +30,7 @@ vi.mock("./repository", () => ({
   createAnalysisRepository: () => ({
     hasRunningSince: () => Promise.resolve(false),
     countOnDemandOn: () => Promise.resolve(0),
+    countAccountFailuresSince: () => Promise.resolve(0),
     reserveOnDemand: mocks.reserveOnDemand,
     startMonthly: mocks.startMonthly,
   }),

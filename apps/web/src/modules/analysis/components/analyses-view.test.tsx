@@ -7,6 +7,20 @@ vi.mock("../actions", () => ({ requestAnalysisAction: vi.fn() }));
 import type { AnalysesPageProps, AnalysisDetailView } from "../page-props";
 import { AnalysesOff, AnalysesView } from "./analyses-view";
 
+const BANK_CHOICE = {
+  bank: { name: "Itaú", href: "/bancos/itau", article: "o" },
+  verdict: "É o que melhor combina com vocês.",
+  reasons: ["Tem a nota mais alta."],
+  counterArgument: "A anuidade cheia é alta.",
+  runnerUp: {
+    name: "Caixa",
+    href: "/bancos/caixa",
+    article: "a",
+    wouldWinIf: "Se a agência pesasse mais.",
+  },
+  confirmAtBranch: ["Como cada pessoa movimenta a conta."],
+};
+
 function reading(overrides: Partial<AnalysisDetailView> = {}): AnalysisDetailView {
   return {
     id: "r-2",
@@ -15,6 +29,7 @@ function reading(overrides: Partial<AnalysisDetailView> = {}): AnalysisDetailVie
     reading: ["Sobre o mês.", "Sobre a reserva."],
     banks: ["Sobre os bancos."],
     bankChoice: null,
+    bankDropped: false,
     tradeOffs: ["Liquidez contra rendimento."],
     counterArgument: "Concentrar tem risco.",
     inputsUsed: [{ key: "ledger.income", label: "Renda em setembro", value: "R$ 12.400,00" }],
@@ -76,28 +91,41 @@ describe("AnalysesView", () => {
   });
 
   it("shows a v3 reading's bank choice where v2 showed the bank paragraph", () => {
-    const bankChoice = {
-      bank: { name: "Itaú", href: "/bancos/itau", article: "o" },
-      verdict: "É o que melhor combina com vocês.",
-      reasons: ["Tem a nota mais alta."],
-      counterArgument: "A anuidade cheia é alta.",
-      runnerUp: {
-        name: "Caixa",
-        href: "/bancos/caixa",
-        article: "a",
-        wouldWinIf: "Se a agência pesasse mais.",
-      },
-      confirmAtBranch: ["Como cada pessoa movimenta a conta."],
-    };
-    render(<AnalysesView {...props({ reading: reading({ banks: [], bankChoice }) })} />);
+    render(
+      <AnalysesView {...props({ reading: reading({ banks: [], bankChoice: BANK_CHOICE }) })} />,
+    );
 
     expect(screen.getByRole("heading", { name: "O mês e a reserva" })).toBeDefined();
     expect(screen.getByRole("heading", { name: "O banco indicado: Itaú" })).toBeDefined();
-    expect(screen.getByText(bankChoice.verdict)).toBeDefined();
+    expect(screen.getByText(BANK_CHOICE.verdict)).toBeDefined();
     expect(screen.getByText("Tem a nota mais alta.")).toBeDefined();
     expect(screen.getByRole("link", { name: "Caixa" }).getAttribute("href")).toBe("/bancos/caixa");
     expect(screen.queryByRole("heading", { name: "Bancos" })).toBeNull();
     expect(screen.queryByRole("heading", { level: 1, name: /conta conjunta/ })).toBeNull();
+  });
+
+  it("keeps the trade-offs and the caveat with the month, above the bank choice", () => {
+    render(
+      <AnalysesView {...props({ reading: reading({ banks: [], bankChoice: BANK_CHOICE }) })} />,
+    );
+
+    const caveat = screen.getByRole("heading", { name: "Ressalva" });
+    const bank = screen.getByRole("heading", { name: "O banco indicado: Itaú" });
+    expect(caveat.compareDocumentPosition(bank) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Contra-argumento" })).toBeNull();
+  });
+
+  it("says when the bank it chose no longer meets what the household requires", () => {
+    render(
+      <AnalysesView
+        {...props({
+          reading: reading({ banks: [], bankChoice: BANK_CHOICE, bankDropped: true }),
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "O banco indicado antes: Itaú" })).toBeDefined();
+    expect(screen.getByText(/indicou o Itaú, que não atende mais/)).toBeDefined();
   });
 
   it("lists the figures used with no aside under them", () => {
@@ -153,6 +181,7 @@ describe("AnalysesView", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "Ainda não há leitura do analista",
     );
+    expect(screen.getAllByText(/Ainda não há leitura do analista/)).toHaveLength(1);
     expect(screen.getByRole("button", { name: /Gerar nova leitura/ })).toBeDefined();
   });
 

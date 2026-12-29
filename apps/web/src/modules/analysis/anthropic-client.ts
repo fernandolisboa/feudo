@@ -1,11 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { AnalysisInput } from "@feudo/core";
+import { z } from "zod";
 
 import { errorName } from "@/lib/error-name";
 import {
   EFFORT,
   MIN_ATTEMPT_MS,
   PINNED_MODEL_IDS,
+  type AccountFailure,
   type AiClient,
   type AiFamily,
   type AiRequest,
@@ -167,9 +169,50 @@ function mapMessage(response: BetaMessageResponse): AiResult {
   }
 }
 
+const errorCodeSchema = z.object({
+  error: z.object({ details: z.object({ error_code: z.string() }) }),
+});
+
+const SPEND_CAP_CODES: ReadonlySet<string> = new Set([
+  "enforced_spend_limit_reached",
+  "contract_spend_limit_reached",
+]);
+
+// An empty balance and a spend limit the account owner set both come as a
+// plain 400 with no error code, so only the message tells them from a bad
+// request (https://platform.claude.com/docs/en/api/rate-limits#spend-limits).
+// A changed message only falls back to the generic failure.
+const NO_CREDIT_MESSAGE = /credit balance is too low|specified (workspace )?API usage limits/i;
+
+function accountFailure(error: unknown): AccountFailure | null {
+  if (!(error instanceof Anthropic.APIError)) return null;
+  switch (error.status) {
+    case 401:
+    case 403:
+      return "key_rejected";
+    case 402:
+      return "no_credit";
+    case 400:
+      return NO_CREDIT_MESSAGE.test(error.message) ? "no_credit" : null;
+    case 429: {
+      const body = errorCodeSchema.safeParse(error.error);
+      return body.success && SPEND_CAP_CODES.has(body.data.error.details.error_code)
+        ? "no_credit"
+        : null;
+    }
+    default:
+      return null;
+  }
+}
+
 function mapError(error: unknown): AiResult {
   if (error instanceof Anthropic.APIConnectionTimeoutError) {
     return { status: "timed_out", model: null, usage: null };
+  }
+  const account = accountFailure(error);
+  if (account !== null) {
+    console.warn(`analysis: model call turned away (${account})`);
+    return { status: account, model: null, usage: null };
   }
   const status = error instanceof Anthropic.APIError ? ` ${String(error.status)}` : "";
   console.warn(`analysis: model call failed (${errorName(error)}${status})`);
@@ -177,7 +220,10 @@ function mapError(error: unknown): AiResult {
 }
 
 function isResolutionRejection(error: unknown): boolean {
-  return error instanceof Anthropic.BadRequestError || error instanceof Anthropic.NotFoundError;
+  return (
+    accountFailure(error) === null &&
+    (error instanceof Anthropic.BadRequestError || error instanceof Anthropic.NotFoundError)
+  );
 }
 
 // Listing models is a lookup, not the reading itself: it gets a short budget

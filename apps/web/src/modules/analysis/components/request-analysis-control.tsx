@@ -8,6 +8,7 @@ import { initialActionState } from "@/lib/action-state";
 import { interpolateAll } from "@/lib/interpolate";
 
 import { requestAnalysisAction } from "../actions";
+import { ActionMessage } from "./action-message";
 import { t } from "../strings";
 
 function quotaText(remaining: number, limit: number, inProgress: boolean): string {
@@ -70,20 +71,7 @@ export function RequestAnalysisControl({
           {form}
         </div>
       )}
-      {state.status === "idle" ? null : (
-        <p
-          role="status"
-          className={
-            state.status === "error"
-              ? "text-destructive text-[13px]"
-              : state.status === "info"
-                ? "text-muted-foreground text-[13px]"
-                : "text-[13px]"
-          }
-        >
-          {state.message}
-        </p>
-      )}
+      <ActionMessage state={state} />
     </div>
   );
 }

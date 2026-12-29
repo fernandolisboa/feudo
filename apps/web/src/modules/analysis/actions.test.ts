@@ -6,6 +6,7 @@ const requireHouseholdSessionMock = vi.hoisted(() =>
 const getViewerRoleMock = vi.hoisted(() => vi.fn().mockResolvedValue("owner"));
 const runOnDemandAnalysisMock = vi.hoisted(() => vi.fn());
 const saveAiSettingsMock = vi.hoisted(() => vi.fn());
+const runCategorySuggestionsMock = vi.hoisted(() => vi.fn());
 const removeAiKeyMock = vi.hoisted(() => vi.fn());
 const readAiProviderNameMock = vi.hoisted(() => vi.fn().mockReturnValue("anthropic"));
 const readEncryptionKeyMock = vi.hoisted(() =>
@@ -26,6 +27,9 @@ vi.mock("./service", () => ({
   ON_DEMAND_ANALYSES_PER_DAY: 3,
   runOnDemandAnalysis: runOnDemandAnalysisMock,
 }));
+vi.mock("./category-suggestions", () => ({
+  runCategorySuggestions: runCategorySuggestionsMock,
+}));
 vi.mock("./ai-settings", () => ({
   saveAiSettings: saveAiSettingsMock,
   removeAiKey: removeAiKeyMock,
@@ -37,7 +41,12 @@ vi.mock("./env", () => ({
 vi.mock("./provider", () => ({ createAiProvider: createAiProviderMock }));
 
 import { initialActionState } from "@/lib/action-state";
-import { removeAiKeyAction, requestAnalysisAction, saveAiSettingsAction } from "./actions";
+import {
+  removeAiKeyAction,
+  requestAnalysisAction,
+  requestCategorySuggestionsAction,
+  saveAiSettingsAction,
+} from "./actions";
 import { t } from "./strings";
 
 beforeEach(() => {
@@ -228,6 +237,38 @@ describe("requestAnalysisAction", () => {
     const result = await requestAnalysisAction();
 
     expect(result).toEqual({ status: "info", message: t.outcomes.beforeStart });
+  });
+});
+
+describe("requestAnalysisAction on a key Anthropic turns away", () => {
+  it.each([
+    ["key_rejected", "error", t.outcomes.keyRejected],
+    ["no_credit", "error", t.outcomes.noCredit],
+    ["key_cooldown", "info", t.outcomes.keyCooldown],
+  ])("explains %s and points at the AI settings", async (status, tone, message) => {
+    runOnDemandAnalysisMock.mockResolvedValue({ status });
+
+    expect(await requestAnalysisAction()).toEqual({
+      status: tone,
+      message,
+      settingsLink: true,
+    });
+  });
+});
+
+describe("requestCategorySuggestionsAction on a key Anthropic turns away", () => {
+  it.each([
+    ["key_rejected", "error", t.categorySuggestions.outcomes.keyRejected],
+    ["no_credit", "error", t.categorySuggestions.outcomes.noCredit],
+    ["key_cooldown", "info", t.outcomes.keyCooldown],
+  ])("explains %s and points at the AI settings", async (status, tone, message) => {
+    runCategorySuggestionsMock.mockResolvedValue({ status });
+
+    expect(await requestCategorySuggestionsAction()).toEqual({
+      status: tone,
+      message,
+      settingsLink: true,
+    });
   });
 });
 

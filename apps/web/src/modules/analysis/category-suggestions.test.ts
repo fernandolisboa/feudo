@@ -7,6 +7,7 @@ const isAnalysisEnabledMock = vi.hoisted(() => vi.fn());
 const repoMock = vi.hoisted(() => ({
   hasRunningSince: vi.fn(),
   countRunsOn: vi.fn(),
+  countAccountFailuresSince: vi.fn(() => Promise.resolve(0)),
   readSuggestions: vi.fn(),
   reserveRun: vi.fn(),
   succeed: vi.fn(),

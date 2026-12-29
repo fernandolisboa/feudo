@@ -138,6 +138,25 @@ describe("generateReading", () => {
     expect(client.requests[1]?.user).toContain("bankChoice is required");
   });
 
+  it("keeps the billed attempt's reason when the retry is turned away", async () => {
+    const client = scriptedClient([
+      ok({ reading: "só isso" }),
+      { status: "no_credit", model: null, usage: null },
+    ]);
+
+    const result = await generateReading(
+      client,
+      CURRENT_ANALYST_PROMPT,
+      FIXTURE_INPUT,
+      "standard",
+      "sonnet",
+      "claude-sonnet-5-5",
+      FAR_DEADLINE(),
+    );
+
+    expect(result).toMatchObject({ status: "failed", reason: "invalid_output", usage: USAGE });
+  });
+
   it("retries an answer that does not match the output fields", async () => {
     const client = scriptedClient([ok({ reading: "só isso" }), ok(FIXTURE_OUTPUT)]);
 

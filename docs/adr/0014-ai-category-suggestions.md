@@ -277,3 +277,7 @@ pre-fills, never saves; product subcategories only |`
 ## Amendment 2026-12-28: new address
 
 Guided categorization moved from `/categorizar` to `/transacoes/categorizar` (`app/(app)/transacoes/categorizar/page.tsx`); the old address redirects, and the decisions above are unchanged.
+
+## Amendment 2026-12-29: refused keys
+
+A press that Anthropic turns away for the household's key or account (`key_rejected`, `no_credit`) spends nothing of the five a day. It is capped at five an hour instead. The rule and its reasons are in ADR-0004's amendment of the same date.

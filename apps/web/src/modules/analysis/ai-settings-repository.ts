@@ -17,6 +17,7 @@ export type AiSettings = {
   categorySuggestionFamily: AiFamily;
   apiKeyCiphertext: string | null;
   apiKeyLast4: string | null;
+  savedAt: Date | null;
 };
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
@@ -25,6 +26,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   categorySuggestionFamily: DEFAULT_CATEGORY_SUGGESTION_FAMILY,
   apiKeyCiphertext: null,
   apiKeyLast4: null,
+  savedAt: null,
 };
 
 export type SaveAiSettingsInput = {
@@ -51,6 +53,7 @@ export function createAiSettingsRepository(scope: HouseholdScope) {
           categorySuggestionFamily: householdAiSettings.categorySuggestionFamily,
           apiKeyCiphertext: householdAiSettings.apiKeyCiphertext,
           apiKeyLast4: householdAiSettings.apiKeyLast4,
+          savedAt: householdAiSettings.updatedAt,
         })
         .from(householdAiSettings)
         .where(inHousehold)

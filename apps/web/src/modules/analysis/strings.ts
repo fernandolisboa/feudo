@@ -1,9 +1,8 @@
 const en = {
   panel: {
-    empty:
-      "No analyst reading yet. The first one arrives at the start of next month, or generate it now.",
+    empty: "The first one arrives at the start of next month, or generate it now.",
     tradeOffs: "Trade-offs",
-    counterArgument: "Counter-argument",
+    counterArgument: "Caveat",
     inputsUsed: "Figures used",
     readFull: "See the full reading",
     kinds: {
@@ -55,6 +54,7 @@ const en = {
     runnerUp: "Second: {bank}",
     confirm: "What to confirm at the branch",
     detailTitle: "The chosen bank: {bank}",
+    droppedDetailTitle: "The bank chosen before: {bank}",
     profile: "The household's picture",
     stale: {
       lead: "The analysis you are reading was made before these changes:",
@@ -101,6 +101,13 @@ const en = {
     awaitingTermsMany:
       "The analysis is waiting for {names} to accept the new terms. Just open Feudo and accept.",
     awaitingDeletion: "The analysis is waiting for account deletion to finish for {names}.",
+    keyRejected:
+      "Anthropic refused the household's key. No reading was spent. An owner or admin can check the key in Settings, under AI.",
+    noCredit:
+      "The household's Anthropic account is out of credit or reached its spend limit. No reading was spent. Sort it out in the Anthropic account and try again.",
+    keyCooldown:
+      "Anthropic turned the household's key or account away several times in the last hour. Check the key and the account and try again later.",
+    settingsLink: "Go to Settings > AI",
   },
   errors: {
     failed: "Could not reach the server. Check your connection and try again.",
@@ -188,16 +195,19 @@ const en = {
       disabled:
         "AI suggestions are off for this household. An owner or admin registers a key in Settings, under AI.",
       noTime: "There was not enough time to ask the AI. Try again.",
+      keyRejected:
+        "Anthropic refused the household's key. No request was spent. An owner or admin can check the key in Settings, under AI.",
+      noCredit:
+        "The household's Anthropic account is out of credit or reached its spend limit. No request was spent. Sort it out in the Anthropic account and try again.",
     },
   },
 };
 
 const ptBR = {
   panel: {
-    empty:
-      "Ainda não há leitura do analista. A primeira chega no início do próximo mês, ou gere agora.",
+    empty: "A primeira chega no início do próximo mês, ou gere uma agora.",
     tradeOffs: "Prós e contras",
-    counterArgument: "Contra-argumento",
+    counterArgument: "Ressalva",
     inputsUsed: "Números usados",
     readFull: "Ver a leitura completa",
     kinds: {
@@ -248,6 +258,7 @@ const ptBR = {
     runnerUp: "Em segundo, {article} {bank}",
     confirm: "O que confirmar na agência",
     detailTitle: "O banco indicado: {bank}",
+    droppedDetailTitle: "O banco indicado antes: {bank}",
     profile: "O retrato da casa",
     stale: {
       lead: "A análise que vocês estão vendo foi feita antes destas mudanças:",
@@ -296,6 +307,13 @@ const ptBR = {
     awaitingTermsMany:
       "A análise espera {names} aceitarem os termos novos. É só abrir o Feudo e aceitar.",
     awaitingDeletion: "A análise espera a exclusão do cadastro de {names} terminar.",
+    keyRejected:
+      "A Anthropic recusou a chave da casa. Nenhuma leitura foi gasta. Um responsável ou administrador pode conferir a chave em Configurações, na parte IA.",
+    noCredit:
+      "A conta da Anthropic da casa está sem crédito ou chegou ao limite de gastos. Nenhuma leitura foi gasta. Resolva isso na conta da Anthropic e tente de novo.",
+    keyCooldown:
+      "A Anthropic recusou a chave ou a conta da casa várias vezes na última hora. Confira a chave e a conta e tente de novo mais tarde.",
+    settingsLink: "Ir para Configurações > IA",
   },
   errors: {
     failed: "Não deu para falar com o servidor. Confira sua conexão e tente de novo.",
@@ -383,6 +401,10 @@ const ptBR = {
       disabled:
         "As sugestões por IA estão desligadas nesta casa. Um responsável ou administrador registra a chave em Configurações, na parte IA.",
       noTime: "Não deu tempo de pedir à IA. Tente de novo.",
+      keyRejected:
+        "A Anthropic recusou a chave da casa. Nenhum pedido foi gasto. Um responsável ou administrador pode conferir a chave em Configurações, na parte IA.",
+      noCredit:
+        "A conta da Anthropic da casa está sem crédito ou chegou ao limite de gastos. Nenhum pedido foi gasto. Resolva isso na conta da Anthropic e tente de novo.",
     },
   },
 } satisfies typeof en;

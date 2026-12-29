@@ -29,16 +29,19 @@ function BankTitle({ template, bank }: { template: string; bank: BankLinkView })
 export function BankChoiceDetail({
   choice,
   afterVerdict,
+  heading: Heading = "h3",
 }: {
   choice: BankChoiceDetailView;
   afterVerdict?: ReactNode;
+  // "h2" where the detail sits right under the page's title.
+  heading?: "h2" | "h3";
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <p className="font-heading text-[18px] leading-snug">{choice.verdict}</p>
       {afterVerdict}
       <div>
-        <h3 className={SUBHEAD_CLASS}>{t.choice.reasons}</h3>
+        <Heading className={SUBHEAD_CLASS}>{t.choice.reasons}</Heading>
         <ul className="flex flex-col gap-2 text-[14px] leading-relaxed">
           {choice.reasons.map((reason, index) => (
             <li key={index} className="border-border border-l-2 pl-3">
@@ -48,19 +51,19 @@ export function BankChoiceDetail({
         </ul>
       </div>
       <div>
-        <h3 className={SUBHEAD_CLASS}>{t.choice.counterArgument}</h3>
+        <Heading className={SUBHEAD_CLASS}>{t.choice.counterArgument}</Heading>
         <p className="text-[14px] leading-relaxed">{choice.counterArgument}</p>
       </div>
       {choice.runnerUp ? (
         <div>
-          <h3 className="font-heading text-[18px]">
+          <Heading className="font-heading text-[18px]">
             <BankTitle template={t.choice.runnerUp} bank={choice.runnerUp} />
-          </h3>
+          </Heading>
           <p className="text-[14px] leading-relaxed">{choice.runnerUp.wouldWinIf}</p>
         </div>
       ) : null}
       <div>
-        <h3 className={SUBHEAD_CLASS}>{t.choice.confirm}</h3>
+        <Heading className={SUBHEAD_CLASS}>{t.choice.confirm}</Heading>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-[14px] leading-relaxed">
           {choice.confirmAtBranch.map((item, index) => (
             <li key={index}>{item}</li>

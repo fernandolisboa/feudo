@@ -13,6 +13,7 @@ import type { ActionState } from "@/lib/action-state";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { ROUTES } from "@/lib/routes";
 import { getDb } from "@/platform/db/client";
+import type { AiActionState } from "./action-state";
 import { removeAiKey, saveAiSettings } from "./ai-settings";
 import { CATEGORY_SUGGESTION_RUNS_PER_DAY, runCategorySuggestions } from "./category-suggestions";
 import { readAiProviderName, readEncryptionKey } from "./env";
@@ -33,7 +34,7 @@ function revalidateAiSettingsPages(): void {
   }
 }
 
-export async function requestAnalysisAction(): Promise<ActionState> {
+export async function requestAnalysisAction(): Promise<AiActionState> {
   const session = await requireHouseholdSession();
   const outcome = await runOnDemandAnalysis(session, getDb());
   switch (outcome.status) {
@@ -60,6 +61,12 @@ export async function requestAnalysisAction(): Promise<ActionState> {
       return { status: "info", message: t.outcomes.noTime };
     case "invalid_input":
       return { status: "error", message: t.outcomes.invalidInput };
+    case "key_rejected":
+      return { status: "error", message: t.outcomes.keyRejected, settingsLink: true };
+    case "no_credit":
+      return { status: "error", message: t.outcomes.noCredit, settingsLink: true };
+    case "key_cooldown":
+      return { status: "info", message: t.outcomes.keyCooldown, settingsLink: true };
     case "awaiting_terms":
       return { status: "info", message: awaitingTermsMessage(outcome.names) };
     case "awaiting_deletion":
@@ -94,7 +101,7 @@ function categorySuggestionOkMessage(suggestedCount: number): string {
 
 // Any member may press "Sugerir categorias com IA" (Behaviour 1): unlike the
 // key and family form below, nothing here is owner/admin-gated.
-export async function requestCategorySuggestionsAction(): Promise<ActionState> {
+export async function requestCategorySuggestionsAction(): Promise<AiActionState> {
   const session = await requireHouseholdSession();
   const outcome = await runCategorySuggestions(session, getDb());
   switch (outcome.status) {
@@ -119,6 +126,20 @@ export async function requestCategorySuggestionsAction(): Promise<ActionState> {
       return { status: "info", message: t.categorySuggestions.outcomes.disabled };
     case "no_time":
       return { status: "info", message: t.categorySuggestions.outcomes.noTime };
+    case "key_rejected":
+      return {
+        status: "error",
+        message: t.categorySuggestions.outcomes.keyRejected,
+        settingsLink: true,
+      };
+    case "no_credit":
+      return {
+        status: "error",
+        message: t.categorySuggestions.outcomes.noCredit,
+        settingsLink: true,
+      };
+    case "key_cooldown":
+      return { status: "info", message: t.outcomes.keyCooldown, settingsLink: true };
   }
 }
 

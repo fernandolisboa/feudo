@@ -73,6 +73,20 @@ describe("BankChoiceView", () => {
     expect(screen.getByRole("button", { name: t.choice.again }).className).not.toContain(PRIMARY);
   });
 
+  it("steps down one heading level at a time from the page title", () => {
+    view(READY);
+
+    for (const name of [
+      t.choice.reasons,
+      t.choice.counterArgument,
+      "Em segundo, a Caixa",
+      t.choice.confirm,
+    ]) {
+      expect(screen.getByRole("heading", { name }).tagName, name).toBe("H2");
+    }
+    expect(screen.queryAllByRole("heading", { level: 3 })).toEqual([]);
+  });
+
   it("says why the choice is stale, with the button beside it and only once", () => {
     view({ ...READY, stale: [t.choice.stale.month, t.choice.stale.score] });
 
