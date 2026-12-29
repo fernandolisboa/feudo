@@ -116,6 +116,7 @@ export function createAnalysisRepository(scope: HouseholdScope) {
       .where(
         and(
           inHousehold,
+          eq(householdAnalysis.kind, "on_demand"),
           inArray(householdAnalysis.failureReason, [...ACCOUNT_FAILURES]),
           gte(householdAnalysis.createdAt, since),
         ),
