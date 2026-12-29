@@ -96,6 +96,7 @@ export function ConnectionsPanel({
                   <ReplaceItemDialog
                     connectionId={connection.id}
                     institutionName={connection.institutionName}
+                    householdName={connection.defaultHouseholdName}
                   />
                 ) : null}
                 <DeleteConnectionDialog

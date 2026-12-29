@@ -28,7 +28,7 @@ import {
 } from "@feudo/core";
 
 import { member, organization, user } from "@/modules/auth/schema";
-import { lockMembershipScope } from "@/modules/households";
+import { householdIsNotPendingDeletion, lockMembershipScope } from "@/modules/households";
 
 import {
   bankAccount,
@@ -79,6 +79,7 @@ export type ConnectionSummary = {
   lastSyncedAt: Date | null;
   lastSyncError: string | null;
   accountsCount: number;
+  defaultHouseholdName: string | null;
   createdAt: Date;
 };
 
@@ -299,12 +300,20 @@ export function createSyncUserRepository(scope: UserScope) {
           lastSyncedAt: bankConnection.lastSyncedAt,
           lastSyncError: bankConnection.lastSyncError,
           accountsCount: count(bankAccount.id),
+          defaultHouseholdName: organization.name,
           createdAt: bankConnection.createdAt,
         })
         .from(bankConnection)
         .leftJoin(bankAccount, eq(bankAccount.connectionId, bankConnection.id))
+        .leftJoin(
+          organization,
+          and(
+            eq(organization.id, bankConnection.defaultHouseholdId),
+            householdIsNotPendingDeletion(),
+          ),
+        )
         .where(eq(bankConnection.userId, scope.userId))
-        .groupBy(bankConnection.id)
+        .groupBy(bankConnection.id, organization.name)
         .orderBy(bankConnection.createdAt);
       return rows;
     },
@@ -361,17 +370,20 @@ export function createSyncUserRepository(scope: UserScope) {
     // transaction, its consent row: a consent backs exactly one connection
     // (ADR-0008), so it never survives it.
     async deleteConnection(db: Database, connectionId: string): Promise<boolean> {
-      const connection = await findConnection(db, connectionId);
-      if (!connection) {
-        return false;
-      }
-      await db.transaction(async (tx) => {
-        await tx.delete(bankConnection).where(eq(bankConnection.id, connection.id));
+      return db.transaction(async (tx) => {
+        // The consent the row holds now: a replacement may have just changed it.
+        const [deleted] = await tx
+          .delete(bankConnection)
+          .where(and(eq(bankConnection.id, connectionId), eq(bankConnection.userId, scope.userId)))
+          .returning({ consentId: bankConnection.consentId });
+        if (!deleted) {
+          return false;
+        }
         await tx
           .delete(bankConnectionConsent)
-          .where(eq(bankConnectionConsent.id, connection.consentId));
+          .where(eq(bankConnectionConsent.id, deleted.consentId));
+        return true;
       });
-      return true;
     },
 
     async renameConnection(

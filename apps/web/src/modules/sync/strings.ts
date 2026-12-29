@@ -236,6 +236,8 @@ const en = {
       title: "Replace the Item ID of {institution}",
       description:
         "Use this when the connection was made again in Meu Pluggy and got another Item ID. The accounts, the transactions and what you marked stay here.",
+      newAccountsGoTo: "New accounts, if any, go to {household}.",
+      newAccountsUnassigned: "New accounts, if any, stay without a household until you move them.",
       itemIdLabel: "New Item ID",
       submit: "Replace and sync",
       submitting: "Replacing…",
@@ -535,6 +537,8 @@ const ptBR = {
       title: "Trocar o Item ID de {institution}",
       description:
         "Use quando a conexão foi refeita no Meu Pluggy e ganhou outro Item ID. As contas, as transações e o que você marcou continuam aqui.",
+      newAccountsGoTo: "Se vierem contas novas, elas entram em {household}.",
+      newAccountsUnassigned: "Se vierem contas novas, elas ficam sem casa até você mover.",
       itemIdLabel: "Novo Item ID",
       submit: "Trocar e sincronizar",
       submitting: "Trocando…",

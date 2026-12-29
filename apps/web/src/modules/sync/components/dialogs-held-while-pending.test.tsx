@@ -64,7 +64,13 @@ const cases = [
   },
   {
     name: "replace Item ID",
-    element: <ReplaceItemDialog connectionId="conn-1" institutionName="Banco Exemplo" />,
+    element: (
+      <ReplaceItemDialog
+        connectionId="conn-1"
+        institutionName="Banco Exemplo"
+        householdName={null}
+      />
+    ),
     action: actions.replaceConnectionItemAction,
     open: async () => {
       await press(t.connections.replaceItemAction);

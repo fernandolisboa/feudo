@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
+import { organization } from "@/modules/auth/schema";
 import { internalTransferMark, transactionCategorization } from "@/modules/ledger/schema";
 import { householdScope } from "@/modules/households";
 import { reserveMark } from "@/modules/reserve/schema";
@@ -435,6 +436,29 @@ describe("going back to an earlier item", () => {
   });
 });
 
+describe("the default household's name", () => {
+  it("is listed with the connection, only while accounts would still land there", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA }) => {
+      await seeded(db, userA);
+      const repository = createSyncUserRepository(userA.scope);
+
+      expect(await repository.listConnections(db)).toMatchObject([
+        { defaultHouseholdName: "Household A", accountsCount: 1 },
+      ]);
+      expect(await createSyncUserRepository(userB.scope).listConnections(db)).toEqual([]);
+
+      await db
+        .update(organization)
+        .set({ deletionRequestedAt: NOW })
+        .where(eq(organization.id, householdA));
+
+      expect(await repository.listConnections(db)).toMatchObject([
+        { defaultHouseholdName: null, accountsCount: 1 },
+      ]);
+    });
+  });
+});
+
 describe("replaceConnectionItem", () => {
   it("keeps every row, its category and mark, the label and the household under the new ids", async () => {
     await withTwoUsers(async ({ db, userA, householdA }) => {
@@ -550,6 +574,44 @@ describe("replaceConnectionItem", () => {
       expect(await consentsOf(db)).toEqual([
         { id: before.connection.consentId, scopeVersion: "v" },
       ]);
+    });
+  });
+
+  it("keeps the old item and its consent when the swap fails halfway", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA);
+      const before = await stored(db, connectionId);
+      // Postgres refuses a NUL byte, after the new item and consent are recorded.
+      const state = bank({
+        [NEW_ITEM]: {
+          accountId: "new-acc",
+          posted: [...newRows, row("n-nul", "new-acc", "2026-09-21", "NUL \u0000")],
+        },
+      });
+
+      expect(await replace(db, state, userA, connectionId)).toEqual({ status: "failed" });
+
+      expect(await stored(db, connectionId)).toEqual(before);
+      expect(await consentsOf(db)).toEqual([
+        { id: before.connection.consentId, scopeVersion: "v" },
+      ]);
+    });
+  });
+
+  it("leaves no consent behind when the item is replaced while the connection is deleted", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const connectionId = await seeded(db, userA);
+      const replacedFirst: Database["transaction"] = async (run, config) => {
+        await replace(db, bank(), userA, connectionId);
+        return db.transaction(run, config);
+      };
+      const racing = Object.assign(Object.create(db) as Database, { transaction: replacedFirst });
+
+      expect(
+        await createSyncUserRepository(userA.scope).deleteConnection(racing, connectionId),
+      ).toBe(true);
+
+      expect(await consentsOf(db)).toEqual([]);
     });
   });
 

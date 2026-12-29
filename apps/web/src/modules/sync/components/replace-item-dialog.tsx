@@ -24,7 +24,11 @@ import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentStep } from "./consent-step";
 import { ItemIdField } from "./item-id-field";
 
-type ReplaceItemDialogProps = { connectionId: string; institutionName: string };
+type ReplaceItemDialogProps = {
+  connectionId: string;
+  institutionName: string;
+  householdName: string | null;
+};
 
 const replaceConnectionItem = catchRejectedRequest(replaceConnectionItemAction);
 
@@ -48,6 +52,7 @@ export function ReplaceItemDialog(props: ReplaceItemDialogProps) {
 function ReplaceItemForm({
   connectionId,
   institutionName,
+  householdName,
   onClose,
   holdWhile,
 }: ReplaceItemDialogProps & {
@@ -77,7 +82,18 @@ function ReplaceItemForm({
         <DialogTitle>
           {interpolate(t.connections.replaceItemDialog.title, "{institution}", institutionName)}
         </DialogTitle>
-        <DialogDescription>{t.connections.replaceItemDialog.description}</DialogDescription>
+        <DialogDescription render={<div />} className="flex flex-col gap-2">
+          <p>{t.connections.replaceItemDialog.description}</p>
+          <p>
+            {householdName === null
+              ? t.connections.replaceItemDialog.newAccountsUnassigned
+              : interpolate(
+                  t.connections.replaceItemDialog.newAccountsGoTo,
+                  "{household}",
+                  householdName,
+                )}
+          </p>
+        </DialogDescription>
       </DialogHeader>
 
       {state.status === "error" && !state.field ? (

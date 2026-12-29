@@ -29,7 +29,13 @@ async function submit() {
   return input;
 }
 
-const dialog = () => <ReplaceItemDialog connectionId="conn-1" institutionName="Banco Exemplo" />;
+const dialog = (householdName: string | null = "Casa A") => (
+  <ReplaceItemDialog
+    connectionId="conn-1"
+    institutionName="Banco Exemplo"
+    householdName={householdName}
+  />
+);
 
 describe("ReplaceItemDialog", () => {
   it("sends the connection and the new Item ID, then closes", async () => {
@@ -56,6 +62,19 @@ describe("ReplaceItemDialog", () => {
     expect(screen.getByRole("button", { name: t.consent.readText })).toBeDefined();
     expect(screen.getByRole("checkbox", { name: t.consent.checkbox }).ariaChecked).toBe("false");
     expect(screen.getByRole("checkbox", { name: t.consent.checkbox }).ariaRequired).toBe("true");
+  });
+
+  it.each([
+    ["Casa A", "Se vierem contas novas, elas entram em Casa A."],
+    [null, "Se vierem contas novas, elas ficam sem casa até você mover."],
+  ])("says where new accounts go when the default household is %s", async (name, sentence) => {
+    render(dialog(name));
+
+    fireEvent.click(screen.getByRole("button", { name: t.connections.replaceItemAction }));
+    const opened = await screen.findByRole("dialog");
+
+    const description = document.getElementById(opened.getAttribute("aria-describedby") ?? "");
+    expect(description?.textContent).toContain(sentence);
   });
 
   it("keeps what was typed and ties the refusal to the field", async () => {

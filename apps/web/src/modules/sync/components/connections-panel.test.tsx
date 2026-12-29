@@ -28,6 +28,7 @@ const connection: ConnectionSummary = {
   lastSyncedAt: null,
   lastSyncError: null,
   accountsCount: 2,
+  defaultHouseholdName: "Casa B",
   createdAt: new Date("2026-09-01T00:00:00Z"),
 };
 
@@ -134,6 +135,15 @@ describe("ConnectionsPanel deletion", () => {
 });
 
 describe("ConnectionsPanel Item ID replacement", () => {
+  it("names the connection's default household, not the active one", async () => {
+    renderPanel([{ id: "house-a", name: "Casa A" }]);
+
+    fireEvent.click(screen.getByRole("button", { name: t.connections.replaceItemAction }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("Se vierem contas novas, elas entram em Casa B.");
+  });
+
   it.each([true, false])("is offered only with saved credentials (%s)", (hasCredentials) => {
     render(
       <ConnectionsPanel
