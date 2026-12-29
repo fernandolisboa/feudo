@@ -127,14 +127,15 @@ The daily and the manual sync do the same for each connection:
    connection that never synced but has rows reads `dateFrom` twelve months back only.
 3. Removal and return. These stored rows that neither read returned are asked for by id:
    - live rows dated inside the `dateFrom` window;
-   - live rows dated within 7 days of a newly created row that is dated before the window, which is
-     how a replacement under a new id is caught;
-   - rows removed in the last 60 days, so one that comes back outside the windows is noticed.
+   - live rows dated within 7 days of a newly created row dated before the window or in its first 7
+     days, which is how a replacement under a new id is caught;
+   - separately, the 200 most recently removed rows of the last 60 days, so one that comes back
+     outside the windows is noticed.
 
    Found, it is stored again (clearing `removed_at`); a live row not found gets
    `bank_transaction.removed_at` in the same transaction as the upserts; a removed one not found keeps
-   its date. A provider failure on that lookup changes nothing for that account this run and logs the
-   connection id. Rows are never deleted, so categories, marks and links come back with them, unless
+   its date. The two lookups are separate: a provider failure on one changes nothing for that step on that
+   account this run and logs the connection id. Rows are never deleted, so categories, marks and links come back with them, unless
    the other leg of a link was linked again meanwhile, which replaces the hidden link.
 
 An international purchase arrives in its original currency; when Pluggy sends
@@ -216,14 +217,13 @@ different for what to do next:
 
 All three clear `last_sync_error` on the next successful sync like any other error. A sync reading
 the first-sync window for at least one account (one with no rows in the ledger yet) that fails `listing_too_long` or `too_slow`
-sets `first_sync_since` to the previous month once, the first time it happens, if still unset. A lone
+sets `first_sync_since` to the previous month, unless it already holds that month or a later one. A lone
 `timed_out` does not narrow by itself, since on its own it says nothing about this connection's own
 size; but two deadline aborts in a row for the same connection, this run's `timed_out` following a
 `too_slow` or `timed_out` read off the row before this run's own outcome overwrites it, do narrow,
 since that pattern means the connection keeps losing its slice to something else in the queue rather
 than to its own history — otherwise a first sync queued behind a stuck connection would land just
-under its slice every single run and never make progress. Once set, `first_sync_since` is not touched
-again: an intervening `timed_out` or provider outage, or even a narrowed sync that succeeds with zero
+under its slice every single run and never make progress. `first_sync_since` only ever moves later and is never cleared: an intervening `timed_out` or provider outage, or even a narrowed sync that succeeds with zero
 new transactions, leaves it as is. It is only read for accounts
 with no rows in the ledger yet. A connection whose first sync is already narrowed and still comes back
 `too_slow` or `listing_too_long` cannot narrow any further: there is no month narrower than the one
