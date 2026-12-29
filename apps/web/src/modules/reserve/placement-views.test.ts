@@ -4,6 +4,7 @@ import type { ReserveMarketRates } from "@feudo/core";
 import {
   buildCoverageTile,
   buildCoverageView,
+  buildCurrentReserveTile,
   buildPlacementViews,
   indicatorsLabel,
   resolveInstitutionId,
@@ -205,14 +206,14 @@ describe("buildCoverageTile", () => {
   );
 
   it("says why there is no share when the target is zero and positions exist", () => {
-    expect(buildCoverageTile(zeroTarget, 1)).toMatchObject({
+    expect(buildCoverageTile(zeroTarget, { counted: 1, marked: 1 })).toMatchObject({
       value: "—",
       meta: t.tiles.coverageZeroTarget,
     });
   });
 
   it("asks for positions only when there are none", () => {
-    expect(buildCoverageTile(zeroTarget, 0)).toMatchObject({
+    expect(buildCoverageTile(zeroTarget, { counted: 0, marked: 0 })).toMatchObject({
       value: "—",
       meta: t.tiles.coverageMeta,
     });
@@ -247,5 +248,36 @@ describe("buildCoverageView", () => {
         1_000_000,
       ).progressPercent,
     ).toBe(100);
+  });
+});
+
+describe("reserve accounts in foreign currency", () => {
+  const nothing = { currentCentavos: 0, percentBasisPoints: 0, monthsTenths: 0 };
+
+  it("warns on the position that it is not added up", () => {
+    const views = buildPlacementViews(
+      [row({ accountId: "usd", type: "checking", currency: "USD", isReserve: true })],
+      RATES,
+      TODAY,
+    );
+
+    expect(views.positions[0]?.advice).toEqual({
+      label: "está na reserva, mas em moeda estrangeira não entra na soma",
+      tone: "warning",
+    });
+  });
+
+  it("does not ask for a mark that already exists", () => {
+    const view = buildCoverageView(nothing, 100_000);
+
+    for (const tile of [
+      buildCurrentReserveTile(nothing, { counted: 0, marked: 1 }),
+      buildCoverageTile(view, { counted: 0, marked: 1 }),
+    ]) {
+      expect(tile).toMatchObject({ value: "—", meta: t.tiles.foreignOnly });
+    }
+    expect(buildCurrentReserveTile(nothing, { counted: 0, marked: 0 }).meta).toBe(
+      t.tiles.currentReserveMeta,
+    );
   });
 });

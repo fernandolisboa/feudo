@@ -122,7 +122,8 @@ describe("reserveAnalysisFacts", () => {
       },
       {
         key: "reserve.positions_needing_attention",
-        label: "Posições da reserva sem liquidez diária ou com liquidez desconhecida",
+        label:
+          "Posições da reserva sem liquidez diária, com liquidez desconhecida ou em moeda estrangeira",
         value: "1",
       },
       {

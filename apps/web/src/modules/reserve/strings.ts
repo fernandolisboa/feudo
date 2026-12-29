@@ -26,6 +26,7 @@ const en = {
     coverage: "Coverage",
     coverageMeta: "Comes from the reserve's own positions, once there are any.",
     coverageZeroTarget: "The target is zero, so there is nothing to cover.",
+    foreignOnly: "What is marked is in foreign currency and does not count.",
   },
   monthlyTable: {
     title: "Fixed cost by month",
@@ -60,6 +61,7 @@ const en = {
     adjustFor: "Adjust {account}",
     advice: {
       suggest: "liquid and protected, can be part of the reserve",
+      foreign_currency: "in the reserve, but foreign currency is not added up",
       not_liquid: "in the reserve, but not redeemable within 1 business day",
       liquidity_unknown: "in the reserve, liquidity unknown: confirm",
     },
@@ -154,7 +156,8 @@ const en = {
     excluded: "Accounts left out of the ranking",
     indicators: "Central Bank indicators",
     suggested: "Liquid, protected accounts not yet in the reserve",
-    attention: "Reserve positions that are not liquid or have unknown liquidity",
+    attention:
+      "Reserve positions that are not liquid, have unknown liquidity or are in foreign currency",
   },
   products: {
     checking_account: "Checking account",
@@ -218,6 +221,7 @@ const ptBR = {
     coverage: "Cobertura",
     coverageMeta: "Vem das posições da reserva, quando houver alguma.",
     coverageZeroTarget: "A meta está em zero, não há o que cobrir.",
+    foreignOnly: "O que está marcado é em moeda estrangeira e não entra na soma.",
   },
   monthlyTable: {
     title: "Custo fixo por mês",
@@ -252,6 +256,7 @@ const ptBR = {
     adjustFor: "Ajustar {account}",
     advice: {
       suggest: "líquida e protegida, pode fazer parte da reserva",
+      foreign_currency: "está na reserva, mas em moeda estrangeira não entra na soma",
       not_liquid: "está na reserva, mas não resgata em até 1 dia útil",
       liquidity_unknown: "está na reserva, liquidez desconhecida, confirme",
     },
@@ -346,7 +351,8 @@ const ptBR = {
     excluded: "Contas avaliadas e fora do ranking",
     indicators: "Indicadores do Banco Central",
     suggested: "Contas líquidas e protegidas que ainda não estão na reserva",
-    attention: "Posições da reserva sem liquidez diária ou com liquidez desconhecida",
+    attention:
+      "Posições da reserva sem liquidez diária, com liquidez desconhecida ou em moeda estrangeira",
   },
   products: {
     checking_account: "Conta corrente",
