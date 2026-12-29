@@ -15,7 +15,7 @@ import {
   getPushNotificationsSectionProps,
   PushNotificationsSection,
 } from "@/modules/notifications";
-import { getTourState, t as shellT, TourPreferencesForm } from "@/modules/shell";
+import { getTourState, t as shellT, TourPreferencesForm, pageMetadata } from "@/modules/shell";
 import {
   LayoutSelectForm,
   resolveShellLayout,
@@ -23,6 +23,8 @@ import {
   t,
   ThemeSelectForm,
 } from "@/modules/theme";
+
+export const metadata = pageMetadata("preferences");
 
 async function AnalysisStartContent({ session }: { session: HouseholdSession }) {
   const analysisStart = await getAnalysisStartProps(session);

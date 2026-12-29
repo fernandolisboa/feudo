@@ -37,6 +37,9 @@ const en = {
       privacy: "Privacy",
     },
   },
+  pageNames: {
+    connectBank: "Connect bank",
+  },
   userMenu: {
     guide: "How to use",
     tour: "Tour this screen",
@@ -209,6 +212,9 @@ const ptBR = {
       ai: "IA",
       privacy: "Privacidade",
     },
+  },
+  pageNames: {
+    connectBank: "Conectar banco",
   },
   userMenu: {
     guide: "Como usar",

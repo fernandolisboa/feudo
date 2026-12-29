@@ -16,6 +16,9 @@ import {
   ReserveNoticeBanner,
   ReserveNoticeBannerErrorBoundary,
 } from "@/modules/reserve";
+import { pageMetadata } from "@/modules/shell";
+
+export const metadata = pageMetadata("overview");
 
 // The header and the summary render from the same read; one call per request
 // also keeps the access audit to a single row.

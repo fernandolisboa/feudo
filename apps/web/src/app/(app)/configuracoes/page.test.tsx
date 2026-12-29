@@ -15,7 +15,7 @@ vi.mock("@/modules/households", async (importOriginal) => ({
   PendingInvitationsTable: () => <p>convite pendente</p>,
 }));
 vi.mock("@/modules/shell", async (importOriginal) => ({
-  t: (await importOriginal<typeof import("@/modules/shell")>()).t,
+  ...(await importOriginal<typeof import("@/modules/shell")>()),
 }));
 
 import { resolveServerTree } from "@/lib/test/resolve-server-tree";

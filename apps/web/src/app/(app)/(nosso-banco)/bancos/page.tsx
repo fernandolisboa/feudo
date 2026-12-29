@@ -7,6 +7,9 @@ import {
   getBanksPageProps,
 } from "@/modules/banking-intel";
 import { requireHouseholdSession, type HouseholdSession } from "@/modules/households";
+import { pageMetadata } from "@/modules/shell";
+
+export const metadata = pageMetadata("banks");
 
 async function BanksContent({ session }: { session: HouseholdSession }) {
   const props = await getBanksPageProps(session);

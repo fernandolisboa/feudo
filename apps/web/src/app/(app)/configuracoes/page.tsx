@@ -13,7 +13,9 @@ import {
   t,
   type HouseholdSession,
 } from "@/modules/households";
-import { t as shellT } from "@/modules/shell";
+import { t as shellT, pageMetadata } from "@/modules/shell";
+
+export const metadata = pageMetadata("people");
 
 async function PeopleContent({ session }: { session: HouseholdSession }) {
   const people = await getPeoplePageProps(session);

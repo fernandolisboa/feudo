@@ -9,6 +9,9 @@ import {
   getCategoriesPageProps,
   t,
 } from "@/modules/ledger";
+import { pageMetadata } from "@/modules/shell";
+
+export const metadata = pageMetadata("rules");
 
 async function CategoriesContent({ session }: { session: HouseholdSession }) {
   const props = await getCategoriesPageProps(session);
