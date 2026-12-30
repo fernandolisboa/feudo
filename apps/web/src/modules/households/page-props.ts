@@ -8,6 +8,7 @@ import type { CurrentSession } from "@/modules/auth";
 import { organization } from "@/modules/auth/schema";
 import { formatShortDate } from "@/lib/format-date";
 
+import type { DeletedHouseholdNotice } from "./components/deleted-household-notices";
 import type { HouseholdDeletionNotice } from "./components/household-deletion-notices";
 import type { PendingHouseholdDeletionItem } from "./components/pending-household-deletions";
 import {
@@ -148,6 +149,22 @@ export async function getHouseholdDeletionNotices(
     householdName: household.name,
     ownerName: household.ownerName,
     restorableUntil: formatShortDate(household.purgeAt, household.timeZone),
+  }));
+}
+
+// Used by the app shell. The key carries the viewer's membership and the purge
+// date, so a dismissal never hides another person's notice or a later deletion.
+export async function getDeletedHouseholdNotices(
+  session: CurrentSession,
+): Promise<DeletedHouseholdNotice[]> {
+  const db = getDb();
+  const [owned, joined] = await Promise.all([
+    listOwnedHouseholdsPendingDeletion(session, db),
+    listMemberHouseholdsPendingDeletion(session, db),
+  ]);
+  return [...owned, ...joined].map((household) => ({
+    key: `${household.membershipId}:${String(household.purgeAt.getTime())}`,
+    householdName: household.name,
   }));
 }
 

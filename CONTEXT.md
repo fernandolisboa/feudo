@@ -50,7 +50,7 @@ A user asking to leave Feudo. Their login is hidden and signed out, and their pr
 _Avoid_: closing the account, cancelling the account (in user-facing text)
 
 **Household deletion**:
-The owner asking to erase a household, either directly or by leaving it as its last member. It is hidden from every member at once and its invitations are withdrawn; for a 7-day grace only the owner can restore it unchanged, under Configurações > Privacidade or on the create-household screen; there the other members see a notice with its name, the owner's and the last day to restore it. At the end of the grace the household and everything scoped to it is erased; bank connections stay with their users and their accounts become unassigned.
+The owner asking to erase a household, either directly or by leaving it as its last member. It is hidden from every member at once and its invitations are withdrawn; for a 7-day grace only the owner can restore it unchanged, under Configurações > Privacidade or on the create-household screen; there the other members see a notice with its name, the owner's and the last day to restore it. During the grace, whoever had it and is now in another household, owner or member, also sees a dismissible notice on every other signed-in screen, naming both households and linking to Privacidade. At the end of the grace the household and everything scoped to it is erased; bank connections stay with their users and their accounts become unassigned.
 
 **Invite**:
 An offer, sent to an email address, to join a household with a given role.

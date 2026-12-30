@@ -204,7 +204,7 @@ describe("categorizeTransactionAction on a linked transaction", () => {
 
 const REFUSALS = {
   householdChanged:
-    "Você trocou de casa em outra aba, então nada foi feito aqui. Recarregue a página e tente de novo.",
+    "Esta tela é de uma casa que não está mais aberta aqui, então nada foi feito. Recarregue a página para ver a casa atual.",
   invalidInput: "Confira os dados informados e tente novamente.",
 };
 

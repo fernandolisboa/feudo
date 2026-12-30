@@ -10,7 +10,10 @@ import { withNextPath } from "../next-redirect";
 import { t } from "../strings";
 import { useFormKeepingFields } from "./use-form-keeping-fields";
 
-export function ForgotPasswordForm({ next }: { next?: string | null } = {}) {
+export function ForgotPasswordForm({
+  next,
+  hideBackLink = false,
+}: { next?: string | null; hideBackLink?: boolean } = {}) {
   const { state, isPending, formProps } = useFormKeepingFields(requestPasswordResetAction);
 
   return (
@@ -37,14 +40,16 @@ export function ForgotPasswordForm({ next }: { next?: string | null } = {}) {
         {t.forgotPassword.submit}
       </Button>
 
-      <p className="text-muted-foreground text-sm">
-        <Link
-          href={withNextPath("/entrar", next)}
-          className="text-brand hover:text-brand-hover underline underline-offset-4"
-        >
-          {t.forgotPassword.backToSignIn}
-        </Link>
-      </p>
+      {hideBackLink ? null : (
+        <p className="text-muted-foreground text-sm">
+          <Link
+            href={withNextPath("/entrar", next)}
+            className="text-brand hover:text-brand-hover underline underline-offset-4"
+          >
+            {t.forgotPassword.backToSignIn}
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

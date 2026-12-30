@@ -60,7 +60,9 @@ describe("signing up with an email that already has a sign-up", () => {
         subject: t.existingSignUpEmail.subject,
       });
       const query = `?next=${encodeURIComponent(invitePath)}`;
-      expect(sent.text).toContain(`http://localhost:3000/entrar${query}`);
+      expect(sent.text).toContain(
+        `http://localhost:3000/entrar?cadastro=existente&next=${encodeURIComponent(invitePath)}`,
+      );
       expect(sent.text).toContain(`http://localhost:3000/esqueci-a-senha${query}`);
     });
   });
@@ -76,7 +78,7 @@ describe("signing up with an email that already has a sign-up", () => {
         subject: t.existingSignUpEmail.subject,
       });
       expect(sent.text).toContain(
-        `http://localhost:3000/entrar/link-magico?next=${encodeURIComponent(invitePath)}`,
+        `http://localhost:3000/entrar/link-magico?cadastro=existente&next=${encodeURIComponent(invitePath)}`,
       );
       expect(sent.text).not.toContain("verificar-email");
     });

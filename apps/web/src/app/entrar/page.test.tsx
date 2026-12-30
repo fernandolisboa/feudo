@@ -13,7 +13,7 @@ vi.mock("@/modules/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/auth")>()),
   getCurrentSession: getCurrentSessionMock,
   redirectIfAccountDeletionPending: vi.fn(),
-  ClearOfflineCopies: () => null,
+  ClearOfflineCopies: () => <p>clears offline copies</p>,
 }));
 
 import MagicLinkPage from "./link-magico/page";
@@ -104,5 +104,79 @@ describe("sign-in page after a confirmation that could not sign in", () => {
     await signInPage({});
 
     expect(screen.queryByText("E-mail confirmado. Agora é só entrar.")).toBeNull();
+  });
+});
+
+const someoneElse = { userId: "user-1", email: "a@example.com" };
+const goToApp = () => screen.getByRole("link", { name: "Ir para o Feudo" }).getAttribute("href");
+
+function expectSignedInView(container: HTMLElement) {
+  expect(screen.getByText("Você entrou como a@example.com.")).not.toBeNull();
+  expect(screen.getByRole("button", { name: "Trocar de conta" })).not.toBeNull();
+  expect(container.querySelector('input[type="password"]')).toBeNull();
+  expect(screen.queryByText("clears offline copies")).toBeNull();
+}
+
+describe("sign-in page with someone else signed in", () => {
+  beforeEach(() => {
+    getCurrentSessionMock.mockResolvedValue(someoneElse);
+  });
+
+  it.each([
+    [{ senha: "redefinida" }, "Senha salva. Para entrar com esse cadastro, troque de conta."],
+    [{ confirmado: "1" }, "E-mail confirmado. Para entrar com esse cadastro, troque de conta."],
+  ] as [Record<string, string>, string][])(
+    "says what happened and who is signed in instead of redirecting (%j)",
+    async (params, message) => {
+      const { container } = await signInPage(params);
+
+      expect(screen.getByText(message)).not.toBeNull();
+      expectSignedInView(container);
+      expect(goToApp()).toBe("/");
+    },
+  );
+
+  it("offers the destination as a plain link, a connected app's authorization included", async () => {
+    await signInPage({ ...PLUGIN_QUERY, cadastro: "existente" });
+
+    expect(goToApp()).toMatch(/^\/api\/auth\/oauth2\/authorize\?response_type=code/);
+  });
+
+  it("shows no notice to whoever followed the link of the repeated sign-up email", async () => {
+    const { container } = await signInPage({ cadastro: "existente", next: "/convite/abc" });
+
+    expectSignedInView(container);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(goToApp()).toBe("/convite/abc");
+  });
+
+  it.each([{ senha: "x" }, { confirmado: "0" }, { cadastro: "1" }] as Record<string, string>[])(
+    "still redirects without a flag it knows (%j)",
+    async (params) => {
+      await expect(signInPage(params)).rejects.toThrow("NEXT_REDIRECT:/");
+    },
+  );
+});
+
+describe("magic link page with someone else signed in", () => {
+  const page = async (params: Record<string, string>) =>
+    render(await MagicLinkPage({ searchParams: Promise.resolve(params) }));
+
+  beforeEach(() => {
+    getCurrentSessionMock.mockResolvedValue(someoneElse);
+  });
+
+  it("offers to go on or switch, then the form without its way back", async () => {
+    const { container } = await page({ cadastro: "existente", next: "/convite/abc" });
+
+    expect(screen.getByText("Você entrou como a@example.com.")).not.toBeNull();
+    expect(goToApp()).toBe("/convite/abc");
+    expect(hiddenNext(container)).toBe("/convite/abc");
+    expect(screen.getByRole("button", { name: "Enviar link" })).not.toBeNull();
+    expect(screen.queryByRole("link", { name: "Voltar para entrar" })).toBeNull();
+  });
+
+  it("redirects without the flag", async () => {
+    await expect(page({})).rejects.toThrow("NEXT_REDIRECT:/");
   });
 });

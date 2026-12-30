@@ -1,3 +1,4 @@
+import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const currentHeaders = vi.hoisted(() => ({ value: new Headers() }));
@@ -6,13 +7,15 @@ vi.mock("next/headers", () => ({
 }));
 
 import { getCurrentSession } from "@/modules/auth";
+import { member } from "@/modules/auth/schema";
 import { signUpVerifiedUser } from "@/modules/auth/test/sign-up-verified-user";
 import { joinHousehold, withTwoUsers } from "@/modules/sync/test/with-two-users";
 import { withTestDb } from "@/platform/db/test/harness";
 
-import { requestHouseholdDeletion } from "./household-deletion";
+import { requestHouseholdDeletion, restoreHousehold } from "./household-deletion";
 import {
   getAnalysisStartProps,
+  getDeletedHouseholdNotices,
   getHouseholdDeletionNotices,
   getPeoplePageProps,
 } from "./page-props";
@@ -104,6 +107,60 @@ describe("getHouseholdDeletionNotices (integration)", () => {
           restorableUntil: "11/10/2026",
         },
       ]);
+    });
+  });
+});
+
+describe("getDeletedHouseholdNotices (integration)", () => {
+  const FIRST = new Date("2026-10-03T12:00:00.000Z");
+  const SECOND = new Date("2026-10-05T12:00:00.000Z");
+  const GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+
+  it("keys one notice per deleted household by the viewer's own membership, for owner and member", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA }) => {
+      const memberMembershipId = await joinHousehold(db, userB.id, householdA, "member");
+      const [ownerRow] = await db
+        .select({ id: member.id })
+        .from(member)
+        .where(and(eq(member.organizationId, householdA), eq(member.userId, userA.id)));
+      await requestHouseholdDeletion(userA.session, db, FIRST);
+
+      expect(await getDeletedHouseholdNotices(userA.session)).toEqual([
+        {
+          key: `${ownerRow?.id ?? ""}:${String(FIRST.getTime() + GRACE_MS)}`,
+          householdName: "Household A",
+        },
+      ]);
+      expect(await getDeletedHouseholdNotices(userB.session)).toEqual([
+        {
+          key: `${memberMembershipId}:${String(FIRST.getTime() + GRACE_MS)}`,
+          householdName: "Household A",
+        },
+      ]);
+    });
+  });
+
+  it("tells a person of household B nothing about A", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      await requestHouseholdDeletion(userA.session, db, FIRST);
+
+      expect(await getDeletedHouseholdNotices(userB.session)).toEqual([]);
+    });
+  });
+
+  it("drops the notice on restore and gives a second deletion a new key", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA }) => {
+      await joinHousehold(db, userB.id, householdA, "member");
+      await requestHouseholdDeletion(userA.session, db, FIRST);
+      const [before] = await getDeletedHouseholdNotices(userB.session);
+
+      await restoreHousehold(householdA, userA.session, db);
+      expect(await getDeletedHouseholdNotices(userB.session)).toEqual([]);
+
+      await requestHouseholdDeletion(userA.session, db, SECOND);
+      const [after] = await getDeletedHouseholdNotices(userB.session);
+      expect(before?.key).toBeDefined();
+      expect(after?.key).not.toBe(before?.key);
     });
   });
 });

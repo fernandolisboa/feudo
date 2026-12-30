@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import {
+  AlreadySignedIn,
   AuthShell,
   ForgotPasswordForm,
   getCurrentSession,
@@ -9,7 +9,6 @@ import {
   sanitizeNextPath,
   t,
 } from "@/modules/auth";
-import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = { title: `${t.forgotPassword.title} · Feudo` };
 
@@ -22,13 +21,19 @@ export default async function ForgotPasswordPage({
   const nextPath = sanitizeNextPath(next);
   const session = await getCurrentSession();
   await redirectIfAccountDeletionPending(session);
-  if (session) {
-    redirect(nextPath ?? ROUTES.home);
-  }
 
   return (
     <AuthShell title={t.forgotPassword.title} subtitle={t.forgotPassword.subtitle}>
-      <ForgotPasswordForm next={nextPath} />
+      {session ? (
+        <>
+          <AlreadySignedIn email={session.email} next={nextPath} />
+          <div className="border-border mt-6 border-t pt-4">
+            <ForgotPasswordForm next={nextPath} hideBackLink />
+          </div>
+        </>
+      ) : (
+        <ForgotPasswordForm next={nextPath} />
+      )}
     </AuthShell>
   );
 }

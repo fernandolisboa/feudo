@@ -28,6 +28,7 @@ export {
   runAppConnectionPruneStep,
 } from "./connected-apps/connection";
 export { AcceptTermsForm } from "./components/accept-terms-form";
+export { AlreadySignedIn } from "./components/already-signed-in";
 export { AuthShell } from "./components/auth-shell";
 export { ConfirmEmailForm } from "./components/confirm-email-form";
 export { EmailLinkInsteadForm } from "./components/email-link-instead-form";

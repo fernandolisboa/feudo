@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import {
+  AlreadySignedIn,
   AuthShell,
   MagicLinkForm,
   getCurrentSession,
@@ -17,25 +18,38 @@ export const metadata: Metadata = { title: `${t.magicLink.title} · Feudo` };
 export default async function MagicLinkPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string }>;
+  searchParams: Promise<{ cadastro?: string; error?: string; next?: string }>;
 }) {
-  const { error, next } = await searchParams;
+  const { cadastro, error, next } = await searchParams;
   const nextPath = sanitizeNextPath(next);
 
   const session = await getCurrentSession();
   await redirectIfAccountDeletionPending(session);
-  if (session) {
+  if (session && cadastro !== "existente") {
     redirect(nextPath ?? ROUTES.home);
   }
 
-  return (
-    <AuthShell title={t.magicLink.title} subtitle={t.magicLink.subtitle}>
+  const form = (
+    <>
       {error ? (
         <Alert variant="destructive" className="mb-4">
           <AlertDescription>{t.magicLink.invalidOrExpired}</AlertDescription>
         </Alert>
       ) : null}
-      <MagicLinkForm next={nextPath} />
+      <MagicLinkForm next={nextPath} hideBackLink={session !== null} />
+    </>
+  );
+
+  return (
+    <AuthShell title={t.magicLink.title} subtitle={t.magicLink.subtitle}>
+      {session ? (
+        <>
+          <AlreadySignedIn email={session.email} next={nextPath} />
+          <div className="border-border mt-6 border-t pt-4">{form}</div>
+        </>
+      ) : (
+        form
+      )}
     </AuthShell>
   );
 }

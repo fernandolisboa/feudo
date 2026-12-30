@@ -152,7 +152,7 @@ describe.each(actions)("$name", ({ run, service }) => {
     expect(await run("household-other")).toEqual({
       status: "error",
       message:
-        "Você trocou de casa em outra aba, então nada foi feito aqui. Recarregue a página e tente de novo.",
+        "Esta tela é de uma casa que não está mais aberta aqui, então nada foi feito. Recarregue a página para ver a casa atual.",
     });
     expect(service).not.toHaveBeenCalled();
   });

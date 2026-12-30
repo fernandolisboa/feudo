@@ -1,35 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentSessionMock = vi.hoisted(() => vi.fn());
 const redirectIfPendingMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/modules/auth", () => ({
+vi.mock("@/modules/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/auth")>()),
   getCurrentSession: getCurrentSessionMock,
   redirectIfAccountDeletionPending: redirectIfPendingMock,
-  SignedInAs: ({ email, next }: { email: string; next?: string }) => (
-    <p>
-      signed in as {email}, next {next}
-    </p>
-  ),
-  AuthShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  ResendVerificationByEmailForm: () => <p>resend by email</p>,
-  ResendVerificationForm: () => null,
-  sanitizeNextPath: (next: string | undefined) => next ?? null,
-  withNextPath: (path: string) => path,
-  t: {
-    verifyEmail: {
-      title: "Confirm",
-      body: "We sent a link to {email}.",
-      bodyMissingEmail: "No email.",
-      backToSignIn: "Back",
-      linkExpired: "Link expired.",
-      signUpAgain: "Sign up again",
-    },
-  },
 }));
+
+import { t } from "@/modules/auth";
 
 import VerifyEmailPage from "./page";
 
@@ -50,14 +32,16 @@ describe("VerifyEmailPage", () => {
       }),
     );
 
-    expect(screen.getByText("We sent a link to a$&b$'c$`d@example.com.")).not.toBeNull();
+    expect(
+      screen.getByText(t.verifyEmail.body.replace("{email}", () => "a$&b$'c$`d@example.com")),
+    ).not.toBeNull();
   });
 
   it("offers a new link when the confirmation link no longer works", async () => {
     render(await VerifyEmailPage({ searchParams: Promise.resolve({ link: "expirado" }) }));
 
-    expect(screen.getByText("Link expired.")).not.toBeNull();
-    expect(screen.getByText("resend by email")).not.toBeNull();
+    expect(screen.getByText(t.verifyEmail.linkExpired)).not.toBeNull();
+    expect(screen.getByRole("button", { name: t.verifyEmail.sendNewLink })).not.toBeNull();
   });
 
   const views: [string, Record<string, string>][] = [
@@ -71,13 +55,13 @@ describe("VerifyEmailPage", () => {
     async (_name, params) => {
       render(await VerifyEmailPage({ searchParams: Promise.resolve(params) }));
 
-      expect(screen.getByRole("link", { name: "Back" })).not.toBeNull();
-      expect(screen.queryByText(/^signed in as/)).toBeNull();
+      expect(screen.getByRole("link", { name: t.verifyEmail.backToSignIn })).not.toBeNull();
+      expect(screen.queryByRole("button", { name: "Trocar de conta" })).toBeNull();
     },
   );
 
   it.each(views)(
-    "says who is signed in and offers to switch instead of the links (%s)",
+    "says who is signed in and offers to go on or switch instead of the links (%s)",
     async (_name, params) => {
       getCurrentSessionMock.mockResolvedValue({ email: "a@example.com" });
 
@@ -87,10 +71,32 @@ describe("VerifyEmailPage", () => {
         }),
       );
 
-      expect(screen.getByText("signed in as a@example.com, next /convite/abc")).not.toBeNull();
-      expect(screen.queryByRole("link")).toBeNull();
+      expect(screen.getByText("Você entrou como a@example.com.")).not.toBeNull();
+      expect(screen.getByRole("button", { name: "Trocar de conta" })).not.toBeNull();
+      expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+        "/convite/abc",
+      ]);
     },
   );
+
+  it("tells whoever is signed in the link expired before offering a link for another sign-up", async () => {
+    getCurrentSessionMock.mockResolvedValue({ email: "a@example.com" });
+
+    const { container } = render(
+      await VerifyEmailPage({ searchParams: Promise.resolve({ link: "expirado" }) }),
+    );
+
+    const text = container.textContent;
+    const order = [
+      "Este link de confirmação é inválido ou expirou.",
+      "Você entrou como a@example.com.",
+      "Para confirmar outro cadastro, informe o e-mail dele e receba um novo link.",
+      t.verifyEmail.sendNewLink,
+    ].map((part) => text.indexOf(part));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order[0]).toBeGreaterThan(-1);
+    expect(text).not.toContain(t.verifyEmail.linkExpired);
+  });
 
   it("sends whoever asked to be deleted to cancel it, as the other entry pages do", async () => {
     await VerifyEmailPage({ searchParams: Promise.resolve({}) });

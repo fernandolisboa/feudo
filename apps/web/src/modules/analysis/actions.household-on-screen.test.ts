@@ -42,7 +42,7 @@ import {
 
 const idle = { status: "idle" } as const;
 const CHANGED =
-  "Você trocou de casa em outra aba, então nada foi feito aqui. Recarregue a página e tente de novo.";
+  "Esta tela é de uma casa que não está mais aberta aqui, então nada foi feito. Recarregue a página para ver a casa atual.";
 
 function form(entries: Record<string, string>, householdId: string | undefined): FormData {
   const formData = new FormData();

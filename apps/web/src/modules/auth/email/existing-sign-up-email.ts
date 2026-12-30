@@ -9,13 +9,15 @@ export function buildExistingSignUpEmail(
   emailVerified: boolean,
   next: string | null,
 ): EmailCopy {
+  // Both pages otherwise send a signed-in browser straight home. The flag names no address.
+  const existing = "?cadastro=existente";
   return emailVerified
     ? renderEmail(t.existingSignUpEmail, {
-        signInUrl: withNextPath(`${baseURL}/entrar`, next),
+        signInUrl: withNextPath(`${baseURL}/entrar${existing}`, next),
         resetUrl: withNextPath(`${baseURL}/esqueci-a-senha`, next),
       })
     : renderEmail(t.unconfirmedSignUpEmail, {
         resetUrl: withNextPath(`${baseURL}/esqueci-a-senha`, next),
-        magicLinkUrl: withNextPath(`${baseURL}/entrar/link-magico`, next),
+        magicLinkUrl: withNextPath(`${baseURL}/entrar/link-magico${existing}`, next),
       });
 }
