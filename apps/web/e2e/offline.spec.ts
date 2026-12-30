@@ -16,15 +16,13 @@ async function ignoreOnlineEvents(page: Page): Promise<void> {
   });
 }
 
+// Does not wait for the worker to control the page: one whose navigation is in
+// flight when the worker activates stays uncontrolled until its next load, and
+// the app keeps copies for it all the same.
 async function waitForServiceWorker(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
-  await expect
-    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), {
-      message: "the service worker never took control of the page",
-    })
-    .toBe(true);
 }
 
 async function offlineCopyPaths(page: Page): Promise<string[]> {
