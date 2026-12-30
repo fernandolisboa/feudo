@@ -11,11 +11,11 @@ export default defineConfig({
   test: {
     include: ["src/**/*.integration.test.ts"],
     environment: "node",
-    fileParallelism: false,
-    // Default 5000ms is too tight for tests that make many sequential round
-    // trips to a real, remote Postgres project (several already ran past
-    // 4s in CI before this); 20s gives headroom without masking a genuinely
-    // hung test.
+    globalSetup: ["src/platform/db/test/global-setup.ts"],
+    setupFiles: ["src/platform/db/test/worker-setup.ts"],
+    // Each worker owns one database cloned from the migrated template, so
+    // files run side by side while the tests inside a file stay in order.
+    maxWorkers: 4,
     testTimeout: 20000,
   },
 });

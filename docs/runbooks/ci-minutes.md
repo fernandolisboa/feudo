@@ -109,6 +109,12 @@ the higher figure when deciding whether an extra push is worth it; use the total
 real billed minutes rather than averages, when reasoning about where the month went. The average
 pull request spent 3.9 runs and 27 minutes.
 
+Those figures predate 2026-12-30, when `integration` moved from the `feudo-preview` project to a
+Postgres inside the runner. By then the suite had grown to 897 tests, run one at a time, each making
+many round trips to Neon: six green runs on 2026-12-29 took between 7 and 51 minutes for the tests
+alone. The likely cause of the spread is how far each runner sat from the database; it was not
+measured.
+
 ## Keeping the burn down
 
 The workflow files already do what configuration can do:
@@ -136,4 +142,5 @@ full suite, so:
 ## Related
 
 - `.github/workflows/ci.yml`, `.github/workflows/migrate-production.yml`
-- `docs/runbooks/database.md` for what `integration` does to the `feudo-preview` project
+- `docs/runbooks/database.md` for how `integration` runs and what `e2e` does to the `feudo-preview`
+  project

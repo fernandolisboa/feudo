@@ -9,9 +9,9 @@ environment:
   write outside migrations is requesting a bank re-read (`sync.md`, "Re-reading further back"),
   with the owner's yes and a short-lived backup branch.
 - **`feudo-preview` (preview)**: a separate, free Neon project used by both Vercel Preview and
-  Development env and by CI. It never receives a copy of production data — there is no restore
+  Development env and by CI's `e2e` job. It never receives a copy of production data — there is no restore
   step between the two projects — so it structurally cannot leak production personal data
-  (ADR-0008). CI treats it as disposable: every `integration` job run drops and recreates its
+  (ADR-0008). CI treats it as disposable: every `e2e` job run drops and recreates its
   schema before migrating, so schema drift left over from any other branch never survives into the
   next run.
 
@@ -26,22 +26,21 @@ resolve to host `ep-late-flower-…`. The marketplace integration injects static
 variables — it creates no Neon branch per deployment, in either project.
 
 This leaves one known gap: because Preview and Development share the single `feudo-preview`
-project, a Preview deployment (for any PR) can hit that project at the same moment CI's
-`integration` job is running a schema reset against it. Acceptable for now — the `preview-db`
-concurrency group only serializes CI runs against each other, not against Vercel Preview traffic —
-and closes once E2E lands and needs its own predictable schema.
+project, a Preview deployment (for any PR) can hit that project at the same moment another run's
+`e2e` job is resetting its schema. Acceptable for now: the `preview-db` concurrency group only
+serializes CI runs against each other, not against Vercel Preview traffic.
 
 ## Secrets and variables
 
-| name                          | kind                    | where                                                                                                          | used by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ----------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL_PREVIEW`        | GitHub Actions secret   | this repo                                                                                                      | CI `integration` job: resets the `feudo-preview` project's schema, migrates it, runs `pnpm test:integration`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `DATABASE_RESET_ALLOWED_HOST` | GitHub Actions variable | this repo (`vars.DATABASE_RESET_ALLOWED_HOST`)                                                                 | CI `integration` and `e2e` jobs' reset, migrate and integration-test steps, and every local shell or `.env.local` that connects to the preview project: must equal `new URL(DATABASE_URL).hostname` (see "The connection guard" below)                                                                                                                                                                                                                                                                                                                                                                                        |
-| `DATABASE_URL_PRODUCTION`     | GitHub Actions secret   | this repo, `production` environment only                                                                       | CI `migrate-production` job: the only place this connection string is read outside the owner's own terminal                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `DATABASE_PRODUCTION_HOST`    | GitHub Actions variable | this repo, both at repo level (`vars.DATABASE_PRODUCTION_HOST`) and duplicated in the `production` environment | CI `migrate-production` job's guard and migrate steps (read the `production` environment copy; the migrate step needs it because the connection guard only admits the production host when it is declared); also the belt-and-braces refusal in `assertDatabaseResetAllowed` in the `integration` and `e2e` jobs' reset and integration-test steps (read the repo-level copy, since those jobs have no `environment:`). Deliberately absent from the preview migrate steps: without it, a preview connection string repointed at production is refused by the allowed-host check instead of admitted by `drizzle-kit migrate` |
-| `DATABASE_URL`                | Vercel env              | Production, Preview, Development                                                                               | the app itself, read by `apps/web/src/platform/db/client.ts`; Preview and Development point at `feudo-preview`, Production at `feudo`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `DATABASE_RESET_ALLOWED_HOST` | Vercel env              | Preview, Development                                                                                           | the connection guard in `getDb()` on Preview deployments (and in `next dev` after `vercel env pull --environment=development`): must equal the `feudo-preview` pooler host, the same value as the GitHub variable                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `DATABASE_PRODUCTION_HOST`    | Vercel env              | Production                                                                                                     | the connection guard in `getDb()` on Production deployments: must equal the `feudo` pooler host, the same value as the GitHub variable. Both Vercel variables must exist before a deployment that carries the guard, or every database call on that deployment is refused                                                                                                                                                                                                                                                                                                                                                     |
+| name                          | kind                    | where                                                                                                          | used by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL_PREVIEW`        | GitHub Actions secret   | this repo                                                                                                      | CI `e2e` job: resets the `feudo-preview` project's schema, migrates it and seeds market indicators                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `DATABASE_RESET_ALLOWED_HOST` | GitHub Actions variable | this repo (`vars.DATABASE_RESET_ALLOWED_HOST`)                                                                 | CI `e2e` job's reset, migrate and seed steps, and every local shell or `.env.local` that connects to the preview project: must equal `new URL(DATABASE_URL).hostname` (see "The connection guard" below)                                                                                                                                                                                                                                                                                                                                                                                     |
+| `DATABASE_URL_PRODUCTION`     | GitHub Actions secret   | this repo, `production` environment only                                                                       | CI `migrate-production` job: the only place this connection string is read outside the owner's own terminal                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `DATABASE_PRODUCTION_HOST`    | GitHub Actions variable | this repo, both at repo level (`vars.DATABASE_PRODUCTION_HOST`) and duplicated in the `production` environment | CI `migrate-production` job's guard and migrate steps (read the `production` environment copy; the migrate step needs it because the connection guard only admits the production host when it is declared); also the belt-and-braces refusal in `assertDatabaseResetAllowed` in the `e2e` job's reset and seed steps (read the repo-level copy, since that job has no `environment:`). Deliberately absent from the preview migrate steps: without it, a preview connection string repointed at production is refused by the allowed-host check instead of admitted by `drizzle-kit migrate` |
+| `DATABASE_URL`                | Vercel env              | Production, Preview, Development                                                                               | the app itself, read by `apps/web/src/platform/db/client.ts`; Preview and Development point at `feudo-preview`, Production at `feudo`                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `DATABASE_RESET_ALLOWED_HOST` | Vercel env              | Preview, Development                                                                                           | the connection guard in `getDb()` on Preview deployments (and in `next dev` after `vercel env pull --environment=development`): must equal the `feudo-preview` pooler host, the same value as the GitHub variable                                                                                                                                                                                                                                                                                                                                                                            |
+| `DATABASE_PRODUCTION_HOST`    | Vercel env              | Production                                                                                                     | the connection guard in `getDb()` on Production deployments: must equal the `feudo` pooler host, the same value as the GitHub variable. Both Vercel variables must exist before a deployment that carries the guard, or every database call on that deployment is refused                                                                                                                                                                                                                                                                                                                    |
 
 Secrets are set once, in this repo, through the GitHub CLI — never pasted into a workflow file or
 committed:
@@ -74,15 +73,15 @@ repo. `DATABASE_URL_PREVIEW` is the pooled connection string for the `feudo-prev
 both from the Neon console or `vercel env pull` once the project exists. `--env production` scopes
 `DATABASE_URL_PRODUCTION` and one copy of `DATABASE_PRODUCTION_HOST` to the GitHub `production`
 environment, which only `migrate-production` runs under; the second, unscoped `gh variable set
-DATABASE_PRODUCTION_HOST` call is deliberate and not a duplicate to clean up — the `integration` and
-`e2e` jobs have no `environment:` and so can only read the repo-level copy for their belt-and-braces
+DATABASE_PRODUCTION_HOST` call is deliberate and not a duplicate to clean up — the `e2e`
+job has no `environment:` and so can only read the repo-level copy for its belt-and-braces
 reset-guard check. Because `DATABASE_RESET_ALLOWED_HOST` and `DATABASE_PRODUCTION_HOST` are not
 secrets (they are hostnames, not credentials) they are GitHub Actions **variables**, not secrets.
 Each value must equal its project's pooler host once both sides are normalised the same way
 `databaseHost()` does (lowercased, trailing dot stripped, `-pooler` suffix stripped from the first
 label) — not necessarily byte-for-byte identical.
 
-If `DATABASE_URL_PREVIEW` or `DATABASE_RESET_ALLOWED_HOST` is absent, the `integration` job's
+If `DATABASE_URL_PREVIEW` or `DATABASE_RESET_ALLOWED_HOST` is absent, the `e2e` job's
 reset step fails loudly (drizzle/Postgres errors under `CI`, or `DatabaseResetNotAllowedError` from
 the guard) rather than skipping silently. If `DATABASE_URL_PRODUCTION` or
 `DATABASE_PRODUCTION_HOST` is absent or mismatched, the `migrate-production` job's guard step fails
@@ -90,8 +89,24 @@ the job before any migration runs (see "Production migrations" below).
 
 ## What the `integration` job does
 
-On every push and pull request, once the `ci` job passes, `integration` runs against
-`DATABASE_URL_PREVIEW`:
+On every pull request that changes more than Markdown, once the `ci` job passes, `integration` runs
+`pnpm test:integration` against a Postgres inside the runner. It holds no secret and never connects
+to Neon, so runs of different branches share nothing: they neither queue behind nor cancel each
+other. Two service containers, both pinned by digest:
+
+- **`postgres`**: the major version `feudo` and `feudo-preview` run (18), with Neon's collation
+  (`C.UTF-8`, builtin provider) so text sorts as it does in production. Its data lives in memory
+  (`--tmpfs`), because every test truncates every table and waiting for a disk on each one is most
+  of the cost. When production changes major version, change this image in the same pull request.
+- **`wsproxy`**: Neon's own WebSocket-to-TCP bridge. The app's driver speaks only WebSocket, so this
+  is what lets the tests exercise the real `getDb()` against a plain Postgres.
+
+"Integration tests" below describes how the suite uses them.
+
+## What the `e2e` job does to `feudo-preview`
+
+`e2e` tests a Vercel Preview deployment, whose database is `feudo-preview`, so it prepares that
+project first:
 
 1. **Reset the preview project's schema** (`pnpm --filter @feudo/web db:reset-schema`): drops the
    `public` schema and Drizzle's `drizzle` migrations schema, cascading, then recreates an empty
@@ -103,11 +118,11 @@ On every push and pull request, once the `ci` job passes, `integration` runs aga
    now-empty schema, which also recreates the `drizzle` migrations schema. The step carries
    `DATABASE_RESET_ALLOWED_HOST` because `drizzle.config.ts` runs the connection guard, and not
    `DATABASE_PRODUCTION_HOST`, so a mispointed preview secret can only ever be refused here.
-3. **Integration tests** (`pnpm test:integration`): runs `apps/web`'s integration Vitest project
-   against the freshly migrated schema.
+3. **Seed market indicators** (`pnpm --filter @feudo/web db:seed-e2e`).
 
-The `integration` job holds a `preview-db` concurrency group with `cancel-in-progress: false`, so
-two runs that share the one `feudo-preview` project never reset or migrate it at the same time.
+The job holds the `preview-db` concurrency group with `cancel-in-progress: false`, so two runs never
+reset or migrate `feudo-preview` at the same time. GitHub keeps one running and one pending job per
+group: with three runs at once, the pending `e2e` is cancelled by the newer one and needs a re-run.
 `DATABASE_URL` and `DATABASE_RESET_ALLOWED_HOST` are set per step, only on the steps that need
 them, not at job level.
 
@@ -132,7 +147,7 @@ only workflow that runs on push:
    only. Nothing resets or drops anything — `db:reset` and `db:reset-schema` never appear in this
    job, and `assertDatabaseResetAllowed` also refuses outright whenever `DATABASE_URL`'s host
    matches `DATABASE_PRODUCTION_HOST` (see "The reset guard" below), so even a copy-pasted step
-   from the `integration` job would fail closed instead
+   from the `e2e` job would fail closed instead
    of dropping the production schema.
 
 The workflow holds a `production-db` concurrency group with `cancel-in-progress: false`, separate
@@ -296,10 +311,33 @@ guard ignores on purpose.
 notice and exits 0 locally, and fails loudly (exit 1) when `CI` is set. `pnpm test` (unit tests,
 `packages/core` and `apps/web`) never needs a database.
 
-Tests use the `withTestDb` helper (`apps/web/src/platform/db/test/harness.ts`): it truncates every table in
-the `public` schema before the test body runs, so each test starts from a known-empty state.
-Running it locally requires `DATABASE_RESET_ALLOWED_HOST` (see above) and a schema that has already
-been migrated.
+The suite needs a Postgres that is reachable through a WebSocket proxy on `localhost:5433`. The
+driver is pointed at that proxy unconditionally, and the proxy forwards to the one Postgres it was
+started against whatever `DATABASE_URL` says, so the suite cannot reach a Neon project. With Docker:
+
+```
+docker network create feudo-test
+docker run -d --name feudo-test-postgres --network feudo-test --tmpfs /var/lib/postgresql \
+  -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_INITDB_ARGS="--locale-provider=builtin --locale=C.UTF-8" postgres:18-alpine
+docker run -d --name feudo-test-wsproxy --network feudo-test -p 5433:80 -e LISTEN_PORT=:80 \
+  -e APPEND_PORT=feudo-test-postgres:5432 -e ALLOW_ADDR_REGEX='^feudo-test-postgres:5432$' \
+  ghcr.io/neondatabase/wsproxy:latest
+
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres \
+DATABASE_RESET_ALLOWED_HOST=localhost \
+  pnpm test:integration
+```
+
+Before the first test, `apps/web/src/platform/db/test/global-setup.ts` creates
+`feudo_test_template`, applies every committed migration to it and clones it once per Vitest worker
+(`feudo_test_1`, `feudo_test_2`, …), dropping what a previous run left. Each worker connects only to
+its own database, so test files run in parallel (`maxWorkers` in `vitest.integration.config.mts`)
+while the tests inside a file run in order. Nothing has to be migrated by hand.
+
+Tests use the `withTestDb` helper (`apps/web/src/platform/db/test/harness.ts`): it truncates every
+table in the `public` schema of the worker's database before the test body runs, so each test starts
+from a known-empty state.
 
 ## Health check
 
