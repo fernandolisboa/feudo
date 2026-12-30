@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 async function openDialog() {
-  fireEvent.click(screen.getByRole("button", { name: t.connections.renameAction }));
+  fireEvent.click(screen.getByRole("button", { name: /^Renomear / }));
   await screen.findByRole("dialog");
 }
 

@@ -19,6 +19,7 @@ import { interpolate } from "@/lib/interpolate";
 
 import { deleteConnectionAction } from "../actions";
 import { t } from "../strings";
+import { useAnnouncedAction } from "./announcements";
 import { catchRejectedRequest } from "./catch-rejected-request";
 
 const deleteConnection = catchRejectedRequest(deleteConnectionAction);
@@ -30,7 +31,20 @@ export function DeleteConnectionDialog(props: DeleteConnectionDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>
+      <DialogTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={interpolate(
+              t.connections.deleteActionFor,
+              "{institution}",
+              props.institutionName,
+            )}
+          />
+        }
+      >
         {t.connections.deleteAction}
       </DialogTrigger>
       <DialogContent>
@@ -50,7 +64,8 @@ function DeleteConnectionForm({
   onClose: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
-  const [state, formAction, isPending] = useActionState(deleteConnection, initialActionState);
+  const announcedDelete = useAnnouncedAction(deleteConnection);
+  const [state, formAction, isPending] = useActionState(announcedDelete, initialActionState);
   useHoldDialog(holdWhile, isPending);
   // An effect rather than useCloseOnSuccess, which would set the parent's state
   // while this child renders.

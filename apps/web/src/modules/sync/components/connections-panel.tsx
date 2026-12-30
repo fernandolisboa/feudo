@@ -65,11 +65,7 @@ export function ConnectionsPanel({
               <div className="flex flex-col">
                 <span className="font-medium">{connection.institutionName}</span>
                 <span className="text-muted-foreground text-xs tabular-nums">
-                  {interpolate(
-                    t.connections.accountsCount,
-                    "{count}",
-                    String(connection.accountsCount),
-                  )}
+                  {accountsCountText(connection.accountsCount)}
                   {" · "}
                   {connection.lastSyncedAt
                     ? interpolate(
@@ -110,6 +106,12 @@ export function ConnectionsPanel({
       )}
     </div>
   );
+}
+
+function accountsCountText(count: number): string {
+  return count === 1
+    ? t.connections.accountsCountOne
+    : interpolate(t.connections.accountsCount, "{count}", String(count));
 }
 
 function ConnectionAccounts({
