@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Announcements, toastStrings, useAnnouncedAction } from "./toast";
@@ -22,12 +22,27 @@ function Saver({ removeItself = false }: { removeItself?: boolean }) {
   ) : null;
 }
 
-function renderPage(props: { removeItself?: boolean } = {}) {
+function NoteField() {
+  const fieldRef = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" onClick={() => fieldRef.current?.focus()}>
+        Anotar
+      </button>
+      <input ref={fieldRef} name="Nota" aria-label="Nota" />
+    </>
+  );
+}
+
+function renderPage(props: { removeItself?: boolean; onOther?: () => void } = {}) {
   return render(
     <>
       <Announcements>
         <Saver {...props} />
-        <button type="button">Outro</button>
+        <button type="button" onClick={props.onOther}>
+          Outro
+        </button>
+        <NoteField />
       </Announcements>
       <button type="button">Fora</button>
     </>,
@@ -41,6 +56,26 @@ const focus = (element: HTMLElement) => {
     element.focus();
   });
 };
+const field = () => screen.getByRole("textbox", { name: "Nota" });
+const tabTo = (element: HTMLElement) => {
+  act(() => {
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Tab" });
+    element.focus();
+  });
+};
+const press = async (element: HTMLElement, pointer: "mouse" | "touch" = "mouse") => {
+  fireEvent.pointerDown(element);
+  if (pointer === "touch") {
+    fireEvent.pointerUp(element);
+  }
+  fireEvent.mouseDown(element);
+  focus(element);
+  if (pointer === "mouse") {
+    fireEvent.pointerUp(element);
+  }
+  fireEvent.mouseUp(element);
+  await activate(element);
+};
 const activate = async (element: HTMLElement) => {
   await act(async () => {
     fireEvent.click(element);
@@ -52,7 +87,43 @@ const rect = (top: number, bottom: number) => new DOMRect(0, top, 300, bottom - 
 let rects: Map<string, DOMRect>;
 let scrolled: ReturnType<typeof vi.fn<(element: Element, options: unknown) => void>>;
 
+// jsdom's own :focus-visible leaks state between tests and is wrong after Enter or Tab, so the
+// browsers' rule stands in for it: decided on focus, from the last input or a text field.
+let keyboard: boolean;
+let focusVisible: WeakSet<EventTarget>;
+const onKeyDown = () => {
+  keyboard = true;
+};
+const onPointer = () => {
+  keyboard = false;
+};
+const onFocus = ({ target }: Event) => {
+  if (!(target instanceof Element)) {
+    return;
+  }
+  if (keyboard || target instanceof HTMLInputElement) {
+    focusVisible.add(target);
+  } else {
+    focusVisible.delete(target);
+  }
+};
+const modality = [
+  ["keydown", onKeyDown],
+  ["pointerdown", onPointer],
+  ["mousedown", onPointer],
+  ["focus", onFocus],
+] as const;
+
 beforeEach(() => {
+  keyboard = true;
+  focusVisible = new WeakSet();
+  for (const [type, listener] of modality) {
+    window.addEventListener(type, listener, true);
+  }
+  const matches = Reflect.get(Element.prototype, "matches");
+  vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selectors) {
+    return selectors === ":focus-visible" ? focusVisible.has(this) : matches.call(this, selectors);
+  });
   rects = new Map();
   scrolled = vi.fn();
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
@@ -61,7 +132,9 @@ beforeEach(() => {
         ? "body"
         : this.getAttribute("role") === "group"
           ? "message"
-          : this.textContent;
+          : this instanceof HTMLInputElement
+            ? this.name
+            : this.textContent;
     return rects.get(name) ?? rect(0, 0);
   });
   Element.prototype.scrollIntoView = function (this: Element, options) {
@@ -71,6 +144,9 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  for (const [type, listener] of modality) {
+    window.removeEventListener(type, listener, true);
+  }
   vi.restoreAllMocks();
   Reflect.deleteProperty(Element.prototype, "scrollIntoView");
 });
@@ -145,7 +221,7 @@ describe("a message over the focused element", () => {
   it("scrolls the element that already had the focus clear as it appears, without animating", async () => {
     rects.set("Salvar", rect(620, 656));
     renderPage();
-    focus(button("Salvar"));
+    tabTo(button("Salvar"));
 
     await activate(button("Salvar"));
 
@@ -160,7 +236,7 @@ describe("a message over the focused element", () => {
     renderPage();
     await activate(button("Salvar"));
 
-    focus(button("Outro"));
+    tabTo(button("Outro"));
 
     expect(scrolled.mock.calls.map(([element]) => element)).toEqual([button("Outro")]);
   });
@@ -183,8 +259,8 @@ describe("a message over the focused element", () => {
     renderPage();
     await activate(button("Salvar"));
 
-    focus(button("Outro"));
-    focus(dismiss());
+    tabTo(button("Outro"));
+    tabTo(dismiss());
 
     expect(scrolled).not.toHaveBeenCalled();
   });
@@ -195,8 +271,79 @@ describe("a message over the focused element", () => {
     await activate(button("Salvar"));
     await activate(dismiss());
 
-    focus(button("Outro"));
+    tabTo(button("Outro"));
 
     expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it("does not scroll when a covered button is clicked, and runs its handler", async () => {
+    rects.set("Outro", rect(640, 676));
+    const onOther = vi.fn();
+    renderPage({ onOther });
+    await activate(button("Salvar"));
+
+    await press(button("Outro"));
+
+    expect(onOther).toHaveBeenCalledTimes(1);
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it("does not scroll as it appears over a button that was focused by mouse", async () => {
+    rects.set("Salvar", rect(620, 656));
+    renderPage();
+
+    await press(button("Salvar"));
+
+    expect(screen.getByText(MESSAGE)).not.toBeNull();
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it("scrolls a covered button reached with Tab after the mouse was used", async () => {
+    rects.set("Outro", rect(640, 676));
+    renderPage();
+    await press(button("Salvar"));
+
+    tabTo(button("Outro"));
+
+    expect(scrolled.mock.calls.map(([element]) => element)).toEqual([button("Outro")]);
+  });
+
+  it.each(["mouse", "touch"] as const)(
+    "does not scroll while a covered text field is pressed (%s)",
+    async (pointer) => {
+      rects.set("Nota", rect(640, 676));
+      renderPage();
+      await activate(button("Salvar"));
+
+      await press(field(), pointer);
+
+      expect(document.activeElement).toBe(field());
+      expect(scrolled).not.toHaveBeenCalled();
+    },
+  );
+
+  it("scrolls a covered text field that a click handler focuses", async () => {
+    rects.set("Nota", rect(640, 676));
+    renderPage();
+    await activate(button("Salvar"));
+
+    await press(button("Anotar"));
+
+    expect(scrolled.mock.calls.map(([element]) => element)).toEqual([field()]);
+  });
+
+  it.each([
+    ["a key is pressed", () => fireEvent.keyDown(document.body, { key: "Tab" })],
+    ["the pointer is cancelled", () => fireEvent.pointerCancel(document.body)],
+  ])("scrolls again after a press with no click, once %s", async (_name, release) => {
+    rects.set("Nota", rect(640, 676));
+    renderPage();
+    await activate(button("Salvar"));
+    fireEvent.pointerDown(document.body);
+
+    release();
+    focus(field());
+
+    expect(scrolled.mock.calls.map(([element]) => element)).toEqual([field()]);
   });
 });
