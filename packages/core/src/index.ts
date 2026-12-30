@@ -279,6 +279,8 @@ export {
 } from "./reserve/placement";
 export type { HolderEvidence } from "./reserve/holder";
 export { resolveHolderHash } from "./reserve/holder";
+export type { InstitutionPick, PositionIssuer, PositionIssuerInput } from "./reserve/issuer";
+export { resolvePositionIssuer } from "./reserve/issuer";
 export type { ReserveCoverage } from "./reserve/coverage";
 export { computeReserveCoverage } from "./reserve/coverage";
 

@@ -310,8 +310,8 @@ const ptBR = {
     fgc: "FGC: ainda cabem {amount}",
     fgcoop: "FGCoop: ainda cabem {amount}",
     atLeast: {
-      fgc: "FGC: cabem pelo menos {amount}",
-      fgcoop: "FGCoop: cabem pelo menos {amount}",
+      fgc: "FGC: ainda cabem pelo menos {amount}",
+      fgcoop: "FGCoop: ainda cabem pelo menos {amount}",
     },
     assumedIssuer: "supondo emissão de {institution}",
     holderUnknown: "titular não informado",

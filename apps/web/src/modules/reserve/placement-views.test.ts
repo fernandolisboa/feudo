@@ -7,7 +7,6 @@ import {
   buildCurrentReserveTile,
   buildPlacementViews,
   indicatorsLabel,
-  resolveInstitutionId,
   TOP_PLACEMENTS,
 } from "./placement-views";
 import type { ReservePositionRow } from "./repository";
@@ -70,21 +69,6 @@ const TESOURO = row({
   rateType: "other",
   ratePpm: 1_000_000,
   connectionLabel: "MeuPluggy",
-});
-
-describe("resolveInstitutionId", () => {
-  it("uses the household's pick over the connection label", () => {
-    expect(resolveInstitutionId(row({ accountId: "a", institutionId: "btg" }))).toBe("btg");
-  });
-
-  it("falls back to the connection label", () => {
-    expect(resolveInstitutionId(row({ accountId: "a" }))).toBe("inter");
-    expect(resolveInstitutionId(row({ accountId: "a", connectionLabel: "MeuPluggy" }))).toBeNull();
-  });
-
-  it("treats an unlisted issuer as unknown, even when the label matches", () => {
-    expect(resolveInstitutionId(row({ accountId: "a", institutionId: "unlisted" }))).toBeNull();
-  });
 });
 
 describe("buildPlacementViews", () => {
@@ -315,16 +299,20 @@ describe("the issuer of a bank-issued instrument", () => {
   const viewsOf = (position: ReservePositionRow) =>
     buildPlacementViews([position], RATES, TODAY, []);
 
+  const institutionOf = (position: ReservePositionRow) =>
+    viewsOf(position).positions[0]?.institutionLabel;
+
   it("is the household's pick, then the provider's issuer, then the connection label", () => {
-    expect(resolveInstitutionId({ ...btg, institutionId: "inter" })).toBe("inter");
-    expect(resolveInstitutionId({ ...btg, institutionId: "unlisted" })).toBeNull();
-    expect(resolveInstitutionId(btg)).toBe("btg");
-    expect(resolveInstitutionId(brokered)).toBe("xp");
+    expect(institutionOf({ ...btg, institutionId: "inter" })).toBe("Inter");
+    expect(institutionOf({ ...btg, institutionId: "unlisted" })).toBe("XP Investimentos");
+    expect(institutionOf(btg)).toBe("BTG Pactual");
+    expect(institutionOf(brokered)).toBe("XP");
+    expect(viewsOf({ ...btg, institutionId: "unlisted" }).ranking.excluded[0]?.reasonsLabel).toBe(
+      t.ranking.reasons.institution_unknown,
+    );
   });
 
   it("is never the broker's when the provider names an issuer outside the list", () => {
-    expect(resolveInstitutionId(unlisted)).toBeNull();
-
     const views = viewsOf(unlisted);
     expect(views.ranking.excluded).toEqual([
       {
@@ -339,7 +327,7 @@ describe("the issuer of a bank-issued instrument", () => {
   });
 
   it("leaves a deposit to the connection label, whatever issuer arrives", () => {
-    expect(resolveInstitutionId({ ...btg, type: "checking", productType: null })).toBe("xp");
+    expect(institutionOf({ ...btg, type: "checking", productType: null })).toBe("XP");
   });
 
   it("is said to be assumed only when it comes from the connection label", () => {
@@ -373,13 +361,13 @@ describe("a position whose holder is unknown", () => {
 
   it("says at least this much still fits", () => {
     expect(guaranteeOf(anonymous)).toBe(
-      "FGC: cabem pelo menos R$\u00a0239.749,25, titular não informado",
+      "FGC: ainda cabem pelo menos R$\u00a0239.749,25, titular não informado",
     );
   });
 
   it("says both that the holder is unknown and that the issuer is assumed", () => {
     expect(guaranteeOf({ ...anonymous, issuerCnpj: null })).toBe(
-      "FGC: cabem pelo menos R$\u00a0239.749,25, supondo emissão de Inter; titular não informado",
+      "FGC: ainda cabem pelo menos R$\u00a0239.749,25, supondo emissão de Inter; titular não informado",
     );
   });
 
