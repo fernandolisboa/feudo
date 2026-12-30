@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState } from "react";
 
 import { initialActionState } from "@/lib/action-state";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
@@ -12,6 +12,7 @@ import { askAgainAboutAccountsAction } from "../actions";
 import type { RepeatedPair } from "../repeated-accounts";
 import { t } from "../strings";
 import { catchRejectedRequest } from "./catch-rejected-request";
+import { useFocusAfterRemoval } from "./use-focus-after-removal";
 
 const askAgain = catchRejectedRequest(askAgainAboutAccountsAction);
 
@@ -22,11 +23,12 @@ export function SeparateAnswers({
   householdId: string;
   pairs: RepeatedPair[];
 }) {
+  const sectionRef = useFocusAfterRemoval<HTMLElement>(pairs.length);
   if (pairs.length === 0) {
     return null;
   }
   return (
-    <section className="mt-8">
+    <section ref={sectionRef} className="mt-8">
       <SectionHeader title={t.repeated.answeredTitle} />
       <ul className="divide-border flex flex-col divide-y">
         {pairs.map((pair) => (
@@ -52,7 +54,6 @@ function SeparateAnswer({
     useAnnouncedAction(askAgain),
     initialActionState,
   );
-  const namesId = useId();
   const names = interpolateAll(t.repeated.answered, {
     older: older.accountName,
     olderPerson: older.personName,
@@ -64,8 +65,8 @@ function SeparateAnswer({
 
   return (
     <li className="flex min-h-[var(--density-row)] flex-col gap-2 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <span id={namesId}>{names}</span>
+      <div className="min-w-0 wrap-anywhere">
+        <span>{names}</span>
         {state.status === "error" ? (
           <span role="alert" className="text-destructive mt-1 block">
             {state.message}
@@ -83,7 +84,9 @@ function SeparateAnswer({
           className="w-full sm:w-auto"
           disabled={isPending}
           focusableWhenDisabled
-          aria-label={interpolate(t.repeated.askAgainFor, "{accounts}", names)}
+          aria-label={
+            isPending ? undefined : interpolate(t.repeated.askAgainFor, "{accounts}", names)
+          }
         >
           {isPending ? t.repeated.pending : t.repeated.askAgain}
         </Button>

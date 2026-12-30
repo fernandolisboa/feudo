@@ -77,9 +77,10 @@ export const reserveLiquidityEnum = pgEnum("reserve_liquidity", ["daily", "not_d
 // "unlisted" for an issuer outside it; null means "use the label". A mark is
 // read only while its account is assigned to the same household, so an
 // account moved elsewhere leaves its old household's mark behind, unread.
-// Also written by bank_account_carry_choices (SQL, ADR-0011), which says in
-// `updatedAt`, to the microsecond, that a mark came from another copy of the
-// account: do not rewrite it at a lower precision.
+// Also written by bank_account_carry_choices and
+// bank_account_take_back_reserve_mark (SQL, ADR-0011). carried_from_account_id
+// is the copy of the account whose own mark put this one in the reserve, null once
+// a member saves it; no foreign key, since it only matters while both exist.
 export const reserveMark = pgTable(
   "reserve_mark",
   {
@@ -92,6 +93,7 @@ export const reserveMark = pgTable(
     isReserve: boolean("is_reserve").notNull(),
     liquidity: reserveLiquidityEnum("liquidity"),
     institutionId: text("institution_id"),
+    carriedFromAccountId: text("carried_from_account_id"),
     updatedByUserId: text("updated_by_user_id").references(() => user.id, {
       onDelete: "set null",
     }),

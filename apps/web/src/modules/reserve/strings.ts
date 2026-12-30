@@ -126,8 +126,8 @@ const en = {
       fgcoop: "FGCoop limit reached for this holder",
     },
     limitMayBeReached: {
-      fgc: "FGC limit may be reached: {reasons}",
-      fgcoop: "FGCoop limit may be reached: {reasons}",
+      fgc: "FGC limit may be reached ({reasons})",
+      fgcoop: "FGCoop limit may be reached ({reasons})",
     },
     sovereign: "Tesouro Nacional",
     empty: "No account or investment passes the filter yet.",
@@ -355,8 +355,8 @@ const ptBR = {
       fgcoop: "limite do FGCoop atingido para este titular",
     },
     limitMayBeReached: {
-      fgc: "o limite do FGC pode estar atingido: {reasons}",
-      fgcoop: "o limite do FGCoop pode estar atingido: {reasons}",
+      fgc: "o limite do FGC pode estar atingido ({reasons})",
+      fgcoop: "o limite do FGCoop pode estar atingido ({reasons})",
     },
     sovereign: "Tesouro Nacional",
     empty: "Nenhuma conta ou investimento passa pelo filtro ainda.",

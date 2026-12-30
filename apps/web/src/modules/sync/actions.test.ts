@@ -662,7 +662,7 @@ describe("answering about a repeated account", () => {
     expect(await mergeRepeatedAccountsAction(initialActionState, screenForm(pair))).toEqual({
       status: "success",
       message:
-        "Conjunta, da sua conexão Itaú, ficou fora da casa. O que só ela tinha marcado passou para a conta que ficou, junto com as marcações de reserva e de conta conjunta. Para desfazer, use Contar como outra conta, em Suas conexões.",
+        "Conjunta, da sua conexão Itaú, ficou fora da casa. As marcações que só ela tinha passaram para a conta que ficou. Para desfazer, use Contar como outra conta, em Suas conexões.",
     });
   });
 
@@ -672,7 +672,7 @@ describe("answering about a repeated account", () => {
     expect(await mergeRepeatedAccountsAction(initialActionState, screenForm(pair))).toEqual({
       status: "success",
       message:
-        "Conjunta, que Bia conectou em Itaú, ficou fora da casa. O que só ela tinha marcado passou para a conta que ficou, junto com as marcações de reserva e de conta conjunta. Para desfazer, Bia usa Contar como outra conta, em Suas conexões.",
+        "Conjunta, que Bia conectou em Itaú, ficou fora da casa. As marcações que só ela tinha passaram para a conta que ficou. Para desfazer, Bia usa Contar como outra conta, em Suas conexões.",
     });
     expect(mergeAccountsMock).toHaveBeenCalledWith(pair, expect.anything(), expect.anything());
   });
@@ -692,7 +692,7 @@ describe("answering about a repeated account", () => {
     expect(await askAgainAboutAccountsAction(initialActionState, screenForm(pair))).toEqual({
       status: "success",
       message:
-        "Pronto. Se elas ainda parecerem a mesma conta, a pergunta volta a aparecer aqui. Se as transações provarem que são a mesma, uma delas deixa de contar na próxima atualização.",
+        "Pronto. Se elas ainda parecerem a mesma conta, a pergunta volta a aparecer no alto da página. Se as transações provarem que são a mesma, uma delas deixa de contar na próxima atualização.",
     });
   });
 

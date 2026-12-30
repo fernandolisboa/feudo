@@ -206,7 +206,13 @@ async function say(
   const accountId = await idOf(db, itemId);
   const [first, second] = await rowIds(db, accountId);
   const { isReserve, liquidity, institutionId, subcategory, isInternalTransfer } = said;
-  const mark = { isReserve, liquidity, institutionId, updatedAt: new Date() };
+  const mark = {
+    isReserve,
+    liquidity,
+    institutionId,
+    carriedFromAccountId: null,
+    updatedAt: new Date(),
+  };
   await db
     .insert(reserveMark)
     .values({ householdId: household, accountId, ...mark })
@@ -576,7 +582,7 @@ describe("counted as another account", () => {
       const accountId = await idOf(db, OTHER);
       await db
         .update(reserveMark)
-        .set({ updatedAt: new Date(Date.now() + 1000) })
+        .set({ carriedFromAccountId: null, updatedAt: new Date(Date.now() + 1000) })
         .where(eq(reserveMark.accountId, accountId));
 
       await countHeldAccount(await idOf(db, FIRST), ana.session, db);
@@ -967,7 +973,7 @@ describe("taking a reserve mark back", () => {
       await syncAll(db, items, { [FIRST]: daysAgo(5) });
       await db
         .update(reserveMark)
-        .set({ liquidity: "not_daily", updatedAt: new Date() })
+        .set({ liquidity: "not_daily", carriedFromAccountId: null, updatedAt: new Date() })
         .where(eq(reserveMark.accountId, await idOf(db, OTHER)));
       await syncAll(db, items, { [FIRST]: daysAgo(0) });
       expect(await countedAmong(db, household, [FIRST, OTHER])).toBe(FIRST);
@@ -976,6 +982,47 @@ describe("taking a reserve mark back", () => {
 
       expect(await markOf(db, FIRST)).toMatchObject({ isReserve: true, liquidity: "not_daily" });
       expect(await markOf(db, OTHER)).toMatchObject({ isReserve: true, liquidity: "not_daily" });
+    });
+  });
+
+  it("happens after the original's own mark was edited", async () => {
+    await withCouple(async ({ db, ana, bia, household }) => {
+      const items: Items = { [FIRST]: [busy], [OTHER]: [busy] };
+      await connect(db, items, ana, FIRST);
+      await connect(db, items, bia, OTHER);
+      await choose(db, ana, household, FIRST);
+      await syncAll(db, items, { [FIRST]: daysAgo(5) });
+      await syncAll(db, items, { [FIRST]: daysAgo(0) });
+      await say(db, household, FIRST, { ...ONE_SAYS, isReserve: true });
+
+      await countHeldAccount(await idOf(db, OTHER), bia.session, db);
+
+      expect((await markOf(db, FIRST))?.isReserve).toBe(true);
+      expect((await markOf(db, OTHER))?.isReserve).toBe(false);
+    });
+  });
+
+  it.each([
+    { undone: FIRST, back: {} },
+    { undone: THIRD, back: { [FIRST]: daysAgo(0) } },
+  ])("follows a mark through a third copy ($undone undone)", async ({ undone, back }) => {
+    await withCouple(async ({ db, ana, bia, caio, household }) => {
+      const items: Items = { [FIRST]: [busy], [OTHER]: [busy], [THIRD]: [busy] };
+      await connect(db, items, ana, FIRST);
+      await connect(db, items, bia, OTHER);
+      await connect(db, items, caio, THIRD);
+      await say(db, household, FIRST, { ...ONE_SAYS, isReserve: true });
+      await syncAll(db, items, { [FIRST]: daysAgo(5) });
+      expect(await countedAmong(db, household, [FIRST, OTHER, THIRD])).toBe(OTHER);
+      await syncAll(db, items, { [FIRST]: daysAgo(5), [OTHER]: daysAgo(4) });
+      expect(await countedAmong(db, household, [FIRST, OTHER, THIRD])).toBe(THIRD);
+      await syncAll(db, items, { [FIRST]: daysAgo(5), [OTHER]: daysAgo(4), ...back });
+
+      const owner = undone === FIRST ? ana : caio;
+      await countHeldAccount(await idOf(db, undone), owner.session, db);
+
+      expect((await markOf(db, FIRST))?.isReserve).toBe(true);
+      expect((await markOf(db, THIRD))?.isReserve).toBe(false);
     });
   });
 

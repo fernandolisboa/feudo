@@ -170,8 +170,8 @@ const en = {
     pending: "Saving…",
     merged: {
       other:
-        "{account}, connected by {person} at {institution}, stayed out of the household. What only it had marked went to the one that stayed, along with the reserve and joint-account marks. To undo it, {person} uses Count as another account, under Your connections.",
-      own: "{account}, in your {institution} connection, stayed out of the household. What only it had marked went to the one that stayed, along with the reserve and joint-account marks. To undo it, use Count as another account, under Your connections.",
+        "{account}, connected by {person} at {institution}, stayed out of the household. The marks only it had went to the one that stayed. To undo it, {person} uses Count as another account, under Your connections.",
+      own: "{account}, in your {institution} connection, stayed out of the household. The marks only it had went to the one that stayed. To undo it, use Count as another account, under Your connections.",
     },
     separated: "Noted: they are different accounts, and each one counts.",
     answeredTitle: "Marked as different accounts",
@@ -180,7 +180,7 @@ const en = {
     askAgain: "Ask again",
     askAgainFor: "Ask again: {accounts}",
     askingAgain:
-      "Done. If they still look like the same account, the question shows again here. If the transactions prove they are the same, one of them stops counting at the next update.",
+      "Done. If they still look like the same account, the question shows again at the top of the page. If the transactions prove they are the same, one of them stops counting at the next update.",
     changed: "These accounts have changed since. Reload the page.",
     failed: "Your answer could not be saved. Try again.",
   },
@@ -557,8 +557,8 @@ const ptBR = {
     pending: "Salvando…",
     merged: {
       other:
-        "{account}, que {person} conectou em {institution}, ficou fora da casa. O que só ela tinha marcado passou para a conta que ficou, junto com as marcações de reserva e de conta conjunta. Para desfazer, {person} usa Contar como outra conta, em Suas conexões.",
-      own: "{account}, da sua conexão {institution}, ficou fora da casa. O que só ela tinha marcado passou para a conta que ficou, junto com as marcações de reserva e de conta conjunta. Para desfazer, use Contar como outra conta, em Suas conexões.",
+        "{account}, que {person} conectou em {institution}, ficou fora da casa. As marcações que só ela tinha passaram para a conta que ficou. Para desfazer, {person} usa Contar como outra conta, em Suas conexões.",
+      own: "{account}, da sua conexão {institution}, ficou fora da casa. As marcações que só ela tinha passaram para a conta que ficou. Para desfazer, use Contar como outra conta, em Suas conexões.",
     },
     separated: "Anotado: são contas diferentes, e cada uma conta.",
     answeredTitle: "Marcadas como contas diferentes",
@@ -567,7 +567,7 @@ const ptBR = {
     askAgain: "Perguntar de novo",
     askAgainFor: "Perguntar de novo: {accounts}",
     askingAgain:
-      "Pronto. Se elas ainda parecerem a mesma conta, a pergunta volta a aparecer aqui. Se as transações provarem que são a mesma, uma delas deixa de contar na próxima atualização.",
+      "Pronto. Se elas ainda parecerem a mesma conta, a pergunta volta a aparecer no alto da página. Se as transações provarem que são a mesma, uma delas deixa de contar na próxima atualização.",
     changed: "Essas contas mudaram desde então. Recarregue a página.",
     failed: "Não foi possível salvar sua resposta. Tente de novo.",
   },

@@ -1,3 +1,5 @@
+ALTER TABLE "reserve_mark" ADD COLUMN "carried_from_account_id" text;
+--> statement-breakpoint
 -- What the household chose about an account stays with whichever copy of it
 -- counts (ADR-0005, third amendment of 2026-12-30). Functions, not a service,
 -- because the counted copy can go by a cascade no service runs in.
@@ -68,10 +70,11 @@ BEGIN
     AND (kept."label", kept."shared_since") IS DISTINCT FROM (other."label", other."shared_since");
 
   INSERT INTO "reserve_mark" AS kept ("household_id", "account_id", "is_reserve", "liquidity",
-    "institution_id", "updated_by_user_id", "updated_at")
+    "institution_id", "carried_from_account_id", "updated_by_user_id", "updated_at")
   SELECT mark."household_id", to_account, mark."is_reserve", mark."liquidity",
-    mark."institution_id", author."id",
-    CASE WHEN mark."is_reserve" THEN mark."updated_at" + interval '1 microsecond' ELSE now() END
+    mark."institution_id",
+    nullif(coalesce(mark."carried_from_account_id", from_account), to_account),
+    author."id", mark."updated_at"
   FROM "reserve_mark" AS mark
   LEFT JOIN "user" AS author ON author."id" = mark."updated_by_user_id"
   WHERE mark."household_id" = in_household AND mark."account_id" = from_account
@@ -83,11 +86,10 @@ BEGIN
       ELSE coalesce(kept."institution_id", excluded."institution_id") END,
     "updated_by_user_id" = CASE WHEN from_wins OR (excluded."is_reserve" AND NOT kept."is_reserve")
       THEN excluded."updated_by_user_id" ELSE kept."updated_by_user_id" END,
-    -- A date a microsecond after the other's says the account entered the
-    -- reserve because of it, and no other change may be dated so:
-    -- bank_account_take_back_reserve_mark.
-    "updated_at" = CASE WHEN excluded."is_reserve" AND NOT kept."is_reserve"
-      THEN excluded."updated_at" WHEN from_wins THEN now() ELSE kept."updated_at" END
+    "carried_from_account_id" = CASE WHEN excluded."is_reserve" AND NOT kept."is_reserve"
+      THEN excluded."carried_from_account_id" ELSE kept."carried_from_account_id" END,
+    "updated_at" = CASE WHEN from_wins OR (excluded."is_reserve" AND NOT kept."is_reserve")
+      THEN excluded."updated_at" ELSE kept."updated_at" END
   WHERE NOT from_wins OR (kept."is_reserve", kept."liquidity", kept."institution_id")
     IS DISTINCT FROM (excluded."is_reserve", excluded."liquidity", excluded."institution_id");
 
@@ -161,21 +163,21 @@ END;
 $$ LANGUAGE plpgsql;
 --> statement-breakpoint
 -- The two turned out to be different accounts, and one mark on both would count
--- two balances in the reserve. Whichever of the two is in the reserve because of
--- the other leaves it, keeping its liquidity and institution. A mark a member
--- set since has another date.
+-- two balances in the reserve: when both go back to the same account's mark, the
+-- one that did not have it first leaves.
 CREATE FUNCTION "bank_account_take_back_reserve_mark"(
   held_account text, counted_account text, in_household text
 ) RETURNS void AS $$
   UPDATE "reserve_mark" AS carried
-  SET "is_reserve" = false, "updated_at" = now()
-  FROM "reserve_mark" AS original
-  WHERE carried."household_id" = in_household AND original."household_id" = in_household
-    AND carried."account_id" IN (held_account, counted_account)
-    AND original."account_id" IN (held_account, counted_account)
-    AND carried."is_reserve"
-    AND carried."updated_at" > original."updated_at"
-    AND carried."updated_at" < original."updated_at" + interval '1 millisecond';
+  SET "is_reserve" = false, "carried_from_account_id" = NULL, "updated_at" = now()
+  FROM "reserve_mark" AS held, "reserve_mark" AS counted
+  WHERE held."household_id" = in_household AND held."account_id" = held_account
+    AND counted."household_id" = in_household AND counted."account_id" = counted_account
+    AND coalesce(held."carried_from_account_id", held_account)
+      = coalesce(counted."carried_from_account_id", counted_account)
+    AND carried."household_id" = in_household AND carried."is_reserve"
+    AND carried."account_id" = CASE WHEN held."carried_from_account_id" IS NULL
+      THEN counted_account ELSE held_account END;
 $$ LANGUAGE sql;
 --> statement-breakpoint
 -- 0046's function, which now also gives the copy that comes back what the

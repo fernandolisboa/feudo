@@ -221,14 +221,11 @@ function guaranteeLabel(guarantee: PositionGuarantee, assumed: string | null): s
       const template = guarantee.headroomIsMinimum
         ? t.ranking.atLeast[guarantee.kind]
         : t.ranking[guarantee.kind];
-      const covered = assuming(
-        interpolate(template, "{amount}", money(guarantee.headroomCentavos)),
+      const covered = interpolate(template, "{amount}", money(guarantee.headroomCentavos));
+      return assuming(
+        guarantee.headroomIsMinimum ? `${covered} (${minimumReasonsLabel(guarantee)})` : covered,
         assumed,
       );
-      if (!guarantee.headroomIsMinimum) {
-        return covered;
-      }
-      return `${covered}${assumed === null ? "," : ";"} ${minimumReasonsLabel(guarantee)}`;
     }
     case "sovereign":
       return t.ranking.sovereign;

@@ -39,10 +39,7 @@
       "compositePrimaryKeys": {
         "market_data_series_code_reference_date_pk": {
           "name": "market_data_series_code_reference_date_pk",
-          "columns": [
-            "series_code",
-            "reference_date"
-          ]
+          "columns": ["series_code", "reference_date"]
         }
       },
       "uniqueConstraints": {},
@@ -155,13 +152,9 @@
         "account_user_id_user_id_fk": {
           "name": "account_user_id_user_id_fk",
           "tableFrom": "account",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -325,26 +318,18 @@
         "invitation_organization_id_organization_id_fk": {
           "name": "invitation_organization_id_organization_id_fk",
           "tableFrom": "invitation",
-          "columnsFrom": [
-            "organization_id"
-          ],
+          "columnsFrom": ["organization_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "invitation_inviter_id_user_id_fk": {
           "name": "invitation_inviter_id_user_id_fk",
           "tableFrom": "invitation",
-          "columnsFrom": [
-            "inviter_id"
-          ],
+          "columnsFrom": ["inviter_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -464,26 +449,18 @@
         "member_organization_id_organization_id_fk": {
           "name": "member_organization_id_organization_id_fk",
           "tableFrom": "member",
-          "columnsFrom": [
-            "organization_id"
-          ],
+          "columnsFrom": ["organization_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "member_user_id_user_id_fk": {
           "name": "member_user_id_user_id_fk",
           "tableFrom": "member",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -682,43 +659,27 @@
         "oauth_access_token_session_id_session_id_fk": {
           "name": "oauth_access_token_session_id_session_id_fk",
           "tableFrom": "oauth_access_token",
-          "columnsFrom": [
-            "session_id"
-          ],
+          "columnsFrom": ["session_id"],
           "tableTo": "session",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "oauth_access_token_refresh_id_oauth_refresh_token_id_fk": {
           "name": "oauth_access_token_refresh_id_oauth_refresh_token_id_fk",
           "tableFrom": "oauth_access_token",
-          "columnsFrom": [
-            "refresh_id"
-          ],
+          "columnsFrom": ["refresh_id"],
           "tableTo": "oauth_refresh_token",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "oauth_access_token_consent_fk": {
           "name": "oauth_access_token_consent_fk",
           "tableFrom": "oauth_access_token",
-          "columnsFrom": [
-            "client_id",
-            "user_id",
-            "reference_id"
-          ],
+          "columnsFrom": ["client_id", "user_id", "reference_id"],
           "tableTo": "oauth_consent",
-          "columnsTo": [
-            "client_id",
-            "user_id",
-            "reference_id"
-          ],
+          "columnsTo": ["client_id", "user_id", "reference_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -727,9 +688,7 @@
       "uniqueConstraints": {
         "oauth_access_token_token_unique": {
           "name": "oauth_access_token_token_unique",
-          "columns": [
-            "token"
-          ],
+          "columns": ["token"],
           "nullsNotDistinct": false
         }
       },
@@ -982,13 +941,9 @@
         "oauth_client_user_id_user_id_fk": {
           "name": "oauth_client_user_id_user_id_fk",
           "tableFrom": "oauth_client",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -997,9 +952,7 @@
       "uniqueConstraints": {
         "oauth_client_client_id_unique": {
           "name": "oauth_client_client_id_unique",
-          "columns": [
-            "client_id"
-          ],
+          "columns": ["client_id"],
           "nullsNotDistinct": false
         }
       },
@@ -1109,26 +1062,18 @@
         "oauth_client_resource_client_id_oauth_client_client_id_fk": {
           "name": "oauth_client_resource_client_id_oauth_client_client_id_fk",
           "tableFrom": "oauth_client_resource",
-          "columnsFrom": [
-            "client_id"
-          ],
+          "columnsFrom": ["client_id"],
           "tableTo": "oauth_client",
-          "columnsTo": [
-            "client_id"
-          ],
+          "columnsTo": ["client_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "oauth_client_resource_resource_id_oauth_resource_identifier_fk": {
           "name": "oauth_client_resource_resource_id_oauth_resource_identifier_fk",
           "tableFrom": "oauth_client_resource",
-          "columnsFrom": [
-            "resource_id"
-          ],
+          "columnsFrom": ["resource_id"],
           "tableTo": "oauth_resource",
-          "columnsTo": [
-            "identifier"
-          ],
+          "columnsTo": ["identifier"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1225,15 +1170,9 @@
         "oauth_consent_membership_fk": {
           "name": "oauth_consent_membership_fk",
           "tableFrom": "oauth_consent",
-          "columnsFrom": [
-            "user_id",
-            "reference_id"
-          ],
+          "columnsFrom": ["user_id", "reference_id"],
           "tableTo": "member",
-          "columnsTo": [
-            "user_id",
-            "organization_id"
-          ],
+          "columnsTo": ["user_id", "organization_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1242,19 +1181,12 @@
       "uniqueConstraints": {
         "oauth_consent_client_user_unique": {
           "name": "oauth_consent_client_user_unique",
-          "columns": [
-            "client_id",
-            "user_id"
-          ],
+          "columns": ["client_id", "user_id"],
           "nullsNotDistinct": false
         },
         "oauth_consent_client_user_reference_unique": {
           "name": "oauth_consent_client_user_reference_unique",
-          "columns": [
-            "client_id",
-            "user_id",
-            "reference_id"
-          ],
+          "columns": ["client_id", "user_id", "reference_id"],
           "nullsNotDistinct": false
         }
       },
@@ -1453,30 +1385,18 @@
         "oauth_refresh_token_session_id_session_id_fk": {
           "name": "oauth_refresh_token_session_id_session_id_fk",
           "tableFrom": "oauth_refresh_token",
-          "columnsFrom": [
-            "session_id"
-          ],
+          "columnsFrom": ["session_id"],
           "tableTo": "session",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "oauth_refresh_token_consent_fk": {
           "name": "oauth_refresh_token_consent_fk",
           "tableFrom": "oauth_refresh_token",
-          "columnsFrom": [
-            "client_id",
-            "user_id",
-            "reference_id"
-          ],
+          "columnsFrom": ["client_id", "user_id", "reference_id"],
           "tableTo": "oauth_consent",
-          "columnsTo": [
-            "client_id",
-            "user_id",
-            "reference_id"
-          ],
+          "columnsTo": ["client_id", "user_id", "reference_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1485,9 +1405,7 @@
       "uniqueConstraints": {
         "oauth_refresh_token_token_unique": {
           "name": "oauth_refresh_token_token_unique",
-          "columns": [
-            "token"
-          ],
+          "columns": ["token"],
           "nullsNotDistinct": false
         }
       },
@@ -1599,9 +1517,7 @@
       "uniqueConstraints": {
         "oauth_resource_identifier_unique": {
           "name": "oauth_resource_identifier_unique",
-          "columns": [
-            "identifier"
-          ],
+          "columns": ["identifier"],
           "nullsNotDistinct": false
         }
       },
@@ -1678,9 +1594,7 @@
       "uniqueConstraints": {
         "organization_slug_unique": {
           "name": "organization_slug_unique",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "nullsNotDistinct": false
         }
       },
@@ -1723,9 +1637,7 @@
       "uniqueConstraints": {
         "rate_limit_key_unique": {
           "name": "rate_limit_key_unique",
-          "columns": [
-            "key"
-          ],
+          "columns": ["key"],
           "nullsNotDistinct": false
         }
       },
@@ -1814,13 +1726,9 @@
         "session_user_id_user_id_fk": {
           "name": "session_user_id_user_id_fk",
           "tableFrom": "session",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1829,9 +1737,7 @@
       "uniqueConstraints": {
         "session_token_unique": {
           "name": "session_token_unique",
-          "columns": [
-            "token"
-          ],
+          "columns": ["token"],
           "nullsNotDistinct": false
         }
       },
@@ -1968,9 +1874,7 @@
       "uniqueConstraints": {
         "user_email_unique": {
           "name": "user_email_unique",
-          "columns": [
-            "email"
-          ],
+          "columns": ["email"],
           "nullsNotDistinct": false
         }
       },
@@ -2093,13 +1997,9 @@
         "household_settings_household_id_organization_id_fk": {
           "name": "household_settings_household_id_organization_id_fk",
           "tableFrom": "household_settings",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -2334,52 +2234,36 @@
         "bank_account_connection_id_bank_connection_id_fk": {
           "name": "bank_account_connection_id_bank_connection_id_fk",
           "tableFrom": "bank_account",
-          "columnsFrom": [
-            "connection_id"
-          ],
+          "columnsFrom": ["connection_id"],
           "tableTo": "bank_connection",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "bank_account_household_id_organization_id_fk": {
           "name": "bank_account_household_id_organization_id_fk",
           "tableFrom": "bank_account",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "bank_account_held_out_household_id_organization_id_fk": {
           "name": "bank_account_held_out_household_id_organization_id_fk",
           "tableFrom": "bank_account",
-          "columnsFrom": [
-            "held_out_household_id"
-          ],
+          "columnsFrom": ["held_out_household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "bank_account_same_as_account_id_bank_account_id_fk": {
           "name": "bank_account_same_as_account_id_bank_account_id_fk",
           "tableFrom": "bank_account",
-          "columnsFrom": [
-            "same_as_account_id"
-          ],
+          "columnsFrom": ["same_as_account_id"],
           "tableTo": "bank_account",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -2554,39 +2438,27 @@
         "bank_connection_user_id_user_id_fk": {
           "name": "bank_connection_user_id_user_id_fk",
           "tableFrom": "bank_connection",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "bank_connection_consent_id_bank_connection_consent_id_fk": {
           "name": "bank_connection_consent_id_bank_connection_consent_id_fk",
           "tableFrom": "bank_connection",
-          "columnsFrom": [
-            "consent_id"
-          ],
+          "columnsFrom": ["consent_id"],
           "tableTo": "bank_connection_consent",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         },
         "bank_connection_default_household_id_organization_id_fk": {
           "name": "bank_connection_default_household_id_organization_id_fk",
           "tableFrom": "bank_connection",
-          "columnsFrom": [
-            "default_household_id"
-          ],
+          "columnsFrom": ["default_household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -2654,13 +2526,9 @@
         "bank_connection_consent_user_id_user_id_fk": {
           "name": "bank_connection_consent_user_id_user_id_fk",
           "tableFrom": "bank_connection_consent",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -2817,13 +2685,9 @@
         "bank_transaction_account_id_bank_account_id_fk": {
           "name": "bank_transaction_account_id_bank_account_id_fk",
           "tableFrom": "bank_transaction",
-          "columnsFrom": [
-            "account_id"
-          ],
+          "columnsFrom": ["account_id"],
           "tableTo": "bank_account",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -2897,26 +2761,18 @@
         "manual_sync_trigger_household_id_organization_id_fk": {
           "name": "manual_sync_trigger_household_id_organization_id_fk",
           "tableFrom": "manual_sync_trigger",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "manual_sync_trigger_triggered_by_user_id_user_id_fk": {
           "name": "manual_sync_trigger_triggered_by_user_id_user_id_fk",
           "tableFrom": "manual_sync_trigger",
-          "columnsFrom": [
-            "triggered_by_user_id"
-          ],
+          "columnsFrom": ["triggered_by_user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -2978,13 +2834,9 @@
         "provider_auth_attempt_user_id_user_id_fk": {
           "name": "provider_auth_attempt_user_id_user_id_fk",
           "tableFrom": "provider_auth_attempt",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3065,13 +2917,9 @@
         "provider_credential_user_id_user_id_fk": {
           "name": "provider_credential_user_id_user_id_fk",
           "tableFrom": "provider_credential",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3148,39 +2996,27 @@
         "separate_account_pair_household_id_organization_id_fk": {
           "name": "separate_account_pair_household_id_organization_id_fk",
           "tableFrom": "separate_account_pair",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "separate_account_pair_first_account_id_bank_account_id_fk": {
           "name": "separate_account_pair_first_account_id_bank_account_id_fk",
           "tableFrom": "separate_account_pair",
-          "columnsFrom": [
-            "first_account_id"
-          ],
+          "columnsFrom": ["first_account_id"],
           "tableTo": "bank_account",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "separate_account_pair_second_account_id_bank_account_id_fk": {
           "name": "separate_account_pair_second_account_id_bank_account_id_fk",
           "tableFrom": "separate_account_pair",
-          "columnsFrom": [
-            "second_account_id"
-          ],
+          "columnsFrom": ["second_account_id"],
           "tableTo": "bank_account",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3188,11 +3024,7 @@
       "compositePrimaryKeys": {
         "separate_account_pair_pk": {
           "name": "separate_account_pair_pk",
-          "columns": [
-            "household_id",
-            "first_account_id",
-            "second_account_id"
-          ]
+          "columns": ["household_id", "first_account_id", "second_account_id"]
         }
       },
       "uniqueConstraints": {},
@@ -3245,26 +3077,18 @@
         "categorization_deferral_household_id_organization_id_fk": {
           "name": "categorization_deferral_household_id_organization_id_fk",
           "tableFrom": "categorization_deferral",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "categorization_deferral_transaction_id_bank_transaction_id_fk": {
           "name": "categorization_deferral_transaction_id_bank_transaction_id_fk",
           "tableFrom": "categorization_deferral",
-          "columnsFrom": [
-            "transaction_id"
-          ],
+          "columnsFrom": ["transaction_id"],
           "tableTo": "bank_transaction",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3272,10 +3096,7 @@
       "compositePrimaryKeys": {
         "categorization_deferral_pk": {
           "name": "categorization_deferral_pk",
-          "columns": [
-            "household_id",
-            "transaction_id"
-          ]
+          "columns": ["household_id", "transaction_id"]
         }
       },
       "uniqueConstraints": {},
@@ -3355,41 +3176,27 @@
         "categorization_rule_household_id_organization_id_fk": {
           "name": "categorization_rule_household_id_organization_id_fk",
           "tableFrom": "categorization_rule",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "categorization_rule_created_by_user_id_user_id_fk": {
           "name": "categorization_rule_created_by_user_id_user_id_fk",
           "tableFrom": "categorization_rule",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "categorization_rule_household_subcategory_fk": {
           "name": "categorization_rule_household_subcategory_fk",
           "tableFrom": "categorization_rule",
-          "columnsFrom": [
-            "household_id",
-            "household_subcategory_id"
-          ],
+          "columnsFrom": ["household_id", "household_subcategory_id"],
           "tableTo": "household_subcategory",
-          "columnsTo": [
-            "household_id",
-            "id"
-          ],
+          "columnsTo": ["household_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3398,13 +3205,7 @@
       "uniqueConstraints": {
         "categorization_rule_household_pattern_direction_amount_unique": {
           "name": "categorization_rule_household_pattern_direction_amount_unique",
-          "columns": [
-            "household_id",
-            "pattern",
-            "direction",
-            "amount_centavos",
-            "amount_currency"
-          ],
+          "columns": ["household_id", "pattern", "direction", "amount_centavos", "amount_currency"],
           "nullsNotDistinct": true
         }
       },
@@ -3466,28 +3267,18 @@
         "fixed_suggestion_dismissal_household_id_organization_id_fk": {
           "name": "fixed_suggestion_dismissal_household_id_organization_id_fk",
           "tableFrom": "fixed_suggestion_dismissal",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "fixed_suggestion_dismissal_household_subcategory_fk": {
           "name": "fixed_suggestion_dismissal_household_subcategory_fk",
           "tableFrom": "fixed_suggestion_dismissal",
-          "columnsFrom": [
-            "household_id",
-            "household_subcategory_id"
-          ],
+          "columnsFrom": ["household_id", "household_subcategory_id"],
           "tableTo": "household_subcategory",
-          "columnsTo": [
-            "household_id",
-            "id"
-          ],
+          "columnsTo": ["household_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3496,11 +3287,7 @@
       "uniqueConstraints": {
         "fixed_suggestion_dismissal_household_target_unique": {
           "name": "fixed_suggestion_dismissal_household_target_unique",
-          "columns": [
-            "household_id",
-            "product_subcategory_id",
-            "household_subcategory_id"
-          ],
+          "columns": ["household_id", "product_subcategory_id", "household_subcategory_id"],
           "nullsNotDistinct": true
         }
       },
@@ -3589,13 +3376,9 @@
         "household_subcategory_household_id_organization_id_fk": {
           "name": "household_subcategory_household_id_organization_id_fk",
           "tableFrom": "household_subcategory",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3604,10 +3387,7 @@
       "uniqueConstraints": {
         "household_subcategory_household_id_id_unique": {
           "name": "household_subcategory_household_id_id_unique",
-          "columns": [
-            "household_id",
-            "id"
-          ],
+          "columns": ["household_id", "id"],
           "nullsNotDistinct": false
         }
       },
@@ -3650,26 +3430,18 @@
         "internal_transfer_mark_transaction_id_bank_transaction_id_fk": {
           "name": "internal_transfer_mark_transaction_id_bank_transaction_id_fk",
           "tableFrom": "internal_transfer_mark",
-          "columnsFrom": [
-            "transaction_id"
-          ],
+          "columnsFrom": ["transaction_id"],
           "tableTo": "bank_transaction",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "internal_transfer_mark_marked_by_user_id_user_id_fk": {
           "name": "internal_transfer_mark_marked_by_user_id_user_id_fk",
           "tableFrom": "internal_transfer_mark",
-          "columnsFrom": [
-            "marked_by_user_id"
-          ],
+          "columnsFrom": ["marked_by_user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -3709,13 +3481,9 @@
         "subcategory_kind_override_household_id_organization_id_fk": {
           "name": "subcategory_kind_override_household_id_organization_id_fk",
           "tableFrom": "subcategory_kind_override",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3723,10 +3491,7 @@
       "compositePrimaryKeys": {
         "subcategory_kind_override_pk": {
           "name": "subcategory_kind_override_pk",
-          "columns": [
-            "household_id",
-            "product_subcategory_id"
-          ]
+          "columns": ["household_id", "product_subcategory_id"]
         }
       },
       "uniqueConstraints": {},
@@ -3781,41 +3546,27 @@
         "transaction_categorization_transaction_id_bank_transaction_id_fk": {
           "name": "transaction_categorization_transaction_id_bank_transaction_id_fk",
           "tableFrom": "transaction_categorization",
-          "columnsFrom": [
-            "transaction_id"
-          ],
+          "columnsFrom": ["transaction_id"],
           "tableTo": "bank_transaction",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "transaction_categorization_categorized_by_user_id_user_id_fk": {
           "name": "transaction_categorization_categorized_by_user_id_user_id_fk",
           "tableFrom": "transaction_categorization",
-          "columnsFrom": [
-            "categorized_by_user_id"
-          ],
+          "columnsFrom": ["categorized_by_user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "transaction_categorization_household_subcategory_fk": {
           "name": "transaction_categorization_household_subcategory_fk",
           "tableFrom": "transaction_categorization",
-          "columnsFrom": [
-            "subcategory_household_id",
-            "household_subcategory_id"
-          ],
+          "columnsFrom": ["subcategory_household_id", "household_subcategory_id"],
           "tableTo": "household_subcategory",
-          "columnsTo": [
-            "household_id",
-            "id"
-          ],
+          "columnsTo": ["household_id", "id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -3879,39 +3630,27 @@
         "transaction_link_debit_transaction_id_bank_transaction_id_fk": {
           "name": "transaction_link_debit_transaction_id_bank_transaction_id_fk",
           "tableFrom": "transaction_link",
-          "columnsFrom": [
-            "debit_transaction_id"
-          ],
+          "columnsFrom": ["debit_transaction_id"],
           "tableTo": "bank_transaction",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "transaction_link_credit_transaction_id_bank_transaction_id_fk": {
           "name": "transaction_link_credit_transaction_id_bank_transaction_id_fk",
           "tableFrom": "transaction_link",
-          "columnsFrom": [
-            "credit_transaction_id"
-          ],
+          "columnsFrom": ["credit_transaction_id"],
           "tableTo": "bank_transaction",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "transaction_link_linked_by_user_id_user_id_fk": {
           "name": "transaction_link_linked_by_user_id_user_id_fk",
           "tableFrom": "transaction_link",
-          "columnsFrom": [
-            "linked_by_user_id"
-          ],
+          "columnsFrom": ["linked_by_user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -3920,16 +3659,12 @@
       "uniqueConstraints": {
         "transaction_link_debit_transaction_id_unique": {
           "name": "transaction_link_debit_transaction_id_unique",
-          "columns": [
-            "debit_transaction_id"
-          ],
+          "columns": ["debit_transaction_id"],
           "nullsNotDistinct": false
         },
         "transaction_link_credit_transaction_id_unique": {
           "name": "transaction_link_credit_transaction_id_unique",
-          "columns": [
-            "credit_transaction_id"
-          ],
+          "columns": ["credit_transaction_id"],
           "nullsNotDistinct": false
         }
       },
@@ -3972,39 +3707,27 @@
         "transaction_link_dismissal_household_id_organization_id_fk": {
           "name": "transaction_link_dismissal_household_id_organization_id_fk",
           "tableFrom": "transaction_link_dismissal",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "transaction_link_dismissal_debit_transaction_id_bank_transaction_id_fk": {
           "name": "transaction_link_dismissal_debit_transaction_id_bank_transaction_id_fk",
           "tableFrom": "transaction_link_dismissal",
-          "columnsFrom": [
-            "debit_transaction_id"
-          ],
+          "columnsFrom": ["debit_transaction_id"],
           "tableTo": "bank_transaction",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "transaction_link_dismissal_credit_transaction_id_bank_transaction_id_fk": {
           "name": "transaction_link_dismissal_credit_transaction_id_bank_transaction_id_fk",
           "tableFrom": "transaction_link_dismissal",
-          "columnsFrom": [
-            "credit_transaction_id"
-          ],
+          "columnsFrom": ["credit_transaction_id"],
           "tableTo": "bank_transaction",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4012,11 +3735,7 @@
       "compositePrimaryKeys": {
         "transaction_link_dismissal_pk": {
           "name": "transaction_link_dismissal_pk",
-          "columns": [
-            "household_id",
-            "debit_transaction_id",
-            "credit_transaction_id"
-          ]
+          "columns": ["household_id", "debit_transaction_id", "credit_transaction_id"]
         }
       },
       "uniqueConstraints": {},
@@ -4059,6 +3778,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "carried_from_account_id": {
+          "name": "carried_from_account_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_by_user_id": {
           "name": "updated_by_user_id",
           "type": "text",
@@ -4078,39 +3803,27 @@
         "reserve_mark_household_id_organization_id_fk": {
           "name": "reserve_mark_household_id_organization_id_fk",
           "tableFrom": "reserve_mark",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "reserve_mark_account_id_bank_account_id_fk": {
           "name": "reserve_mark_account_id_bank_account_id_fk",
           "tableFrom": "reserve_mark",
-          "columnsFrom": [
-            "account_id"
-          ],
+          "columnsFrom": ["account_id"],
           "tableTo": "bank_account",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "reserve_mark_updated_by_user_id_user_id_fk": {
           "name": "reserve_mark_updated_by_user_id_user_id_fk",
           "tableFrom": "reserve_mark",
-          "columnsFrom": [
-            "updated_by_user_id"
-          ],
+          "columnsFrom": ["updated_by_user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -4118,10 +3831,7 @@
       "compositePrimaryKeys": {
         "reserve_mark_household_id_account_id_pk": {
           "name": "reserve_mark_household_id_account_id_pk",
-          "columns": [
-            "household_id",
-            "account_id"
-          ]
+          "columns": ["household_id", "account_id"]
         }
       },
       "uniqueConstraints": {},
@@ -4182,13 +3892,9 @@
         "reserve_target_notice_household_id_organization_id_fk": {
           "name": "reserve_target_notice_household_id_organization_id_fk",
           "tableFrom": "reserve_target_notice",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4197,10 +3903,7 @@
       "uniqueConstraints": {
         "reserve_target_notice_household_month_unique": {
           "name": "reserve_target_notice_household_month_unique",
-          "columns": [
-            "household_id",
-            "closed_month"
-          ],
+          "columns": ["household_id", "closed_month"],
           "nullsNotDistinct": false
         }
       },
@@ -4285,13 +3988,9 @@
         "reserve_target_record_household_id_organization_id_fk": {
           "name": "reserve_target_record_household_id_organization_id_fk",
           "tableFrom": "reserve_target_record",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4300,10 +3999,7 @@
       "uniqueConstraints": {
         "reserve_target_record_household_month_unique": {
           "name": "reserve_target_record_household_month_unique",
-          "columns": [
-            "household_id",
-            "closed_month"
-          ],
+          "columns": ["household_id", "closed_month"],
           "nullsNotDistinct": false
         }
       },
@@ -4353,13 +4049,9 @@
         "user_tour_user_id_user_id_fk": {
           "name": "user_tour_user_id_user_id_fk",
           "tableFrom": "user_tour",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4367,10 +4059,7 @@
       "compositePrimaryKeys": {
         "user_tour_user_id_tour_id_pk": {
           "name": "user_tour_user_id_tour_id_pk",
-          "columns": [
-            "user_id",
-            "tour_id"
-          ]
+          "columns": ["user_id", "tour_id"]
         }
       },
       "uniqueConstraints": {},
@@ -4437,13 +4126,9 @@
         "bank_account_type_override_household_id_organization_id_fk": {
           "name": "bank_account_type_override_household_id_organization_id_fk",
           "tableFrom": "bank_account_type_override",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4451,11 +4136,7 @@
       "compositePrimaryKeys": {
         "bank_account_type_override_pk": {
           "name": "bank_account_type_override_pk",
-          "columns": [
-            "household_id",
-            "institution_id",
-            "account_type"
-          ]
+          "columns": ["household_id", "institution_id", "account_type"]
         }
       },
       "uniqueConstraints": {},
@@ -4498,13 +4179,9 @@
         "bank_criteria_weights_household_id_organization_id_fk": {
           "name": "bank_criteria_weights_household_id_organization_id_fk",
           "tableFrom": "bank_criteria_weights",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4574,13 +4251,9 @@
         "bank_criterion_override_household_id_organization_id_fk": {
           "name": "bank_criterion_override_household_id_organization_id_fk",
           "tableFrom": "bank_criterion_override",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4588,11 +4261,7 @@
       "compositePrimaryKeys": {
         "bank_criterion_override_pk": {
           "name": "bank_criterion_override_pk",
-          "columns": [
-            "household_id",
-            "institution_id",
-            "criterion"
-          ]
+          "columns": ["household_id", "institution_id", "criterion"]
         }
       },
       "uniqueConstraints": {},
@@ -4683,26 +4352,18 @@
         "ai_key_verification_attempt_household_id_organization_id_fk": {
           "name": "ai_key_verification_attempt_household_id_organization_id_fk",
           "tableFrom": "ai_key_verification_attempt",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "ai_key_verification_attempt_user_id_user_id_fk": {
           "name": "ai_key_verification_attempt_user_id_user_id_fk",
           "tableFrom": "ai_key_verification_attempt",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4791,26 +4452,18 @@
         "category_ai_suggestion_household_id_organization_id_fk": {
           "name": "category_ai_suggestion_household_id_organization_id_fk",
           "tableFrom": "category_ai_suggestion",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "category_ai_suggestion_transaction_id_bank_transaction_id_fk": {
           "name": "category_ai_suggestion_transaction_id_bank_transaction_id_fk",
           "tableFrom": "category_ai_suggestion",
-          "columnsFrom": [
-            "transaction_id"
-          ],
+          "columnsFrom": ["transaction_id"],
           "tableTo": "bank_transaction",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -4818,10 +4471,7 @@
       "compositePrimaryKeys": {
         "category_ai_suggestion_household_id_transaction_id_pk": {
           "name": "category_ai_suggestion_household_id_transaction_id_pk",
-          "columns": [
-            "household_id",
-            "transaction_id"
-          ]
+          "columns": ["household_id", "transaction_id"]
         }
       },
       "uniqueConstraints": {},
@@ -4996,26 +4646,18 @@
         "category_suggestion_run_household_id_organization_id_fk": {
           "name": "category_suggestion_run_household_id_organization_id_fk",
           "tableFrom": "category_suggestion_run",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "category_suggestion_run_requested_by_user_id_user_id_fk": {
           "name": "category_suggestion_run_requested_by_user_id_user_id_fk",
           "tableFrom": "category_suggestion_run",
-          "columnsFrom": [
-            "requested_by_user_id"
-          ],
+          "columnsFrom": ["requested_by_user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -5107,26 +4749,18 @@
         "household_ai_settings_household_id_organization_id_fk": {
           "name": "household_ai_settings_household_id_organization_id_fk",
           "tableFrom": "household_ai_settings",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "household_ai_settings_updated_by_user_id_user_id_fk": {
           "name": "household_ai_settings_updated_by_user_id_user_id_fk",
           "tableFrom": "household_ai_settings",
-          "columnsFrom": [
-            "updated_by_user_id"
-          ],
+          "columnsFrom": ["updated_by_user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -5318,26 +4952,18 @@
         "household_analysis_household_id_organization_id_fk": {
           "name": "household_analysis_household_id_organization_id_fk",
           "tableFrom": "household_analysis",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "household_analysis_requested_by_user_id_user_id_fk": {
           "name": "household_analysis_requested_by_user_id_user_id_fk",
           "tableFrom": "household_analysis",
-          "columnsFrom": [
-            "requested_by_user_id"
-          ],
+          "columnsFrom": ["requested_by_user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -5433,26 +5059,18 @@
         "financial_data_access_household_id_organization_id_fk": {
           "name": "financial_data_access_household_id_organization_id_fk",
           "tableFrom": "financial_data_access",
-          "columnsFrom": [
-            "household_id"
-          ],
+          "columnsFrom": ["household_id"],
           "tableTo": "organization",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "financial_data_access_user_id_user_id_fk": {
           "name": "financial_data_access_user_id_user_id_fk",
           "tableFrom": "financial_data_access",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         }
@@ -5553,13 +5171,9 @@
         "push_subscription_user_id_user_id_fk": {
           "name": "push_subscription_user_id_user_id_fk",
           "tableFrom": "push_subscription",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "user",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -5575,135 +5189,77 @@
     "public.shell_layout": {
       "name": "shell_layout",
       "schema": "public",
-      "values": [
-        "sidebar",
-        "topnav",
-        "dock"
-      ]
+      "values": ["sidebar", "topnav", "dock"]
     },
     "public.theme": {
       "name": "theme",
       "schema": "public",
-      "values": [
-        "caderno",
-        "painel",
-        "sala",
-        "lamparina",
-        "cofre",
-        "varanda",
-        "nitido"
-      ]
+      "values": ["caderno", "painel", "sala", "lamparina", "cofre", "varanda", "nitido"]
     },
     "public.bank_account_label": {
       "name": "bank_account_label",
       "schema": "public",
-      "values": [
-        "individual",
-        "shared"
-      ]
+      "values": ["individual", "shared"]
     },
     "public.bank_account_type": {
       "name": "bank_account_type",
       "schema": "public",
-      "values": [
-        "checking",
-        "savings",
-        "credit_card",
-        "investment"
-      ]
+      "values": ["checking", "savings", "credit_card", "investment"]
     },
     "public.bank_transaction_type": {
       "name": "bank_transaction_type",
       "schema": "public",
-      "values": [
-        "credit",
-        "debit"
-      ]
+      "values": ["credit", "debit"]
     },
     "public.counterpart_type": {
       "name": "counterpart_type",
       "schema": "public",
-      "values": [
-        "cpf",
-        "cnpj"
-      ]
+      "values": ["cpf", "cnpj"]
     },
     "public.data_provider": {
       "name": "data_provider",
       "schema": "public",
-      "values": [
-        "pluggy"
-      ]
+      "values": ["pluggy"]
     },
     "public.rate_type": {
       "name": "rate_type",
       "schema": "public",
-      "values": [
-        "percentage_of_cdi",
-        "fixed_annual",
-        "inflation_linked",
-        "other"
-      ]
+      "values": ["percentage_of_cdi", "fixed_annual", "inflation_linked", "other"]
     },
     "public.subcategory_kind": {
       "name": "subcategory_kind",
       "schema": "public",
-      "values": [
-        "income",
-        "fixed",
-        "variable",
-        "transfer"
-      ]
+      "values": ["income", "fixed", "variable", "transfer"]
     },
     "public.transaction_link_kind": {
       "name": "transaction_link_kind",
       "schema": "public",
-      "values": [
-        "offset",
-        "funding"
-      ]
+      "values": ["offset", "funding"]
     },
     "public.reserve_liquidity": {
       "name": "reserve_liquidity",
       "schema": "public",
-      "values": [
-        "daily",
-        "not_daily"
-      ]
+      "values": ["daily", "not_daily"]
     },
     "public.tour_outcome": {
       "name": "tour_outcome",
       "schema": "public",
-      "values": [
-        "completed",
-        "dismissed"
-      ]
+      "values": ["completed", "dismissed"]
     },
     "public.ai_model_family": {
       "name": "ai_model_family",
       "schema": "public",
-      "values": [
-        "haiku",
-        "sonnet",
-        "opus"
-      ]
+      "values": ["haiku", "sonnet", "opus"]
     },
     "public.analysis_kind": {
       "name": "analysis_kind",
       "schema": "public",
-      "values": [
-        "monthly",
-        "on_demand"
-      ]
+      "values": ["monthly", "on_demand"]
     },
     "public.analysis_status": {
       "name": "analysis_status",
       "schema": "public",
-      "values": [
-        "running",
-        "succeeded",
-        "failed"
-      ]
+      "values": ["running", "succeeded", "failed"]
     },
     "public.financial_data_access_kind": {
       "name": "financial_data_access_kind",

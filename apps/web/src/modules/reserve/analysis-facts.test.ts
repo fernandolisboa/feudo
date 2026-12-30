@@ -151,7 +151,7 @@ describe("reserveAnalysisFacts", () => {
 
   it("carries the ranking's caveats about holder and issuer as the screen words them", () => {
     const caveat =
-      "FGC: ainda cabem pelo menos R$ 1,00, supondo emissão de Banco Inter; titular não informado";
+      "FGC: ainda cabem pelo menos R$ 1,00 (titular não informado), supondo emissão de Banco Inter";
     const facts = reserveAnalysisFacts(
       props({
         ranking: {

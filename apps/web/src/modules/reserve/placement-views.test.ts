@@ -88,7 +88,7 @@ describe("buildPlacementViews", () => {
       netYieldLabel: "13,6% a.a. depois do IR",
       taxLabel: "17,5%",
       guaranteeLabel:
-        "FGC: ainda cabem pelo menos R$\u00a0238.749,25, supondo emissão de Inter; há aplicação com emissor presumido no mesmo banco",
+        "FGC: ainda cabem pelo menos R$\u00a0238.749,25 (há aplicação com emissor presumido no mesmo banco), supondo emissão de Inter",
     });
     expect(ranking.top[1]?.guaranteeLabel).toBe(t.ranking.sovereign);
   });
@@ -365,13 +365,13 @@ describe("a position whose holder is unknown", () => {
 
   it("says at least this much still fits", () => {
     expect(guaranteeOf(anonymous)).toBe(
-      "FGC: ainda cabem pelo menos R$\u00a0239.749,25, titular não informado",
+      "FGC: ainda cabem pelo menos R$\u00a0239.749,25 (titular não informado)",
     );
   });
 
   it("says both that the holder is unknown and that the issuer is assumed", () => {
     expect(guaranteeOf({ ...anonymous, issuerCnpj: null })).toBe(
-      "FGC: ainda cabem pelo menos R$\u00a0239.749,25, supondo emissão de Inter; titular não informado",
+      "FGC: ainda cabem pelo menos R$\u00a0239.749,25 (titular não informado), supondo emissão de Inter",
     );
   });
 
@@ -390,7 +390,7 @@ describe("a position whose holder is unknown", () => {
       [],
     );
     expect(ranking.excluded[0]?.reasonsLabel).toBe(
-      "o limite do FGC pode estar atingido: titular não informado",
+      "o limite do FGC pode estar atingido (titular não informado)",
     );
   });
 
@@ -424,7 +424,7 @@ describe("a headroom that is only a minimum for a known holder", () => {
   it("says at least, and why", () => {
     expect(rowOf([known, unknown])).toMatchObject({
       guaranteeLabel:
-        "FGC: ainda cabem pelo menos R$\u00a0229.498,50, há aplicação sem titular informado no mesmo banco",
+        "FGC: ainda cabem pelo menos R$\u00a0229.498,50 (há aplicação sem titular informado no mesmo banco)",
     });
   });
 
@@ -436,7 +436,7 @@ describe("a headroom that is only a minimum for a known holder", () => {
       ]),
     ).toMatchObject({
       guaranteeLabel:
-        "FGC: ainda cabem pelo menos R$\u00a0229.498,50, supondo emissão de Inter; há aplicação sem titular informado no mesmo banco e há aplicação com emissor presumido no mesmo banco",
+        "FGC: ainda cabem pelo menos R$\u00a0229.498,50 (há aplicação sem titular informado no mesmo banco e há aplicação com emissor presumido no mesmo banco), supondo emissão de Inter",
     });
   });
 
@@ -448,14 +448,14 @@ describe("a headroom that is only a minimum for a known holder", () => {
       ]),
     ).toMatchObject({
       guaranteeLabel:
-        "FGCoop: ainda cabem pelo menos R$\u00a0229.498,50, há aplicação sem titular informado na mesma cooperativa",
+        "FGCoop: ainda cabem pelo menos R$\u00a0229.498,50 (há aplicação sem titular informado na mesma cooperativa)",
     });
   });
 
   it("says the limit may be reached because of the other position", () => {
     expect(rowOf([known, { ...unknown, balanceCentavos: 30_000_000 }])).toMatchObject({
       reasonsLabel:
-        "o limite do FGC pode estar atingido: há aplicação sem titular informado no mesmo banco",
+        "o limite do FGC pode estar atingido (há aplicação sem titular informado no mesmo banco)",
     });
   });
 
@@ -583,13 +583,13 @@ describe("a headroom made a minimum by another position's issuer", () => {
 
   it("names an assumed issuer at the same bank", () => {
     expect(rowOf([known, assumed])?.guaranteeLabel).toBe(
-      "FGC: ainda cabem pelo menos R$\u00a0229.498,50, há aplicação com emissor presumido no mesmo banco",
+      "FGC: ainda cabem pelo menos R$\u00a0229.498,50 (há aplicação com emissor presumido no mesmo banco)",
     );
   });
 
   it("names an unidentified issuer, whose own row says so too", () => {
     expect(rowOf([known, lost])?.guaranteeLabel).toBe(
-      "FGC: ainda cabem pelo menos R$\u00a0229.498,50, há aplicação sem banco emissor identificado",
+      "FGC: ainda cabem pelo menos R$\u00a0229.498,50 (há aplicação sem banco emissor identificado)",
     );
     expect(viewsOf([known, lost]).ranking.excluded[0]?.reasonsLabel).toBe(
       t.ranking.reasons.institution_unknown,
@@ -598,7 +598,7 @@ describe("a headroom made a minimum by another position's issuer", () => {
 
   it("joins every reason, in order", () => {
     expect(rowOf([lost, assumed, anonymous, known])?.guaranteeLabel).toBe(
-      "FGC: ainda cabem pelo menos R$\u00a0208.997,00, há aplicação sem titular informado no mesmo banco, há aplicação com emissor presumido no mesmo banco e há aplicação sem banco emissor identificado",
+      "FGC: ainda cabem pelo menos R$\u00a0208.997,00 (há aplicação sem titular informado no mesmo banco, há aplicação com emissor presumido no mesmo banco e há aplicação sem banco emissor identificado)",
     );
   });
 
@@ -609,7 +609,7 @@ describe("a headroom made a minimum by another position's issuer", () => {
         { ...assumed, connectionLabel: "Sicoob" },
       ])?.guaranteeLabel,
     ).toBe(
-      "FGCoop: ainda cabem pelo menos R$\u00a0229.498,50, há aplicação com emissor presumido na mesma cooperativa",
+      "FGCoop: ainda cabem pelo menos R$\u00a0229.498,50 (há aplicação com emissor presumido na mesma cooperativa)",
     );
   });
 
@@ -617,7 +617,7 @@ describe("a headroom made a minimum by another position's issuer", () => {
     const { ranking } = viewsOf([known, { ...lost, balanceCentavos: 30_000_000 }]);
 
     expect(ranking.excluded.find((entry) => entry.accountId === "cdb")?.reasonsLabel).toBe(
-      "o limite do FGC pode estar atingido: há aplicação sem banco emissor identificado",
+      "o limite do FGC pode estar atingido (há aplicação sem banco emissor identificado)",
     );
   });
 

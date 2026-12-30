@@ -87,4 +87,34 @@ describe("SeparateAnswers", () => {
 
     expect(within(await screen.findByRole("alert")).getByText(t.repeated.changed)).toBeDefined();
   });
+
+  it("moves the focus to the heading when the answered row goes, then to the page title", () => {
+    const page = (pairs: RepeatedPair[]) => (
+      <main>
+        <h1>Contas</h1>
+        <SeparateAnswers householdId="house-a" pairs={pairs} />
+      </main>
+    );
+    const { rerender } = render(page([pair("1"), pair("2")]));
+    screen.getByRole("button", { name: NAMED }).focus();
+
+    rerender(page([pair("2")]));
+    expect(document.activeElement?.textContent).toBe(t.repeated.answeredTitle);
+
+    screen.getByRole("button").focus();
+    rerender(page([]));
+    expect(document.activeElement?.textContent).toBe("Contas");
+  });
+
+  it("leaves the focus where it is when a row goes for another reason", () => {
+    const { rerender } = render(
+      <SeparateAnswers householdId="house-a" pairs={[pair("1"), pair("2")]} />,
+    );
+    const kept = screen.getByRole("button", { name: NAMED });
+    kept.focus();
+
+    rerender(<SeparateAnswers householdId="house-a" pairs={[pair("1")]} />);
+
+    expect(document.activeElement).toBe(kept);
+  });
 });

@@ -105,8 +105,8 @@ A pair that only looks the same counts twice until a member answers (`mergeRepea
 (`askAgainAboutAccounts`), which deletes the answer. The owner of a copy left out undoes it with
 "Contar como outra conta" (`countHeldAccount`), and so does a confirmed move. Both also take back a reserve
 mark one copy got from the other: the account leaves the reserve and keeps its liquidity and
-institution. Only a carried mark that put the account in the reserve is recognized, by its date, one
-microsecond after the one it came from; one a member saved since stays.
+institution. `reserve_mark.carried_from_account_id` says which copy put it there; saving the mark on
+that account clears it, and then it stays.
 
 A copy left out also returns when the counted one is deleted, moves or its owner leaves: the
 triggers of migrations `0046` and `0047` do it in the same transaction. To see who is out and why:
