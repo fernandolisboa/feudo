@@ -18,6 +18,7 @@ const props = {
   ],
   householdId: "h-1",
   householdName: "Casa",
+  viewerId: "user-1",
   accountName: "Bia",
   accountEmail: "bia@example.com",
   severalHouseholds: false,
@@ -50,6 +51,7 @@ describe("ArcaConsentForm", () => {
     expect(decideMock).toHaveBeenCalledWith({
       oauthQuery: "signed",
       householdId: "h-1",
+      viewerId: "user-1",
       accept: true,
       scopes: ["arca.balances"],
     });

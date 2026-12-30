@@ -18,7 +18,7 @@ import { useAnnouncedAction } from "@/ui/toast";
 import { removeCredentialsAction } from "../actions";
 import { t } from "../strings";
 
-export function RemoveCredentialsDialog() {
+export function RemoveCredentialsDialog({ viewerId }: { viewerId: string }) {
   const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
 
   return (
@@ -27,7 +27,11 @@ export function RemoveCredentialsDialog() {
         {t.connections.removeCredentialsAction}
       </DialogTrigger>
       <DialogContent>
-        <RemoveCredentialsConfirmation onClose={setOpen} holdWhile={holdWhile} />
+        <RemoveCredentialsConfirmation
+          viewerId={viewerId}
+          onClose={setOpen}
+          holdWhile={holdWhile}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -35,9 +39,11 @@ export function RemoveCredentialsDialog() {
 
 // Lives inside DialogContent, so closing the dialog discards the last error.
 function RemoveCredentialsConfirmation({
+  viewerId,
   onClose,
   holdWhile,
 }: {
+  viewerId: string;
   onClose: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
@@ -75,7 +81,7 @@ function RemoveCredentialsConfirmation({
           disabled={isPending}
           onClick={() => {
             run(async () => {
-              const result = await removeCredentials();
+              const result = await removeCredentials(viewerId);
               if (result.status === "success") {
                 onClose(false);
               }

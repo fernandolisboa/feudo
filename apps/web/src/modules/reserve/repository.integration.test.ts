@@ -346,6 +346,11 @@ describe("reserve mark repository isolation (integration)", () => {
         isCompany: false,
       };
       expect(evidence).toEqual([own, own]);
+
+      const others = await createReserveMarkRepository(
+        householdScope(userB.session),
+      ).listHolderEvidence(db);
+      expect(others.map((row) => row.holderDocumentHash).sort()).toEqual(["b", "elsewhere"]);
     });
   });
 

@@ -33,7 +33,7 @@ import { headers } from "next/headers";
 import { withTestDb } from "@/platform/db/test/harness";
 
 import { getAuth } from "./auth";
-import { findLastFakeSentEmail } from "./email/fake-email-repository";
+import { waitForLastFakeSentEmail } from "./test/wait-for-last-fake-sent-email";
 import { getCurrentSession } from "./session";
 import { signIn, signOut, signUp } from "./service";
 import { extractTokenFromEmail } from "./test/extract-token-from-email";
@@ -60,7 +60,7 @@ describe("session cookie persistence through the auth handler", () => {
       );
       expect(signUpOutcome.status).toBe("ok");
 
-      const token = extractTokenFromEmail((await findLastFakeSentEmail(db, email))?.text ?? "");
+      const token = extractTokenFromEmail((await waitForLastFakeSentEmail(db, email)).text);
       await getAuth().api.verifyEmail({ query: { token } });
 
       expect(cookieJar.size).toBe(0);
@@ -86,7 +86,7 @@ describe("session cookie persistence through the auth handler", () => {
 
       await signUp({ name: "Cookie Options", email, password, termsAccepted: true }, new Headers());
 
-      const token = extractTokenFromEmail((await findLastFakeSentEmail(db, email))?.text ?? "");
+      const token = extractTokenFromEmail((await waitForLastFakeSentEmail(db, email)).text);
       await getAuth().api.verifyEmail({ query: { token } });
 
       recordedSetOptions.length = 0;

@@ -7,6 +7,7 @@ import { invitation, organization, user } from "@/modules/auth/schema.ts";
 
 import { getAuth } from "./auth";
 import { findLastFakeSentEmail } from "./email/fake-email-repository";
+import { waitForLastFakeSentEmail } from "./test/wait-for-last-fake-sent-email";
 import { TERMS_VERSION } from "./terms";
 import { resendVerification, signIn, signUp } from "./service";
 import { extractTokenFromEmail } from "./test/extract-token-from-email";
@@ -16,10 +17,7 @@ process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
 process.env.EMAIL_PROVIDER = "fake";
 
 async function lastEmailTextFor(email: string): Promise<string> {
-  const sentEmail = await findLastFakeSentEmail(getDb(), email);
-  if (!sentEmail) {
-    throw new Error(`no email was sent to ${email}`);
-  }
+  const sentEmail = await waitForLastFakeSentEmail(getDb(), email);
   return sentEmail.text;
 }
 

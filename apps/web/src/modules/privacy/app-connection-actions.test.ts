@@ -26,6 +26,7 @@ import { t } from "./strings";
 const decision = {
   oauthQuery: "response_type=code&client_id=arca-preview&sig=s",
   householdId: "h-1",
+  viewerId: "user-1",
   accept: true,
   scopes: ["arca.balances"],
 };
@@ -53,6 +54,24 @@ describe("decideAppConnectionAction", () => {
       status: "error",
       message: t.arcaConsent.failed,
     });
+  });
+
+  it("refuses a decision that names no person on screen", async () => {
+    expect(await decideAppConnectionAction({ ...decision, viewerId: undefined })).toEqual({
+      status: "error",
+      message: t.arcaConsent.failed,
+    });
+    expect(auth.decideAuthorization).not.toHaveBeenCalled();
+  });
+
+  it("says when someone else signed in since the screen was opened", async () => {
+    auth.decideAuthorization.mockResolvedValue({ status: "viewer_changed" });
+
+    expect(await decideAppConnectionAction(decision)).toEqual({
+      status: "error",
+      message: "Outra pessoa entrou neste navegador. Recarregue a página.",
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith("/autorizar");
   });
 
   it("passes on what was ticked and leaves for the app", async () => {

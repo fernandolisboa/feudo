@@ -53,6 +53,7 @@ export async function requestHouseholdDeletion(
         .select({ userId: member.userId, role: member.role })
         .from(member)
         .where(eq(member.organizationId, session.householdId))
+        .orderBy(member.id)
         .for("update");
       const isOwner = rows.some((row) => row.userId === session.userId && row.role === "owner");
       if (!isOwner) {

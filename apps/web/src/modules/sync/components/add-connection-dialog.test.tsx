@@ -48,7 +48,7 @@ async function fillAndFail() {
 
 describe("AddConnectionDialog", () => {
   it("sends the optional bank name as institutionName", async () => {
-    render(<AddConnectionDialog householdId="house-a" />);
+    render(<AddConnectionDialog viewerId="user-1" householdId="house-a" />);
 
     fireEvent.click(screen.getByRole("button", { name: t.connections.addAction }));
 
@@ -58,7 +58,7 @@ describe("AddConnectionDialog", () => {
   });
 
   it("keeps the Item ID, bank name and consent after an error", async () => {
-    render(<AddConnectionDialog householdId="house-a" />);
+    render(<AddConnectionDialog viewerId="user-1" householdId="house-a" />);
     await fillAndFail();
 
     expect(itemId().value).toBe(ITEM_ID);
@@ -76,7 +76,7 @@ describe("AddConnectionDialog", () => {
   });
 
   it("discards what was typed and the last error when closed", async () => {
-    render(<AddConnectionDialog householdId="house-a" />);
+    render(<AddConnectionDialog viewerId="user-1" householdId="house-a" />);
     await fillAndFail();
 
     fireEvent.click(screen.getByRole("button", { name: t.connections.addDialog.cancel }));
@@ -93,7 +93,7 @@ describe("AddConnectionDialog", () => {
 
   it("closes once the connection is added", async () => {
     addMock.mockResolvedValue({ status: "success", message: "Conexão adicionada." });
-    render(<AddConnectionDialog householdId="house-a" />);
+    render(<AddConnectionDialog viewerId="user-1" householdId="house-a" />);
     await openDialog();
     fireEvent.change(itemId(), { target: { value: ITEM_ID } });
     fireEvent.click(consent());
@@ -106,7 +106,7 @@ describe("AddConnectionDialog", () => {
   });
 
   it("keeps what was typed when the request itself fails", async () => {
-    render(<AddConnectionDialog householdId="house-a" />);
+    render(<AddConnectionDialog viewerId="user-1" householdId="house-a" />);
     await openDialog();
     addMock.mockRejectedValue(new TypeError("Failed to fetch"));
     fireEvent.change(itemId(), { target: { value: ITEM_ID } });
@@ -120,7 +120,7 @@ describe("AddConnectionDialog", () => {
   });
 
   it("offers the consent text above the checkbox, closed until asked for", async () => {
-    render(<AddConnectionDialog householdId="house-a" />);
+    render(<AddConnectionDialog viewerId="user-1" householdId="house-a" />);
     await openDialog();
     const trigger = screen.getByRole("button", { name: "Ler o texto de consentimento" });
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
@@ -152,11 +152,12 @@ describe("AddConnectionDialog", () => {
 
 describe("AddConnectionDialog household", () => {
   it("sends the household on screen", async () => {
-    render(<AddConnectionDialog householdId="house-a" />);
+    render(<AddConnectionDialog viewerId="user-1" householdId="house-a" />);
     await fillAndFail();
 
     const formData = (addMock.mock.calls[0] as [unknown, FormData])[1];
     expect(formData.get("householdId")).toBe("house-a");
+    expect(formData.get("viewerId")).toBe("user-1");
   });
 });
 
@@ -171,7 +172,7 @@ describe("AddConnectionDialog Item ID error", () => {
   }
 
   it("ties the message to the field and moves focus there", async () => {
-    render(<AddConnectionDialog householdId="house-a" />);
+    render(<AddConnectionDialog viewerId="user-1" householdId="house-a" />);
 
     const alert = await submitRefused("providerItemId");
 
@@ -186,7 +187,7 @@ describe("AddConnectionDialog Item ID error", () => {
   });
 
   it("leaves the field alone for an error about something else", async () => {
-    render(<AddConnectionDialog householdId="house-a" />);
+    render(<AddConnectionDialog viewerId="user-1" householdId="house-a" />);
 
     await submitRefused();
 
@@ -206,7 +207,7 @@ describe("AddConnectionDialog accounts that look alike", () => {
       field: "providerItemId",
       confirmable: { itemId: ITEM_ID, confirmation: "leaveOut" },
     });
-    render(<AddConnectionDialog householdId="house-a" />);
+    render(<AddConnectionDialog viewerId="user-1" householdId="house-a" />);
     await openDialog();
     expect(leaveOut()).toBeNull();
     fireEvent.change(itemId(), { target: { value: ITEM_ID } });

@@ -147,6 +147,14 @@ export async function categorizeTransactionAction(
     return { status: "error", message: categorizeErrorMessage(parsed.error.issues) };
   }
   const session = await requireHouseholdSession();
+  // Only the rule is household-wide; the choice alone is looked up by row id.
+  const refusal =
+    parsed.data.createRule === "on"
+      ? refuseStaleScreen(formData.get("householdId"), session)
+      : null;
+  if (refusal) {
+    return refusal;
+  }
   return stateFor(await categorizeTransaction(parsed.data, session, getDb()), t.categorize.saved);
 }
 

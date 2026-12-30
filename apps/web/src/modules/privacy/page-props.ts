@@ -27,6 +27,7 @@ import {
 } from "./summarize-household";
 
 export type DeleteAccountSectionProps = {
+  viewerId: string;
   restorableUntil: string;
   households: DeleteAccountHouseholdSummary[];
   othersAreTold: boolean;
@@ -40,6 +41,7 @@ export async function getDeleteAccountSectionProps(
     timeZoneForDepartingUser(getDb(), session.userId),
   ]);
   return {
+    viewerId: session.userId,
     restorableUntil: formatShortDate(deletionPurgeAt(new Date()), timeZone),
     households: households.map(summarizeHouseholdForDeletion),
     othersAreTold: households.some((household) => household.otherMembers.length > 0),

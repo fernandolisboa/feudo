@@ -63,7 +63,7 @@ describe("MemberRowActions", () => {
     leaveHouseholdActionMock.mockResolvedValue({ status: "error", message: "Não deu." });
     fireEvent.click(screen.getByRole("button", { name: t.casa.leaveDialog.confirm }));
     await waitFor(() => {
-      expect(leaveHouseholdActionMock).toHaveBeenCalledWith("h-1");
+      expect(leaveHouseholdActionMock).toHaveBeenCalledWith("h-1", "user-1");
     });
   });
 

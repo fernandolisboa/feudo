@@ -9,27 +9,45 @@ import { CURRENT_HOUSEHOLD_PATH, currentHouseholdAnswerSchema } from "../current
 
 const MIN_INTERVAL_MS = 2_000;
 
+const SIGNED_OUT = "signed-out";
+
+function screenState(userId: string, householdId: string | null): string {
+  return JSON.stringify([userId, householdId]);
+}
+
 // A failure answers nothing: this check only ever saves the person a reload.
-async function askCurrentHousehold(): Promise<string | null | undefined> {
+async function askCurrentState(): Promise<string | undefined> {
   try {
     const response = await fetch(CURRENT_HOUSEHOLD_PATH, { cache: "no-store" });
+    if (response.status === 401) {
+      return SIGNED_OUT;
+    }
     if (!response.ok) {
       return undefined;
     }
-    return currentHouseholdAnswerSchema.safeParse(await response.json()).data?.householdId;
+    const answer = currentHouseholdAnswerSchema.safeParse(await response.json()).data;
+    return answer ? screenState(answer.userId, answer.householdId) : undefined;
   } catch {
     return undefined;
   }
 }
 
 // The shared layout is not rendered again on in-app navigation, so a household
-// switched, deleted or left elsewhere would keep its name over another's data.
-export function HouseholdChangeWatcher({ householdId }: { householdId: string }) {
+// switched, deleted or left elsewhere would keep its name over another's data,
+// and so would another person signing in on this browser.
+export function HouseholdChangeWatcher({
+  householdId,
+  userId,
+}: {
+  householdId: string;
+  userId: string;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const route = `${pathname}?${useSearchParams().toString()}`;
-  const renderedId = useRef(householdId);
-  const refreshedFor = useRef<string | null | undefined>(undefined);
+  const rendered = screenState(userId, householdId);
+  const renderedState = useRef(rendered);
+  const refreshedFor = useRef<string | undefined>(undefined);
   const lastAskedAt = useRef(-Infinity);
   const asking = useRef(false);
   const lastRoute = useRef(route);
@@ -56,9 +74,9 @@ export function HouseholdChangeWatcher({ householdId }: { householdId: string })
       }
       asking.current = true;
       lastAskedAt.current = Date.now();
-      const answered = await askCurrentHousehold();
+      const answered = await askCurrentState();
       asking.current = false;
-      if (answered === renderedId.current) {
+      if (answered === renderedState.current) {
         refreshedFor.current = undefined;
         return;
       }
@@ -80,11 +98,11 @@ export function HouseholdChangeWatcher({ householdId }: { householdId: string })
   );
 
   useEffect(() => {
-    if (renderedId.current !== householdId) {
-      renderedId.current = householdId;
+    if (renderedState.current !== rendered) {
+      renderedState.current = rendered;
       refreshedFor.current = undefined;
     }
-  }, [householdId]);
+  }, [rendered]);
 
   useEffect(() => {
     if (lastRoute.current !== route) {

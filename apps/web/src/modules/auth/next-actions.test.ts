@@ -14,7 +14,10 @@ vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("./service", () => ({ requestMagicLink: requestMagicLinkMock }));
 vi.mock("./session", () => ({ getCurrentSession: getCurrentSessionMock }));
-vi.mock("./terms", () => ({ recordCurrentTermsAcceptance: recordAcceptanceMock }));
+vi.mock("./terms", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./terms")>()),
+  recordCurrentTermsAcceptance: recordAcceptanceMock,
+}));
 
 import { acceptTermsAction, requestMagicLinkAction } from "./actions";
 
@@ -63,21 +66,21 @@ describe("requestMagicLinkAction", () => {
 describe("acceptTermsAction", () => {
   it("goes on to a safe destination", async () => {
     await expect(
-      acceptTermsAction(idle, form({ termsAccepted: "on", next: SAFE })),
+      acceptTermsAction(idle, form({ termsAccepted: "on", viewerId: "user-1", next: SAFE })),
     ).rejects.toThrow(`NEXT_REDIRECT:${SAFE}`);
   });
 
   it.each(HOSTILE)("goes home instead of %s", async (next) => {
-    await expect(acceptTermsAction(idle, form({ termsAccepted: "on", next }))).rejects.toThrow(
-      /^NEXT_REDIRECT:\/$/,
-    );
+    await expect(
+      acceptTermsAction(idle, form({ termsAccepted: "on", viewerId: "user-1", next })),
+    ).rejects.toThrow(/^NEXT_REDIRECT:\/$/);
   });
 
   it("keeps the destination through sign-in when the session ended", async () => {
     getCurrentSessionMock.mockResolvedValue(null);
 
     await expect(
-      acceptTermsAction(idle, form({ termsAccepted: "on", next: SAFE })),
+      acceptTermsAction(idle, form({ termsAccepted: "on", viewerId: "user-1", next: SAFE })),
     ).rejects.toThrow(`NEXT_REDIRECT:/entrar?next=${encodeURIComponent(SAFE)}`);
     expect(recordAcceptanceMock).not.toHaveBeenCalled();
   });

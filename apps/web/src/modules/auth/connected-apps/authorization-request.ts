@@ -16,6 +16,7 @@ import {
   HOUSEHOLD_CHANGED_CODE,
   SESSION_REQUIRED_CODE,
   TERMS_OUTDATED_CODE,
+  VIEWER_CHANGED_CODE,
 } from "./guards";
 
 export type AuthorizationSearchParams =
@@ -82,6 +83,7 @@ export type AuthorizationDecision = {
   accept: boolean;
   scopes: readonly string[];
   householdId: string;
+  viewerId: string;
 };
 
 type ConsentResult =
@@ -90,6 +92,7 @@ type ConsentResult =
   | { status: "terms_required" }
   | { status: "expired" }
   | { status: "household_changed" }
+  | { status: "viewer_changed" }
   | { status: "rate_limited" }
   | { status: "failed" };
 
@@ -126,6 +129,9 @@ async function toConsentResult(response: Response): Promise<ConsentResult> {
     return { status: "failed" };
   }
   const { code, error, message } = failure.data;
+  if (code === VIEWER_CHANGED_CODE) {
+    return { status: "viewer_changed" };
+  }
   if (code === HOUSEHOLD_CHANGED_CODE) {
     return { status: "household_changed" };
   }
@@ -171,6 +177,7 @@ export async function decideAuthorization(
         accept: decision.accept,
         oauth_query: decision.oauthQuery,
         household_id: decision.householdId,
+        user_id: decision.viewerId,
         ...(decision.accept ? { scope: acceptedScope(decision.scopes) } : {}),
       }),
     }),

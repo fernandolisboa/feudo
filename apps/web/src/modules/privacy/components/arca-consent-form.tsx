@@ -22,6 +22,7 @@ export function ArcaConsentForm({
   scopes,
   householdId,
   householdName,
+  viewerId,
   accountName,
   accountEmail,
   severalHouseholds,
@@ -33,7 +34,13 @@ export function ArcaConsentForm({
   const fixed = errorMessage === copy.noData && selected.some((id) => id !== "arca.names");
   const decide = (accept: boolean) => {
     run(() =>
-      decideAppConnectionAction({ oauthQuery, householdId, accept, scopes: [...selected] }),
+      decideAppConnectionAction({
+        oauthQuery,
+        householdId,
+        viewerId,
+        accept,
+        scopes: [...selected],
+      }),
     );
   };
 

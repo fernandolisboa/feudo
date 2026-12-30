@@ -62,7 +62,7 @@ function renderScreen() {
     <Announcements>
       <RemovableRow>
         <DeleteConnectionDialog connectionId="conn-1" institutionName="Banco Exemplo" />
-        <RemoveCredentialsDialog />
+        <RemoveCredentialsDialog viewerId="user-1" />
       </RemovableRow>
       <RenameConnectionDialog connectionId="conn-2" institutionName="Banco Modelo" />
       <AccountRowActions
@@ -236,7 +236,7 @@ describe("success messages of the connection dialogs", () => {
     actions.addConnectionAction.mockResolvedValue(success(message));
     render(
       <Announcements>
-        <AddConnectionDialog householdId="house-a" />
+        <AddConnectionDialog viewerId="user-1" householdId="house-a" />
       </Announcements>,
     );
 

@@ -76,3 +76,34 @@ describe("terms acceptance page", () => {
     expect(screen.getByRole("button", { name: "Trocar de conta" })).toBeDefined();
   });
 });
+
+describe("terms acceptance page after the recorded acceptance was cleared", () => {
+  it("asks to check the name instead of announcing a new version", async () => {
+    getCurrentSessionMock.mockResolvedValue({
+      email: "ana@example.com",
+      userId: "u-1",
+      name: "Nome do Cadastro",
+      termsVersion: "",
+      householdId: null,
+    });
+
+    const { container } = render(await page("/convite/abc"));
+
+    expect(screen.getByRole("heading", { name: "Confirme seus dados" })).toBeDefined();
+    expect(container.textContent).not.toContain("nova versão");
+    const name = screen.getByLabelText<HTMLInputElement>("Seu nome");
+    expect(name.value).toBe("Nome do Cadastro");
+    expect(name.required).toBe(true);
+    expect(container.querySelector<HTMLInputElement>('input[name="viewerId"]')?.value).toBe("u-1");
+    expect(container.querySelector<HTMLInputElement>('input[name="next"]')?.value).toBe(
+      "/convite/abc",
+    );
+  });
+
+  it("keeps the new-version page for an older acceptance, with no name field", async () => {
+    render(await page("/"));
+
+    expect(screen.getByRole("heading", { name: "Termos atualizados" })).toBeDefined();
+    expect(screen.queryByLabelText("Seu nome")).toBeNull();
+  });
+});

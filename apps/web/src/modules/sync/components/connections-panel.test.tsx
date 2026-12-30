@@ -9,12 +9,12 @@ vi.mock("../actions", () => ({
   countHeldAccountAction: vi.fn(),
   deleteConnectionAction: vi.fn(),
   moveAccountAction: vi.fn(),
-  removeCredentialsAction: vi.fn(),
+  removeCredentialsAction: vi.fn(() => Promise.resolve({ status: "idle" })),
   renameConnectionAction: vi.fn(),
   replaceConnectionItemAction: vi.fn(),
 }));
 
-import { countHeldAccountAction } from "../actions";
+import { countHeldAccountAction, removeCredentialsAction } from "../actions";
 import { ConnectionsPanel } from "./connections-panel";
 import type { ConnectionSummary, HeldOutAccount, OwnedAccount } from "../repository";
 
@@ -57,6 +57,7 @@ const unassigned: OwnedAccount = {
 function renderPanel(ownHouseholds: { id: string; name: string }[]) {
   render(
     <ConnectionsPanel
+      viewerId="user-1"
       householdId="house-a"
       connections={[connection]}
       ownedAccounts={[assigned, unassigned]}
@@ -97,6 +98,7 @@ describe("ConnectionsPanel account left out of a household", () => {
   const renderHeld = (heldOut: Partial<HeldOutAccount>) => {
     render(
       <ConnectionsPanel
+        viewerId="user-1"
         householdId="house-a"
         connections={[connection]}
         ownedAccounts={[
@@ -164,6 +166,7 @@ describe("ConnectionsPanel sync failure", () => {
   it("says why the connection's last sync failed", () => {
     render(
       <ConnectionsPanel
+        viewerId="user-1"
         householdId="house-a"
         connections={[{ ...connection, lastSyncError: "provider_unavailable" }]}
         ownedAccounts={[]}
@@ -219,6 +222,7 @@ describe("ConnectionsPanel Item ID replacement", () => {
   it.each([true, false])("is offered only with saved credentials (%s)", (hasCredentials) => {
     render(
       <ConnectionsPanel
+        viewerId="user-1"
         householdId="house-a"
         connections={[connection]}
         ownedAccounts={[]}
@@ -255,6 +259,7 @@ describe("ConnectionsPanel rows", () => {
   ])("counts %i accounts", (accountsCount, text) => {
     render(
       <ConnectionsPanel
+        viewerId="user-1"
         householdId="house-a"
         connections={[{ ...connection, accountsCount }]}
         ownedAccounts={[]}
@@ -266,5 +271,24 @@ describe("ConnectionsPanel rows", () => {
     );
 
     expect(screen.getByText(new RegExp(`^${text} · `))).toBeDefined();
+  });
+});
+
+describe("ConnectionsPanel credentials", () => {
+  it("removes them for the person the screen was rendered for", async () => {
+    renderPanel([{ id: "house-a", name: "Casa A" }]);
+
+    fireEvent.click(screen.getByRole("button", { name: t.connections.removeCredentialsAction }));
+    const dialog = await screen.findByRole("dialog");
+    await act(() => {
+      fireEvent.click(
+        within(dialog).getByRole("button", {
+          name: t.connections.removeCredentialsDialog.confirm,
+        }),
+      );
+      return Promise.resolve();
+    });
+
+    expect(removeCredentialsAction).toHaveBeenCalledWith("user-1");
   });
 });

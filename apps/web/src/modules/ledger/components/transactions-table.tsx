@@ -46,9 +46,11 @@ export type TransactionRowView = Pick<
 };
 
 export function TransactionsTable({
+  householdId,
   transactions,
   groups,
 }: {
+  householdId: string;
   transactions: TransactionRowView[];
   groups: SubcategoryOptionGroup[];
 }) {
@@ -126,7 +128,11 @@ export function TransactionsTable({
               className="text-right"
               data-tour={index === 0 ? "transactions.category" : undefined}
             >
-              <CategorizeTransactionDialog transaction={transaction.categorize} groups={groups} />
+              <CategorizeTransactionDialog
+                householdId={householdId}
+                transaction={transaction.categorize}
+                groups={groups}
+              />
             </TableCell>
           </TableRow>
         ))}

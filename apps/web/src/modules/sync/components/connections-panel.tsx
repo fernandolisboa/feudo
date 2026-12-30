@@ -17,6 +17,7 @@ import { t } from "../strings";
 
 export function ConnectionsPanel({
   householdId,
+  viewerId,
   connections,
   ownedAccounts,
   ownHouseholds,
@@ -25,6 +26,7 @@ export function ConnectionsPanel({
   timeZone,
 }: {
   householdId: string;
+  viewerId: string;
   connections: ConnectionSummary[];
   ownedAccounts: OwnedAccount[];
   ownHouseholds: HouseholdSummary[];
@@ -47,8 +49,8 @@ export function ConnectionsPanel({
         </p>
         {hasCredentials ? (
           <div className="flex flex-wrap items-center gap-2">
-            <AddConnectionDialog key={householdId} householdId={householdId} />
-            <RemoveCredentialsDialog />
+            <AddConnectionDialog key={householdId} householdId={householdId} viewerId={viewerId} />
+            <RemoveCredentialsDialog viewerId={viewerId} />
           </div>
         ) : null}
       </div>

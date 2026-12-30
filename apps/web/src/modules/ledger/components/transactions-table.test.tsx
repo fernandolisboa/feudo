@@ -51,7 +51,13 @@ function buildRow(overrides: Partial<TransactionRowView> = {}): TransactionRowVi
 
 describe("TransactionsTable", () => {
   it("shows 'Sem categoria' for a row with no category", () => {
-    render(<TransactionsTable transactions={[buildRow({ category: null })]} groups={[]} />);
+    render(
+      <TransactionsTable
+        householdId="household-1"
+        transactions={[buildRow({ category: null })]}
+        groups={[]}
+      />,
+    );
 
     expect(screen.getByText(t.category.uncategorized)).not.toBeNull();
   });
@@ -65,7 +71,7 @@ describe("TransactionsTable", () => {
       },
     });
 
-    render(<TransactionsTable transactions={[row]} groups={[]} />);
+    render(<TransactionsTable householdId="household-1" transactions={[row]} groups={[]} />);
 
     const cells = screen.getAllByRole("cell");
     const categoryCell = cells[2];
@@ -87,7 +93,7 @@ describe("TransactionsTable", () => {
       },
     });
 
-    render(<TransactionsTable transactions={[row]} groups={[]} />);
+    render(<TransactionsTable householdId="household-1" transactions={[row]} groups={[]} />);
 
     expect(
       screen.getByText(
@@ -97,7 +103,13 @@ describe("TransactionsTable", () => {
   });
 
   it("shows 'Sem categoria' in the mobile meta line for an uncategorized row", () => {
-    render(<TransactionsTable transactions={[buildRow({ category: null })]} groups={[]} />);
+    render(
+      <TransactionsTable
+        householdId="household-1"
+        transactions={[buildRow({ category: null })]}
+        groups={[]}
+      />,
+    );
 
     expect(
       screen.getByText(`15/09/2026 · ${t.category.uncategorized} · Banco Fixture · Conta corrente`),
@@ -116,13 +128,19 @@ describe("TransactionsTable", () => {
       },
     });
 
-    render(<TransactionsTable transactions={[row]} groups={[]} />);
+    render(<TransactionsTable householdId="household-1" transactions={[row]} groups={[]} />);
 
     expect(screen.getByLabelText(ariaLabel)).not.toBeNull();
   });
 
   it("shows no link indicator for a row with no link", () => {
-    render(<TransactionsTable transactions={[buildRow({ link: null })]} groups={[]} />);
+    render(
+      <TransactionsTable
+        householdId="household-1"
+        transactions={[buildRow({ link: null })]}
+        groups={[]}
+      />,
+    );
 
     expect(screen.queryByLabelText(/vinculad/i)).toBeNull();
   });
@@ -130,7 +148,7 @@ describe("TransactionsTable", () => {
   it("shows a card purchase, stored positive with type debit, with a minus sign", () => {
     const row = buildRow({ amountCentavos: 4990, type: "debit" });
 
-    render(<TransactionsTable transactions={[row]} groups={[]} />);
+    render(<TransactionsTable householdId="household-1" transactions={[row]} groups={[]} />);
 
     expect(screen.getByText("-R$ 49,90")).not.toBeNull();
   });
@@ -138,6 +156,7 @@ describe("TransactionsTable", () => {
   it("tags a scheduled row, and no other", () => {
     render(
       <TransactionsTable
+        householdId="household-1"
         transactions={[buildRow({ scheduled: true }), buildRow({ id: "tx-2" })]}
         groups={[]}
       />,
@@ -147,7 +166,13 @@ describe("TransactionsTable", () => {
   });
 
   it("lets the tag drop under the description instead of squeezing its words apart", () => {
-    render(<TransactionsTable transactions={[buildRow({ scheduled: true })]} groups={[]} />);
+    render(
+      <TransactionsTable
+        householdId="household-1"
+        transactions={[buildRow({ scheduled: true })]}
+        groups={[]}
+      />,
+    );
 
     expect(screen.getByText("Agendado").parentElement?.className).toContain("flex-wrap");
   });

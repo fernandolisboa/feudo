@@ -45,6 +45,7 @@ afterEach(() => {
 
 function buildProps(overrides: Partial<TransactionsPageProps> = {}): TransactionsPageProps {
   return {
+    householdId: "household-1",
     month: "2026-09",
     monthLabel: "setembro de 2026",
     previousMonth: "2026-08",

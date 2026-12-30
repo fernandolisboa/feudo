@@ -19,6 +19,7 @@ import { findLiveConsentScopes, type ConnectionKey } from "./connection";
 import { hashConnectedAppToken } from "./tokens";
 
 export const HOUSEHOLD_CHANGED_CODE = "household_changed";
+export const VIEWER_CHANGED_CODE = "viewer_changed";
 export const AUTHORIZATION_EXPIRED_CODE = "authorization_expired";
 export const SESSION_REQUIRED_CODE = "session_required";
 export const TERMS_OUTDATED_CODE = "terms_outdated";
@@ -218,6 +219,12 @@ async function replaceConnectionOnAccept(
   }
 
   const userId = current.user.id;
+  if (typeof body.user_id !== "string") {
+    throw oauthError("invalid_request", "user_id is required");
+  }
+  if (body.user_id !== userId) {
+    throw new APIError("CONFLICT", { message: VIEWER_CHANGED_CODE, code: VIEWER_CHANGED_CODE });
+  }
   const activeOrganizationId = current.session.activeOrganizationId;
   const householdId = await resolveHouseholdId(
     db,

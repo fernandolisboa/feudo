@@ -40,7 +40,7 @@ async function press(name: string | RegExp, role: "button" | "menuitem" = "butto
 const cases = [
   {
     name: "add connection",
-    element: <AddConnectionDialog householdId="house-a" />,
+    element: <AddConnectionDialog viewerId="user-1" householdId="house-a" />,
     action: actions.addConnectionAction,
     open: async () => {
       await press(t.connections.addAction);
@@ -109,7 +109,7 @@ const cases = [
   },
   {
     name: "remove credentials",
-    element: <RemoveCredentialsDialog />,
+    element: <RemoveCredentialsDialog viewerId="user-1" />,
     action: actions.removeCredentialsAction,
     open: () => press(t.connections.removeCredentialsAction),
     submit: t.connections.removeCredentialsDialog.confirm,

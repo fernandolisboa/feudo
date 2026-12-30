@@ -24,6 +24,7 @@ import { saveAiSettings } from "./ai-settings";
 import { accountFailureCap } from "./account-failure-cap";
 import { PINNED_MODEL_IDS, type AiClient, type AiFailure } from "./ai-client";
 import { createFakeAiClient } from "./fake-client";
+import { runDailyPruneStep } from "./prune";
 import { HOUSEHOLD_HOURLY_LIMIT } from "./key-verification-attempts";
 import { CURRENT_ANALYST_PROMPT } from "./prompts";
 import type { AiProvider } from "./provider";
@@ -208,6 +209,93 @@ describe("household_analysis isolation (integration)", () => {
       expect(await requestOnDemandAnalysis(userB.session, db, fakeDeps, options())).toEqual({
         status: "ok",
       });
+    });
+  });
+});
+
+const NO_USAGE = { model: null, inputTokens: null, outputTokens: null };
+
+async function reserve(db: Database, householdId: string, localDay: string): Promise<string> {
+  const outcome = await createAnalysisRepository({ householdId }).reserveOnDemand(
+    db,
+    reservation(localDay),
+  );
+  if (outcome.status !== "reserved") {
+    throw new Error(`expected a slot, got ${outcome.status}`);
+  }
+  return outcome.id;
+}
+
+describe("a failed reading (integration)", () => {
+  it("keeps none of the household's figures, whether it failed or was abandoned", async () => {
+    await withTwoUsers(async ({ db, householdA, householdB }) => {
+      const repository = createAnalysisRepository({ householdId: householdA });
+      const failed = await reserve(db, householdA, "2026-10-01");
+      await repository.fail(db, failed, { ...NO_USAGE, failureReason: "unavailable" });
+      await reserve(db, householdA, "2026-10-02");
+      await db
+        .update(householdAnalysis)
+        .set({ createdAt: new Date(Date.now() - 2 * RUNNING_STALE_MS) })
+        .where(eq(householdAnalysis.status, "running"));
+      await reserve(db, householdA, "2026-10-03");
+
+      expect((await rowsOf(db, householdA)).map((row) => [row.failureReason, row.input])).toEqual(
+        expect.arrayContaining([
+          ["unavailable", {}],
+          ["abandoned", {}],
+          [null, FIXTURE_INPUT],
+        ]),
+      );
+      expect(await rowsOf(db, householdB)).toEqual([]);
+    });
+  });
+
+  it("is completed only while running, and only by its own household", async () => {
+    await withTwoUsers(async ({ db, householdA, householdB }) => {
+      const id = await reserve(db, householdB, "2026-10-01");
+      const repository = createAnalysisRepository({ householdId: householdB });
+      const other = createAnalysisRepository({ householdId: householdA });
+      await other.fail(db, id, { ...NO_USAGE, failureReason: "tampered" });
+      await other.succeed(db, id, { ...NO_USAGE, output: FIXTURE_OUTPUT });
+      expect(await rowsOf(db, householdB)).toMatchObject([
+        { status: "running", input: FIXTURE_INPUT },
+      ]);
+
+      await repository.fail(db, id, { ...NO_USAGE, failureReason: "abandoned" });
+      await repository.succeed(db, id, { ...NO_USAGE, output: FIXTURE_OUTPUT });
+      await repository.fail(db, id, { ...NO_USAGE, failureReason: "unavailable" });
+
+      expect(await rowsOf(db, householdB)).toMatchObject([
+        { status: "failed", failureReason: "abandoned", output: null },
+      ]);
+    });
+  });
+
+  it("is deleted after a day when the household's own key caused it, in every household", async () => {
+    await withTwoUsers(async ({ db, householdA, householdB }) => {
+      const now = new Date();
+      const yesterday = new Date(now.getTime() - 25 * 60 * 60_000);
+      const seed = async (householdId: string, failureReason: string, createdAt: Date) => {
+        const id = await reserve(db, householdId, "2026-10-01");
+        await createAnalysisRepository({ householdId }).fail(db, id, {
+          ...NO_USAGE,
+          failureReason,
+        });
+        await db.update(householdAnalysis).set({ createdAt }).where(eq(householdAnalysis.id, id));
+      };
+      await seed(householdA, "key_rejected", yesterday);
+      await seed(householdB, "no_credit", yesterday);
+      await seed(householdA, "unavailable", yesterday);
+      await seed(householdB, "key_rejected", now);
+
+      await runDailyPruneStep(db, now);
+
+      expect((await rowsOf(db, householdA)).map((row) => row.failureReason)).toEqual([
+        "unavailable",
+      ]);
+      expect((await rowsOf(db, householdB)).map((row) => row.failureReason)).toEqual([
+        "key_rejected",
+      ]);
     });
   });
 });

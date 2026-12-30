@@ -21,6 +21,7 @@ export type ArcaConsentFormProps = {
   scopes: ArcaConsentScope[];
   householdId: string;
   householdName: string;
+  viewerId: string;
   accountName: string;
   accountEmail: string;
   severalHouseholds: boolean;
@@ -64,6 +65,7 @@ export async function getArcaConsentPage(
       }),
       householdId: current.id,
       householdName: current.name,
+      viewerId: session.userId,
       accountName: session.name,
       accountEmail: session.email,
       severalHouseholds: households.length > 1,

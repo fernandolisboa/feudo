@@ -792,6 +792,8 @@ describe("categorization repository (integration)", () => {
       expect(await repoB.listFixedSuggestionDismissals(db)).toEqual([]);
       expect(await repoB.dismissFixedSuggestion(db, product)).toBe("ok");
       expect(await db.select().from(fixedSuggestionDismissal)).toHaveLength(3);
+      expect(await repoB.listFixedSuggestionDismissals(db)).toEqual([product]);
+      expect(await repoA.listFixedSuggestionDismissals(db)).toHaveLength(2);
     });
   });
 

@@ -10,6 +10,7 @@ const separateAccountsMock = vi.hoisted(() => vi.fn());
 const askAgainMock = vi.hoisted(() => vi.fn());
 const countHeldMock = vi.hoisted(() => vi.fn());
 const acceptConsentMock = vi.hoisted(() => vi.fn());
+const removeCredentialsMock = vi.hoisted(() => vi.fn());
 const revalidatePathMock = vi.hoisted(() => vi.fn());
 const redirectMock = vi.hoisted(() => vi.fn());
 
@@ -17,6 +18,13 @@ vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
+vi.mock("@/modules/auth", async () => ({
+  refuseOtherViewer: (
+    await vi.importActual<typeof import("@/modules/auth/other-viewer")>(
+      "@/modules/auth/other-viewer",
+    )
+  ).refuseOtherViewer,
+}));
 vi.mock("@/modules/households", async (importOriginal) => {
   const { refuseStaleScreen, t } = await importOriginal<typeof import("@/modules/households")>();
   return {
@@ -40,6 +48,7 @@ vi.mock("./service", () => ({
   replaceConnectionItem: replaceItemMock,
   moveAccount: moveAccountMock,
   acceptConsent: acceptConsentMock,
+  removeCredentials: removeCredentialsMock,
   MANUAL_SYNCS_PER_DAY: 3,
 }));
 
@@ -55,6 +64,7 @@ import {
   replaceConnectionItemAction,
   separateAccountsAction,
   askAgainAboutAccountsAction,
+  removeCredentialsAction,
   syncNowAction,
 } from "./actions";
 import { t } from "./strings";
@@ -67,6 +77,7 @@ const OTHER_ID = "5a0f4f0e-7e2d-4b59-8a3a-0a7a3a1f0002";
 function screenForm(fields: Record<string, string> = {}, householdId = "household-1") {
   const formData = new FormData();
   formData.set("householdId", householdId);
+  formData.set("viewerId", "user-1");
   for (const [name, value] of Object.entries(fields)) {
     formData.set(name, value);
   }
@@ -94,6 +105,7 @@ beforeEach(() => {
   askAgainMock.mockReset();
   countHeldMock.mockReset();
   acceptConsentMock.mockReset();
+  removeCredentialsMock.mockReset();
   revalidatePathMock.mockClear();
   redirectMock.mockClear();
 });
@@ -219,6 +231,61 @@ describe("a screen rendered for another household", () => {
       expect(service).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("a screen rendered for another person", () => {
+  const fields = {
+    consentId: "consent-1",
+    clientId: "client-id",
+    clientSecret: "client-secret",
+    providerItemId: "0d5c9f3e-1b7a-4c2e-9a10-3f6b2d8e4a51",
+    accepted: "on",
+  };
+  const removeCredentials = (_state: unknown, formData: FormData) =>
+    removeCredentialsAction(formData.get("viewerId"));
+  const actions = [
+    ["acceptConsentAction", acceptConsentAction, acceptConsentMock],
+    ["connectProviderAction", connectProviderAction, connectProviderMock],
+    ["addConnectionAction", addConnectionAction, addConnectionMock],
+    ["removeCredentialsAction", removeCredentials, removeCredentialsMock],
+  ] as const;
+
+  it.each(actions)(
+    "%s calls nothing when someone else is signed in",
+    async (_name, act, service) => {
+      const formData = screenForm(fields);
+      formData.set("viewerId", "user-2");
+
+      const state = await act(initialActionState, formData);
+
+      expect(state).toEqual({
+        status: "error",
+        message: "Outra pessoa entrou neste navegador. Recarregue a página.",
+      });
+      expect(service).not.toHaveBeenCalled();
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(actions)("%s calls nothing when the viewer is missing", async (_name, act, service) => {
+    const formData = screenForm(fields);
+    formData.delete("viewerId");
+
+    const state = await act(initialActionState, formData);
+
+    expect(state).toEqual({
+      status: "error",
+      message: "Confira os dados informados e tente novamente.",
+    });
+    expect(service).not.toHaveBeenCalled();
+  });
+
+  it("removes the credentials of the person on the screen", async () => {
+    removeCredentialsMock.mockResolvedValue({ status: "ok" });
+
+    expect((await removeCredentialsAction("user-1")).status).toBe("success");
+    expect(removeCredentialsMock).toHaveBeenCalledOnce();
+  });
 });
 
 describe("an error about the Item ID", () => {

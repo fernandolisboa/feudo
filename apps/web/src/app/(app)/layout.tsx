@@ -18,7 +18,7 @@ import { resolveShellLayout } from "@/modules/theme";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await requireHouseholdSession();
-  const { name, email, layout, householdId } = session;
+  const { userId, name, email, layout, householdId } = session;
 
   const shell = resolveShellLayout(layout);
   const sidebarCollapsed = shell === "sidebar" ? await readSidebarCollapsed() : false;
@@ -40,14 +40,15 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       tourState={tourState}
       offline={offline}
     >
-      <HouseholdChangeWatcher householdId={householdId} />
+      <HouseholdChangeWatcher householdId={householdId} userId={userId} />
       {currentName === undefined ? null : (
         <Suspense fallback={null}>
           <DeletedHouseholdsSlot session={session} currentName={currentName} />
         </Suspense>
       )}
-      {/* Switching household keeps the URL, so the key is what clears a failed page. */}
-      <AppErrorBoundary key={householdId}>{children}</AppErrorBoundary>
+      {/* Neither switching household nor another person signing in changes the URL, so the key is
+          what clears a failed page, an open dialog and what was typed. */}
+      <AppErrorBoundary key={`${userId}:${householdId}`}>{children}</AppErrorBoundary>
     </AppShell>
   );
 }

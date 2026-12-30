@@ -176,6 +176,13 @@ on `/sign-up/email` deletes it from `ctx.body` before that parser runs, which is
 `defaultValue` to fire instead of either rejecting the request or (a bug in Better Auth 1.7.3's
 `parseInputData`) storing the unevaluated `defaultValue` function itself.
 
+A completed password reset or a magic link that confirms a still unconfirmed address clears
+`termsVersion` to `TERMS_NOT_ACCEPTED`: `clearUnprovenTermsAcceptance` is the first step of
+`onPasswordReset`, ahead of setting `emailVerified`, and `databaseHooks.user.update.before` on
+`/magic-link/verify` does it in the write that confirms (`options.ts`). Every gate then asks again,
+and `/aceitar-termos` shows "Confirme seus dados" with the name to check instead of the new-version
+text. Confirming with the sign-up's own password keeps the acceptance.
+
 ## Email sending
 
 `EMAIL_PROVIDER` (`resend | fake`, default `resend`) selects the `EmailSender` implementation in
@@ -518,32 +525,24 @@ limiter runs in `onRequest`, ahead of `dispatchAuthEndpoint` (and therefore ahea
 a 429 short-circuits before `hooks.before` ever records a start time.
 
 The floor only equalizes the two branches while the real work (minting the token, sending the
-email) stays under it. Awaiting the send inline lets a provider whose p95 sits above 500ms still
+email) stays under it. `/send-verification-email` and `/sign-up/email` send mail on only some of
+their branches too and have the same floor (2026-12-30). Awaiting the send inline lets a provider whose p95 sits above 500ms still
 separate known addresses from unknown ones by averaging a few samples — the floor pads the fast
-branch up, but never caps the slow one. `sendResetPassword` and `sendMagicLink` (`options.ts`) fix
-this by never awaiting the provider call themselves: each builds the email, calls
-`emailSender.send(...)`, attaches its own `.catch` that logs `error.name` only
-(`logSendFailure`), and hands that already-caught promise to `scheduleBackgroundTask`
+branch up, but never caps the slow one. So no flow behind the floor awaits the provider:
+`sendResetPassword`, `sendVerificationEmail` and `onExistingUserSignUp` go through
+`scheduleAuthEmail` and `sendMagicLink` does the same inline (`options.ts`): the send, with the
+recipient quota check inside it, gets its own `.catch` that logs `error.name` only
+(`logSendFailure`) and is handed to `scheduleBackgroundTask`
 (`apps/web/src/modules/auth/background-tasks.ts`, which wraps `waitUntil` from `@vercel/functions`)
-without awaiting it — so the callback itself returns almost immediately regardless of how long the
-provider takes, and `hooks.after`'s floor is the only thing left padding the response. A failed
-send is logged and never surfaces to the caller either way — the response already left with the
-generic "ok" body the enumeration protection requires.
+without being awaited. A failed send is logged and never surfaces to the caller — the response
+already left with the generic "ok" body the enumeration protection requires. A test that reads the
+message right after the request polls with `waitForLastFakeSentEmail`.
 
 This is deliberately **not** `advanced.backgroundTasks.handler` set instance-wide, the shape Better
-Auth's own docs suggest: that option is global, so it would also defer `sendVerificationEmail`
-(sign-up, resend, unverified sign-in) through the same `runInBackgroundOrAwait` mechanism
-`sendResetPassword` uses — and that path isn't behind a timing floor, has nothing to gain from
-racing its own response, and every integration test that signs a user up and immediately reads
-their verification email back (`signUpVerifiedUser`, and the equivalent local helpers in several
-`*.integration.test.ts` files) assumes it has already been written to `fake_sent_emails` by the
-time the sign-up call returns. Setting the handler globally broke exactly that assumption across
-the suite the first time this ticket tried it; scoping the fix to the two callbacks that actually
-sit behind the floor avoids the blast radius entirely, and leaves `sendVerificationEmail`
-byte-for-byte unchanged. `sendMagicLink` (the `magicLink` plugin) was never routed through
-`runInBackgroundOrAwait` to begin with — the plugin awaits it directly
-(`better-auth/dist/plugins/magic-link/index.mjs`) — so it always needed its own explicit scheduling
-regardless of this instance-wide-vs-scoped choice.
+Auth's own docs suggest: that option is global and would also defer work that is not an auth email,
+such as the invitation send below. `sendMagicLink` (the `magicLink` plugin) is not routed through
+`runInBackgroundOrAwait` at all — the plugin awaits it directly
+(`better-auth/dist/plugins/magic-link/index.mjs`).
 
 `waitUntil` is no-op-safe outside a Vercel request context: `getContext()` returns `{}` when the
 platform hasn't set its request-scoped global, so `.waitUntil?.(promise)` short-circuits without
@@ -556,7 +555,7 @@ from `waitUntil` never turns into an unhandled rejection either way.
 
 Invitation e-mails (`sendInvitationEmail`, the organization plugin) still go through Better Auth's
 own `runInBackgroundOrAwait` unmodified and are still awaited inline, since that option was never
-set globally — the timing floor only covers the two paths above. Invite delivery failures are
+set globally — the timing floor does not cover them. Invite delivery failures are
 surfaced to the inviting household instead: see "Resend" in `docs/runbooks/households.md`.
 
 A `rateLimit.customRules` entry replaces the plugin's or Better Auth's own rule for that path; it
@@ -574,8 +573,8 @@ auth emails (verification, magic link, password reset) per account per hour, cou
 (`auth_email_window_started_at`, `auth_email_count`, migration `0031`) in one `UPDATE`, so concurrent
 requests serialize on the row lock. The window opens with the first send and closes an hour later; a
 refused attempt still counts but never moves the window. Over the limit the request answers exactly
-as if it sent (no existence oracle) and nothing is sent: magic link and reset check the quota inside
-the scheduled send, after the response, and verification checks it before its awaited send. So the
+as if it sent (no existence oracle) and nothing is sent: every auth email checks the quota inside
+the scheduled send, off the response path. So the
 copy after a magic link, reset or confirmation request, sign-up included, never says an email was
 sent: it states the hourly limit (amended 2026-12-30; a test ties its number to
 `EMAIL_QUOTA_LIMITS.auth`).
@@ -602,6 +601,11 @@ Reset email's `name` came from the DB instead; dropping it leaves that template 
 only, one fewer field to keep escaped and one fewer thing the recipient's name has to appear correct
 for. The verification email also carries no name; besides link and expiry it says the page asks for
 the sign-up's password and that whoever did not create the sign-up can ignore it.
+
+The invitation e-mail is the one that carries free text to any address: a name is used in it only
+when `isPlainName` (`email/invitation-name.ts`: nothing a mail client would turn into a link or
+address, no braces, not Feudo's own name, at most 60 characters) accepts it, otherwise the subject and body leave that name out. The
+stored names do not change.
 
 ## Post-sign-in redirect (`next`)
 

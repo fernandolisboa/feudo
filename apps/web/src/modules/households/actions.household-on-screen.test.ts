@@ -105,7 +105,7 @@ const actions = [
   })),
   {
     name: "leaveHouseholdAction",
-    run: (householdId: string | undefined) => leaveHouseholdAction(householdId ?? ""),
+    run: (householdId: string | undefined) => leaveHouseholdAction(householdId ?? "", "user-1"),
     service: mocks.leaveHousehold,
   },
   {
@@ -167,6 +167,19 @@ describe.each(actions)("$name", ({ run, service }) => {
 
     expect(service).toHaveBeenCalledOnce();
     expect(JSON.stringify(service.mock.calls[0])).toContain("household-active");
+  });
+});
+
+describe("leaveHouseholdAction and the person on screen", () => {
+  it.each([
+    ["user-2", "Outra pessoa entrou neste navegador. Recarregue a página."],
+    ["", "Confira os dados informados e tente novamente."],
+  ])("does nothing for a screen rendered for %j", async (viewerId, message) => {
+    expect(await leaveHouseholdAction("household-active", viewerId)).toEqual({
+      status: "error",
+      message,
+    });
+    expect(mocks.leaveHousehold).not.toHaveBeenCalled();
   });
 });
 

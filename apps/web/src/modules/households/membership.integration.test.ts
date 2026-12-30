@@ -254,7 +254,7 @@ describe("cancelInvitation (integration)", () => {
       );
       if (invited.status !== "ok") throw new Error("invite failed in test setup");
 
-      const outcome = await cancelInvitation(invited.invitationId, session, owner.headers);
+      const outcome = await cancelInvitation(invited.invitationId, session, db, owner.headers);
       expect(outcome.status).toBe("ok");
 
       const [row] = await db
@@ -262,6 +262,37 @@ describe("cancelInvitation (integration)", () => {
         .from(invitation)
         .where(eq(invitation.id, invited.invitationId));
       expect(row?.status).toBe("canceled");
+    });
+  });
+});
+
+describe("cancelInvitation across one person's two households (integration)", () => {
+  it("leaves the invite of the household that is not the active one", async () => {
+    await withTestDb(async (db) => {
+      const owner = await createOwnerWithHousehold(db, "Owner", "two-owner@example.com", "Casa A");
+      const other = await createOwnerWithHousehold(db, "Outra", "two-other@example.com", "Casa B");
+      await getAuth().api.addMember({
+        body: { userId: owner.userId, organizationId: other.householdId, role: "admin" },
+      });
+      const otherSession = await householdSessionFor(other.headers);
+      const invited = await inviteMember(
+        { email: "pending-in-b@example.com", role: "member" },
+        otherSession,
+        db,
+        other.headers,
+      );
+      if (invited.status !== "ok") throw new Error("invite failed in test setup");
+      const session = await householdSessionFor(owner.headers);
+      expect(session.householdId).toBe(owner.householdId);
+
+      const outcome = await cancelInvitation(invited.invitationId, session, db, owner.headers);
+
+      expect(outcome.status).toBe("not_found");
+      const [row] = await db
+        .select({ status: invitation.status })
+        .from(invitation)
+        .where(eq(invitation.id, invited.invitationId));
+      expect(row?.status).toBe("pending");
     });
   });
 });
@@ -673,6 +704,7 @@ describe("cross-household isolation (integration)", () => {
       const cancelOutcome = await cancelInvitation(
         invitedInB.invitationId,
         sessionA,
+        db,
         householdA.headers,
       );
       expect(cancelOutcome.status).toBe("not_found");
@@ -734,7 +766,7 @@ describe("inviteMember rate limiting (integration)", () => {
         );
         expect(outcome.status).toBe("ok");
         if (outcome.status === "ok") {
-          await cancelInvitation(outcome.invitationId, session, owner.headers);
+          await cancelInvitation(outcome.invitationId, session, db, owner.headers);
         }
       }
 
@@ -814,7 +846,12 @@ describe("cancelInvitation after acceptance (integration)", () => {
       );
       expect(acceptOutcome.status).toBe("ok");
 
-      const cancelOutcome = await cancelInvitation(invited.invitationId, session, owner.headers);
+      const cancelOutcome = await cancelInvitation(
+        invited.invitationId,
+        session,
+        db,
+        owner.headers,
+      );
       expect(cancelOutcome.status).toBe("not_found");
 
       const [row] = await db
@@ -1373,7 +1410,7 @@ describe("resendInvitation ceiling and eligibility (integration)", () => {
           );
           expect(outcome.status).toBe("ok");
           if (outcome.status === "ok") {
-            await cancelInvitation(outcome.invitationId, session, owner.headers);
+            await cancelInvitation(outcome.invitationId, session, db, owner.headers);
           }
         }
 
@@ -1423,7 +1460,7 @@ describe("resendInvitation ceiling and eligibility (integration)", () => {
           );
           expect(outcome.status).toBe("ok");
           if (outcome.status === "ok") {
-            await cancelInvitation(outcome.invitationId, session, owner.headers);
+            await cancelInvitation(outcome.invitationId, session, db, owner.headers);
           }
         }
 
@@ -1547,7 +1584,12 @@ describe("resendInvitation ceiling and eligibility (integration)", () => {
       expect(invited.status).toBe("ok");
       if (invited.status !== "ok") return;
 
-      const cancelOutcome = await cancelInvitation(invited.invitationId, session, owner.headers);
+      const cancelOutcome = await cancelInvitation(
+        invited.invitationId,
+        session,
+        db,
+        owner.headers,
+      );
       expect(cancelOutcome.status).toBe("ok");
 
       const resendOutcome = await resendInvitation(

@@ -21,11 +21,13 @@ export type LeavingHousehold = { id: string; name: string; restorableUntil: stri
 
 export function LeaveHouseholdDialog({
   household,
+  viewerId,
   open,
   onOpenChange,
   isLastMember,
 }: {
   household: LeavingHousehold;
+  viewerId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   isLastMember: boolean;
@@ -37,6 +39,7 @@ export function LeaveHouseholdDialog({
       <DialogContent>
         <LeaveHouseholdBody
           household={household}
+          viewerId={viewerId}
           isLastMember={isLastMember}
           onOpenChange={onOpenChange}
           holdWhile={held.holdWhile}
@@ -48,11 +51,13 @@ export function LeaveHouseholdDialog({
 
 function LeaveHouseholdBody({
   household,
+  viewerId,
   isLastMember,
   onOpenChange,
   holdWhile,
 }: {
   household: LeavingHousehold;
+  viewerId: string;
   isLastMember: boolean;
   onOpenChange: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
@@ -62,7 +67,7 @@ function LeaveHouseholdBody({
   useHoldDialog(holdWhile, isPending);
 
   function handleConfirm() {
-    run(() => leaveHouseholdAction(household.id));
+    run(() => leaveHouseholdAction(household.id, viewerId));
   }
 
   return (

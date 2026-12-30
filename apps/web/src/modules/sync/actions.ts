@@ -8,6 +8,7 @@ import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
 import { errorName } from "@/lib/error-name";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
+import { refuseOtherViewer } from "@/modules/auth";
 import { refuseStaleScreen, requireHouseholdSession } from "@/modules/households";
 
 import { InvalidDataProviderError, MissingSecretError } from "./env";
@@ -194,9 +195,11 @@ export async function acceptConsentAction(
     return { status: "error", message: t.errors.invalidInput };
   }
   const session = await requireHouseholdSession();
-  const stale = refuseStaleScreen(formData.get("householdId"), session);
-  if (stale) {
-    return stale;
+  const refusal =
+    refuseOtherViewer(formData.get("viewerId"), session) ??
+    refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
   }
   const outcome = await acceptConsent(session, getDb());
 
@@ -250,9 +253,11 @@ export async function connectProviderAction(
     return deps;
   }
   const session = await requireHouseholdSession();
-  const stale = refuseStaleScreen(formData.get("householdId"), session);
-  if (stale) {
-    return stale;
+  const refusal =
+    refuseOtherViewer(formData.get("viewerId"), session) ??
+    refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
   }
   const outcome = await connectProvider(parsed.data, session, getDb(), deps);
 
@@ -312,9 +317,11 @@ export async function addConnectionAction(
     return deps;
   }
   const session = await requireHouseholdSession();
-  const stale = refuseStaleScreen(formData.get("householdId"), session);
-  if (stale) {
-    return stale;
+  const refusal =
+    refuseOtherViewer(formData.get("viewerId"), session) ??
+    refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
   }
   const outcome = await addConnection(parsed.data, session, getDb(), deps);
 
@@ -393,8 +400,12 @@ export async function replaceConnectionItemAction(
   }
 }
 
-export async function removeCredentialsAction(): Promise<ActionState> {
+export async function removeCredentialsAction(viewerId: unknown): Promise<ActionState> {
   const session = await requireHouseholdSession();
+  const refusal = refuseOtherViewer(viewerId, session);
+  if (refusal) {
+    return refusal;
+  }
   const outcome = await removeCredentials(session, getDb());
 
   switch (outcome.status) {

@@ -329,10 +329,26 @@ export type CancelInvitationOutcome = SimpleOutcome<
 export async function cancelInvitation(
   invitationId: string,
   session: HouseholdSession | null,
+  db: Database,
   requestHeaders: Headers,
 ): Promise<CancelInvitationOutcome> {
   if (!session) {
     return { status: "unauthenticated" };
+  }
+  // Better Auth scopes the cancel by any membership of the caller, not by the
+  // household on screen.
+  const [onScreen] = await db
+    .select({ id: invitationTable.id })
+    .from(invitationTable)
+    .where(
+      and(
+        eq(invitationTable.id, invitationId),
+        eq(invitationTable.organizationId, session.householdId),
+      ),
+    )
+    .limit(1);
+  if (!onScreen) {
+    return { status: "not_found" };
   }
   try {
     await getAuth().api.cancelInvitation({ headers: requestHeaders, body: { invitationId } });
@@ -619,6 +635,7 @@ export async function transferOwnership(
         .select({ id: member.id, userId: member.userId, role: member.role })
         .from(member)
         .where(eq(member.organizationId, session.householdId))
+        .orderBy(member.id)
         .for("update");
 
       const currentOwner = rows.find(

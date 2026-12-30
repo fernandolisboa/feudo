@@ -31,13 +31,14 @@ import { endAppConnectionsForUser } from "./connected-apps/connection";
 import { guardConnectedAppRequest } from "./connected-apps/guards";
 import { connectedAppsProvider } from "./connected-apps/provider";
 import { getEmailSender } from "./email/select";
+import type { SendEmailInput } from "./email/sender";
 import { reserveEmailQuota } from "./email-quota";
 import { readAuthBaseUrl, readAuthSecret } from "./env";
 import { hasPendingInvitation, INVITATION_RATE_LIMITED_CODE } from "./invitations";
 import { offerNewPasswordAfter } from "./magic-link-url";
 import { hasPasswordSignIn } from "./password-sign-in";
 import { resolveRegistrationMode } from "./registration-mode";
-import { TERMS_VERSION } from "./terms";
+import { TERMS_NOT_ACCEPTED, TERMS_VERSION } from "./terms";
 import { markTimingFloorRequestStart, waitForTimingFloor } from "./timing-floor";
 import {
   describeExpiryPtBR,
@@ -191,6 +192,15 @@ function hashResetPasswordIdentifier(identifier: string): Promise<string> {
   return Promise.resolve(`${HASHED_RESET_PASSWORD_PREFIX}${digest}`);
 }
 
+// Confirming through the mailbox may hand a sign-up filled in by someone else
+// to its owner, so the acceptance recorded with it is not theirs.
+async function clearUnprovenTermsAcceptance(db: Database, userId: string): Promise<void> {
+  await db
+    .update(userTable)
+    .set({ termsVersion: TERMS_NOT_ACCEPTED })
+    .where(and(eq(userTable.id, userId), eq(userTable.emailVerified, false)));
+}
+
 async function confirmEmailAddress(db: Database, userId: string): Promise<void> {
   await db
     .update(userTable)
@@ -223,6 +233,15 @@ export function buildAuthOptions(
   // reports the request ok (docs/runbooks/auth.md), so a misconfigured provider
   // must throw here, while buildAuthOptions runs, to actually fail the request.
   const emailSender = getEmailSender(env);
+
+  function scheduleAuthEmail(label: string, userId: string, message: SendEmailInput): void {
+    const sendPromise = reserveEmailQuota(db, userId, "auth")
+      .then((reserved) => (reserved ? emailSender.send(message) : null))
+      .catch((error: unknown) => {
+        logSendFailure(label, error);
+      });
+    scheduleBackgroundTask(sendPromise);
+  }
 
   // Shared by /organization/list-invitations and /organization/get-full-organization
   // (both hooks.before branches below): each resolves its own organizationId
@@ -366,6 +385,20 @@ export function buildAuthOptions(
         },
       },
     },
+    databaseHooks: {
+      user: {
+        update: {
+          // A magic link confirms an unconfirmed sign-up through this write
+          // (revokeUnprovenAccountAccess); see clearUnprovenTermsAcceptance.
+          before: (data, context) =>
+            Promise.resolve(
+              context?.path === "/magic-link/verify" && data.emailVerified === true
+                ? { data: { termsVersion: TERMS_NOT_ACCEPTED } }
+                : undefined,
+            ),
+        },
+      },
+    },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -391,24 +424,18 @@ export function buildAuthOptions(
             url,
             describeExpiryPtBR(RESET_PASSWORD_EXPIRES_IN_SECONDS),
           );
-          const sendPromise = reserveEmailQuota(db, user.id, "auth")
-            .then((reserved) => (reserved ? emailSender.send({ to: user.email, ...email }) : null))
-            .catch((error: unknown) => {
-              logSendFailure("reset-password", error);
-            });
-          scheduleBackgroundTask(sendPromise);
+          scheduleAuthEmail("reset-password", user.id, { to: user.email, ...email });
         } catch (error) {
           logSendFailure("reset-password", error);
         }
         return Promise.resolve();
       },
+      // Scheduled like sendResetPassword, so the answer never waits on the provider.
       onExistingUserSignUp: async ({ user }, request) => {
         try {
           const next = await readSignUpNext(request);
           const email = buildExistingSignUpEmail(baseURL, user.emailVerified, next);
-          if (await reserveEmailQuota(db, user.id, "auth")) {
-            await emailSender.send({ to: user.email, ...email });
-          }
+          scheduleAuthEmail("existing-sign-up", user.id, { to: user.email, ...email });
         } catch (error) {
           logSendFailure("existing-sign-up", error);
         }
@@ -421,6 +448,9 @@ export function buildAuthOptions(
       // calls this after the password is already changed, so a throw here
       // reports the reset as failed and the next one tries again (ADR-0016).
       onPasswordReset: async ({ user }) => {
+        // First, so a failure below never leaves the new password on an
+        // acceptance its holder did not give.
+        await clearUnprovenTermsAcceptance(db, user.id);
         await endAppConnectionsForUser(db, user.id);
         await deleteOtherPasswordResetTokens(db, user.id);
         // The link proved the mailbox and its password replaced any set before
@@ -466,16 +496,18 @@ export function buildAuthOptions(
       sendOnSignUp: true,
       autoSignInAfterVerification: false,
       expiresIn: VERIFICATION_EXPIRES_IN_SECONDS,
-      sendVerificationEmail: async ({ user, url, token }) => {
-        const next = nextFromCallbackUrl(new URL(url).searchParams.get("callbackURL"));
-        const email = buildVerificationEmail(
-          confirmationPageUrl(baseURL, token, next),
-          describeExpiryPtBR(VERIFICATION_EXPIRES_IN_SECONDS),
-        );
-        if (!(await reserveEmailQuota(db, user.id, "auth"))) {
-          return;
+      sendVerificationEmail: ({ user, url, token }) => {
+        try {
+          const next = nextFromCallbackUrl(new URL(url).searchParams.get("callbackURL"));
+          const email = buildVerificationEmail(
+            confirmationPageUrl(baseURL, token, next),
+            describeExpiryPtBR(VERIFICATION_EXPIRES_IN_SECONDS),
+          );
+          scheduleAuthEmail("verification", user.id, { to: user.email, ...email });
+        } catch (error) {
+          logSendFailure("verification", error);
         }
-        await emailSender.send({ to: user.email, ...email });
+        return Promise.resolve();
       },
     },
     // Vercel sets x-real-ip to the client address and overwrites

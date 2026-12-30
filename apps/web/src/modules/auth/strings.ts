@@ -20,6 +20,10 @@ const en = {
   acceptTerms: {
     title: "Updated terms",
     body: "Feudo published a new version of its terms of use and privacy policy. Read both and accept them to keep using Feudo.",
+    unconfirmedTitle: "Confirm your details",
+    unconfirmedBody:
+      "Check the name, read the terms of use and the privacy policy, and accept them to continue.",
+    nameLabel: "Your name",
     version: "Version {version}",
     submit: "Accept and continue",
     failed: "We couldn't record your acceptance. Try again.",
@@ -138,6 +142,21 @@ const en = {
     text: "{inviterName} invited you to join {householdName} on Feudo as {role}.\n\nAccept the invite: {url}\n\nThe invite expires in {expiresIn}.",
     html: '<p>{inviterName} invited you to join <strong>{householdName}</strong> on Feudo as {role}.</p><p><a href="{url}">Accept the invite</a></p><p>The invite expires in {expiresIn}.</p>',
   },
+  invitationEmailWithoutInviter: {
+    subject: "Invite to the {householdName} household on Feudo",
+    text: "You were invited to join {householdName} on Feudo as {role}.\n\nAccept the invite: {url}\n\nThe invite expires in {expiresIn}.",
+    html: '<p>You were invited to join <strong>{householdName}</strong> on Feudo as {role}.</p><p><a href="{url}">Accept the invite</a></p><p>The invite expires in {expiresIn}.</p>',
+  },
+  invitationEmailWithoutHousehold: {
+    subject: "{inviterName} invited you to a household on Feudo",
+    text: "{inviterName} invited you to join a household on Feudo as {role}.\n\nAccept the invite: {url}\n\nThe invite expires in {expiresIn}.",
+    html: '<p>{inviterName} invited you to join a household on Feudo as {role}.</p><p><a href="{url}">Accept the invite</a></p><p>The invite expires in {expiresIn}.</p>',
+  },
+  invitationEmailWithoutNames: {
+    subject: "Invite to a household on Feudo",
+    text: "You were invited to join a household on Feudo as {role}.\n\nAccept the invite: {url}\n\nThe invite expires in {expiresIn}.",
+    html: '<p>You were invited to join a household on Feudo as {role}.</p><p><a href="{url}">Accept the invite</a></p><p>The invite expires in {expiresIn}.</p>',
+  },
   // Only admin and member ever reach an invitation email — options.ts's
   // beforeCreateInvitation hook rejects "owner" before either the invitation
   // or this email can be built for it (households never invites an owner,
@@ -162,6 +181,7 @@ const en = {
     resetRequestFailed: "We couldn't send the reset link. Try again.",
     resetFailed: "We couldn't reset your password. Try again.",
     signOutFailed: "We couldn't sign you out. Try again.",
+    otherViewer: "Someone else signed in on this browser. Reload the page.",
   },
 };
 
@@ -182,6 +202,10 @@ const ptBR = {
   acceptTerms: {
     title: "Termos atualizados",
     body: "O Feudo publicou uma nova versão dos termos de uso e da política de privacidade. Leia os dois e aceite para continuar usando o Feudo.",
+    unconfirmedTitle: "Confirme seus dados",
+    unconfirmedBody:
+      "Confira o nome, leia os termos de uso e a política de privacidade e aceite para continuar.",
+    nameLabel: "Seu nome",
     version: "Versão {version}",
     submit: "Aceitar e continuar",
     failed: "Não foi possível registrar seu aceite. Tente novamente.",
@@ -301,6 +325,21 @@ const ptBR = {
     text: "{inviterName} convidou você para entrar na casa {householdName} no Feudo como {role}.\n\nAceite o convite: {url}\n\nO convite expira em {expiresIn}.",
     html: '<p>{inviterName} convidou você para entrar na casa <strong>{householdName}</strong> no Feudo como {role}.</p><p><a href="{url}">Aceitar convite</a></p><p>O convite expira em {expiresIn}.</p>',
   },
+  invitationEmailWithoutInviter: {
+    subject: "Convite para a casa {householdName} no Feudo",
+    text: "Você recebeu um convite para entrar na casa {householdName} no Feudo como {role}.\n\nAceite o convite: {url}\n\nO convite expira em {expiresIn}.",
+    html: '<p>Você recebeu um convite para entrar na casa <strong>{householdName}</strong> no Feudo como {role}.</p><p><a href="{url}">Aceitar convite</a></p><p>O convite expira em {expiresIn}.</p>',
+  },
+  invitationEmailWithoutHousehold: {
+    subject: "{inviterName} convidou você para uma casa no Feudo",
+    text: "{inviterName} convidou você para entrar em uma casa no Feudo como {role}.\n\nAceite o convite: {url}\n\nO convite expira em {expiresIn}.",
+    html: '<p>{inviterName} convidou você para entrar em uma casa no Feudo como {role}.</p><p><a href="{url}">Aceitar convite</a></p><p>O convite expira em {expiresIn}.</p>',
+  },
+  invitationEmailWithoutNames: {
+    subject: "Convite para uma casa no Feudo",
+    text: "Você recebeu um convite para entrar em uma casa no Feudo como {role}.\n\nAceite o convite: {url}\n\nO convite expira em {expiresIn}.",
+    html: '<p>Você recebeu um convite para entrar em uma casa no Feudo como {role}.</p><p><a href="{url}">Aceitar convite</a></p><p>O convite expira em {expiresIn}.</p>',
+  },
   roleLabels: {
     admin: "administrador",
     member: "membro",
@@ -321,6 +360,7 @@ const ptBR = {
     resetRequestFailed: "Não foi possível enviar o link de redefinição. Tente novamente.",
     resetFailed: "Não foi possível redefinir sua senha. Tente novamente.",
     signOutFailed: "Não foi possível sair. Tente novamente.",
+    otherViewer: "Outra pessoa entrou neste navegador. Recarregue a página.",
   },
 } satisfies typeof en;
 

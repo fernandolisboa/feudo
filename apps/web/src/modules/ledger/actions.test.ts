@@ -234,6 +234,18 @@ describe.each<ScreenWrite>([
     service: dismissFixedSuggestionMock,
     fields: { subcategory: "product:food.groceries" },
   },
+  {
+    name: "categorizeTransactionAction saving a rule",
+    action: categorizeTransactionAction,
+    service: categorizeTransactionMock,
+    fields: {
+      transactionId: "tx-1",
+      subcategory: "product:food.groceries",
+      createRule: "on",
+      pattern: "mercado",
+      direction: "debit",
+    },
+  },
 ])("$name from a screen of another household", ({ action, service, fields }) => {
   beforeEach(() => {
     service.mockReset();

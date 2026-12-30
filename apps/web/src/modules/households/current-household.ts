@@ -8,6 +8,9 @@ export async function handleCurrentHouseholdRequest(): Promise<Response> {
   if (!session) {
     return new Response(null, { status: 401, headers });
   }
-  const answer: CurrentHouseholdAnswer = { householdId: session.householdId };
+  const answer: CurrentHouseholdAnswer = {
+    householdId: session.householdId,
+    userId: session.userId,
+  };
   return Response.json(answer, { headers });
 }

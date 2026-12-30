@@ -32,7 +32,13 @@ import { ConfirmationCheckbox } from "./confirmation-checkbox";
 
 const addConnection = catchRejectedRequest(addConnectionAction);
 
-export function AddConnectionDialog({ householdId }: { householdId: string }) {
+export function AddConnectionDialog({
+  householdId,
+  viewerId,
+}: {
+  householdId: string;
+  viewerId: string;
+}) {
   const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -41,7 +47,12 @@ export function AddConnectionDialog({ householdId }: { householdId: string }) {
         {t.connections.addAction}
       </DialogTrigger>
       <DialogContent>
-        <AddConnectionForm householdId={householdId} onClose={setOpen} holdWhile={holdWhile} />
+        <AddConnectionForm
+          householdId={householdId}
+          viewerId={viewerId}
+          onClose={setOpen}
+          holdWhile={holdWhile}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -51,10 +62,12 @@ export function AddConnectionDialog({ householdId }: { householdId: string }) {
 // the last error.
 function AddConnectionForm({
   householdId,
+  viewerId,
   onClose,
   holdWhile,
 }: {
   householdId: string;
+  viewerId: string;
   onClose: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
@@ -79,6 +92,7 @@ function AddConnectionForm({
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="householdId" value={householdId} />
+      <input type="hidden" name="viewerId" value={viewerId} />
       <DialogHeader>
         <DialogTitle>{t.connections.addDialog.title}</DialogTitle>
         <DialogDescription>{t.connections.addDialog.description}</DialogDescription>

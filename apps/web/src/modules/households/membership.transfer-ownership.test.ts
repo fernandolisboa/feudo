@@ -16,6 +16,7 @@ function buildTx(members: MemberRow[], updateResults: { id: string }[][]) {
   const selectChain = {
     from: () => selectChain,
     where: () => selectChain,
+    orderBy: () => selectChain,
     for: () => Promise.resolve(members),
   };
 

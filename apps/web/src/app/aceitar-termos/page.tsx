@@ -11,6 +11,7 @@ import {
   SignedInAs,
   t,
   TERMS_ACCEPTANCE_ROUTE,
+  TERMS_NOT_ACCEPTED,
   TERMS_VERSION,
   withNextPath,
 } from "@/modules/auth";
@@ -24,7 +25,14 @@ import {
 } from "@/modules/privacy";
 import { ROUTES } from "@/lib/routes";
 
-export const metadata: Metadata = { title: `${t.acceptTerms.title} · Feudo` };
+export async function generateMetadata(): Promise<Metadata> {
+  const session = await getCurrentSession();
+  const title =
+    session?.termsVersion === TERMS_NOT_ACCEPTED
+      ? t.acceptTerms.unconfirmedTitle
+      : t.acceptTerms.title;
+  return { title: `${title} · Feudo` };
+}
 
 export default async function AcceptTermsPage({
   searchParams,
@@ -42,6 +50,7 @@ export default async function AcceptTermsPage({
     redirect(nextPath ?? ROUTES.home);
   }
 
+  const unconfirmed = session.termsVersion === TERMS_NOT_ACCEPTED;
   const deleteAccount = await getDeleteAccountSectionProps(session);
   const arcaConnection = session.householdId
     ? await getArcaConnectionView({ ...session, householdId: session.householdId })
@@ -51,13 +60,21 @@ export default async function AcceptTermsPage({
     <main className="flex min-h-full flex-1 flex-col items-center justify-center gap-6 px-4 py-12">
       <span className="font-heading text-foreground text-lg">Feudo</span>
       <div className="border-border bg-card w-full max-w-sm rounded-lg border p-6">
-        <h1 className="font-heading text-foreground text-[34px]">{t.acceptTerms.title}</h1>
-        <p className="text-muted-foreground mt-1 text-sm">{t.acceptTerms.body}</p>
+        <h1 className="font-heading text-foreground text-[34px]">
+          {unconfirmed ? t.acceptTerms.unconfirmedTitle : t.acceptTerms.title}
+        </h1>
+        <p className="text-muted-foreground mt-1 text-sm">
+          {unconfirmed ? t.acceptTerms.unconfirmedBody : t.acceptTerms.body}
+        </p>
         <p className="text-muted-foreground mt-1 text-xs">
           {interpolate(t.acceptTerms.version, "{version}", TERMS_VERSION)}
         </p>
         <div className="mt-6">
-          <AcceptTermsForm next={nextPath} />
+          <AcceptTermsForm
+            viewerId={session.userId}
+            next={nextPath}
+            nameToConfirm={unconfirmed ? session.name : undefined}
+          />
         </div>
         <div className="mt-4">
           <SignedInAs email={session.email} next={nextPath ?? undefined} />
