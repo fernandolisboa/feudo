@@ -186,9 +186,6 @@ const en = {
       failed: "something went wrong while saving the data. Try again.",
     },
   },
-  announcement: {
-    dismiss: "Dismiss message",
-  },
   connections: {
     sectionTitle: "Your connections",
     intro: "Connections use your Meu Pluggy credentials. Only you see and manage them.",
@@ -305,7 +302,7 @@ const en = {
     onAnotherConnection:
       "This Item ID is on the {institution} connection. To keep the history and choices here, delete that connection and use Replace Item ID here with the same Item ID.",
     sameConnection:
-      "These accounts are already in Feudo through the {institution} connection. If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections, and nothing is lost.",
+      "These accounts are already in Feudo through the {institution} connection. If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections: what Feudo recognizes keeps its categories and marks.",
     similarConnection:
       "These accounts look like the ones in the {institution} connection. If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections.",
     credentialsSavedBut: "Your credentials were saved.",
@@ -528,9 +525,6 @@ const ptBR = {
       failed: "algo deu errado ao salvar os dados. Tente de novo.",
     },
   },
-  announcement: {
-    dismiss: "Dispensar aviso",
-  },
   connections: {
     sectionTitle: "Suas conexões",
     intro: "As conexões usam suas credenciais do Meu Pluggy. Só você as vê e administra.",
@@ -646,7 +640,7 @@ const ptBR = {
     onAnotherConnection:
       "Esse Item ID está na conexão {institution}. Para manter o histórico e as escolhas daqui, exclua aquela conexão e use Trocar Item ID aqui com o mesmo Item ID.",
     sameConnection:
-      "Essas contas já estão no Feudo pela conexão {institution}. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões, e nada se perde.",
+      "Essas contas já estão no Feudo pela conexão {institution}. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões: o que o Feudo reconhecer mantém categorias e marcações.",
     similarConnection:
       "Essas contas parecem as da conexão {institution}. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões.",
     credentialsSavedBut: "Suas credenciais foram salvas.",

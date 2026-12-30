@@ -19,10 +19,10 @@ import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
 import type { HouseholdSummary } from "@/modules/households";
+import { useAnnouncedAction } from "@/ui/toast";
 
 import { moveAccountAction } from "../actions";
 import { t } from "../strings";
-import { useAnnouncedAction } from "./announcements";
 import { catchRejectedRequest } from "./catch-rejected-request";
 
 const moveAccount = catchRejectedRequest(moveAccountAction);

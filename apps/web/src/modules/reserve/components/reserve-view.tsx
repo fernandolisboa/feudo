@@ -5,6 +5,7 @@ import { PageHeader } from "@/ui/page-header";
 import { SectionHeader } from "@/ui/section-header";
 import { StatTile } from "@/ui/stat-tile";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui/table";
+import { Announcements } from "@/ui/toast";
 
 import { interpolate } from "@/lib/interpolate";
 import { ROUTES } from "@/lib/routes";
@@ -84,7 +85,7 @@ export function ReserveView({
   institutionOptions,
 }: ReservePageProps) {
   return (
-    <>
+    <Announcements key={householdId}>
       <PageHeader
         overline={`${t.overline} · ${monthLabel}`}
         title={headline}
@@ -127,6 +128,6 @@ export function ReserveView({
           {hasHistory && tiles ? <MonthlyFixedCostTable rows={monthlyFixedCosts} /> : null}
         </>
       )}
-    </>
+    </Announcements>
   );
 }

@@ -19,12 +19,12 @@ import { Label } from "@/ui/label";
 import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
+import { useAnnouncedAction } from "@/ui/toast";
 
 import { addConnectionAction } from "../actions";
 import type { SyncFormState } from "../form-state";
 import { t } from "../strings";
 import { INSTITUTION_NAME_MAX_LENGTH, normalizeProviderItemId } from "../validation";
-import { useAnnouncedAction } from "./announcements";
 import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentStep } from "./consent-step";
 import { ItemIdField } from "./item-id-field";

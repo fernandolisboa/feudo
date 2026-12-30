@@ -6,10 +6,10 @@ import { RefreshCw } from "lucide-react";
 import { Button } from "@/ui/button";
 import { initialActionState } from "@/lib/action-state";
 import { interpolateAll } from "@/lib/interpolate";
+import { useClearAnnouncement } from "@/ui/toast";
 
 import { syncNowAction } from "../actions";
 import { t } from "../strings";
-import { useClearAnnouncement } from "./announcements";
 
 function quotaText(remaining: number, limit: number): string {
   if (remaining === 0) {

@@ -6,9 +6,9 @@ import { PageHeader } from "@/ui/page-header";
 import { SectionHeader } from "@/ui/section-header";
 import { interpolate } from "@/lib/interpolate";
 import { ROUTES } from "@/lib/routes";
+import { Announcements } from "@/ui/toast";
 
 import type { AccountsSectionProps } from "../page-props";
-import { Announcements } from "./announcements";
 import { AccountsTable } from "./accounts-table";
 import { ConnectionsPanel } from "./connections-panel";
 import { ManualSyncControl } from "./manual-sync-control";

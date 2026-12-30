@@ -16,10 +16,10 @@ import {
 import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
+import { useAnnouncedAction } from "@/ui/toast";
 
 import { deleteConnectionAction } from "../actions";
 import { t } from "../strings";
-import { useAnnouncedAction } from "./announcements";
 import { catchRejectedRequest } from "./catch-rejected-request";
 
 const deleteConnection = catchRejectedRequest(deleteConnectionAction);
