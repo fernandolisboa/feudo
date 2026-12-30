@@ -100,3 +100,65 @@ describe("matchInstitutionByIssuer", () => {
     expect(matchInstitutionByIssuer(issuer)).toBeNull();
   });
 });
+
+describe("matchInstitutionByIssuer, by name alone", () => {
+  const byName = (name: string) => matchInstitutionByIssuer({ name, cnpj: null });
+
+  it.each([
+    ["NU FINANCEIRA S.A.", "nubank"],
+    ["NU FINANCEIRA S.A. - SCFI", "nubank"],
+    ["NU FINANCEIRA S.A. - CFI", "nubank"],
+    ["Nu Financeira S.A. - Sociedade de Crédito, Financiamento e Investimento", "nubank"],
+    ["Banco Pan", "btg"],
+    ["PAN FINANCEIRA S.A.", "btg"],
+    ["Banco Digio", "bradesco"],
+    ["BCO C6 S.A.", "c6"],
+    ["Nubank", "nubank"],
+    ["Itaú Unibanco", "itau"],
+    ["XP Investimentos", "xp"],
+    ["Porto Bank", "itau"],
+    ["CAIXA", "caixa"],
+  ])("resolves %s to %s", (name, expected) => {
+    expect(byName(name)).toBe(expected);
+  });
+
+  it.each([
+    "Banco Caixa Geral - Brasil S.A.",
+    "Porto Seguro Financeira",
+    "Caixa Seguradora S.A.",
+    "Nu",
+    "S.A.",
+    "Sociedade de Crédito, Financiamento e Investimento",
+  ])("does not identify %s by a word it shares with a brand", (name) => {
+    expect(byName(name)).toBeNull();
+  });
+
+  const listed = INSTITUTIONS.flatMap((institution) => {
+    const guarantee = institution.depositGuarantee;
+    const members = guarantee.fund === "FGC" ? guarantee.coveredMembers : [];
+    return [institution.accountHolder, ...members].map(({ legalName }) => ({
+      id: institution.id,
+      name: legalName,
+    }));
+  });
+
+  it("resolves every listed legal name, with or without a further company form", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...listed),
+        fc.constantFrom("", " S.A.", " S/A", " LTDA", " - SCFI"),
+        ({ id, name }, form) => {
+          expect(byName(`${name}${form}`)).toBe(id);
+        },
+      ),
+    );
+  });
+
+  it("identifies no listed name once a word nobody has is added", () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...listed), ({ name }) => {
+        expect(byName(`${name} Zyxw`)).toBeNull();
+      }),
+    );
+  });
+});
