@@ -153,6 +153,71 @@ describe("carryTransactionAnnotations", () => {
     });
   });
 
+  describe("a link whose replaced pair was dismissed", () => {
+    const linkedPair = async (db: Database) => {
+      const [link] = await db.select().from(transactionLink);
+      return [link?.debitTransactionId, link?.creditTransactionId];
+    };
+    const dismiss = (db: Database, householdId: string, debit: string, credit: string) =>
+      db
+        .insert(transactionLinkDismissal)
+        .values({ householdId, debitTransactionId: debit, creditTransactionId: credit });
+    const link = (db: Database, debit: string, credit: string) =>
+      db
+        .insert(transactionLink)
+        .values({ debitTransactionId: debit, creditTransactionId: credit, kind: "offset" });
+
+    it("stays on the old rows, whichever leg was replaced", async () => {
+      await withTwoUsers(async ({ db, userA, householdA }) => {
+        const rows = await seedRows(db, userA);
+        await link(db, rows.old, rows.otherSide);
+        await dismiss(db, householdA, rows.next, rows.otherSide);
+
+        await carryTransactionAnnotations(db, userA.scope, [
+          { removedId: rows.old, replacementId: rows.next },
+        ]);
+        expect(await linkedPair(db)).toEqual([rows.old, rows.otherSide]);
+
+        await db.delete(transactionLink);
+        await link(db, rows.otherSide, rows.old);
+        await dismiss(db, householdA, rows.otherSide, rows.next);
+        await carryTransactionAnnotations(db, userA.scope, [
+          { removedId: rows.old, replacementId: rows.next },
+        ]);
+        expect(await linkedPair(db)).toEqual([rows.otherSide, rows.old]);
+      });
+    });
+
+    it("moves neither leg when both are replaced at once", async () => {
+      await withTwoUsers(async ({ db, userA, householdA }) => {
+        const rows = await seedRows(db, userA);
+        await link(db, rows.old, rows.otherSide);
+        await dismiss(db, householdA, rows.next, rows.third);
+
+        await carryTransactionAnnotations(db, userA.scope, [
+          { removedId: rows.old, replacementId: rows.next },
+          { removedId: rows.otherSide, replacementId: rows.third },
+        ]);
+
+        expect(await linkedPair(db)).toEqual([rows.old, rows.otherSide]);
+      });
+    });
+
+    it("still moves when only another household dismissed it", async () => {
+      await withTwoUsers(async ({ db, userA, householdB }) => {
+        const rows = await seedRows(db, userA);
+        await link(db, rows.old, rows.otherSide);
+        await dismiss(db, householdB, rows.next, rows.otherSide);
+
+        await carryTransactionAnnotations(db, userA.scope, [
+          { removedId: rows.old, replacementId: rows.next },
+        ]);
+
+        expect(await linkedPair(db)).toEqual([rows.next, rows.otherSide]);
+      });
+    });
+  });
+
   it("carries nothing for another user's transactions, or across accounts", async () => {
     await withTwoUsers(async ({ db, userA, userB, householdA }) => {
       const rows = await seedRows(db, userA);
