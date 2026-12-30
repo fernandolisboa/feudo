@@ -107,8 +107,8 @@ export type HouseholdPendingDeletion = {
   timeZone: string;
 };
 
-// Only the owner sees a household they asked to delete, and only here: it is
-// the one way back to it before the purge.
+// The owner's one way back to a household they asked to delete, before the
+// purge.
 export async function listOwnedHouseholdsPendingDeletion(
   session: CurrentSession,
   db: Database,

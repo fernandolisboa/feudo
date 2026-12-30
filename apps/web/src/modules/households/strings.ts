@@ -133,9 +133,9 @@ const en = {
       restore: "Restore",
     },
     deletionNotice: {
-      title: "{owner} deleted the household {name}.",
+      title: "Household deleted: {name}",
       description:
-        "Until {date}, {owner} can still restore it; after that it is erased for good. The accounts you connected stay yours.",
+        "{owner} deleted this household and can restore it until {date}; after that it is erased for good. The accounts you connected stay yours.",
     },
   },
   errors: {
@@ -312,9 +312,9 @@ const ptBR = {
       restore: "Restaurar",
     },
     deletionNotice: {
-      title: "{owner} excluiu a casa {name}.",
+      title: "Casa excluída: {name}",
       description:
-        "Até {date}, {owner} ainda pode restaurá-la; depois disso, ela é apagada de vez. As contas que você conectou continuam suas.",
+        "{owner} excluiu esta casa e pode restaurá-la até {date}; depois disso, ela é apagada de vez. As contas que você conectou continuam suas.",
     },
   },
   errors: {

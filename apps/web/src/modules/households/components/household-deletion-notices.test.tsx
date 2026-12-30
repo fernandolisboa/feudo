@@ -17,10 +17,10 @@ describe("HouseholdDeletionNotices", () => {
   it("names the household, the owner and the last day, and offers no action", () => {
     render(<HouseholdDeletionNotices notices={[notice]} />);
 
-    expect(screen.getByText("Ana {name} excluiu a casa Casa {date} $&.")).not.toBeNull();
+    expect(screen.getByText("Casa excluída: Casa {date} $&")).not.toBeNull();
     expect(
       screen.getByText(
-        "Até 10/10/2026, Ana {name} ainda pode restaurá-la; depois disso, ela é apagada de vez. As contas que você conectou continuam suas.",
+        "Ana {name} excluiu esta casa e pode restaurá-la até 10/10/2026; depois disso, ela é apagada de vez. As contas que você conectou continuam suas.",
       ),
     ).not.toBeNull();
     expect(screen.queryByRole("button")).toBeNull();

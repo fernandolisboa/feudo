@@ -395,8 +395,9 @@ one (`magic-link-url.ts`). The page redirects away for anyone who still has a pa
 
 ## Confirming an email
 
-Confirming an email takes the sign-up's own password. Holding the link is not enough, and opening it
-changes nothing.
+Confirming from the confirmation link takes the sign-up's own password: holding the link is not
+enough, and opening it changes nothing. A magic link and a completed password reset confirm too, and
+they remove or replace that password.
 
 - `sendVerificationEmail` (`options.ts`) links to `/verificar-email/confirmar?token=…[&next=…]`,
   Feudo's own page, built by `verification-link-url.ts`. Sign-up and resend send the same link. The

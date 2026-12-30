@@ -45,7 +45,7 @@ const en = {
     subtitle: "We'll send a single-use link to your email.",
     emailLabel: "Email",
     submit: "Send link",
-    sent: `If this email has a sign-up, the link to sign in arrives shortly. ${emailQuotaEn}`,
+    sent: `Request received. If this email has a sign-up, look there for the link to sign in. ${emailQuotaEn}`,
     invalidOrExpired: "This link is invalid or has expired. Request a new one.",
     backToSignIn: "Back to sign in",
   },
@@ -54,7 +54,7 @@ const en = {
     subtitle: "We'll send a link to reset your password.",
     emailLabel: "Email",
     submit: "Send link",
-    sent: `If this email has a sign-up, the link to reset the password arrives shortly. ${emailQuotaEn}`,
+    sent: `Request received. If this email has a sign-up, look there for the link to reset the password. ${emailQuotaEn}`,
     backToSignIn: "Back to sign in",
   },
   resetPassword: {
@@ -68,11 +68,11 @@ const en = {
   },
   verifyEmail: {
     title: "Confirm your sign-up",
-    body: `Open the email that arrives at {email} and follow the link to confirm your sign-up. If this email already has a sign-up, the message explains how to get in. ${emailQuotaEn}`,
+    body: `Look in {email} for the message with the link to confirm your sign-up. If this email already has a sign-up, the message explains how to get in. ${emailQuotaEn}`,
     bodyMissingEmail:
       "We couldn't find the email for this sign-up attempt. Go back to sign up or try signing in.",
     resend: "Resend email",
-    resent: `If this sign-up still needs confirming, a new link arrives shortly. ${emailQuotaEn}`,
+    resent: `Request received. If this sign-up still needs confirming, look for a new link in your email. ${emailQuotaEn}`,
     backToSignIn: "Back to sign in",
     linkExpired:
       "This confirmation link is invalid or has expired. Enter your email to get a new one.",
@@ -202,7 +202,7 @@ const ptBR = {
     subtitle: "Enviaremos um link de uso único para o seu e-mail.",
     emailLabel: "E-mail",
     submit: "Enviar link",
-    sent: `Se este e-mail tiver cadastro, o link para entrar chega em instantes. ${emailQuotaPtBR}`,
+    sent: `Pedido recebido. Se este e-mail tiver cadastro, procure nele o link para entrar. ${emailQuotaPtBR}`,
     invalidOrExpired: "Este link é inválido ou expirou. Peça um novo link.",
     backToSignIn: "Voltar para entrar",
   },
@@ -211,7 +211,7 @@ const ptBR = {
     subtitle: "Enviaremos um link para redefinir sua senha.",
     emailLabel: "E-mail",
     submit: "Enviar link",
-    sent: `Se este e-mail tiver cadastro, o link para redefinir a senha chega em instantes. ${emailQuotaPtBR}`,
+    sent: `Pedido recebido. Se este e-mail tiver cadastro, procure nele o link para redefinir a senha. ${emailQuotaPtBR}`,
     backToSignIn: "Voltar para entrar",
   },
   resetPassword: {
@@ -225,11 +225,11 @@ const ptBR = {
   },
   verifyEmail: {
     title: "Confirme seu cadastro",
-    body: `Abra o e-mail que chega em {email} e siga o link para confirmar seu cadastro. Se este e-mail já tiver cadastro, a mensagem explica como entrar. ${emailQuotaPtBR}`,
+    body: `Procure em {email} a mensagem com o link para confirmar seu cadastro. Se este e-mail já tiver cadastro, a mensagem explica como entrar. ${emailQuotaPtBR}`,
     bodyMissingEmail:
       "Não encontramos o e-mail para este cadastro. Comece novamente ou tente entrar.",
     resend: "Reenviar e-mail",
-    resent: `Se este cadastro ainda não foi confirmado, um novo link chega em instantes. ${emailQuotaPtBR}`,
+    resent: `Pedido recebido. Se este cadastro ainda não foi confirmado, procure um novo link no seu e-mail. ${emailQuotaPtBR}`,
     backToSignIn: "Voltar para entrar",
     linkExpired:
       "Este link de confirmação é inválido ou expirou. Informe seu e-mail para receber outro.",

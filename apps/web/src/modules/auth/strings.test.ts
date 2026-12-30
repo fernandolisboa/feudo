@@ -14,7 +14,7 @@ describe("copy that follows a request for an auth email", () => {
   ])("states the hourly limit instead of promising a send (%s)", (_message, copy) => {
     expect(copy).toContain(limit);
     expect(copy).toContain("espere uma hora");
-    expect(copy).not.toMatch(/enviamos/i);
+    expect(copy).not.toMatch(/enviamos|chega/i);
   });
 });
 

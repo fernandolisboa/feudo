@@ -98,7 +98,7 @@ const en = {
         },
         {
           title: "Deleting the household",
-          body: "The owner can delete the household in Settings, under Privacy. It disappears for everyone at once, and for 7 days the owner can restore it there or on the create household screen. Meanwhile each person can still move their own accounts to another household in Your connections; once the 7 days are over the household is erased, and the accounts still in it are left with no household, with their transactions, until their owner moves them.",
+          body: "The owner can delete the household in Settings, under Privacy. It disappears for everyone at once, and for 7 days the owner can restore it there or on the create household screen. The other people see a notice with that deadline. Meanwhile each person can still move their own accounts to another household in Your connections; once the 7 days are over the household is erased, and the accounts still in it are left with no household, with their transactions, until their owner moves them.",
         },
         {
           title: "Bank name",
@@ -391,7 +391,7 @@ const ptBR = {
         },
         {
           title: "Excluir a casa",
-          body: "O responsável pode excluir a casa em Configurações, na parte Privacidade. Ela some para todos na hora e, por 7 dias, o responsável pode restaurá-la ali mesmo ou na tela de criar casa. Enquanto isso, cada pessoa ainda pode mover as próprias contas para outra casa em Suas conexões; passados os 7 dias, a casa é apagada, e as contas que ficaram nela ficam sem casa, com as transações, até quem as conectou movê-las.",
+          body: "O responsável pode excluir a casa em Configurações, na parte Privacidade. Ela some para todos na hora e, por 7 dias, o responsável pode restaurá-la ali mesmo ou na tela de criar casa. As outras pessoas veem um aviso com esse prazo. Enquanto isso, cada pessoa ainda pode mover as próprias contas para outra casa em Suas conexões; passados os 7 dias, a casa é apagada, e as contas que ficaram nela ficam sem casa, com as transações, até quem as conectou movê-las.",
         },
         {
           title: "Nome do banco",
