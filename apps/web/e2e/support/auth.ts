@@ -186,7 +186,7 @@ export async function signInWithPassword(
 // and retries on a freshly loaded form rather than failing the run.
 export async function requestPasswordReset(page: Page, email: string): Promise<void> {
   const sent = page.getByText(
-    "Se este e-mail tiver cadastro, enviamos um link para redefinir a senha.",
+    "Se este e-mail tiver cadastro, o link para redefinir a senha chega em instantes.",
   );
   const rateLimited = page.getByText("Muitas tentativas. Tente novamente em instantes.");
   for (let attempt = 0; attempt < SIGN_UP_OR_IN_RETRY_ATTEMPTS; attempt += 1) {

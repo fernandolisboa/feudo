@@ -8,8 +8,12 @@ import type { CurrentSession } from "@/modules/auth";
 import { organization } from "@/modules/auth/schema";
 import { formatShortDate } from "@/lib/format-date";
 
+import type { HouseholdDeletionNotice } from "./components/household-deletion-notices";
 import type { PendingHouseholdDeletionItem } from "./components/pending-household-deletions";
-import { listOwnedHouseholdsPendingDeletion } from "./household-deletion";
+import {
+  listMemberHouseholdsPendingDeletion,
+  listOwnedHouseholdsPendingDeletion,
+} from "./household-deletion";
 import {
   canManageHouseholdSettings,
   getViewerRole,
@@ -130,6 +134,20 @@ export async function getPendingHouseholdDeletions(
     id: household.id,
     name: household.name,
     purgeDate: formatShortDate(household.purgeAt, household.timeZone),
+  }));
+}
+
+// Used by the privacy page and /comecar: what a member who is not the owner is
+// told about a household being deleted.
+export async function getHouseholdDeletionNotices(
+  session: CurrentSession,
+): Promise<HouseholdDeletionNotice[]> {
+  const households = await listMemberHouseholdsPendingDeletion(session, getDb());
+  return households.map((household) => ({
+    id: household.id,
+    householdName: household.name,
+    ownerName: household.ownerName,
+    restorableUntil: formatShortDate(household.purgeAt, household.timeZone),
   }));
 }
 

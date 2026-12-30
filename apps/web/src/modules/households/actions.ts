@@ -153,6 +153,10 @@ export async function cancelInvitationAction(
 
   const requestHeaders = await headers();
   const session = await requireHouseholdSession();
+  const refusal = refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
+  }
   const outcome = await cancelInvitation(parsed.data.invitationId, session, requestHeaders);
 
   switch (outcome.status) {
@@ -183,6 +187,10 @@ export async function resendInvitationAction(
 
   const requestHeaders = await headers();
   const session = await requireHouseholdSession();
+  const refusal = refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
+  }
   const outcome = await resendInvitation(
     parsed.data.invitationId,
     session,
@@ -247,6 +255,10 @@ export async function removeMemberAction(
 
   const requestHeaders = await headers();
   const session = await requireHouseholdSession();
+  const refusal = refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
+  }
   const outcome = await removeMember(parsed.data.memberId, session, requestHeaders);
 
   switch (outcome.status) {
@@ -280,6 +292,10 @@ export async function updateMemberRoleAction(
 
   const requestHeaders = await headers();
   const session = await requireHouseholdSession();
+  const refusal = refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
+  }
   const outcome = await updateMemberRole(parsed.data, session, requestHeaders);
 
   switch (outcome.status) {
@@ -328,6 +344,10 @@ export async function transferOwnershipAction(
   }
 
   const session = await requireHouseholdSession();
+  const refusal = refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
+  }
   const outcome = await transferOwnership(parsed.data.memberId, session, getDb());
 
   switch (outcome.status) {

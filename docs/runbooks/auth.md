@@ -420,14 +420,21 @@ changes nothing.
   signs up" above).
 - Signing in with the right password before confirming offers to resend the email on the sign-in
   screen itself.
+- A resend is sent without the request's `cookie` and `authorization` headers (amended 2026-12-30):
+  with a session, Better Auth only resends to that session's own email, so someone else signed in on
+  that browser would block it. `/verificar-email` then names who is signed in and offers to switch,
+  in place of its links to sign in and sign up.
+- A completed password reset confirms the email too ("Password reset" below).
 
 ## Sign-up with an email that already has one
 
 The response is the same as for a new sign-up (`requireEmailVerification`), and
 `emailAndPassword.onExistingUserSignUp` emails the address: a confirmed one is pointed at sign-in
-and password reset, an unconfirmed one at the email link. An unconfirmed address is never sent a new
-confirmation link from here: confirming takes the password of the sign-up that already exists, which
-whoever is signing up again may not have, while the email link gets in without it. When the sign-up
+and password reset, an unconfirmed one first at password reset and then at the email link (amended
+2026-12-30). An unconfirmed address is never sent a new confirmation link from here: confirming takes
+the password of the sign-up that already exists, which whoever is signing up again may not have,
+while both of those get in without it. A repeated sign-up never replaces the stored password: that
+would race an attacker's password into a confirmation. When the sign-up
 came from an invite, every link in that email carries its `next`, read from the request's
 `callbackURL`; an unreadable one is left out and the email still goes out. The send counts against
 the recipient's hourly email quota.
@@ -445,6 +452,10 @@ row for that user directly (by its `reset-password-sha256:` prefix, or `reset-pa
 hashing; there is no `internalAdapter` method to look rows up by value, only by
 exact identifier), so a second unused reset link from an earlier request can't set the password
 again after this one already did.
+
+As its last step it sets `emailVerified` on a user who had not confirmed (amended 2026-12-30): the
+link proved the mailbox and the new password replaced any set before that proof, the same reasoning
+as the magic link. Opening the link without submitting a password confirms nothing.
 
 The reset link Better Auth builds carries the token as a **path segment**
 (`/reset-password/:token?callbackURL=...`), not a `?token=` query param like the magic-link and
@@ -545,7 +556,10 @@ auth emails (verification, magic link, password reset) per account per hour, cou
 requests serialize on the row lock. The window opens with the first send and closes an hour later; a
 refused attempt still counts but never moves the window. Over the limit the request answers exactly
 as if it sent (no existence oracle) and nothing is sent: magic link and reset check the quota inside
-the scheduled send, after the response, and verification checks it before its awaited send.
+the scheduled send, after the response, and verification checks it before its awaited send. So the
+copy after a magic link, reset or confirmation request, sign-up included, never says an email was
+sent: it states the hourly limit (amended 2026-12-30; a test ties its number to
+`EMAIL_QUOTA_LIMITS.auth`).
 Invitation emails have their own per-inviter ceiling (`docs/runbooks/households.md`).
 
 Known trade-offs: the quota is shared by all three kinds and counts anonymous requests, so someone

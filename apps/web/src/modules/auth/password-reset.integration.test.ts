@@ -9,7 +9,7 @@ import { user, verification } from "@/modules/auth/schema.ts";
 import { getAuth } from "./auth";
 import { extractTokenFromEmail } from "./test/extract-token-from-email";
 import { waitForLastFakeSentEmail } from "./test/wait-for-last-fake-sent-email";
-import { requestPasswordReset, resetPassword, signIn, signUp } from "./service";
+import { confirmEmail, requestPasswordReset, resetPassword, signIn, signUp } from "./service";
 import { t } from "./strings";
 
 function cookieHeaderFrom(headers: Headers): string {
@@ -69,6 +69,22 @@ async function userIdFor(db: Database, email: string): Promise<string> {
   const [row] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
   if (!row) throw new Error("user missing in test setup");
   return row.id;
+}
+
+async function resetByEmail(email: string, newPassword: string): Promise<void> {
+  await requestPasswordReset(email, new Headers());
+  const token = extractTokenFromEmail(await lastResetPasswordEmailTextFor(email));
+  const outcome = await resetPassword({ token, newPassword }, new Headers());
+  expect(outcome.status).toBe("ok");
+}
+
+async function userRow(db: Database, email: string) {
+  const [row] = await db
+    .select({ emailVerified: user.emailVerified, updatedAt: user.updatedAt })
+    .from(user)
+    .where(eq(user.email, email));
+  if (!row) throw new Error("user missing in test setup");
+  return row;
 }
 
 async function createVerifiedUser(email: string, password: string): Promise<void> {
@@ -306,6 +322,77 @@ describe("password reset", () => {
         new Headers(),
       );
       expect(staleOutcome.status).toBe("invalid_token");
+    });
+  });
+
+  it("confirms an email never confirmed, so the new password signs in and the sign-up's does not", async () => {
+    await withTestDb(async (db) => {
+      const email = "reset-unconfirmed@example.com";
+      await signUp(
+        { name: "Unconfirmed", email, password: "sign-up-password", termsAccepted: true },
+        new Headers(),
+      );
+
+      await resetByEmail(email, "new-password");
+
+      expect((await userRow(db, email)).emailVerified).toBe(true);
+      expect((await signIn({ email, password: "new-password" }, new Headers())).status).toBe("ok");
+      expect((await signIn({ email, password: "sign-up-password" }, new Headers())).status).toBe(
+        "invalid_credentials",
+      );
+    });
+  });
+
+  it("leaves out whoever else signed up with the owner's email", async () => {
+    await withTestDb(async () => {
+      const email = "taken-first@example.com";
+      await signUp(
+        { name: "Someone Else", email, password: "stranger-password", termsAccepted: true },
+        new Headers(),
+      );
+      const strangerToken = extractTokenFromEmail(await lastVerificationEmailTextFor(email));
+
+      await resetByEmail(email, "owner-password");
+
+      expect(
+        await confirmEmail({ token: strangerToken, password: "stranger-password" }, new Headers()),
+      ).toEqual({ status: "invalid_credentials" });
+      expect((await signIn({ email, password: "stranger-password" }, new Headers())).status).toBe(
+        "invalid_credentials",
+      );
+    });
+  });
+
+  it("confirms nothing when the reset link is only opened", async () => {
+    await withTestDb(async (db) => {
+      const email = "opened-reset@example.com";
+      await signUp(
+        { name: "Unconfirmed", email, password: "sign-up-password", termsAccepted: true },
+        new Headers(),
+      );
+      await requestPasswordReset(email, new Headers());
+      const token = extractTokenFromEmail(await lastResetPasswordEmailTextFor(email));
+
+      const link = await getAuth().handler(
+        new Request(
+          `http://localhost:3000/api/auth/reset-password/${token}?callbackURL=/redefinir-senha`,
+        ),
+      );
+
+      expect(link.headers.get("location")).toContain(`token=${token}`);
+      expect((await userRow(db, email)).emailVerified).toBe(false);
+    });
+  });
+
+  it("does not rewrite a user whose email was already confirmed", async () => {
+    await withTestDb(async (db) => {
+      const email = "already-confirmed@example.com";
+      await createVerifiedUser(email, "old-password");
+      const before = await userRow(db, email);
+
+      await resetByEmail(email, "new-password");
+
+      expect(await userRow(db, email)).toEqual(before);
     });
   });
 });

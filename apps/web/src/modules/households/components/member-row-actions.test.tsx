@@ -232,3 +232,41 @@ describe.each(rowDialogs.filter((dialog) => dialog.name !== "leave"))(
     });
   },
 );
+
+const sentForm = (action: typeof removeMemberActionMock) =>
+  Object.fromEntries(action.mock.calls[0]?.at(-1) as FormData);
+
+describe("MemberRowActions household on screen", () => {
+  it.each(rowDialogs.filter((dialog) => dialog.name !== "leave"))(
+    "sends it with the $name confirmation",
+    async (dialog) => {
+      dialog.action.mockResolvedValue({ status: "success", message: "ok" });
+      renderRow(dialog.member);
+      await openFromMenu(dialog.item);
+
+      fireEvent.click(screen.getByRole("button", { name: dialog.confirm }));
+
+      await waitFor(() => {
+        expect(dialog.action).toHaveBeenCalled();
+      });
+      expect(sentForm(dialog.action)).toEqual({ householdId: household.id, memberId: other.id });
+    },
+  );
+
+  it("sends it with a role change", async () => {
+    updateMemberRoleActionMock.mockResolvedValue({ status: "success", message: "ok" });
+    renderRow(other);
+    fireEvent.click(screen.getByRole("button", { name: t.casa.table.actions }));
+
+    fireEvent.click(await screen.findByRole("menuitem", { name: t.casa.rowActions.makeAdmin }));
+
+    await waitFor(() => {
+      expect(updateMemberRoleActionMock).toHaveBeenCalled();
+    });
+    expect(sentForm(updateMemberRoleActionMock)).toEqual({
+      householdId: household.id,
+      memberId: other.id,
+      role: "admin",
+    });
+  });
+});

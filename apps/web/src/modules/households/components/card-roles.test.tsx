@@ -45,6 +45,7 @@ describe("Pessoas tables as cards", () => {
   it("gives Reenviar and Cancelar convite the card's footer line", () => {
     render(
       <PendingInvitationsTable
+        householdId="household-1"
         timeZone="America/Sao_Paulo"
         invitations={[
           {

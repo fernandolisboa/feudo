@@ -28,6 +28,7 @@ import { withTestDb } from "@/platform/db/test/harness";
 import type { Database } from "@/platform/db/client";
 import { planMembershipDepartures } from "./departure";
 import {
+  listMemberHouseholdsPendingDeletion,
   listOwnedHouseholdsPendingDeletion,
   purgeHouseholdsDueForDeletion,
   requestHouseholdDeletion,
@@ -333,6 +334,65 @@ describe("household deletion through Better Auth sessions (integration)", () => 
       expect(await switchHousehold(created.householdId, headers)).toEqual({ status: "ok" });
 
       expect((await getCurrentSession())?.householdId).toBe(created.householdId);
+    });
+  });
+});
+
+describe("notice of a household deleted by its owner (integration)", () => {
+  it.each(["member", "admin"] as const)(
+    "tells a %s who deleted it and until when it can be restored",
+    async (role) => {
+      await withTwoUsers(async ({ db, userA, userB, householdA }) => {
+        await joinHousehold(db, userB.id, householdA, role);
+        await requestHouseholdDeletion(userA.session, db, REQUESTED_AT);
+        const [owner] = await db
+          .select({ name: user.name })
+          .from(user)
+          .where(eq(user.id, userA.id));
+
+        expect(await listMemberHouseholdsPendingDeletion(userB.session, db)).toEqual([
+          {
+            id: householdA,
+            name: "Household A",
+            ownerName: owner?.name,
+            purgeAt: GRACE_END,
+            timeZone: "America/Sao_Paulo",
+          },
+        ]);
+      });
+    },
+  );
+
+  it("says nothing to the owner, who keeps the restore list", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA }) => {
+      await joinHousehold(db, userB.id, householdA, "member");
+      await requestHouseholdDeletion(userA.session, db, REQUESTED_AT);
+
+      expect(await listMemberHouseholdsPendingDeletion(userA.session, db)).toEqual([]);
+      expect(await listOwnedHouseholdsPendingDeletion(userA.session, db)).toHaveLength(1);
+    });
+  });
+
+  it("says nothing to someone who is not a member", async () => {
+    await withTwoUsers(async ({ db, userA, userB }) => {
+      await requestHouseholdDeletion(userA.session, db, REQUESTED_AT);
+
+      expect(await listMemberHouseholdsPendingDeletion(userB.session, db)).toEqual([]);
+    });
+  });
+
+  it("says nothing about a household that is not pending, was restored or was purged", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA }) => {
+      await joinHousehold(db, userB.id, householdA, "member");
+      expect(await listMemberHouseholdsPendingDeletion(userB.session, db)).toEqual([]);
+
+      await requestHouseholdDeletion(userA.session, db, REQUESTED_AT);
+      await restoreHousehold(householdA, userA.session, db);
+      expect(await listMemberHouseholdsPendingDeletion(userB.session, db)).toEqual([]);
+
+      await requestHouseholdDeletion(userA.session, db, REQUESTED_AT);
+      expect(await purgeHouseholdsDueForDeletion(db, GRACE_END)).toBe(1);
+      expect(await listMemberHouseholdsPendingDeletion(userB.session, db)).toEqual([]);
     });
   });
 });

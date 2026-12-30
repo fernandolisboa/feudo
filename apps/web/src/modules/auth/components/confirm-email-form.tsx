@@ -29,7 +29,10 @@ export function ConfirmEmailForm({
         </Alert>
       ) : null}
 
-      <p className="text-sm break-all">{email}</p>
+      <dl className="flex flex-col gap-1.5">
+        <dt className="text-sm leading-none font-medium">{t.confirmEmail.emailLabel}</dt>
+        <dd className="text-sm break-all">{email}</dd>
+      </dl>
       <input
         type="email"
         name="username"

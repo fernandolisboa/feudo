@@ -12,8 +12,10 @@ import {
 } from "@/modules/audit";
 import {
   DeleteHouseholdSection,
+  getHouseholdDeletionNotices,
   getHouseholdDeletionProps,
   getPendingHouseholdDeletions,
+  HouseholdDeletionNotices,
   PendingHouseholdDeletions,
   requireHouseholdSession,
   t as householdsT,
@@ -32,6 +34,18 @@ import {
 import { t as shellT, pageMetadata } from "@/modules/shell";
 
 export const metadata = pageMetadata("privacy");
+
+async function HouseholdDeletionNoticesContent({ session }: { session: HouseholdSession }) {
+  const notices = await getHouseholdDeletionNotices(session);
+  if (notices.length === 0) {
+    return null;
+  }
+  return (
+    <div className="mb-8">
+      <HouseholdDeletionNotices notices={notices} />
+    </div>
+  );
+}
 
 async function PendingHouseholdDeletionsContent({ session }: { session: HouseholdSession }) {
   const households = await getPendingHouseholdDeletions(session);
@@ -85,6 +99,12 @@ export default async function PrivacyPage({
   return (
     <>
       <PageHeader overline={shellT.nav.settings} title={t.page.title} />
+
+      <PrivacySectionErrorBoundary className="mb-8">
+        <Suspense fallback={null}>
+          <HouseholdDeletionNoticesContent session={session} />
+        </Suspense>
+      </PrivacySectionErrorBoundary>
 
       <PrivacySectionErrorBoundary className="mb-8">
         <Suspense fallback={null}>

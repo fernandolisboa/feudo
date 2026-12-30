@@ -14,6 +14,7 @@ import {
   member,
   organization as organizationTable,
   session as sessionTable,
+  user as userTable,
   verification,
 } from "./schema";
 
@@ -188,6 +189,13 @@ const HASHED_RESET_PASSWORD_PREFIX = "reset-password-sha256:";
 function hashResetPasswordIdentifier(identifier: string): Promise<string> {
   const digest = createHash("sha256").update(identifier).digest("base64url");
   return Promise.resolve(`${HASHED_RESET_PASSWORD_PREFIX}${digest}`);
+}
+
+async function confirmEmailAddress(db: Database, userId: string): Promise<void> {
+  await db
+    .update(userTable)
+    .set({ emailVerified: true })
+    .where(and(eq(userTable.id, userId), eq(userTable.emailVerified, false)));
 }
 
 async function deleteOtherPasswordResetTokens(db: Database, userId: string): Promise<void> {
@@ -415,6 +423,9 @@ export function buildAuthOptions(
       onPasswordReset: async ({ user }) => {
         await endAppConnectionsForUser(db, user.id);
         await deleteOtherPasswordResetTokens(db, user.id);
+        // The link proved the mailbox and its password replaced any set before
+        // that proof. Last, so nothing above is left undone on a confirmed user.
+        await confirmEmailAddress(db, user.id);
       },
     },
     user: {
