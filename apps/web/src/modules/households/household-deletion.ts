@@ -103,6 +103,7 @@ export async function requestHouseholdDeletion(
 export type HouseholdPendingDeletion = {
   id: string;
   name: string;
+  membershipId: string;
   purgeAt: Date;
   timeZone: string;
 };
@@ -117,6 +118,7 @@ export async function listOwnedHouseholdsPendingDeletion(
     .select({
       id: organization.id,
       name: organization.name,
+      membershipId: member.id,
       deletionRequestedAt: organization.deletionRequestedAt,
       timeZone: householdSettings.timeZone,
     })
@@ -137,6 +139,7 @@ export async function listOwnedHouseholdsPendingDeletion(
           {
             id: row.id,
             name: row.name,
+            membershipId: row.membershipId,
             purgeAt: deletionPurgeAt(row.deletionRequestedAt),
             timeZone: row.timeZone ?? DEFAULT_TIME_ZONE,
           },
@@ -158,6 +161,7 @@ export async function listMemberHouseholdsPendingDeletion(
     .select({
       id: organization.id,
       name: organization.name,
+      membershipId: member.id,
       ownerName: user.name,
       deletionRequestedAt: organization.deletionRequestedAt,
       timeZone: householdSettings.timeZone,
@@ -185,6 +189,7 @@ export async function listMemberHouseholdsPendingDeletion(
             id: row.id,
             name: row.name,
             ownerName: row.ownerName,
+            membershipId: row.membershipId,
             purgeAt: deletionPurgeAt(row.deletionRequestedAt),
             timeZone: row.timeZone ?? DEFAULT_TIME_ZONE,
           },

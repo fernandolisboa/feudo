@@ -132,6 +132,7 @@ describe("household deletion (integration)", () => {
         {
           id: householdA,
           name: "Household A",
+          membershipId: expect.any(String) as string,
           purgeAt: GRACE_END,
           timeZone: "America/Sao_Paulo",
         },
@@ -343,7 +344,7 @@ describe("notice of a household deleted by its owner (integration)", () => {
     "tells a %s who deleted it and until when it can be restored",
     async (role) => {
       await withTwoUsers(async ({ db, userA, userB, householdA }) => {
-        await joinHousehold(db, userB.id, householdA, role);
+        const membershipId = await joinHousehold(db, userB.id, householdA, role);
         await requestHouseholdDeletion(userA.session, db, REQUESTED_AT);
         const [owner] = await db
           .select({ name: user.name })
@@ -355,6 +356,7 @@ describe("notice of a household deleted by its owner (integration)", () => {
             id: householdA,
             name: "Household A",
             ownerName: owner?.name,
+            membershipId,
             purgeAt: GRACE_END,
             timeZone: "America/Sao_Paulo",
           },

@@ -39,6 +39,8 @@ const en = {
     forgotPasswordLink: "Forgot your password?",
     passwordSaved: "Password saved. Sign in with the new one.",
     emailConfirmed: "Email confirmed. Just sign in.",
+    passwordSavedSignedIn: "Password saved. To sign in with that sign-up, switch account.",
+    emailConfirmedSignedIn: "Email confirmed. To sign in with that sign-up, switch account.",
   },
   magicLink: {
     title: "Sign in with an email link",
@@ -76,6 +78,8 @@ const en = {
     backToSignIn: "Back to sign in",
     linkExpired:
       "This confirmation link is invalid or has expired. Enter your email to get a new one.",
+    linkExpiredSignedIn: "This confirmation link is invalid or has expired.",
+    newLinkForAnother: "To confirm another sign-up, enter its email and get a new link.",
     emailLabel: "Email",
     sendNewLink: "Send a new link",
     signUpAgain: "Sign up again",
@@ -94,6 +98,7 @@ const en = {
     signOut: "Sign out",
     switchAccount: "Switch account",
     signedInAs: "You're signed in as {email}.",
+    goToApp: "Go to Feudo",
   },
   verificationEmail: {
     subject: "Confirm your email at Feudo",
@@ -196,6 +201,8 @@ const ptBR = {
     forgotPasswordLink: "Esqueci minha senha",
     passwordSaved: "Senha salva. Entre com a nova.",
     emailConfirmed: "E-mail confirmado. Agora é só entrar.",
+    passwordSavedSignedIn: "Senha salva. Para entrar com esse cadastro, troque de conta.",
+    emailConfirmedSignedIn: "E-mail confirmado. Para entrar com esse cadastro, troque de conta.",
   },
   magicLink: {
     title: "Entrar com link por e-mail",
@@ -233,6 +240,9 @@ const ptBR = {
     backToSignIn: "Voltar para entrar",
     linkExpired:
       "Este link de confirmação é inválido ou expirou. Informe seu e-mail para receber outro.",
+    linkExpiredSignedIn: "Este link de confirmação é inválido ou expirou.",
+    newLinkForAnother:
+      "Para confirmar outro cadastro, informe o e-mail dele e receba um novo link.",
     emailLabel: "E-mail",
     sendNewLink: "Enviar novo link",
     signUpAgain: "Criar cadastro de novo",
@@ -251,6 +261,7 @@ const ptBR = {
     signOut: "Sair",
     switchAccount: "Trocar de conta",
     signedInAs: "Você entrou como {email}.",
+    goToApp: "Ir para o Feudo",
   },
   verificationEmail: {
     subject: "Confirme seu e-mail no Feudo",

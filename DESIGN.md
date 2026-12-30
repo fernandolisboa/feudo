@@ -35,7 +35,8 @@ shadows, one accent used sparingly, dense enough for a desktop that is open ever
   guide carry the explanations.
 - **Data**: stat tiles in a hairline grid, 4 columns when the content is at least 44rem wide and 2 below; bar lists for magnitudes; tables with an
   uppercase 11px header row and 40px rows; notices as bordered panels with an icon and one action
-  (two only when the notice is a question, such as whether two accounts are the same one, and both answers have the same weight).
+  (two only when the notice is a question, such as whether two accounts are the same one, and both
+  answers have the same weight), plus an icon-only dismiss button on a notice the person can put away.
   Tables never scroll sideways: cells wrap to the full width, and a table narrower than 48rem turns
   each row into a bordered card (title, amount on the right, labelled lines, actions). A "⋯" menu sits
   in the top right corner on the title's line, a text button under the amount, and paired buttons side

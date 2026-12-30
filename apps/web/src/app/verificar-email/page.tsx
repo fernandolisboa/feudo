@@ -4,13 +4,13 @@ import Link from "next/link";
 import { interpolateAll } from "@/lib/interpolate";
 
 import {
+  AlreadySignedIn,
   AuthShell,
   getCurrentSession,
   redirectIfAccountDeletionPending,
   ResendVerificationByEmailForm,
   ResendVerificationForm,
   sanitizeNextPath,
-  SignedInAs,
   t,
   withNextPath,
 } from "@/modules/auth";
@@ -29,9 +29,7 @@ export default async function VerifyEmailPage({
   const session = await getCurrentSession();
   await redirectIfAccountDeletionPending(session);
 
-  const signedIn = session ? (
-    <SignedInAs email={session.email} next={nextPath ?? undefined} />
-  ) : null;
+  const signedIn = session ? <AlreadySignedIn email={session.email} next={nextPath} /> : null;
   const backToSignIn = (
     <Link href={withNextPath("/entrar", nextPath)} className={linkClassName}>
       {t.verifyEmail.backToSignIn}
@@ -41,20 +39,29 @@ export default async function VerifyEmailPage({
   if (link === "expirado") {
     return (
       <AuthShell title={t.verifyEmail.title}>
-        <p className="text-sm">{t.verifyEmail.linkExpired}</p>
-        <div className="mt-4">
-          <ResendVerificationByEmailForm next={nextPath} />
-        </div>
-        <div className="mt-4 flex flex-col gap-2 text-sm">
-          {signedIn ?? (
-            <>
+        {signedIn ? (
+          <>
+            <p className="mb-4 text-sm">{t.verifyEmail.linkExpiredSignedIn}</p>
+            {signedIn}
+            <div className="border-border mt-6 border-t pt-4">
+              <p className="mb-4 text-sm">{t.verifyEmail.newLinkForAnother}</p>
+              <ResendVerificationByEmailForm next={nextPath} />
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="text-sm">{t.verifyEmail.linkExpired}</p>
+            <div className="mt-4">
+              <ResendVerificationByEmailForm next={nextPath} />
+            </div>
+            <div className="mt-4 flex flex-col gap-2 text-sm">
               {backToSignIn}
               <Link href={withNextPath("/registrar", nextPath)} className={linkClassName}>
                 {t.verifyEmail.signUpAgain}
               </Link>
-            </>
-          )}
-        </div>
+            </div>
+          </>
+        )}
       </AuthShell>
     );
   }

@@ -12,7 +12,13 @@ const getOfflineNoticePropsMock = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/households", () => ({
   requireHouseholdSession: requireHouseholdSessionMock,
   getHouseholdSwitcherProps: getHouseholdSwitcherPropsMock,
+  HouseholdChangeWatcher: ({ householdId }: { householdId: string }) => (
+    <div data-testid="watched-household">{householdId}</div>
+  ),
   HouseholdSwitcherSelect: () => <div data-testid="household-switcher" />,
+  DeletedHouseholdsSlot: ({ currentName }: { currentName: string }) => (
+    <div data-testid="deleted-households">{currentName}</div>
+  ),
 }));
 vi.mock("@/modules/shell", async (importOriginal) => ({
   AppErrorBoundary: (await importOriginal<typeof import("@/modules/shell")>()).AppErrorBoundary,
@@ -137,6 +143,36 @@ describe("AppLayout", () => {
       rerender(await AppLayout({ children: <Page /> }));
 
       expect(screen.getByRole("heading", { name: "Visão geral" })).not.toBeNull();
+    } finally {
+      console.error = originalConsoleError;
+    }
+  });
+
+  it("watches for a change from the household it rendered", async () => {
+    getHouseholdSwitcherPropsMock.mockResolvedValue(null);
+
+    render(await AppLayout({ children: null }));
+
+    expect(screen.getByTestId("watched-household").textContent).toBe("household-a");
+  });
+
+  it("names the current household to the deleted-household notices, above the page's error state", async () => {
+    getHouseholdSwitcherPropsMock.mockResolvedValue({
+      households: [
+        { id: "household-b", name: "Outra" },
+        { id: "household-a", name: "Casa" },
+      ],
+      activeHouseholdId: "household-a",
+    });
+    function FailingPage(): never {
+      throw new Error("boom");
+    }
+    const originalConsoleError = console.error;
+    console.error = () => {};
+    try {
+      render(await AppLayout({ children: <FailingPage /> }));
+
+      expect(screen.getByTestId("deleted-households").textContent).toBe("Casa");
     } finally {
       console.error = originalConsoleError;
     }

@@ -127,8 +127,7 @@ const en = {
     },
     pendingDeletion: {
       title: "Households being deleted",
-      description:
-        "Only you, as the owner, see these. Restoring brings the household back as it was.",
+      description: "Only you, as the owner, can restore these. They come back as they were.",
       item: "{name}, erased on {date}",
       restore: "Restore",
     },
@@ -136,6 +135,11 @@ const en = {
       title: "Household deleted: {name}",
       description:
         "{owner} deleted this household and can restore it until {date}; after that it is erased for good. The accounts you connected stay yours.",
+    },
+    deletedNotice: {
+      message: "Household deleted: {name}. You are now in {current}.",
+      details: "See details",
+      dismiss: "Dismiss notice about {name}",
     },
   },
   errors: {
@@ -170,7 +174,7 @@ const en = {
     transferOwnershipFailed: "We couldn't transfer responsibility. Try again.",
     deleteHouseholdFailed: "We couldn't delete the household. Try again.",
     householdChanged:
-      "You switched households in another tab, so nothing was done here. Reload the page and try again.",
+      "This screen belongs to a household that is no longer open here, so nothing was done. Reload the page to see the current one.",
     restoreHouseholdFailed: "We couldn't restore the household. Try again.",
     householdNotFound: "This household is no longer waiting to be deleted.",
   },
@@ -307,7 +311,7 @@ const ptBR = {
     pendingDeletion: {
       title: "Casas em exclusão",
       description:
-        "Só você, como responsável, vê estas casas. Restaurar traz a casa de volta como estava.",
+        "Só você, como responsável, pode restaurar estas casas. Elas voltam como estavam.",
       item: "{name}, apagada em {date}",
       restore: "Restaurar",
     },
@@ -315,6 +319,11 @@ const ptBR = {
       title: "Casa excluída: {name}",
       description:
         "{owner} excluiu esta casa e pode restaurá-la até {date}; depois disso, ela é apagada de vez. As contas que você conectou continuam suas.",
+    },
+    deletedNotice: {
+      message: "Casa excluída: {name}. Agora você está em {current}.",
+      details: "Ver detalhes",
+      dismiss: "Dispensar aviso sobre {name}",
     },
   },
   errors: {
@@ -350,7 +359,7 @@ const ptBR = {
     transferOwnershipFailed: "Não foi possível transferir a responsabilidade. Tente novamente.",
     deleteHouseholdFailed: "Não foi possível excluir a casa. Tente novamente.",
     householdChanged:
-      "Você trocou de casa em outra aba, então nada foi feito aqui. Recarregue a página e tente de novo.",
+      "Esta tela é de uma casa que não está mais aberta aqui, então nada foi feito. Recarregue a página para ver a casa atual.",
     restoreHouseholdFailed: "Não foi possível restaurar a casa. Tente novamente.",
     householdNotFound: "Esta casa não está mais aguardando exclusão.",
   },

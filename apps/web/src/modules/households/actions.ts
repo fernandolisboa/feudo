@@ -324,6 +324,7 @@ export async function leaveHouseholdAction(householdId: string): Promise<ActionS
 
   switch (outcome.status) {
     case "ok":
+      revalidatePath(ROUTES.home, "layout");
       redirect(ROUTES.home);
     case "unauthenticated":
       return { status: "error", message: t.errors.unauthenticated };
@@ -377,6 +378,7 @@ export async function requestHouseholdDeletionAction(householdId: string): Promi
 
   switch (outcome.status) {
     case "ok":
+      revalidatePath(ROUTES.home, "layout");
       redirect(ROUTES.home);
     case "not_allowed":
       return { status: "error", message: t.errors.notAllowed };
