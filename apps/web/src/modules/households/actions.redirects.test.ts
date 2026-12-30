@@ -6,28 +6,41 @@ const mocks = vi.hoisted(() => ({
   acceptInvitation: vi.fn(),
   redirectIfTermsOutdated: vi.fn(),
   redirect: vi.fn(),
+  revalidatePath: vi.fn(),
+  requestHouseholdDeletion: vi.fn(),
+  leaveHousehold: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/modules/auth", () => ({
   getCurrentSession: () => Promise.resolve({ userId: "user-1", householdId: "household-other" }),
   redirectIfTermsOutdated: mocks.redirectIfTermsOutdated,
 }));
-vi.mock("./require-household-session", () => ({ requireHouseholdSession: vi.fn() }));
+vi.mock("./require-household-session", () => ({
+  requireHouseholdSession: () => Promise.resolve({ userId: "user-1", householdId: "household-a" }),
+}));
 vi.mock("./household-deletion", () => ({
-  requestHouseholdDeletion: vi.fn(),
+  requestHouseholdDeletion: mocks.requestHouseholdDeletion,
   restoreHousehold: mocks.restoreHousehold,
 }));
 vi.mock("./service", () => ({
   createHousehold: vi.fn(),
   switchHousehold: mocks.switchHousehold,
 }));
-vi.mock("./membership", () => ({ acceptInvitation: mocks.acceptInvitation }));
+vi.mock("./membership", () => ({
+  acceptInvitation: mocks.acceptInvitation,
+  leaveHousehold: mocks.leaveHousehold,
+}));
 
-import { acceptInvitationAction, restoreHouseholdAction } from "./actions";
+import {
+  acceptInvitationAction,
+  leaveHouseholdAction,
+  requestHouseholdDeletionAction,
+  restoreHouseholdAction,
+} from "./actions";
 import { t } from "./strings";
 
 beforeEach(() => {
@@ -36,6 +49,9 @@ beforeEach(() => {
   mocks.acceptInvitation.mockReset().mockResolvedValue({ status: "ok", householdId: "h" });
   mocks.redirectIfTermsOutdated.mockReset();
   mocks.redirect.mockReset();
+  mocks.revalidatePath.mockReset();
+  mocks.requestHouseholdDeletion.mockReset().mockResolvedValue({ status: "ok" });
+  mocks.leaveHousehold.mockReset().mockResolvedValue({ status: "ok" });
 });
 
 describe("acceptInvitationAction", () => {
@@ -76,6 +92,34 @@ describe("restoreHouseholdAction", () => {
       message: t.errors.householdNotFound,
     });
     expect(mocks.switchHousehold).not.toHaveBeenCalled();
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe.each([
+  [
+    "requestHouseholdDeletionAction",
+    requestHouseholdDeletionAction,
+    mocks.requestHouseholdDeletion,
+  ],
+  ["leaveHouseholdAction", leaveHouseholdAction, mocks.leaveHousehold],
+])("%s", (_, action, write) => {
+  it("refreshes the shared layout, whose switcher and notices changed, before going home", async () => {
+    await action("household-a");
+
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(mocks.revalidatePath.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.redirect.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(mocks.redirect).toHaveBeenCalledWith("/");
+  });
+
+  it("refreshes nothing when it fails", async () => {
+    write.mockResolvedValue({ status: "failed" });
+
+    await action("household-a");
+
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 });

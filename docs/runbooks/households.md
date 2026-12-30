@@ -274,12 +274,22 @@ and "the last member leaving requests the household's deletion"):
 - **Screen's household** (2026-12-29): leave, invite, analysis start, household deletion and
   (2026-12-30) remove, change role, transfer ownership, cancel and resend invite receive the
   household id the screen was rendered for and compare it with the session's. When
-  they differ (another tab switched), nothing happens and the answer is `householdChanged`. The id
-  never sets the scope.
+  they differ (switched in another tab, deleted, or the person removed from it), nothing happens and
+  the answer is `householdChanged`. The id never sets the scope.
 - **Deletion notice** (2026-12-30): while a household is pending deletion, its members other than
   the owner see a notice on `/comecar` and Configurações > Privacidade
   (`getHouseholdDeletionNotices`), with the owner's name and the last day to restore it in the
-  household's time zone. The read takes only the session's user; there is no email and no action.
+  household's time zone. On every other screen of the signed-in shell, whoever has another household
+  active, owner or member, sees a shorter notice naming both and linking to Privacidade
+  (`DeletedHouseholdsSlot`). It is dismissed per device in `localStorage`, under the viewer's
+  membership id and the purge date; a stored dismissal whose date has passed is deleted at the next
+  one. Both reads take only the session's user; there is no email, and a failed read of the shell
+  notice logs the error's name and renders nothing.
+- **Household on screen** (2026-12-30): in-app navigation does not render the shared layout again,
+  so deleting or leaving a household revalidates it, and `HouseholdChangeWatcher` asks
+  `GET /api/household` when the page becomes visible and on navigation (at most once every 30 s,
+  never offline). Only a different household id refreshes the page, once per answered id. The route
+  takes no input, answers 401 without a session and is never cached.
 - **Restore** (`restoreHouseholdAction`, 2026-12-29): after a successful restore the household
   becomes the active one (`switchHousehold`). A failed switch does not undo the restore.
 - **Invitation ceiling** (2026-12-29): past `invitationLimit`, `inviteMember` answers

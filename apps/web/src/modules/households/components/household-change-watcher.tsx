@@ -1,0 +1,86 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef } from "react";
+
+import { isBrowserOffline } from "@/lib/offline-writes";
+
+import { CURRENT_HOUSEHOLD_PATH, currentHouseholdAnswerSchema } from "../current-household-answer";
+
+const MIN_INTERVAL_MS = 30_000;
+
+// A failure answers nothing: this check only ever saves the person a reload.
+async function askCurrentHousehold(): Promise<string | null | undefined> {
+  try {
+    const response = await fetch(CURRENT_HOUSEHOLD_PATH, { cache: "no-store" });
+    if (!response.ok) {
+      return undefined;
+    }
+    return currentHouseholdAnswerSchema.safeParse(await response.json()).data?.householdId;
+  } catch {
+    return undefined;
+  }
+}
+
+// The shared layout is not rendered again on in-app navigation, so a household
+// switched, deleted or left elsewhere would keep its name over another's data.
+export function HouseholdChangeWatcher({ householdId }: { householdId: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const renderedId = useRef(householdId);
+  const refreshedFor = useRef<string | null | undefined>(undefined);
+  const lastAskedAt = useRef(-Infinity);
+  const asking = useRef(false);
+  const lastPathname = useRef(pathname);
+
+  const check = useCallback(async () => {
+    if (
+      isBrowserOffline() ||
+      asking.current ||
+      Date.now() - lastAskedAt.current < MIN_INTERVAL_MS
+    ) {
+      return;
+    }
+    asking.current = true;
+    lastAskedAt.current = Date.now();
+    const answered = await askCurrentHousehold();
+    asking.current = false;
+    if (
+      answered === undefined ||
+      answered === renderedId.current ||
+      answered === refreshedFor.current
+    ) {
+      return;
+    }
+    refreshedFor.current = answered;
+    router.refresh();
+  }, [router]);
+
+  useEffect(() => {
+    if (renderedId.current !== householdId) {
+      renderedId.current = householdId;
+      refreshedFor.current = undefined;
+    }
+  }, [householdId]);
+
+  useEffect(() => {
+    if (lastPathname.current !== pathname) {
+      lastPathname.current = pathname;
+      void check();
+    }
+  }, [pathname, check]);
+
+  useEffect(() => {
+    function checkWhenVisible(): void {
+      if (document.visibilityState === "visible") {
+        void check();
+      }
+    }
+    document.addEventListener("visibilitychange", checkWhenVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", checkWhenVisible);
+    };
+  }, [check]);
+
+  return null;
+}

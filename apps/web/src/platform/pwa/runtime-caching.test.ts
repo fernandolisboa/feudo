@@ -105,12 +105,15 @@ describe("service worker runtime caching", () => {
     expect(cacheNameFor(requestFor(path, { mode: "navigate" }))).toBeNull();
   });
 
-  it.each(["/api/export", "/api/health", "/api/auth/get-session", "/api/cron/daily"])(
-    "never stores %s",
-    (path) => {
-      expect(ruleFor(requestFor(path))?.handler).toBeInstanceOf(NetworkOnly);
-    },
-  );
+  it.each([
+    "/api/export",
+    "/api/health",
+    "/api/household",
+    "/api/auth/get-session",
+    "/api/cron/daily",
+  ])("never stores %s", (path) => {
+    expect(ruleFor(requestFor(path))?.handler).toBeInstanceOf(NetworkOnly);
+  });
 
   it("caches hashed build assets, which are the same for every user", () => {
     const asset = requestFor("/_next/static/chunks/app-123.js");

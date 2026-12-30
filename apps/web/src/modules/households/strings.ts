@@ -137,9 +137,9 @@ const en = {
         "{owner} deleted this household and can restore it until {date}; after that it is erased for good. The accounts you connected stay yours.",
     },
     deletedNotice: {
-      message: "The household {name} was deleted. You are in the household {current}.",
+      message: "Household deleted: {name}. You are now in {current}.",
       details: "See details",
-      dismiss: "Dismiss notice",
+      dismiss: "Dismiss notice about {name}",
     },
   },
   errors: {
@@ -321,9 +321,9 @@ const ptBR = {
         "{owner} excluiu esta casa e pode restaurá-la até {date}; depois disso, ela é apagada de vez. As contas que você conectou continuam suas.",
     },
     deletedNotice: {
-      message: "A casa {name} foi excluída. Você está na casa {current}.",
+      message: "Casa excluída: {name}. Agora você está em {current}.",
       details: "Ver detalhes",
-      dismiss: "Dispensar aviso",
+      dismiss: "Dispensar aviso sobre {name}",
     },
   },
   errors: {

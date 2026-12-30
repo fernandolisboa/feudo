@@ -7,6 +7,7 @@ import {
   AuthShell,
   MagicLinkForm,
   getCurrentSession,
+  isExistingSignUpLink,
   redirectIfAccountDeletionPending,
   sanitizeNextPath,
   t,
@@ -18,14 +19,16 @@ export const metadata: Metadata = { title: `${t.magicLink.title} · Feudo` };
 export default async function MagicLinkPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cadastro?: string; error?: string; next?: string }>;
+  searchParams: Promise<{ [key: string]: string | undefined; error?: string; next?: string }>;
 }) {
-  const { cadastro, error, next } = await searchParams;
+  const params = await searchParams;
+  const { error, next } = params;
   const nextPath = sanitizeNextPath(next);
 
   const session = await getCurrentSession();
   await redirectIfAccountDeletionPending(session);
-  if (session && cadastro !== "existente") {
+  // A link that failed may have been meant for someone else, so it is said rather than skipped.
+  if (session && !error && !isExistingSignUpLink(params)) {
     redirect(nextPath ?? ROUTES.home);
   }
 

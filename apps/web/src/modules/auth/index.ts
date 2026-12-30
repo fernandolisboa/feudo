@@ -38,6 +38,7 @@ export { ClearOfflineCopies } from "./components/clear-offline-copies";
 export { CreatePasswordForm } from "./components/create-password-form";
 export { ForgotPasswordForm } from "./components/forgot-password-form";
 export { MagicLinkForm } from "./components/magic-link-form";
+export { EXISTING_SIGN_UP_QUERY, isExistingSignUpLink } from "./existing-sign-up-link";
 export { sanitizeNextPath, withNextPath } from "./next-redirect";
 export { ResendVerificationByEmailForm } from "./components/resend-verification-by-email-form";
 export { ResendVerificationForm } from "./components/resend-verification-form";

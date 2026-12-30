@@ -11,6 +11,7 @@ import { extractTokenFromEmail } from "./test/extract-token-from-email";
 import { waitForLastFakeSentEmail } from "./test/wait-for-last-fake-sent-email";
 import { hasPasswordSignIn } from "./password-sign-in";
 import { requestMagicLink, requestPasswordReset, signUp } from "./service";
+import { EXISTING_SIGN_UP_QUERY } from "./existing-sign-up-link";
 import { t } from "./strings";
 
 process.env.BETTER_AUTH_SECRET ??= "integration-test-secret-integration-test-secret";
@@ -61,7 +62,7 @@ describe("signing up with an email that already has a sign-up", () => {
       });
       const query = `?next=${encodeURIComponent(invitePath)}`;
       expect(sent.text).toContain(
-        `http://localhost:3000/entrar?cadastro=existente&next=${encodeURIComponent(invitePath)}`,
+        `http://localhost:3000/entrar?${EXISTING_SIGN_UP_QUERY}&next=${encodeURIComponent(invitePath)}`,
       );
       expect(sent.text).toContain(`http://localhost:3000/esqueci-a-senha${query}`);
     });
@@ -78,7 +79,7 @@ describe("signing up with an email that already has a sign-up", () => {
         subject: t.existingSignUpEmail.subject,
       });
       expect(sent.text).toContain(
-        `http://localhost:3000/entrar/link-magico?cadastro=existente&next=${encodeURIComponent(invitePath)}`,
+        `http://localhost:3000/entrar/link-magico?${EXISTING_SIGN_UP_QUERY}&next=${encodeURIComponent(invitePath)}`,
       );
       expect(sent.text).not.toContain("verificar-email");
     });

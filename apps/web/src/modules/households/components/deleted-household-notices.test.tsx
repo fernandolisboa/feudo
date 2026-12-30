@@ -8,8 +8,9 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
 
 import { DeletedHouseholdNotices } from "./deleted-household-notices";
 
-const notice = { key: "membership-1:1000", householdName: "Casa da praia" };
-const other = { key: "membership-2:1000", householdName: "Casa do campo" };
+const PURGE_AT = Date.now() + 86_400_000;
+const notice = { key: `membership-1:${String(PURGE_AT)}`, householdName: "Casa da praia" };
+const other = { key: `membership-2:${String(PURGE_AT)}`, householdName: "Casa do campo" };
 
 function view(notices = [notice]) {
   return (
@@ -19,7 +20,7 @@ function view(notices = [notice]) {
   );
 }
 
-const dismissButtons = () => screen.queryAllByRole("button", { name: "Dispensar aviso" });
+const dismissButtons = () => screen.queryAllByRole("button", { name: /^Dispensar aviso sobre / });
 
 beforeEach(() => {
   pathname.value = "/";
@@ -36,8 +37,11 @@ describe("DeletedHouseholdNotices", () => {
     render(view());
 
     expect(screen.getByRole("status").textContent).toContain(
-      "A casa Casa da praia foi excluída. Você está na casa Casa nova.",
+      "Casa excluída: Casa da praia. Agora você está em Casa nova.",
     );
+    expect(
+      screen.getByRole("button", { name: "Dispensar aviso sobre Casa da praia" }),
+    ).not.toBeNull();
     expect(screen.getByRole("link", { name: "Ver detalhes" }).getAttribute("href")).toBe(
       "/configuracoes/privacidade",
     );
@@ -70,9 +74,32 @@ describe("DeletedHouseholdNotices", () => {
 
   it("still shows a notice whose key is another person's or a later deletion's", () => {
     window.localStorage.setItem(`feudo:household-deletion-dismissed:${notice.key}`, "1");
-    render(view([{ ...notice, key: "membership-1:2000" }]));
+    render(view([{ ...notice, key: `membership-1:${String(PURGE_AT + 1000)}` }]));
 
     expect(screen.getByRole("status")).not.toBeNull();
+  });
+
+  it("still shows another membership's notice for the same deletion", () => {
+    window.localStorage.setItem(`feudo:household-deletion-dismissed:${notice.key}`, "1");
+    render(view([notice, other]));
+
+    expect(screen.getByRole("status").textContent).toContain("Casa do campo");
+    expect(dismissButtons()).toHaveLength(1);
+  });
+
+  it("forgets dismissals of deletions already purged when storing a new one", () => {
+    const prefix = "feudo:household-deletion-dismissed:";
+    window.localStorage.setItem(`${prefix}membership-9:1000`, "1");
+    window.localStorage.setItem(`${prefix}membership-9:${String(PURGE_AT)}`, "1");
+    window.localStorage.setItem("feudo:unrelated:1000", "1");
+    render(view());
+
+    fireEvent.click(dismissButtons()[0] as HTMLElement);
+
+    expect(window.localStorage.getItem(`${prefix}membership-9:1000`)).toBeNull();
+    expect(window.localStorage.getItem(`${prefix}membership-9:${String(PURGE_AT)}`)).toBe("1");
+    expect(window.localStorage.getItem("feudo:unrelated:1000")).toBe("1");
+    expect(window.localStorage.getItem(prefix + notice.key)).toBe("1");
   });
 
   it("still hides for this page view when the browser refuses storage", () => {
@@ -101,5 +128,9 @@ describe("DeletedHouseholdNotices", () => {
     const main = screen.getByRole("main");
     expect(main.getAttribute("tabindex")).toBe("-1");
     expect(document.activeElement).toBe(main);
+
+    main.blur();
+    expect(main.hasAttribute("tabindex")).toBe(false);
+    expect(main.getAttribute("style") ?? "").toBe("");
   });
 });

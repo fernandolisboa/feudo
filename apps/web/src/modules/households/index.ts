@@ -5,6 +5,8 @@ export { DeleteHouseholdSection } from "./components/delete-household-section";
 export { PendingHouseholdDeletions } from "./components/pending-household-deletions";
 export { HouseholdDeletionNotices } from "./components/household-deletion-notices";
 export { DeletedHouseholdsSlot } from "./components/deleted-households-slot";
+export { HouseholdChangeWatcher } from "./components/household-change-watcher";
+export { handleCurrentHouseholdRequest } from "./current-household";
 export { HouseholdSwitcherSelect } from "./components/household-switcher-select";
 export { InviteMemberDialog } from "./components/invite-member-dialog";
 export { MembersTable } from "./components/members-table";
@@ -16,7 +18,6 @@ export { runDailyPruneStep } from "./invitation-prune";
 export { lockMembershipScope } from "./membership-scope";
 export {
   getAnalysisStartProps,
-  getDeletedHouseholdNotices,
   getHouseholdDeletionNotices,
   getHouseholdDeletionProps,
   getPeoplePageProps,

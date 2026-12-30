@@ -8,6 +8,7 @@ import {
   ClearOfflineCopies,
   SignInForm,
   getCurrentSession,
+  isExistingSignUpLink,
   redirectIfAccountDeletionPending,
   resumeAuthorizationPath,
   sanitizeNextPath,
@@ -34,7 +35,7 @@ export default async function SignInPage({
   const emailConfirmed = params.confirmado === "1";
   // These arrive from a link or a form meant for whoever holds that sign-up,
   // who may not be the person signed in to this browser.
-  if (session && !passwordSaved && !emailConfirmed && params.cadastro !== "existente") {
+  if (session && !passwordSaved && !emailConfirmed && !isExistingSignUpLink(params)) {
     redirect(nextPath ?? ROUTES.home);
   }
   const notice = (message: string) => (

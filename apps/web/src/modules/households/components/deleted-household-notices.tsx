@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 
 import { interpolateAll } from "@/lib/interpolate";
 import { ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/ui/button";
 import { Notice } from "@/ui/notice";
 
@@ -25,8 +26,21 @@ function isStoredAsDismissed(key: string): boolean {
   }
 }
 
+// A key ends with its purge time; past it, there is no notice left to hide.
+function forgetPurgedDismissals(): void {
+  const purged = Object.keys(window.localStorage).filter(
+    (name) =>
+      name.startsWith(DISMISSED_PREFIX) &&
+      Number(name.slice(name.lastIndexOf(":") + 1)) < Date.now(),
+  );
+  for (const name of purged) {
+    window.localStorage.removeItem(name);
+  }
+}
+
 function storeDismissal(key: string): void {
   try {
+    forgetPurgedDismissals();
     window.localStorage.setItem(DISMISSED_PREFIX + key, "1");
   } catch {
     // Storage refused: the component's own state still hides it for this page view.
@@ -49,6 +63,14 @@ function moveFocusFrom(button: HTMLElement): void {
   if (main) {
     main.tabIndex = -1;
     main.style.outline = "none";
+    main.addEventListener(
+      "blur",
+      () => {
+        main.removeAttribute("tabindex");
+        main.style.removeProperty("outline");
+      },
+      { once: true },
+    );
     main.focus({ preventScroll: true });
   }
 }
@@ -105,15 +127,18 @@ function DeletedHousehold({
   return (
     <Notice
       action={
-        <div className="flex items-center gap-1">
-          <Link href={ROUTES.privacy} className={buttonVariants({ variant: "link", size: "sm" })}>
+        <div className="flex w-full items-center justify-between gap-1 sm:w-auto">
+          <Link
+            href={ROUTES.privacy}
+            className={cn(buttonVariants({ variant: "link", size: "sm" }), "px-0")}
+          >
             {copy.details}
           </Link>
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={copy.dismiss}
+            aria-label={interpolateAll(copy.dismiss, { name: notice.householdName })}
             {...{ [DISMISS_ATTRIBUTE]: "" }}
             onClick={(event) => {
               moveFocusFrom(event.currentTarget);

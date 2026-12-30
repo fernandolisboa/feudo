@@ -123,9 +123,9 @@ silently opening the signed-in person's household:
 | `/verificar-email`    | every view; an expired link keeps the "new link" form, for another sign-up                |
 | `/esqueci-a-senha`    | always, followed by the form (the request works for any address)                          |
 | `/entrar`             | with `senha=redefinida` or `confirmado=1` (plus the notice), or with `cadastro=existente` |
-| `/entrar/link-magico` | with `cadastro=existente`, followed by the form                                           |
+| `/entrar/link-magico` | with `cadastro=existente` or `error` (plus the failed-link alert), followed by the form   |
 
-Without one of those flags `/entrar` and `/entrar/link-magico` still redirect a signed-in visitor to
+Without one of those parameters `/entrar` and `/entrar/link-magico` still redirect a signed-in visitor to
 `next` or home. `cadastro=existente` is added by the "you already have a sign-up" email. None of the
 flags names an address, and none of these views may reveal whether an address has a sign-up.
 `/comecar` uses `SignedInAs`, which has no "Ir para o Feudo": there is no household to go to.

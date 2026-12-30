@@ -1,9 +1,19 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentSessionMock = vi.hoisted(() => vi.fn());
 const redirectIfPendingMock = vi.hoisted(() => vi.fn());
+const signOutActionMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/modules/auth/actions", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  signOutAction: signOutActionMock,
+}));
+vi.mock("@/platform/pwa/offline-copies", () => ({
+  clearOfflineCopies: () => Promise.resolve(),
+}));
+vi.mock("@/platform/pwa/push-device", () => ({ forgetThisDevice: () => Promise.resolve() }));
 
 vi.mock("@/modules/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/auth")>()),
@@ -96,6 +106,19 @@ describe("VerifyEmailPage", () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order[0]).toBeGreaterThan(-1);
     expect(text).not.toContain(t.verifyEmail.linkExpired);
+  });
+
+  it("hands the destination to the sign-out when switching account", async () => {
+    getCurrentSessionMock.mockResolvedValue({ email: "a@example.com" });
+    signOutActionMock.mockReset().mockResolvedValue({ status: "error", message: "falhou" });
+    render(await VerifyEmailPage({ searchParams: Promise.resolve({ next: "/convite/abc" }) }));
+
+    await act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Trocar de conta" }));
+      return Promise.resolve();
+    });
+
+    expect(signOutActionMock).toHaveBeenCalledWith("/convite/abc");
   });
 
   it("sends whoever asked to be deleted to cancel it, as the other entry pages do", async () => {

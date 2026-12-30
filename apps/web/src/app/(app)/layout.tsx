@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import {
   DeletedHouseholdsSlot,
   getHouseholdSwitcherProps,
+  HouseholdChangeWatcher,
   HouseholdSwitcherSelect,
   requireHouseholdSession,
 } from "@/modules/households";
@@ -39,6 +40,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       tourState={tourState}
       offline={offline}
     >
+      <HouseholdChangeWatcher householdId={householdId} />
       {currentName === undefined ? null : (
         <Suspense fallback={null}>
           <DeletedHouseholdsSlot session={session} currentName={currentName} />

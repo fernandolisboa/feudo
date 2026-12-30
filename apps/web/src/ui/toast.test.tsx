@@ -56,7 +56,12 @@ beforeEach(() => {
   rects = new Map();
   scrolled = vi.fn();
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-    const name = this.getAttribute("role") === "group" ? "message" : this.textContent;
+    const name =
+      this === document.body
+        ? "body"
+        : this.getAttribute("role") === "group"
+          ? "message"
+          : this.textContent;
     return rects.get(name) ?? rect(0, 0);
   });
   Element.prototype.scrollIntoView = function (this: Element, options) {
@@ -160,7 +165,19 @@ describe("a message over the focused element", () => {
     expect(scrolled.mock.calls.map(([element]) => element)).toEqual([button("Outro")]);
   });
 
-  it("never scrolls for what the message does not cover, the message itself or the body", async () => {
+  it("never scrolls the body, which holds the focus when nothing else does", async () => {
+    rects.set("body", rect(0, 800));
+    renderPage();
+
+    await activate(button("Salvar"));
+    fireEvent.focusIn(document.body);
+
+    expect(document.activeElement).toBe(document.body);
+    expect(screen.getByText(MESSAGE)).not.toBeNull();
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it("never scrolls for what the message does not cover or for the message itself", async () => {
     rects.set("Outro", rect(560, 600));
     rects.set("", rect(610, 650));
     renderPage();
@@ -168,9 +185,6 @@ describe("a message over the focused element", () => {
 
     focus(button("Outro"));
     focus(dismiss());
-    act(() => {
-      dismiss().blur();
-    });
 
     expect(scrolled).not.toHaveBeenCalled();
   });

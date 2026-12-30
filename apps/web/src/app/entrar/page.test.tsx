@@ -1,8 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentSessionMock = vi.hoisted(() => vi.fn());
+const signOutActionMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/modules/auth/actions", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  signOutAction: signOutActionMock,
+}));
+vi.mock("@/platform/pwa/offline-copies", () => ({
+  clearOfflineCopies: () => Promise.resolve(),
+}));
+vi.mock("@/platform/pwa/push-device", () => ({ forgetThisDevice: () => Promise.resolve() }));
 
 vi.mock("next/navigation", () => ({
   redirect: (target: string) => {
@@ -15,6 +25,8 @@ vi.mock("@/modules/auth", async (importOriginal) => ({
   redirectIfAccountDeletionPending: vi.fn(),
   ClearOfflineCopies: () => <p>clears offline copies</p>,
 }));
+
+import { t } from "@/modules/auth";
 
 import MagicLinkPage from "./link-magico/page";
 import SignInPage from "./page";
@@ -79,6 +91,14 @@ describe("sign-in page", () => {
 });
 
 describe("magic link page", () => {
+  it("says a link failed to whoever is signed out, with the way back", async () => {
+    render(await MagicLinkPage({ searchParams: Promise.resolve({ error: "INVALID_TOKEN" }) }));
+
+    expect(screen.getByText(t.magicLink.invalidOrExpired)).not.toBeNull();
+    expect(screen.getByRole("link", { name: t.magicLink.backToSignIn })).not.toBeNull();
+    expect(screen.queryByRole("button", { name: t.userMenu.switchAccount })).toBeNull();
+  });
+
   const page = async (next: string) =>
     render(await MagicLinkPage({ searchParams: Promise.resolve({ next }) }));
 
@@ -176,7 +196,41 @@ describe("magic link page with someone else signed in", () => {
     expect(screen.queryByRole("link", { name: "Voltar para entrar" })).toBeNull();
   });
 
-  it("redirects without the flag", async () => {
+  it("says a link failed instead of redirecting, whoever it was meant for", async () => {
+    await page({ error: "INVALID_TOKEN" });
+
+    expect(screen.getByText(t.magicLink.invalidOrExpired)).not.toBeNull();
+    expect(screen.getByText("Você entrou como a@example.com.")).not.toBeNull();
+  });
+
+  it("redirects without the flag or a failed link", async () => {
     await expect(page({})).rejects.toThrow("NEXT_REDIRECT:/");
+  });
+});
+
+describe("switching account from a signed-in entry page", () => {
+  const next = "/convite/abc";
+  const searchParams = (params: Record<string, string>) => Promise.resolve({ ...params, next });
+
+  beforeEach(() => {
+    getCurrentSessionMock.mockResolvedValue(someoneElse);
+    signOutActionMock.mockReset().mockResolvedValue({ status: "error", message: "falhou" });
+  });
+
+  it.each([
+    ["/entrar", () => SignInPage({ searchParams: searchParams({ confirmado: "1" }) })],
+    [
+      "/entrar/link-magico",
+      () => MagicLinkPage({ searchParams: searchParams({ error: "INVALID_TOKEN" }) }),
+    ],
+  ])("hands the destination to the sign-out (%s)", async (_path, page) => {
+    render(await page());
+
+    await act(() => {
+      fireEvent.click(screen.getByRole("button", { name: t.userMenu.switchAccount }));
+      return Promise.resolve();
+    });
+
+    expect(signOutActionMock).toHaveBeenCalledWith(next);
   });
 });
