@@ -208,7 +208,7 @@ Canonical values live in `DESIGN.md`; this is the summary `/design` and `/design
   (default, 224px / 64px) · `topnav` · `dock`; bottom tabs under 768px in every layout.
 - Themes (per-user, `data-theme`, ADR-0010): `caderno` (default) · `painel` · `sala` · `varanda` ·
   `nitido` · `lamparina` (dark) · `cofre` (dark). Tokens:
-  `--bg --surface --surface-2 --line --line-soft --ink --muted --accent --accent-hover
+  `--bg --surface --surface-2 --line --line-soft --line-field --ink --muted --accent --accent-hover
 --accent-soft --chart-1 --chart-2 --warning --danger --font-display --font-body --font-mono
 --radius --elevation --density`.
 - Caderno: bg `#f4efe6`, surface `#fbf8f2`, ink `#2a2622`, muted `#6f675d`, accent `#4f6f52`,
