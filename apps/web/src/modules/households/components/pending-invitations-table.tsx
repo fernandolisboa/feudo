@@ -12,11 +12,18 @@ import { cancelInvitationAction, resendInvitationAction } from "../actions";
 import type { PendingInvitation } from "../membership";
 import { t } from "../strings";
 
-function CancelInvitationButton({ invitationId }: { invitationId: string }) {
+function CancelInvitationButton({
+  householdId,
+  invitationId,
+}: {
+  householdId: string;
+  invitationId: string;
+}) {
   const [state, formAction, isPending] = useActionState(cancelInvitationAction, initialActionState);
 
   return (
     <form action={formAction} className="flex flex-col items-end gap-1">
+      <input type="hidden" name="householdId" value={householdId} />
       <input type="hidden" name="invitationId" value={invitationId} />
       <Button type="submit" variant="ghost" disabled={isPending}>
         {t.casa.rowActions.cancelInvite}
@@ -28,11 +35,18 @@ function CancelInvitationButton({ invitationId }: { invitationId: string }) {
   );
 }
 
-function ResendInvitationButton({ invitationId }: { invitationId: string }) {
+function ResendInvitationButton({
+  householdId,
+  invitationId,
+}: {
+  householdId: string;
+  invitationId: string;
+}) {
   const [state, formAction, isPending] = useActionState(resendInvitationAction, initialActionState);
 
   return (
     <form action={formAction} className="flex flex-col items-end gap-1">
+      <input type="hidden" name="householdId" value={householdId} />
       <input type="hidden" name="invitationId" value={invitationId} />
       <Button type="submit" variant="ghost" disabled={isPending}>
         {t.casa.rowActions.resendInvite}
@@ -45,9 +59,11 @@ function ResendInvitationButton({ invitationId }: { invitationId: string }) {
 }
 
 export function PendingInvitationsTable({
+  householdId,
   invitations,
   timeZone,
 }: {
+  householdId: string;
   invitations: PendingInvitation[];
   timeZone: string;
 }) {
@@ -102,9 +118,9 @@ export function PendingInvitationsTable({
             <TableCell card="footer" className="text-right">
               <div className="flex items-start justify-end gap-2">
                 {invitation.deliveryFailedAt ? (
-                  <ResendInvitationButton invitationId={invitation.id} />
+                  <ResendInvitationButton householdId={householdId} invitationId={invitation.id} />
                 ) : null}
-                <CancelInvitationButton invitationId={invitation.id} />
+                <CancelInvitationButton householdId={householdId} invitationId={invitation.id} />
               </div>
             </TableCell>
           </TableRow>

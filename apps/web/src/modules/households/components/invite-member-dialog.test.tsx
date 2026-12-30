@@ -109,32 +109,30 @@ describe("InviteMemberDialog", () => {
     });
   });
 
-  it("keeps a reopened dialog open when an earlier invite is confirmed late", async () => {
-    const first = Promise.withResolvers<{ status: "success"; message: string }>();
-    inviteMemberActionMock.mockReturnValue(first.promise);
+  it("stays open while the invite is sending, and shows its error", async () => {
+    const answer = Promise.withResolvers<{ status: "error"; message: string }>();
+    inviteMemberActionMock.mockReturnValue(answer.promise);
     render(dialog());
     openDialog();
     fireEvent.change(await screen.findByLabelText("E-mail"), {
-      target: { value: "primeira@example.com" },
+      target: { value: "nova@example.com" },
     });
     submit();
+    const cancel = () =>
+      screen.getByRole<HTMLButtonElement>("button", { name: t.casa.inviteDialog.cancel });
     await waitFor(() => {
-      expect(inviteMemberActionMock).toHaveBeenCalledTimes(1);
+      expect(cancel().disabled).toBe(true);
     });
-    fireEvent.click(screen.getByRole("button", { name: t.casa.inviteDialog.cancel }));
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).toBeNull();
-    });
-    openDialog();
-    fireEvent.change(await screen.findByLabelText("E-mail"), {
-      target: { value: "segunda@example.com" },
-    });
+
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("dialog")).not.toBeNull();
 
     await act(async () => {
-      first.resolve({ status: "success", message: "ok" });
-      await first.promise;
+      answer.resolve({ status: "error", message: "Não deu." });
+      await answer.promise;
     });
-
-    expect(email().value).toBe("segunda@example.com");
+    expect(screen.getByText("Não deu.")).not.toBeNull();
+    expect(cancel().disabled).toBe(false);
   });
 });

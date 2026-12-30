@@ -19,14 +19,16 @@ import { Label } from "@/ui/label";
 import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
+import { useAnnouncedAction } from "@/ui/toast";
 
 import { addConnectionAction } from "../actions";
 import type { SyncFormState } from "../form-state";
 import { t } from "../strings";
-import { INSTITUTION_NAME_MAX_LENGTH } from "../validation";
+import { INSTITUTION_NAME_MAX_LENGTH, normalizeProviderItemId } from "../validation";
 import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentStep } from "./consent-step";
 import { ItemIdField } from "./item-id-field";
+import { SeparateAccountsCheckbox } from "./separate-accounts-checkbox";
 
 const addConnection = catchRejectedRequest(addConnectionAction);
 
@@ -56,8 +58,9 @@ function AddConnectionForm({
   onClose: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
+  const announcedAdd = useAnnouncedAction(addConnection);
   const [state, formAction, isPending] = useActionState<SyncFormState, FormData>(
-    addConnection,
+    announcedAdd,
     initialActionState,
   );
   useHoldDialog(holdWhile, isPending);
@@ -66,6 +69,9 @@ function AddConnectionForm({
   // failed one.
   const [providerItemId, setProviderItemId] = useState("");
   const [institutionName, setInstitutionName] = useState("");
+  const [confirmedSeparate, setConfirmedSeparate] = useState(false);
+  const similar =
+    state.status === "error" && state.similarItemId === normalizeProviderItemId(providerItemId);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -85,9 +91,16 @@ function AddConnectionForm({
         id="add-connection-item-id"
         label={t.connections.addDialog.itemIdLabel}
         value={providerItemId}
-        onChange={setProviderItemId}
+        onChange={(value) => {
+          setProviderItemId(value);
+          setConfirmedSeparate(false);
+        }}
         error={state.status === "error" && state.field ? state : null}
       />
+
+      {similar ? (
+        <SeparateAccountsCheckbox checked={confirmedSeparate} onChange={setConfirmedSeparate} />
+      ) : null}
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="add-connection-institution-name">{t.form.institutionNameLabel}</Label>

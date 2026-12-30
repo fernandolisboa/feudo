@@ -31,6 +31,10 @@ describe("reachedRepeatedFailure", () => {
     ]);
   });
 
+  it("is reached for a connection the provider no longer finds", () => {
+    expect(reachedRepeatedFailure(3, "item_not_found")).toBe(true);
+  });
+
   it("is never reached for credentials the person removed", () => {
     expect(reachedRepeatedFailure(3, "no_credentials")).toBe(false);
   });

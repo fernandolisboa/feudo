@@ -19,6 +19,7 @@ import { initialActionState } from "@/lib/action-state";
 import { MIN_CALENDAR_DATE } from "@/lib/calendar-date";
 import { blockWriteWhenOffline } from "@/lib/offline-writes";
 import { useCloseOnSuccess } from "@/lib/use-close-on-success";
+import { useAnnouncedAction } from "@/ui/toast";
 
 import { relabelAccountAction } from "../actions";
 import type { AccountLabel } from "../repository";
@@ -33,6 +34,7 @@ function SharedSinceForm({
   isPending,
   formAction,
   onCancel,
+  holdWhile,
 }: {
   accountId: string;
   title: string;
@@ -42,9 +44,11 @@ function SharedSinceForm({
   isPending: boolean;
   formAction: (formData: FormData) => void;
   onCancel: () => void;
+  holdWhile: (isPending: boolean) => void;
 }) {
   const [sharedSince, setSharedSince] = useState(initialDate);
   const inputId = `shared-since-${accountId}`;
+  useHoldDialog(holdWhile, isPending);
 
   return (
     <form action={formAction} className="flex flex-col gap-4 text-left">
@@ -104,9 +108,9 @@ export function AccountRowActions({
   defaultSharedSince: string;
   todayIso: string;
 }) {
-  const [state, formAction, isPending] = useActionState(relabelAccountAction, initialActionState);
+  const relabelAccount = useAnnouncedAction(relabelAccountAction);
+  const [state, formAction, isPending] = useActionState(relabelAccount, initialActionState);
   const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
-  useHoldDialog(holdWhile, isPending);
   const [dismissedState, setDismissedState] = useState(state);
   const shared = label === "shared";
   const dateAction = shared ? t.accounts.rowActions.changeDate : t.accounts.rowActions.markShared;
@@ -174,6 +178,7 @@ export function AccountRowActions({
             todayIso={todayIso}
             error={error}
             isPending={isPending}
+            holdWhile={holdWhile}
             formAction={formAction}
             onCancel={() => {
               changeOpen(false);

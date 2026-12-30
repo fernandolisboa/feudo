@@ -316,6 +316,13 @@
       "when": 1798568542414,
       "tag": "0044_sync_replacements",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798589488018,
+      "tag": "0045_investment_issuer",
+      "breakpoints": true
     }
   ]
 }

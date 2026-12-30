@@ -11,7 +11,7 @@ function provenPairs(userId: string, pairs: readonly ReplacedTransaction[]): SQL
     sql`, `,
   );
   return sql`with pair as (
-    select given.old_id, given.new_id
+    select given.old_id, given.new_id, bank_account.household_id
     from (values ${values}) as given(old_id, new_id)
     join bank_transaction old on old.id = given.old_id
     join bank_transaction new
@@ -24,7 +24,8 @@ function provenPairs(userId: string, pairs: readonly ReplacedTransaction[]): SQL
 
 // A choice already made on the replacement wins, and the old row keeps its own
 // in case its id returns. A link leg moves instead, since a transaction is in at
-// most one link.
+// most one link, unless the household dismissed the pair it would end up joining.
+// The dismissal of the link's own pair does not count: it was linked after it.
 export async function carryTransactionAnnotations(
   db: DatabaseOrTransaction,
   owner: { userId: string },
@@ -59,6 +60,21 @@ export async function carryTransactionAnnotations(
       where transaction_link.${leg} = pair.old_id and not exists (
         select 1 from transaction_link other
         where other.debit_transaction_id = pair.new_id or other.credit_transaction_id = pair.new_id
+      ) and not exists (
+        select 1 from transaction_link_dismissal d
+        where d.household_id = pair.household_id
+          and (d.debit_transaction_id, d.credit_transaction_id) <>
+            (transaction_link.debit_transaction_id, transaction_link.credit_transaction_id)
+          and d.debit_transaction_id in (
+            select transaction_link.debit_transaction_id
+            union select leg.new_id from pair leg
+            where leg.old_id = transaction_link.debit_transaction_id
+          )
+          and d.credit_transaction_id in (
+            select transaction_link.credit_transaction_id
+            union select leg.new_id from pair leg
+            where leg.old_id = transaction_link.credit_transaction_id
+          )
       )`);
   }
   await db.execute(sql`${proven}

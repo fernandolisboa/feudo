@@ -63,6 +63,7 @@ export function MemberRowActions({
       return;
     }
     const formData = new FormData();
+    formData.set("householdId", household.id);
     formData.set("memberId", member.id);
     formData.set("role", nextRole);
     roleFormAction(formData);
@@ -150,6 +151,7 @@ export function MemberRowActions({
       <RemoveMemberDialog
         memberId={member.id}
         memberName={member.name}
+        householdId={household.id}
         open={openDialog === "remove"}
         onOpenChange={(open) => {
           setOpenDialog(open ? "remove" : null);
@@ -158,6 +160,7 @@ export function MemberRowActions({
       <TransferOwnershipDialog
         memberId={member.id}
         memberName={member.name}
+        householdId={household.id}
         open={openDialog === "transfer"}
         onOpenChange={(open) => {
           setOpenDialog(open ? "transfer" : null);

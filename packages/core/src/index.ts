@@ -277,6 +277,10 @@ export {
   rankReservePlacements,
   reservePositionAdvice,
 } from "./reserve/placement";
+export type { HolderEvidence } from "./reserve/holder";
+export { resolveHolderHash } from "./reserve/holder";
+export type { InstitutionPick, PositionIssuer, PositionIssuerInput } from "./reserve/issuer";
+export { resolvePositionIssuer } from "./reserve/issuer";
 export type { ReserveCoverage } from "./reserve/coverage";
 export { computeReserveCoverage } from "./reserve/coverage";
 
@@ -327,7 +331,7 @@ export { restrictArcaSummary } from "./arca-summary/restrict";
 
 export type { ReplaceableTransaction, ReplacedTransaction } from "./sync/replaced-transactions";
 export {
-  findReplacedTransactions,
+  findReplacementsToCarry,
   MAX_REPLACEMENT_DATE_GAP_DAYS,
 } from "./sync/replaced-transactions";
 
@@ -340,3 +344,5 @@ export type {
   TransactionKeyPair,
 } from "./sync/reconnected-item";
 export { matchReconnectedItem } from "./sync/reconnected-item";
+export type { SameAccountEvidence, SameAccountPair } from "./sync/same-accounts";
+export { findSameAccounts } from "./sync/same-accounts";

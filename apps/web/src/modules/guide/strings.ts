@@ -60,7 +60,7 @@ const en = {
         },
         {
           title: "What the Item ID is",
-          body: "Inside the application, create a connection with the MeuPluggy connector (not your bank's) and sign in with your Meu Pluggy account. Each bank becomes one connection, and its Item ID, a code in the 8-4-4-4-12 format, is in the connection details. Connect the first bank with the wizard and the next ones with Add connection, which reuses your saved credentials. If you authorize a bank again and it gets another Item ID, use Replace Item ID on that connection instead of adding it again.",
+          body: "Inside the application, create a connection with the MeuPluggy connector (not your bank's) and sign in with your Meu Pluggy account. Each bank becomes one connection, and its Item ID, a code in the 8-4-4-4-12 format, is in the connection details. Connect the first bank with the wizard and the next ones with Add connection, which reuses your saved credentials. If you authorize a bank again and it gets another Item ID, use Replace Item ID on that connection instead of adding it again. A connection whose accounts you already have in Feudo is refused; if they only look alike, you can confirm with “These are other accounts, add them anyway”.",
         },
         {
           title: "Each person connects with their own CPF",
@@ -86,11 +86,11 @@ const en = {
         },
         {
           title: "No household",
-          body: "An account with no household is still yours, but it shows up in no household: only you see it, in Your connections, until you move it to one. It happens when you leave a household or are removed from one, and when a household is erased.",
+          body: "An account with no household is still yours, but it shows up in no household: only you see it, in Your connections, until you move it to one. It happens when you leave a household or are removed from one, and when a household is erased. An account also arrives this way when the household already has it through another person's connection, so it does not count twice.",
         },
         {
           title: "Moving an account",
-          body: "In Your connections, Move takes an account to another household you belong to, with its balance and its transaction history. Categorization rules stay behind: the other household's rules apply there. Accounts the same connection lists later go to that household too.",
+          body: "If you belong to another household, Move, in Your connections, takes an account there with its balance and its transaction history. Categorization rules stay behind: the other household's rules apply there. Accounts the same connection lists later go to that household too. You cannot move an account into a household that already has it through another person's connection.",
         },
         {
           title: "When someone leaves",
@@ -98,7 +98,7 @@ const en = {
         },
         {
           title: "Deleting the household",
-          body: "The owner can delete the household in Settings, under Privacy. It disappears for everyone at once, and for 7 days the owner can restore it there or on the create household screen. Meanwhile each person can still move their own accounts to another household in Your connections; once the 7 days are over the household is erased, and the accounts still in it are left with no household, with their transactions, until their owner moves them.",
+          body: "The owner can delete the household in Settings, under Privacy. It disappears for everyone at once, and for 7 days the owner can restore it there or on the create household screen. The other people see a notice with that deadline. Meanwhile anyone who belongs to another household can still move their own accounts there in Your connections; once the 7 days are over the household is erased, and the accounts still in it are left with no household, with their transactions, until their owner moves them.",
         },
         {
           title: "Bank name",
@@ -120,7 +120,7 @@ const en = {
         },
         {
           title: "When a sync fails",
-          body: "If Meu Pluggy was down, use Try again later, or let the next day's sync try on its own. If your credentials stopped working, remove them in Your connections and paste the new ones in Connect bank; if it then says the connection is already in Feudo, the new credentials were saved anyway. If your bank asks to be reconnected in Meu Pluggy, do it there: Feudo picks it up on the next sync. If that changes the Item ID, use Replace Item ID on that connection, under Your connections.",
+          body: "If Meu Pluggy was down, use Try again later, or let the next day's sync try on its own. If your credentials stopped working, remove them in Your connections and paste the new ones in Connect bank; Feudo then confirms the credentials were saved and the connection syncs again. If your bank asks to be reconnected in Meu Pluggy, do it there: Feudo picks it up on the next sync. If that changes the Item ID, use Replace Item ID on that connection, under Your connections.",
         },
       ],
     },
@@ -200,11 +200,11 @@ const en = {
         },
         {
           title: "What is part of the reserve",
-          body: "In Accounts and investments, use Adjust to say which accounts make up the reserve. When the product does not tell whether it can be redeemed within one business day, say so there too, and pick the issuing institution when the bank's name does not identify it. Coverage shows how much of the target the reserve holds, in reais, percent and months of fixed cost.",
+          body: "In Accounts and investments, use Adjust to say which accounts make up the reserve. When the product does not tell whether it can be redeemed within one business day, say so there too, and pick the issuing institution when needed. For CDB, LCI and the like, the issuer is the one the bank informs; when it informs none, Feudo assumes the connection's institution and says so. Coverage shows how much of the target the reserve holds, in reais, percent and months of fixed cost.",
         },
         {
           title: "Where the next reais should go",
-          body: "Only what can be redeemed within one business day and is protected by the FGC, or is Tesouro Selic, enters the ranking, ordered by what it earns after income tax and inflation. Everything else is listed under Also evaluated with the reason. A balance at a payment institution, such as the Nubank, PicPay or Mercado Pago account, has no FGC.",
+          body: "Only what can be redeemed within one business day and is protected by the FGC, or is Tesouro Selic, enters the ranking, ordered by what it earns after income tax and inflation. Everything else is listed under Also evaluated with the reason. A balance at a payment institution, such as the Nubank, PicPay or Mercado Pago account, has no FGC. When Feudo does not know who the holder is, the amount counts against everyone's FGC limit, and the screen says “at least”.",
         },
       ],
     },
@@ -353,7 +353,7 @@ const ptBR = {
         },
         {
           title: "O que é o Item ID",
-          body: "Dentro da aplicação, crie uma conexão com o conector MeuPluggy (não com o do seu banco) e entre com sua conta do Meu Pluggy. Cada banco vira uma conexão, e o Item ID dela, um código no formato 8-4-4-4-12, aparece nos detalhes. Conecte o primeiro banco pelo assistente e os seguintes em Adicionar conexão, que reaproveita as credenciais salvas. Se você reautorizar um banco e ele ganhar outro Item ID, use Trocar Item ID nessa conexão em vez de adicioná-la de novo.",
+          body: "Dentro da aplicação, crie uma conexão com o conector MeuPluggy (não com o do seu banco) e entre com sua conta do Meu Pluggy. Cada banco vira uma conexão, e o Item ID dela, um código no formato 8-4-4-4-12, aparece nos detalhes. Conecte o primeiro banco pelo assistente e os seguintes em Adicionar conexão, que reaproveita as credenciais salvas. Se você reautorizar um banco e ele ganhar outro Item ID, use Trocar Item ID nessa conexão em vez de adicioná-la de novo. Uma conexão com contas que você já tem no Feudo é recusada; se elas só forem parecidas, dá para confirmar em “São outras contas, adicionar mesmo assim”.",
         },
         {
           title: "Cada pessoa conecta com o próprio CPF",
@@ -379,11 +379,11 @@ const ptBR = {
         },
         {
           title: "Sem casa",
-          body: "Uma conta sem casa continua sua, mas não aparece em nenhuma casa: só você a vê, em Suas conexões, até movê-la para uma. Isso acontece quando você sai de uma casa ou é removido dela, e quando a casa é apagada.",
+          body: "Uma conta sem casa continua sua, mas não aparece em nenhuma casa: só você a vê, em Suas conexões, até movê-la para uma. Isso acontece quando você sai de uma casa ou é removido dela, e quando a casa é apagada. Uma conta também chega assim quando a casa já a tem pela conexão de outra pessoa, para não contar duas vezes.",
         },
         {
           title: "Mover uma conta",
-          body: "Em Suas conexões, Mover leva a conta para outra casa da qual você participa, com o saldo e o histórico de transações. As regras de categorização não vão junto: lá valem as regras da outra casa. As contas que essa conexão trouxer depois também vão para essa casa.",
+          body: "Se você participa de outra casa, Mover, em Suas conexões, leva a conta para lá com o saldo e o histórico de transações. As regras de categorização não vão junto: na outra casa valem as regras dela. As contas que essa conexão trouxer depois também vão para essa casa. Não dá para mover uma conta para uma casa que já a tem pela conexão de outra pessoa.",
         },
         {
           title: "Quando alguém sai da casa",
@@ -391,7 +391,7 @@ const ptBR = {
         },
         {
           title: "Excluir a casa",
-          body: "O responsável pode excluir a casa em Configurações, na parte Privacidade. Ela some para todos na hora e, por 7 dias, o responsável pode restaurá-la ali mesmo ou na tela de criar casa. Enquanto isso, cada pessoa ainda pode mover as próprias contas para outra casa em Suas conexões; passados os 7 dias, a casa é apagada, e as contas que ficaram nela ficam sem casa, com as transações, até quem as conectou movê-las.",
+          body: "O responsável pode excluir a casa em Configurações, na parte Privacidade. Ela some para todos na hora e, por 7 dias, o responsável pode restaurá-la ali mesmo ou na tela de criar casa. As outras pessoas veem um aviso com esse prazo. Enquanto isso, quem participa de outra casa ainda pode mover as próprias contas para ela em Suas conexões; passados os 7 dias, a casa é apagada, e as contas que ficaram nela ficam sem casa, com as transações, até quem as conectou movê-las.",
         },
         {
           title: "Nome do banco",
@@ -413,7 +413,7 @@ const ptBR = {
         },
         {
           title: "Quando a sincronização falha",
-          body: "Se o Meu Pluggy estava fora do ar, use Tentar de novo mais tarde ou deixe a sincronização do dia seguinte tentar sozinha. Se suas credenciais pararam de funcionar, remova-as em Suas conexões e cole as novas em Conectar banco; se ele avisar que a conexão já está no Feudo, as credenciais novas foram salvas mesmo assim. Se o seu banco pedir uma nova conexão no Meu Pluggy, refaça por lá: o Feudo pega na próxima sincronização. Se com isso o Item ID mudar, use Trocar Item ID nessa conexão, em Suas conexões.",
+          body: "Se o Meu Pluggy estava fora do ar, use Tentar de novo mais tarde ou deixe a sincronização do dia seguinte tentar sozinha. Se suas credenciais pararam de funcionar, remova-as em Suas conexões e cole as novas em Conectar banco; o Feudo confirma que as credenciais foram salvas e que a conexão volta a sincronizar. Se o seu banco pedir uma nova conexão no Meu Pluggy, refaça por lá: o Feudo pega na próxima sincronização. Se com isso o Item ID mudar, use Trocar Item ID nessa conexão, em Suas conexões.",
         },
       ],
     },
@@ -493,11 +493,11 @@ const ptBR = {
         },
         {
           title: "O que faz parte da reserva",
-          body: "Em Contas e investimentos, use Ajustar para dizer quais contas fazem parte da reserva. Quando o produto não deixa claro se dá para resgatar em até 1 dia útil, informe ali também, e escolha a instituição emissora quando o nome do banco não bastar. A cobertura mostra quanto da meta a reserva já tem, em reais, em porcentagem e em meses de custo fixo.",
+          body: "Em Contas e investimentos, use Ajustar para dizer quais contas fazem parte da reserva. Quando o produto não deixa claro se dá para resgatar em até 1 dia útil, informe ali também, e escolha a instituição emissora quando precisar. Em CDB, LCI e afins, vale o emissor que o banco informa; quando ele não informa, o Feudo supõe a instituição da conexão e avisa. A cobertura mostra quanto da meta a reserva já tem, em reais, em porcentagem e em meses de custo fixo.",
         },
         {
           title: "Onde colocar os próximos reais",
-          body: "Só entra no ranking o que resgata em até 1 dia útil e tem proteção do FGC, ou é Tesouro Selic, em ordem do que rende depois do IR e da inflação. O resto aparece em Também avaliados, com o motivo. Saldo em instituição de pagamento, como a conta do Nubank, do PicPay ou do Mercado Pago, não tem FGC.",
+          body: "Só entra no ranking o que resgata em até 1 dia útil e tem proteção do FGC, ou é Tesouro Selic, em ordem do que rende depois do IR e da inflação. O resto aparece em Também avaliados, com o motivo. Saldo em instituição de pagamento, como a conta do Nubank, do PicPay ou do Mercado Pago, não tem FGC. Quando o Feudo não sabe quem é o titular, o valor conta no limite do FGC de todo mundo, e a tela diz “pelo menos”.",
         },
       ],
     },

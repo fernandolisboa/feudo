@@ -29,6 +29,11 @@ export const normalizedAccountSchema = z.object({
   rateType: z.enum(RATE_TYPES).nullable(),
   dueDate: isoDateSchema.nullable(),
   acquisitionDate: isoDateSchema.nullable(),
+  issuerName: z.string().min(1).nullable(),
+  issuerCnpj: z
+    .string()
+    .regex(/^\d{14}$/)
+    .nullable(),
 });
 export type NormalizedAccount = z.infer<typeof normalizedAccountSchema>;
 

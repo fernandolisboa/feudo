@@ -81,6 +81,8 @@ export type ExportDocument = {
     sharedSince: string | null;
     ratePpm: number | null;
     spreadPpm: number | null;
+    issuerName: string | null;
+    issuerCnpj: string | null;
     rateType: string | null;
     dueDate: string | null;
     acquisitionDate: string | null;
@@ -281,6 +283,8 @@ export async function buildExportDocument(
       sharedSince: account.sharedSince,
       ratePpm: account.ratePpm,
       spreadPpm: account.spreadPpm,
+      issuerName: account.issuerName,
+      issuerCnpj: account.issuerCnpj,
       rateType: account.rateType,
       dueDate: account.dueDate,
       acquisitionDate: account.acquisitionDate,

@@ -264,7 +264,7 @@ describe("what a replaced item leaves behind", () => {
       const state = bank({
         [NEW_ITEM]: { accountId: "new-card", accounts: [card("new-card")], posted: [first] },
       });
-      expect(await replace(db, state, userA, connectionId)).toEqual({ status: "ok" });
+      expect(await replace(db, state, userA, connectionId)).toMatchObject({ status: "ok" });
       state.items[NEW_ITEM]?.posted.push(row("c-27", "new-card", "2026-09-20", "POSTO"));
 
       await syncThenReadWide(db, state, connectionId);
@@ -294,7 +294,7 @@ describe("what a replaced item leaves behind", () => {
           posted: [...newRows, purchase("n-hotel", "new-card", -10_150)],
         },
       });
-      expect(await replace(db, state, userA, connectionId)).toEqual({ status: "ok" });
+      expect(await replace(db, state, userA, connectionId)).toMatchObject({ status: "ok" });
 
       await syncThenReadWide(db, state, connectionId);
 
@@ -324,7 +324,7 @@ describe("what a replaced item leaves behind", () => {
           tooLongBefore: "2026-08-01",
         },
       });
-      expect(await replace(db, state, userA, connectionId)).toEqual({ status: "ok" });
+      expect(await replace(db, state, userA, connectionId)).toMatchObject({ status: "ok" });
       delete state.items[NEW_ITEM]?.tooLongBefore;
 
       await syncThenReadWide(db, state, connectionId);
@@ -355,7 +355,7 @@ describe("what a replaced item leaves behind", () => {
           ],
         },
       });
-      expect(await replace(db, state, userA, connectionId)).toEqual({ status: "ok" });
+      expect(await replace(db, state, userA, connectionId)).toMatchObject({ status: "ok" });
 
       await syncThenReadWide(db, state, connectionId);
 
@@ -383,7 +383,7 @@ describe("what a replaced item leaves behind", () => {
           posted: newRows,
         },
       });
-      expect(await replace(db, state, userA, connectionId)).toEqual({ status: "ok" });
+      expect(await replace(db, state, userA, connectionId)).toMatchObject({ status: "ok" });
 
       await syncThenReadWide(db, state, connectionId);
 
@@ -417,7 +417,9 @@ describe("going back to an earlier item", () => {
         .insert(transactionCategorization)
         .values({ transactionId: chosen, productSubcategoryId: "housing.rent" });
 
-      expect(await replace(db, state, userA, connectionId, OLD_ITEM)).toEqual({ status: "ok" });
+      expect(await replace(db, state, userA, connectionId, OLD_ITEM)).toMatchObject({
+        status: "ok",
+      });
 
       const after = await stored(db, connectionId);
       const gone = after.rows.filter((each) => each.description === "SUMIU");
@@ -476,7 +478,7 @@ describe("replaceConnectionItem", () => {
         .insert(internalTransferMark)
         .values({ transactionId: marked, isInternalTransfer: false });
 
-      expect(await replace(db, bank(), userA, connectionId)).toEqual({ status: "ok" });
+      expect(await replace(db, bank(), userA, connectionId)).toMatchObject({ status: "ok" });
 
       const after = await stored(db, connectionId);
       expect(after.connection.consentId).not.toBe(before.connection.consentId);
@@ -626,16 +628,18 @@ describe("replaceConnectionItem", () => {
     });
   });
 
-  it("refuses an item the user already has, this connection's own included", async () => {
+  it("says which connection already has an item, this one's own included", async () => {
     await withTwoUsers(async ({ db, userA }) => {
       const connectionId = await seeded(db, userA);
       await seeded(db, userA, "second-item");
 
-      for (const itemId of [OLD_ITEM, "second-item"]) {
-        expect(await replace(db, bank(), userA, connectionId, itemId)).toEqual({
-          status: "already_connected",
-        });
-      }
+      expect(await replace(db, bank(), userA, connectionId, OLD_ITEM)).toEqual({
+        status: "current_item",
+      });
+      expect(await replace(db, bank(), userA, connectionId, "second-item")).toEqual({
+        status: "already_connected",
+        institutionName: "Itaú",
+      });
     });
   });
 

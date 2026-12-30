@@ -4,6 +4,11 @@ const mocks = vi.hoisted(() => ({
   inviteMember: vi.fn(),
   leaveHousehold: vi.fn(),
   setAnalysisStart: vi.fn(),
+  removeMember: vi.fn(),
+  updateMemberRole: vi.fn(),
+  transferOwnership: vi.fn(),
+  cancelInvitation: vi.fn(),
+  resendInvitation: vi.fn(),
   redirect: vi.fn(),
 }));
 
@@ -18,12 +23,26 @@ vi.mock("./require-household-session", () => ({
 vi.mock("./membership", () => ({
   inviteMember: mocks.inviteMember,
   leaveHousehold: mocks.leaveHousehold,
+  removeMember: mocks.removeMember,
+  updateMemberRole: mocks.updateMemberRole,
+  transferOwnership: mocks.transferOwnership,
+  cancelInvitation: mocks.cancelInvitation,
+  resendInvitation: mocks.resendInvitation,
   getViewerRole: vi.fn().mockResolvedValue("owner"),
   canManageHouseholdSettings: () => true,
 }));
 vi.mock("./analysis-start", () => ({ setAnalysisStart: mocks.setAnalysisStart }));
 
-import { inviteMemberAction, leaveHouseholdAction, updateAnalysisStartAction } from "./actions";
+import {
+  cancelInvitationAction,
+  inviteMemberAction,
+  leaveHouseholdAction,
+  removeMemberAction,
+  resendInvitationAction,
+  transferOwnershipAction,
+  updateAnalysisStartAction,
+  updateMemberRoleAction,
+} from "./actions";
 import { t } from "./strings";
 
 const idle = { status: "idle" } as const;
@@ -36,7 +55,54 @@ function form(entries: Record<string, string>): FormData {
   return formData;
 }
 
+function onScreen(householdId: string | undefined, entries: Record<string, string>): FormData {
+  return form({ ...entries, ...(householdId === undefined ? {} : { householdId }) });
+}
+
+const rowActions: {
+  name: string;
+  action: typeof removeMemberAction;
+  entries: Record<string, string>;
+  service: typeof mocks.removeMember;
+}[] = [
+  {
+    name: "removeMemberAction",
+    action: removeMemberAction,
+    entries: { memberId: "member-2" },
+    service: mocks.removeMember,
+  },
+  {
+    name: "updateMemberRoleAction",
+    action: updateMemberRoleAction,
+    entries: { memberId: "member-2", role: "admin" },
+    service: mocks.updateMemberRole,
+  },
+  {
+    name: "transferOwnershipAction",
+    action: transferOwnershipAction,
+    entries: { memberId: "member-2" },
+    service: mocks.transferOwnership,
+  },
+  {
+    name: "cancelInvitationAction",
+    action: cancelInvitationAction,
+    entries: { invitationId: "invitation-1" },
+    service: mocks.cancelInvitation,
+  },
+  {
+    name: "resendInvitationAction",
+    action: resendInvitationAction,
+    entries: { invitationId: "invitation-1" },
+    service: mocks.resendInvitation,
+  },
+];
+
 const actions = [
+  ...rowActions.map(({ name, action, entries, service }) => ({
+    name,
+    run: (householdId: string | undefined) => action(idle, onScreen(householdId, entries)),
+    service,
+  })),
   {
     name: "leaveHouseholdAction",
     run: (householdId: string | undefined) => leaveHouseholdAction(householdId ?? ""),
@@ -76,6 +142,9 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ status: "ok", householdDeletionRequested: false });
   mocks.setAnalysisStart.mockReset().mockResolvedValue({ status: "ok" });
+  for (const { service } of rowActions) {
+    service.mockReset().mockResolvedValue({ status: "ok" });
+  }
 });
 
 describe.each(actions)("$name", ({ run, service }) => {

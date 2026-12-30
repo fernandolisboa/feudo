@@ -5,9 +5,12 @@ import { interpolateAll } from "@/lib/interpolate";
 
 import {
   AuthShell,
+  getCurrentSession,
+  redirectIfAccountDeletionPending,
   ResendVerificationByEmailForm,
   ResendVerificationForm,
   sanitizeNextPath,
+  SignedInAs,
   t,
   withNextPath,
 } from "@/modules/auth";
@@ -23,6 +26,17 @@ export default async function VerifyEmailPage({
 }) {
   const { email, link, next } = await searchParams;
   const nextPath = sanitizeNextPath(next);
+  const session = await getCurrentSession();
+  await redirectIfAccountDeletionPending(session);
+
+  const signedIn = session ? (
+    <SignedInAs email={session.email} next={nextPath ?? undefined} />
+  ) : null;
+  const backToSignIn = (
+    <Link href={withNextPath("/entrar", nextPath)} className={linkClassName}>
+      {t.verifyEmail.backToSignIn}
+    </Link>
+  );
 
   if (link === "expirado") {
     return (
@@ -32,12 +46,14 @@ export default async function VerifyEmailPage({
           <ResendVerificationByEmailForm next={nextPath} />
         </div>
         <div className="mt-4 flex flex-col gap-2 text-sm">
-          <Link href={withNextPath("/entrar", nextPath)} className={linkClassName}>
-            {t.verifyEmail.backToSignIn}
-          </Link>
-          <Link href={withNextPath("/registrar", nextPath)} className={linkClassName}>
-            {t.verifyEmail.signUpAgain}
-          </Link>
+          {signedIn ?? (
+            <>
+              {backToSignIn}
+              <Link href={withNextPath("/registrar", nextPath)} className={linkClassName}>
+                {t.verifyEmail.signUpAgain}
+              </Link>
+            </>
+          )}
         </div>
       </AuthShell>
     );
@@ -51,20 +67,12 @@ export default async function VerifyEmailPage({
           <div className="mt-4">
             <ResendVerificationForm email={email} next={nextPath} />
           </div>
-          <p className="mt-4 text-sm">
-            <Link href={withNextPath("/entrar", nextPath)} className={linkClassName}>
-              {t.verifyEmail.backToSignIn}
-            </Link>
-          </p>
+          <div className="mt-4 text-sm">{signedIn ?? backToSignIn}</div>
         </>
       ) : (
         <>
           <p className="text-sm">{t.verifyEmail.bodyMissingEmail}</p>
-          <p className="mt-4 text-sm">
-            <Link href={withNextPath("/entrar", nextPath)} className={linkClassName}>
-              {t.verifyEmail.backToSignIn}
-            </Link>
-          </p>
+          <div className="mt-4 text-sm">{signedIn ?? backToSignIn}</div>
         </>
       )}
     </AuthShell>

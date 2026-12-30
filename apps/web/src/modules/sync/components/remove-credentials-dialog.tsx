@@ -13,6 +13,7 @@ import {
 } from "@/ui/dialog";
 import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { useActionInTransition } from "@/lib/use-action-in-transition";
+import { useAnnouncedAction } from "@/ui/toast";
 
 import { removeCredentialsAction } from "../actions";
 import { t } from "../strings";
@@ -42,6 +43,7 @@ function RemoveCredentialsConfirmation({
 }) {
   const { errorMessage, isPending, run } = useActionInTransition(t.errors.requestFailed);
   useHoldDialog(holdWhile, isPending);
+  const removeCredentials = useAnnouncedAction(removeCredentialsAction);
 
   return (
     <>
@@ -73,7 +75,7 @@ function RemoveCredentialsConfirmation({
           disabled={isPending}
           onClick={() => {
             run(async () => {
-              const result = await removeCredentialsAction();
+              const result = await removeCredentials();
               if (result.status === "success") {
                 onClose(false);
               }

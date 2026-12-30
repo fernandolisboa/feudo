@@ -25,6 +25,8 @@ export function seedAccount(overrides: Partial<NormalizedAccount> = {}): Normali
     rateType: null,
     dueDate: null,
     acquisitionDate: null,
+    issuerName: null,
+    issuerCnpj: null,
     ...overrides,
   };
 }

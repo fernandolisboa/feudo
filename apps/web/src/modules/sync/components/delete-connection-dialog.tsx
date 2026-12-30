@@ -16,6 +16,7 @@ import {
 import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
+import { useAnnouncedAction } from "@/ui/toast";
 
 import { deleteConnectionAction } from "../actions";
 import { t } from "../strings";
@@ -30,7 +31,20 @@ export function DeleteConnectionDialog(props: DeleteConnectionDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>
+      <DialogTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={interpolate(
+              t.connections.deleteActionFor,
+              "{institution}",
+              props.institutionName,
+            )}
+          />
+        }
+      >
         {t.connections.deleteAction}
       </DialogTrigger>
       <DialogContent>
@@ -50,7 +64,8 @@ function DeleteConnectionForm({
   onClose: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
-  const [state, formAction, isPending] = useActionState(deleteConnection, initialActionState);
+  const announcedDelete = useAnnouncedAction(deleteConnection);
+  const [state, formAction, isPending] = useActionState(announcedDelete, initialActionState);
   useHoldDialog(holdWhile, isPending);
   // An effect rather than useCloseOnSuccess, which would set the parent's state
   // while this child renders.

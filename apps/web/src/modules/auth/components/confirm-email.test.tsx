@@ -53,6 +53,15 @@ describe("the confirmation form", () => {
     expect(password().type).toBe("password");
   });
 
+  it("labels the email as a term and its value, wrapping a long address", () => {
+    render(<ConfirmEmailForm email={email} token="tok" />);
+
+    expect(screen.getByRole("term").textContent).toBe(t.confirmEmail.emailLabel);
+    const value = screen.getByRole("definition");
+    expect(value.textContent).toBe(email);
+    expect(value.className).toContain("break-all");
+  });
+
   it("sends the token, the destination and the password, and clears a refused password", async () => {
     render(<ConfirmEmailForm email={email} token="tok" next={next} />);
     fireEvent.change(password(), { target: { value: "wrong-password" } });

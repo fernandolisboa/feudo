@@ -263,15 +263,18 @@ export async function buildReservePageProps(
     };
   }
 
-  const [{ lines }, positionRows, indicators] = await Promise.all([
+  const marksRepository = createReserveMarkRepository(scope);
+  const [{ lines }, positionRows, holderEvidence, indicators] = await Promise.all([
     readHouseholdDashboardLines(db, scope, month, { timeZone, analysisStart }),
-    createReserveMarkRepository(scope).listPositions(db),
+    marksRepository.listPositions(db),
+    marksRepository.listHolderEvidence(db),
     getLatestIndicators(db),
   ]);
   const { positions, ranking } = buildPlacementViews(
     positionRows,
     marketRates(indicators),
     localDateOf(now, timeZone),
+    holderEvidence,
   );
   const detail = averageFixedCost({ month, lines, analysisStart });
   const monthlyFixedCosts = monthlyFixedCostRows(detail.months);

@@ -92,6 +92,12 @@ describe("stacked card action positions", () => {
     expect(rule('[data-stack] [data-card="menu"]')).toContain("margin: -12px -10px -12px 0");
   });
 
+  it("keeps the menu's column in a card without one, beside cards that have it", () => {
+    expect(card).toContain('[data-slot="table-body"]:has([data-card="menu"]:not(:empty))');
+    expect(card).toContain("grid-template-columns: minmax(0, 1fr) auto 34px;");
+    expect(card).toContain("grid-template-columns: minmax(0, 1fr) auto 26px;");
+  });
+
   it("spans the title over two rows only beside an actions cell", () => {
     expect(card).toContain(
       ':has(> [data-card="aside"]):has(> [data-card="actions"]) > [data-card="title"]',

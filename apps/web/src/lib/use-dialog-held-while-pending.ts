@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+
+// Provided by DialogContent, so its close button is disabled while held.
+export const DialogCloseHoldContext = createContext<((held: boolean) => void) | null>(null);
 
 // A dialog closed while its action runs would take the error with it.
 // `onOpenChange` is for what the member does (Esc, the X, an outside click);
@@ -25,10 +28,13 @@ export function useDialogHeldWhilePending() {
 }
 
 export function useHoldDialog(holdWhile: (isPending: boolean) => void, isPending: boolean): void {
+  const holdClose = useContext(DialogCloseHoldContext);
   useEffect(() => {
     holdWhile(isPending);
+    holdClose?.(isPending);
     return () => {
       holdWhile(false);
+      holdClose?.(false);
     };
-  }, [holdWhile, isPending]);
+  }, [holdWhile, holdClose, isPending]);
 }

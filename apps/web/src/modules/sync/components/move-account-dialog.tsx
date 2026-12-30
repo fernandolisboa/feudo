@@ -19,6 +19,7 @@ import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
 import type { HouseholdSummary } from "@/modules/households";
+import { useAnnouncedAction } from "@/ui/toast";
 
 import { moveAccountAction } from "../actions";
 import { t } from "../strings";
@@ -66,7 +67,8 @@ function MoveAccountForm({
   onClose: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
-  const [state, formAction, isPending] = useActionState(moveAccount, initialActionState);
+  const announcedMove = useAnnouncedAction(moveAccount);
+  const [state, formAction, isPending] = useActionState(announcedMove, initialActionState);
   useHoldDialog(holdWhile, isPending);
   // An effect rather than useCloseOnSuccess, which would set the parent's state
   // while this child renders.

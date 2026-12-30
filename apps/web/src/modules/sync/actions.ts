@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -7,8 +8,8 @@ import { ROUTES } from "@/lib/routes";
 import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
 import { errorName } from "@/lib/error-name";
-import { interpolate } from "@/lib/interpolate";
-import { refuseStaleScreen, requireHouseholdSession } from "@/modules/households";
+import { interpolate, interpolateAll } from "@/lib/interpolate";
+import { listHouseholds, refuseStaleScreen, requireHouseholdSession } from "@/modules/households";
 
 import { InvalidDataProviderError, MissingSecretError } from "./env";
 import type { SyncFormState } from "./form-state";
@@ -25,6 +26,8 @@ import {
   renameConnection,
   replaceConnectionItem,
   runHouseholdSyncNow,
+  type AccountCounts,
+  type HouseholdOverlap,
   type HouseholdSyncOutcome,
   type SyncDeps,
 } from "./service";
@@ -57,6 +60,71 @@ function itemIdError(message: string): SyncFormState {
   return { status: "error", message, field: "providerItemId" };
 }
 
+function confirmedSeparateInput(formData: FormData): true | undefined {
+  return formData.get("confirmedSeparate") === "on" ? true : undefined;
+}
+
+async function withOverlap(
+  message: string,
+  { heldOut, lookAlikes }: HouseholdOverlap,
+): Promise<string> {
+  const { heldOut: held, heldOutByClosed, looksAlike, looksAlikeMove } = t.connections;
+  const said = [
+    ...heldOut.map((each) => ({ ...each, sentence: each.holderClosed ? heldOutByClosed : held })),
+    ...lookAlikes.map((each) => ({ ...each, sentence: looksAlike })),
+  ];
+  const canMove = lookAlikes.length > 0 && (await listHouseholds(await headers())).length > 1;
+  return [
+    message,
+    ...said.map(({ sentence, accountName, personName }) =>
+      interpolateAll(sentence, { account: accountName, person: personName }),
+    ),
+    ...(canMove ? [looksAlikeMove] : []),
+  ].join(" ");
+}
+
+function countedAccounts({ accounts, investments }: AccountCounts): string {
+  const { counts } = t.connections.replaceItemDialog;
+  return [
+    accounts > 0
+      ? interpolate(accounts === 1 ? counts.account : counts.accounts, "{count}", String(accounts))
+      : null,
+    investments > 0
+      ? interpolate(
+          investments === 1 ? counts.investment : counts.investments,
+          "{count}",
+          String(investments),
+        )
+      : null,
+  ]
+    .filter((part) => part !== null)
+    .join(counts.and);
+}
+
+async function replacedMessage(
+  outcome: { closed: AccountCounts; arrived: AccountCounts } & HouseholdOverlap,
+): Promise<string> {
+  const dialog = t.connections.replaceItemDialog;
+  const parts = [
+    { list: countedAccounts(outcome.closed), sentence: dialog.closed },
+    { list: countedAccounts(outcome.arrived), sentence: dialog.arrived },
+  ].flatMap(({ list, sentence }) => (list ? [interpolate(sentence, "{list}", list)] : []));
+  return withOverlap([dialog.replaced, ...parts].join(" "), outcome);
+}
+
+function similarState(institutionName: string, providerItemId: string): SyncFormState {
+  return {
+    status: "error",
+    message: interpolate(t.errors.similarConnection, "{institution}", institutionName),
+    field: "providerItemId",
+    similarItemId: providerItemId,
+  };
+}
+
+function sameConnectionState(institutionName: string): SyncFormState {
+  return itemIdError(interpolate(t.errors.sameConnection, "{institution}", institutionName));
+}
+
 function invalidFormState(issues: { path: PropertyKey[] }[]): SyncFormState {
   return issues.every((issue) => issue.path[0] === "providerItemId")
     ? itemIdError(t.errors.malformedItemId)
@@ -68,7 +136,9 @@ type ProviderRefusal =
   | "invalid_credentials"
   | "item_not_found"
   | "already_connected"
+  | "current_item"
   | "reauthorization_required"
+  | "still_loading"
   | "provider_unavailable"
   | "failed";
 
@@ -85,8 +155,12 @@ function providerRefusalState(
       return itemIdError(t.errors.itemNotFound);
     case "already_connected":
       return itemIdError(t.errors.alreadyConnected);
+    case "current_item":
+      return itemIdError(t.errors.currentItem);
     case "reauthorization_required":
       return itemIdError(reauthorizationMessage);
+    case "still_loading":
+      return itemIdError(t.errors.stillLoading);
     case "provider_unavailable":
       return { status: "error", message: t.errors.providerUnavailable };
     case "failed":
@@ -133,6 +207,12 @@ function isActionState(value: SyncDeps | ActionState): value is ActionState {
   return "status" in value;
 }
 
+function savedRefusal(state: SyncFormState): SyncFormState {
+  return state.status === "error"
+    ? { ...state, message: `${t.errors.credentialsSavedBut} ${state.message}` }
+    : state;
+}
+
 export async function connectProviderAction(
   _prevState: ActionState,
   formData: FormData,
@@ -143,6 +223,7 @@ export async function connectProviderAction(
     clientSecret: formData.get("clientSecret"),
     providerItemId: formData.get("providerItemId"),
     institutionName: institutionNameInput(formData),
+    confirmedSeparate: confirmedSeparateInput(formData),
   });
   if (!parsed.success) {
     return invalidFormState(parsed.error.issues);
@@ -162,17 +243,37 @@ export async function connectProviderAction(
   switch (outcome.status) {
     case "ok":
       revalidateAccountPages();
-      redirect(ROUTES.home);
+      if (outcome.heldOut.length + outcome.lookAlikes.length === 0) {
+        redirect(ROUTES.home);
+      }
+      return {
+        status: "success",
+        message: await withOverlap(t.connections.addDialog.added, outcome),
+      };
+    case "credentials_saved":
+      revalidateAccountPages();
+      return {
+        status: "success",
+        message: interpolate(t.form.credentialsSaved, "{institution}", outcome.institutionName),
+      };
     case "consent_required":
       return { status: "error", message: t.errors.consentRequired };
+    case "same_connection":
+      return savedRefusal(sameConnectionState(outcome.institutionName));
+    case "similar_connection":
+      return savedRefusal(similarState(outcome.institutionName, parsed.data.providerItemId));
     case "rate_limited":
     case "invalid_credentials":
-    case "item_not_found":
-    case "already_connected":
-    case "reauthorization_required":
-    case "provider_unavailable":
-    case "failed":
       return providerRefusalState(outcome.status);
+    case "item_not_found":
+    case "reauthorization_required":
+    case "still_loading":
+      return savedRefusal(providerRefusalState(outcome.status));
+    case "provider_unavailable":
+    case "failed": {
+      const state = providerRefusalState(outcome.status);
+      return "credentialsSaved" in outcome ? savedRefusal(state) : state;
+    }
   }
 }
 
@@ -183,6 +284,7 @@ export async function addConnectionAction(
   const parsed = addConnectionFormSchema.safeParse({
     providerItemId: formData.get("providerItemId"),
     institutionName: institutionNameInput(formData),
+    confirmedSeparate: confirmedSeparateInput(formData),
   });
   if (!parsed.success) {
     return invalidFormState(parsed.error.issues);
@@ -205,16 +307,24 @@ export async function addConnectionAction(
   switch (outcome.status) {
     case "ok":
       revalidateAccountPages();
-      return { status: "success", message: t.connections.addDialog.added };
+      return {
+        status: "success",
+        message: await withOverlap(t.connections.addDialog.added, outcome),
+      };
     case "no_credentials":
       return { status: "error", message: t.errors.noCredentials };
     case "credentials_unreadable":
       return { status: "error", message: t.errors.credentialsUnreadable };
+    case "same_connection":
+      return sameConnectionState(outcome.institutionName);
+    case "similar_connection":
+      return similarState(outcome.institutionName, parsed.data.providerItemId);
     case "rate_limited":
     case "invalid_credentials":
     case "item_not_found":
     case "already_connected":
     case "reauthorization_required":
+    case "still_loading":
     case "provider_unavailable":
     case "failed":
       return providerRefusalState(outcome.status, t.errors.reauthorizationRequired);
@@ -246,22 +356,25 @@ export async function replaceConnectionItemAction(
   switch (outcome.status) {
     case "ok":
       revalidatePath(ROUTES.home, "layout");
-      return { status: "success", message: t.connections.replaceItemDialog.replaced };
+      return { status: "success", message: await replacedMessage(outcome) };
     case "not_found":
       return { status: "error", message: t.errors.connectionNotFound };
     case "no_credentials":
       return { status: "error", message: t.errors.noCredentials };
     case "credentials_unreadable":
       return { status: "error", message: t.errors.credentialsUnreadable };
-    case "still_loading":
-      return itemIdError(t.errors.stillLoading);
     case "different_accounts":
       return itemIdError(t.errors.differentAccounts);
+    case "already_connected":
+      return itemIdError(
+        interpolate(t.errors.onAnotherConnection, "{institution}", outcome.institutionName),
+      );
     case "rate_limited":
     case "invalid_credentials":
     case "item_not_found":
-    case "already_connected":
+    case "current_item":
     case "reauthorization_required":
+    case "still_loading":
     case "provider_unavailable":
     case "failed":
       return providerRefusalState(outcome.status);
@@ -385,6 +498,14 @@ export async function moveAccountAction(
       return { status: "error", message: t.errors.accountNotMovable };
     case "not_member":
       return { status: "error", message: t.errors.notAMember };
+    case "already_in_household":
+      return {
+        status: "error",
+        message: interpolateAll(
+          outcome.holderClosed ? t.errors.alreadyInHouseholdClosed : t.errors.alreadyInHousehold,
+          { person: outcome.personName },
+        ),
+      };
     case "failed":
       return { status: "error", message: t.errors.moveFailed };
   }

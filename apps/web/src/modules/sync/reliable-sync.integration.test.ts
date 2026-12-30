@@ -785,7 +785,7 @@ describe("an expired authorization", () => {
     });
   });
 
-  it("reports an item the provider no longer answers for as unavailable", async () => {
+  it("reports an item the provider no longer finds as such", async () => {
     await withTwoUsers(async ({ db, userA }) => {
       const connectionId = await seeded(db, userA, []);
       const state = bank({ itemMissing: true });
@@ -793,7 +793,7 @@ describe("an expired authorization", () => {
       await run(db, state);
 
       expect(state.calls).toEqual([]);
-      expect((await connectionRow(db, connectionId)).lastSyncError).toBe("provider_unavailable");
+      expect((await connectionRow(db, connectionId)).lastSyncError).toBe("item_not_found");
     });
   });
 
@@ -1195,6 +1195,97 @@ describe("a transaction recreated under a new id", () => {
       await runNextDay(db, state);
 
       expect(await choicesOf(db, id)).toEqual([1, 1, 1]);
+    });
+  });
+
+  describe("one of two identical purchases", () => {
+    const twin = (id: string) => tx(id, "2026-09-19", BAKERY);
+    const nextDay = 23;
+
+    async function categorize(db: Database, transactionId: string, subcategory = "housing.rent") {
+      await db
+        .insert(transactionCategorization)
+        .values({ transactionId, productSubcategoryId: subcategory });
+    }
+
+    async function categoriesOf(db: Database, connectionId: string) {
+      const rows = await rowsOf(db, connectionId);
+      const chosen = await db.select().from(transactionCategorization);
+      const byId = new Map(chosen.map((row) => [row.transactionId, row.productSubcategoryId]));
+      return Object.fromEntries([...rows].map(([key, row]) => [key, byId.get(row.id) ?? null]));
+    }
+
+    async function twins(db: Database, user: TwoUsers["userA"]) {
+      const connectionId = await seeded(db, user, [twin("one"), twin("two")]);
+      const rows = await rowsOf(db, connectionId);
+      return { connectionId, ids: ["one", "two"].map((key) => rows.get(key)?.id ?? "") };
+    }
+
+    const runOn = (db: Database, state: Bank, day: number) =>
+      syncAllConnections(db, depsOf(state), {
+        now: new Date(Date.UTC(2026, 8, day, 6)),
+        deadline: new Date(Date.now() + 5 * 60_000),
+      });
+
+    it("carries both choices once the second replacement arrives in a later sync", async () => {
+      await withTwoUsers(async ({ db, userA }) => {
+        const { connectionId, ids } = await twins(db, userA);
+        await categorize(db, ids[0] ?? "");
+        await categorize(db, ids[1] ?? "", "leisure.travel");
+
+        await run(db, bank({ posted: [twin("new-one")] }));
+        expect((await categoriesOf(db, connectionId))["new-one"]).toBeNull();
+        await runOn(db, bank({ posted: [twin("new-one"), twin("new-two")] }), nextDay);
+
+        const after = await categoriesOf(db, connectionId);
+        expect([after["new-one"], after["new-two"]].sort()).toEqual([
+          "housing.rent",
+          "leisure.travel",
+        ]);
+      });
+    });
+
+    it("keeps what a member chose on the first replacement in between", async () => {
+      await withTwoUsers(async ({ db, userA }) => {
+        const { connectionId, ids } = await twins(db, userA);
+        for (const id of ids) {
+          await categorize(db, id);
+        }
+
+        await run(db, bank({ posted: [twin("new-one")] }));
+        const arrived = (await rowsOf(db, connectionId)).get("new-one")?.id ?? "";
+        await categorize(db, arrived, "leisure.travel");
+        await runOn(db, bank({ posted: [twin("new-one"), twin("new-two")] }), nextDay);
+
+        expect(await categoriesOf(db, connectionId)).toMatchObject({
+          "new-one": "leisure.travel",
+          "new-two": "housing.rent",
+        });
+      });
+    });
+
+    it("leaves a carried choice cleared when its twin is replaced later", async () => {
+      await withTwoUsers(async ({ db, userA }) => {
+        const { connectionId, ids } = await twins(db, userA);
+        for (const id of ids) {
+          await categorize(db, id);
+        }
+
+        await run(db, bank({ posted: [twin("two")] }));
+        const unconfirmed = new ProviderUnavailableError("down", 500);
+        await runOn(db, bank({ posted: [twin("new-one")], failFind: unconfirmed }), nextDay);
+        expect((await categoriesOf(db, connectionId))["new-one"]).toBe("housing.rent");
+        const arrived = (await rowsOf(db, connectionId)).get("new-one")?.id ?? "";
+        await db
+          .delete(transactionCategorization)
+          .where(eq(transactionCategorization.transactionId, arrived));
+        await runOn(db, bank({ posted: [twin("new-one"), twin("new-two")] }), nextDay + 1);
+
+        expect(await categoriesOf(db, connectionId)).toMatchObject({
+          "new-one": null,
+          "new-two": "housing.rent",
+        });
+      });
     });
   });
 });

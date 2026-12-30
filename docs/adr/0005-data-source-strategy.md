@@ -23,6 +23,8 @@ The `sync` module talks to a `DataProvider`. `authenticate(credentials)` validat
 
 (Amended 2026-12-29: investment accounts also carry a nullable spread, the fixed yearly part on top of a percentage of CDI; for an inflation-linked position the rate is itself the fixed part over IPCA. See ADR-0009's amendment of the same date.)
 
+(Amended 2026-12-30: investment accounts also carry the issuer's name and CNPJ, both nullable, and no holder document, which the provider does not send for investments. See ADR-0009's amendment of the same date.)
+
 Bank connections, provider credentials and synced accounts are owned by the `sync` module, which exposes assignment of an account to a household as a single operation; `households`, `ledger` and `reserve` never write these tables.
 
 Sync runs automatically once a day and can be triggered manually up to three times per day per household, through Vercel Cron hitting bearer-protected route handlers, with no queue. The unit of work is the bank connection (user-owned); the daily job iterates connections, and a manual trigger from a household re-reads the connections whose accounts are assigned to it, counting against that household's quota. Feudo's cadence is therefore how often it reads, not how often the bank is read: that is Meu Pluggy's own daily refresh.
@@ -104,3 +106,21 @@ A Meu Pluggy authorization granted again can create another item, with new accou
 - `item_replaced_at` also bounds the recheck of removed rows: those removed by then carry old ids.
 - Every write of what was read from an item first locks the connection row and checks it still holds that item, so a sync that read the old item writes nothing, neither rows nor a failure.
 - An item still `UPDATING` is refused here, because a partial list would not match; the daily sync ignores that status.
+
+## Amendment 2026-12-30: the same account through another connection
+
+A connection made again at Meu Pluggy has a new Item ID whose accounts and transactions have new ids, and a joint account can be connected by both people. Comparing Item IDs alone stored and counted such accounts twice. Accounts are now compared by what they hold (`findSameAccounts`, `@feudo/core`), over the twelve-month window.
+
+- Evidence `rows`: same type and currency, not an investment, at least three incoming rows paired with stored ones and at least 70% of the stored rows from the incoming account's first day on paired. The holder is ignored, since a joint account carries either one.
+- Evidence `attributes`, weaker: compatible holder, an open stored account not ruled out by its rows, same product, name and dates, and either the same non-zero balance, a dated investment, or one or two paired rows.
+- Adding a connection (dialog and wizard) compares with the user's own connections in any household. A `rows` pair refuses it (`same_connection`) and points to "Trocar Item ID". An `attributes` pair alone asks the member to confirm the accounts are other ones (`similar_connection`); the confirmation never overrides a `rows` refusal.
+- An account new to a connection (a new connection, a swapped item or a sync) that its destination household already holds through another connection, by `rows`, is stored unassigned: nobody else sees it and it counts nowhere. An account the connection already holds is never judged again.
+- Moving an account into a household that already holds it through another connection, by `rows`, is refused.
+- Both hold while the household's copy is a closed account, although the household then sees no balance and no new transactions of a live one: letting it in would count the shared history twice. The message says the copy is closed and that its owner can delete that connection, which deletes its history here, so the live one can take its place.
+- A new account that matches another person's in the destination household only by `attributes` (a quiet joint account, a joint CDB) is stored in the household and counted, since a wrong guess would hide money. Whoever adds the connection or swaps the item is told whose account it looks like, by name only, and that either person can delete their own connection; "Mover" is offered only to someone who belongs to another household. The daily sync says nothing.
+- Only the destination household is compared, reached through the owner's locked membership. Writes serialize on the owner's user row and on an advisory lock per household, waited for at most five seconds; past that the write fails as any database failure does.
+- "Trocar Item ID" names the other connection that already has the new Item ID; its owner deletes that one and swaps here. The swap reports how many accounts closed and how many arrived new.
+- A connection the provider no longer finds records `item_not_found`, not `provider_unavailable`.
+- The wizard treats an Item ID already on one of the user's connections as saved credentials, not as a refusal.
+- Carrying choices to replacements (2026-12-29) now also pairs k removed rows with exactly k live ones that nothing tells apart on each side, in a stable order. Such a group is carried whole when any of its pairs is new in the run, since replacements can arrive over several syncs; a pair an earlier run already carried is left out, so a choice cleared since stays cleared. A link does not move onto a pair the household dismissed. Limit: a choice made and cleared on a replacement before the group completes leaves no trace, so the original one is carried onto it.
+- An item still `UPDATING` is refused when added, as when swapped, before its accounts are read: a remade one could list too few rows to be recognized. Nothing is stored; the wizard keeps the credentials it saved.

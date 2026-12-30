@@ -131,3 +131,89 @@ describe("rankReservePlacements property tests", () => {
     );
   });
 });
+
+const limitPositionArb = fc.record({
+  id: fc.uuid(),
+  holder: fc.option(fc.constantFrom("holder-a", "holder-b"), { nil: null }),
+  balanceCentavos: fc.integer({ min: 0, max: 15_000_000 }),
+  owner: fc.constantFrom("holder-a", "holder-b", "holder-c"),
+});
+
+const limitPositionsArb = fc.uniqueArray(limitPositionArb, {
+  selector: (entry) => entry.id,
+  maxLength: 8,
+});
+
+const LIMIT = 25_000_000;
+
+function headrooms(
+  entries: readonly { id: string; holder: string | null; balanceCentavos: number }[],
+): Map<string, number> {
+  const positions = entries.map((entry): ReservePositionInput => ({
+    id: entry.id,
+    name: entry.id,
+    accountType: "investment",
+    productType: "CDB",
+    balanceCentavos: entry.balanceCentavos,
+    currency: "BRL",
+    rateType: null,
+    ratePpm: null,
+    spreadPpm: null,
+    acquisitionDate: null,
+    holderDocumentHash: entry.holder,
+    institutionId: "itau",
+    liquidityMark: "daily",
+  }));
+  const { ranked, excluded } = rankReservePlacements(
+    positions,
+    {
+      cdiAnnualPpm: null,
+      selicAnnualPpm: null,
+      selicTargetPpm: null,
+      ipca12MonthPpm: null,
+    },
+    TODAY,
+  );
+  return new Map(
+    [...ranked, ...excluded].map(({ position, guarantee }) => [
+      position.id,
+      guarantee.kind === "fgc" ? guarantee.headroomCentavos : -1,
+    ]),
+  );
+}
+
+function sumOf(entries: readonly { balanceCentavos: number }[]): number {
+  return entries.reduce((total, entry) => total + entry.balanceCentavos, 0);
+}
+
+describe("FGC headroom with unknown holders", () => {
+  it("never reports more headroom than the real one, whoever the unknown positions belong to", () => {
+    fc.assert(
+      fc.property(limitPositionsArb, (entries) => {
+        const reported = headrooms(entries);
+        for (const entry of entries) {
+          const person = entry.holder ?? entry.owner;
+          const real = Math.max(
+            0,
+            LIMIT - sumOf(entries.filter((other) => (other.holder ?? other.owner) === person)),
+          );
+          expect(reported.get(entry.id)).toBeLessThanOrEqual(real);
+        }
+      }),
+    );
+  });
+
+  it("is the per-holder sum when every holder is known", () => {
+    fc.assert(
+      fc.property(limitPositionsArb, (entries) => {
+        const known = entries.map((entry) => ({ ...entry, holder: entry.holder ?? entry.owner }));
+        const reported = headrooms(known);
+        for (const entry of known) {
+          expect(reported.get(entry.id)).toBe(
+            Math.max(0, LIMIT - sumOf(known.filter((other) => other.holder === entry.holder))),
+          );
+        }
+      }),
+    );
+  });
+});

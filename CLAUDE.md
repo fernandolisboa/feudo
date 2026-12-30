@@ -40,10 +40,11 @@ Handlers.
   Components are copied into the repo and restyled through `DESIGN.md` tokens. Layout, charts and
   domain components are free.
 - **Database**: Postgres on Neon via the Vercel integration, **one project per environment**:
-  production stays on its own project; Vercel Preview/Development and CI share a separate free
-  `feudo-preview` project, never a branch per deployment (Neon's free-tier branch limit has broken
-  CI before). The integration's automatic preview branches stay off; CI drops and recreates the
-  preview project's schema and migrates it at the start of each run. CI applies the committed
+  production stays on its own project; Vercel Preview/Development and CI's `e2e` job share a separate
+  free `feudo-preview` project, never a branch per deployment (Neon's free-tier branch limit has
+  broken CI before). The integration's automatic preview branches stay off; `e2e` drops and
+  recreates the preview project's schema and migrates it at its start. Integration tests never touch
+  Neon: they run on a Postgres inside the CI runner. CI applies the committed
   migrations to production on every push to `main` (`migrate-production`, GitHub Environment
   `production`); nothing else touches the production project. Drizzle ORM + drizzle-kit
   migrations committed to the repo.
@@ -136,7 +137,8 @@ Confirm with the owner before creating any paid resource.
 - **Property-based**: `fast-check` on money math, reserve target and bank scoring.
 - **Isolation**: for every domain table, a test proving a session from household A cannot read,
   write or trigger jobs for household B. Mandatory, blocking.
-- **Integration**: Route Handlers + Drizzle against the `feudo-preview` project.
+- **Integration**: Route Handlers + Drizzle against a Postgres inside the CI runner, on production's
+  major version, one database per Vitest worker (`docs/runbooks/database.md`).
 - **E2E**: Playwright against the Vercel preview for the critical paths: registration, email
   verification, login, household invite and join, bank connection against the in-repo fake
   `DataProvider` (Meu Pluggy has no sandbox; the real provider gets a manual smoke test), ledger

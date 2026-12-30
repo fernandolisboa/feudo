@@ -78,7 +78,7 @@ const en = {
         },
         accounts: {
           title: "Your accounts",
-          body: "Accounts, here in Finances, lists the accounts your connections brought in and the household each one belongs to. Move takes an account to another household of yours. No connection yet? Start with Connect bank.",
+          body: "Accounts, here in Finances, lists the accounts your connections brought in and the household each one belongs to. If you belong to another household, Move takes an account there. No connection yet? Start with Connect bank.",
         },
         help: {
           title: "Help whenever you need it",
@@ -254,7 +254,7 @@ const ptBR = {
         },
         accounts: {
           title: "Suas contas",
-          body: "Na parte Contas, aqui em Finanças, ficam as contas que suas conexões trouxeram e a casa de cada uma. Mover leva uma conta para outra casa sua. Ainda sem conexão? Comece por Conectar banco.",
+          body: "Na parte Contas, aqui em Finanças, ficam as contas que suas conexões trouxeram e a casa de cada uma. Se você participa de outra casa, Mover leva uma conta para lá. Ainda sem conexão? Comece por Conectar banco.",
         },
         help: {
           title: "Ajuda quando precisar",
