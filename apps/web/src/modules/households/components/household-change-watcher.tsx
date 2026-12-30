@@ -1,13 +1,13 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
 
 import { isBrowserOffline } from "@/lib/offline-writes";
 
 import { CURRENT_HOUSEHOLD_PATH, currentHouseholdAnswerSchema } from "../current-household-answer";
 
-const MIN_INTERVAL_MS = 30_000;
+const MIN_INTERVAL_MS = 2_000;
 
 // A failure answers nothing: this check only ever saves the person a reload.
 async function askCurrentHousehold(): Promise<string | null | undefined> {
@@ -27,11 +27,12 @@ async function askCurrentHousehold(): Promise<string | null | undefined> {
 export function HouseholdChangeWatcher({ householdId }: { householdId: string }) {
   const router = useRouter();
   const pathname = usePathname();
+  const route = `${pathname}?${useSearchParams().toString()}`;
   const renderedId = useRef(householdId);
   const refreshedFor = useRef<string | null | undefined>(undefined);
   const lastAskedAt = useRef(-Infinity);
   const asking = useRef(false);
-  const lastPathname = useRef(pathname);
+  const lastRoute = useRef(route);
   const postponed = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const check = useCallback(
@@ -86,11 +87,11 @@ export function HouseholdChangeWatcher({ householdId }: { householdId: string })
   }, [householdId]);
 
   useEffect(() => {
-    if (lastPathname.current !== pathname) {
-      lastPathname.current = pathname;
+    if (lastRoute.current !== route) {
+      lastRoute.current = route;
       void check();
     }
-  }, [pathname, check]);
+  }, [route, check]);
 
   useEffect(() => {
     function checkWhenVisible(): void {

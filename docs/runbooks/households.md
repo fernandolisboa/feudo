@@ -287,10 +287,11 @@ and "the last member leaving requests the household's deletion"):
   notice logs the error's name and renders nothing.
 - **Household on screen** (2026-12-30): in-app navigation does not render the shared layout again,
   so deleting or leaving a household revalidates it, and `HouseholdChangeWatcher` asks
-  `GET /api/household` when the page becomes visible and on navigation (at most once every 30 s;
-  one asked sooner, or during a request, is postponed and runs only if the page is then visible;
-  never offline). Only a different household id refreshes the page, once per answered id until an
-  answer matches the page again. The route
+  `GET /api/household` when the page becomes visible and on navigation, including a change of
+  month, filter or page (at most once every 2 s, short so
+  that a second change is not left showing another household's data; one asked sooner, or during a request, is
+  postponed and runs only if the page is then visible; never offline). Only a different household id
+  refreshes the page, once per answered id until an answer matches the page again. The route
   takes no input, answers 401 without a session and is never cached.
 - **Restore** (`restoreHouseholdAction`, 2026-12-29): after a successful restore the household
   becomes the active one (`switchHousehold`). A failed switch does not undo the restore.
