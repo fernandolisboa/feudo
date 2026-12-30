@@ -168,9 +168,12 @@ const en = {
     same: "It is the same account",
     separate: "They are different accounts",
     pending: "Saving…",
-    merged:
-      "{account}, connected by {person} at {institution}, stayed out of the household. To undo it, {person} uses Count as another account, under Your connections.",
-    separated: "Noted: the two accounts count separately.",
+    merged: {
+      other:
+        "{account}, connected by {person} at {institution}, stayed out of the household. To undo it, {person} uses Count as another account, under Your connections.",
+      own: "{account}, in your {institution} connection, stayed out of the household. To undo it, use Count as another account, under Your connections.",
+    },
+    separated: "Noted: they are different accounts, and each one counts.",
     changed: "These accounts have changed since. Reload the page.",
     failed: "Your answer could not be saved. Try again.",
   },
@@ -253,7 +256,7 @@ const en = {
     countedHeld: "{account} is counting in the household again.",
     confirmations: {
       separate: "These are other accounts, add them anyway",
-      leaveOut: "Add anyway and leave the repeated ones out of the household",
+      leaveOut: "Add anyway, without counting again what this household already has",
       move: "It is another account, move it anyway",
     },
     addDialog: {
@@ -549,9 +552,12 @@ const ptBR = {
     same: "É a mesma conta",
     separate: "São contas diferentes",
     pending: "Salvando…",
-    merged:
-      "{account}, que {person} conectou em {institution}, ficou fora da casa. Para desfazer, {person} usa Contar como outra conta, em Suas conexões.",
-    separated: "Anotado: as duas contas contam separadas.",
+    merged: {
+      other:
+        "{account}, que {person} conectou em {institution}, ficou fora da casa. Para desfazer, {person} usa Contar como outra conta, em Suas conexões.",
+      own: "{account}, da sua conexão {institution}, ficou fora da casa. Para desfazer, use Contar como outra conta, em Suas conexões.",
+    },
+    separated: "Anotado: são contas diferentes, e cada uma conta.",
     changed: "Essas contas mudaram desde então. Recarregue a página.",
     failed: "Não foi possível salvar sua resposta. Tente de novo.",
   },
@@ -624,8 +630,8 @@ const ptBR = {
       other: "Fora de {household}: é a conta que {person} conectou em {institution}.",
       own: "Fora de {household}: é a conta da sua conexão {institution}.",
       otherClosed:
-        "Fora de {household}: é a conta que {person} conectou em {institution}, lá encerrada.",
-      ownClosed: "Fora de {household}: é a conta da sua conexão {institution}, lá encerrada.",
+        "Fora de {household}: é a conta que {person} conectou em {institution}, que está encerrada.",
+      ownClosed: "Fora de {household}: é a conta da sua conexão {institution}, que está encerrada.",
       unknown: "Fora de {household}, para não contar duas vezes.",
     },
     countHeldAction: "Contar como outra conta",
@@ -634,7 +640,7 @@ const ptBR = {
     countedHeld: "{account} voltou a contar na casa.",
     confirmations: {
       separate: "São outras contas, adicionar mesmo assim",
-      leaveOut: "Adicionar mesmo assim e deixar as repetidas fora da casa",
+      leaveOut: "Adicionar mesmo assim, sem contar de novo o que esta casa já tem",
       move: "É outra conta, mover mesmo assim",
     },
     addDialog: {

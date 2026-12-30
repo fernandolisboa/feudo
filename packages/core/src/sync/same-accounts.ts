@@ -3,7 +3,8 @@ import {
   holdsTransactions,
   incomingAgrees,
   sameAttributes,
-  sameBalance,
+  closeMoney,
+  sameMoney,
   sameKind,
   sharesARow,
   sharesDistinctiveRows,
@@ -31,18 +32,16 @@ function isProven(candidate: Candidate): boolean {
   );
 }
 
-const sameMoney = (candidate: Candidate) =>
-  candidate.stored.balanceCentavos !== 0 && sameBalance(candidate);
-
 function isPossible(candidate: Candidate): boolean {
   const { stored, plausible } = candidate;
   if (stored.closed || !rowsAgree(candidate)) {
     return false;
   }
-  const datedInvestment =
-    stored.type === "investment" && (stored.dueDate !== null || stored.acquisitionDate !== null);
+  const sameInvestment =
+    stored.type === "investment" &&
+    (stored.dueDate !== null || stored.acquisitionDate !== null || closeMoney(candidate));
   return sameAttributes(candidate)
-    ? sameMoney(candidate) || datedInvestment || plausible.length > 0
+    ? sameMoney(candidate) || sameInvestment || plausible.length > 0
     : sameMoney(candidate) && sharesARow(candidate);
 }
 

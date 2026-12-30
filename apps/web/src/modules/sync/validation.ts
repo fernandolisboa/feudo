@@ -20,8 +20,18 @@ const optionalInstitutionNameSchema = z.preprocess(
   z.string().trim().max(INSTITUTION_NAME_MAX_LENGTH).optional(),
 );
 
-// Ticked after being told the accounts are, or look like, ones already here.
-const confirmedSeparateSchema = z.boolean().optional();
+// The box ticked after being told an account is, or looks like, one already
+// here: they are other accounts, leave out what this household counts, move it
+// although it is there. It says which question was answered, since the accounts
+// are read again on every submit.
+const CONFIRMATIONS = ["separate", "leaveOut", "move"] as const;
+const confirmationSchema = z.enum(CONFIRMATIONS).optional();
+export type Confirmation = (typeof CONFIRMATIONS)[number];
+
+export const CONFIRMATION_FOR = {
+  same_connection: "leaveOut",
+  similar_connection: "separate",
+} as const satisfies Record<string, Confirmation>;
 
 export const connectProviderFormSchema = z.object({
   consentId: idSchema,
@@ -29,14 +39,14 @@ export const connectProviderFormSchema = z.object({
   clientSecret: z.string().trim().min(1).max(500),
   providerItemId: providerItemIdSchema,
   institutionName: optionalInstitutionNameSchema,
-  confirmedSeparate: confirmedSeparateSchema,
+  confirmation: confirmationSchema,
 });
 export type ConnectProviderFormInput = z.infer<typeof connectProviderFormSchema>;
 
 export const addConnectionFormSchema = z.object({
   providerItemId: providerItemIdSchema,
   institutionName: optionalInstitutionNameSchema,
-  confirmedSeparate: confirmedSeparateSchema,
+  confirmation: confirmationSchema,
 });
 export type AddConnectionFormInput = z.infer<typeof addConnectionFormSchema>;
 
@@ -65,7 +75,7 @@ export type RelabelAccountFormInput = z.infer<typeof relabelAccountFormSchema>;
 export const moveAccountFormSchema = z.object({
   accountId: idSchema,
   householdId: idSchema,
-  confirmedSeparate: confirmedSeparateSchema,
+  confirmation: confirmationSchema,
 });
 export type MoveAccountFormInput = z.infer<typeof moveAccountFormSchema>;
 
@@ -73,5 +83,7 @@ export const accountPairFormSchema = z.object({
   accountId: idSchema,
   otherAccountId: idSchema,
 });
+
+export type AccountPairFormInput = z.infer<typeof accountPairFormSchema>;
 
 export const accountIdFormSchema = z.object({ accountId: idSchema });

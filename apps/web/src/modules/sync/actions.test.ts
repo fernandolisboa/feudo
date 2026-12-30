@@ -404,14 +404,14 @@ describe("accounts already connected", () => {
       field: "providerItemId",
       confirmable,
     });
-    expect(addConnectionMock.mock.lastCall?.[0]).toMatchObject({ confirmedSeparate: undefined });
-    expect(connectProviderMock.mock.lastCall?.[0]).toMatchObject({ confirmedSeparate: undefined });
+    expect(addConnectionMock.mock.lastCall?.[0]).toMatchObject({ confirmation: undefined });
+    expect(connectProviderMock.mock.lastCall?.[0]).toMatchObject({ confirmation: undefined });
 
-    await add(form({ confirmedSeparate: "on" }));
-    await connectProviderAction(initialActionState, form({ confirmedSeparate: "on" }));
+    await add(form({ confirmation: answer }));
+    await connectProviderAction(initialActionState, form({ confirmation: answer }));
 
-    expect(addConnectionMock.mock.lastCall?.[0]).toMatchObject({ confirmedSeparate: true });
-    expect(connectProviderMock.mock.lastCall?.[0]).toMatchObject({ confirmedSeparate: true });
+    expect(addConnectionMock.mock.lastCall?.[0]).toMatchObject({ confirmation: answer });
+    expect(connectProviderMock.mock.lastCall?.[0]).toMatchObject({ confirmation: answer });
   });
 
   it("names each repeated account once", async () => {
@@ -494,9 +494,9 @@ describe("accounts already connected", () => {
         message: message.replaceAll("{person}", "Ana"),
         repeatedIn: householdId,
       });
-      await move({ confirmedSeparate: "on" });
+      await move({ confirmation: "move" });
 
-      expect(moveAccountMock.mock.lastCall?.[0]).toMatchObject({ confirmedSeparate: true });
+      expect(moveAccountMock.mock.lastCall?.[0]).toMatchObject({ confirmation: "move" });
     },
   );
 
@@ -616,7 +616,12 @@ describe("accounts already connected", () => {
 
 describe("answering about a repeated account", () => {
   const pair = { accountId: ACCOUNT_ID, otherAccountId: OTHER_ID };
-  const held = { accountName: "Conjunta", personName: "Bia", institutionName: "Itaú" };
+  const held = {
+    accountName: "Conjunta",
+    personName: "Bia",
+    institutionName: "Itaú",
+    isOwn: false,
+  };
 
   it.each([
     [mergeRepeatedAccountsAction, mergeAccountsMock],
@@ -628,6 +633,16 @@ describe("answering about a repeated account", () => {
     expect(unknown).toEqual({ status: "error", message: t.errors.invalidInput });
     expect(stale.status).toBe("error");
     expect(service).not.toHaveBeenCalled();
+  });
+
+  it("tells the owner of the copy that left how to undo it", async () => {
+    mergeAccountsMock.mockResolvedValue({ status: "ok", held: { ...held, isOwn: true } });
+
+    expect(await mergeRepeatedAccountsAction(initialActionState, screenForm(pair))).toEqual({
+      status: "success",
+      message:
+        "Conjunta, da sua conexão Itaú, ficou fora da casa. Para desfazer, use Contar como outra conta, em Suas conexões.",
+    });
   });
 
   it("says which copy left and who can undo it", async () => {
@@ -646,7 +661,7 @@ describe("answering about a repeated account", () => {
 
     expect(await separateAccountsAction(initialActionState, screenForm(pair))).toEqual({
       status: "success",
-      message: "Anotado: as duas contas contam separadas.",
+      message: "Anotado: são contas diferentes, e cada uma conta.",
     });
   });
 

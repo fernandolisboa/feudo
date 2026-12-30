@@ -130,6 +130,21 @@ describe("findSameAccounts", () => {
     ).toEqual([["old", "new", "possible"]]);
   });
 
+  it.each([
+    [100_000, 100_900, 1],
+    [100_000, 102_000, 0],
+    [0, 0, 0],
+  ])("takes an undated investment at %i and %i as %i pairs", (first, second, pairs) => {
+    const fund = { type: "investment" as const, name: "FUNDO DI" };
+
+    expect(
+      findSameAccounts(
+        [account("old", [], { ...fund, balanceCentavos: first })],
+        [account("new", [], { ...fund, balanceCentavos: second })],
+      ),
+    ).toHaveLength(pairs);
+  });
+
   it("says nothing about two same-named empty accounts with no balance", () => {
     expect(evidenceOf([account("old")], [account("new")])).toEqual([]);
   });

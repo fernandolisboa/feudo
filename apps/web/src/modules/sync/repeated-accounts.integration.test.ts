@@ -12,10 +12,11 @@ import {
 } from "./repeated-accounts";
 import { createHouseholdAccountsRepository, createSyncUserRepository } from "./repository";
 import { bankAccount, bankConnection, separateAccountPair } from "./schema";
-import { deleteConnection, moveAccount } from "./service";
+import { deleteConnection, moveAccount, replaceConnectionItem } from "./service";
 import {
   accountIn,
   add,
+  depsOf,
   FIRST,
   inHouseholdOf,
   item,
@@ -57,7 +58,7 @@ async function withCouple(run: (couple: Couple) => Promise<void>): Promise<void>
 }
 
 async function connect(db: Database, items: Items, person: SeededUser, itemId: string) {
-  const outcome = await add(db, items, person, itemId, { confirmedSeparate: true });
+  const outcome = await add(db, items, person, itemId, { confirmation: "leaveOut" });
   if (outcome.status !== "ok") {
     throw new Error(`expected a connection, got ${outcome.status}`);
   }
@@ -125,7 +126,9 @@ describe("a quiet joint account both people connected", () => {
       const { accountId, otherAccountId } = await answerFor(db);
       const swappedOrder = { accountId: otherAccountId, otherAccountId: accountId };
       expect(await separateAccounts(swappedOrder, bia.session, db)).toEqual({ status: "ok" });
-      expect(await separateAccounts(swappedOrder, bia.session, db)).toEqual({ status: "ok" });
+      expect(await separateAccounts(swappedOrder, bia.session, db)).toEqual({
+        status: "not_found",
+      });
 
       items[FIRST] = [{ ...busy, holder: "ana" }];
       items[OTHER] = [{ ...busy, holder: "bia" }];
@@ -160,7 +163,7 @@ describe("a quiet joint account both people connected", () => {
 });
 
 describe("answering about a pair", () => {
-  it("cannot take out an account the comparison did not find repeated", async () => {
+  it("answers nothing about accounts the comparison did not find repeated", async () => {
     await withCouple(async ({ db, ana, bia, household }) => {
       const items: Items = {
         [FIRST]: [{ name: NAME, rows: 4, balance: 1 }],
@@ -184,6 +187,9 @@ describe("answering about a pair", () => {
           ana.session,
           db,
         ),
+      ).toEqual({ status: "not_found" });
+      expect(
+        await separateAccounts({ accountId: theirs.id, otherAccountId: mine.id }, ana.session, db),
       ).toEqual({ status: "not_found" });
       expect(await placeOf(db, OTHER, "Outra")).toEqual(counted(household));
     });
@@ -247,6 +253,24 @@ describe("an account held out by mistake", () => {
       expect(await placeOf(db, OTHER)).toEqual(counted(household));
       expect(await pairsSeenBy(db, ana)).toEqual([]);
       expect(await countHeldAccount(accountId, bia.session, db)).toEqual({ status: "not_found" });
+    });
+  });
+
+  it("stays when another copy takes the counted one's place", async () => {
+    await withCouple(async ({ db, ana, bia, household }) => {
+      const caio = await seedUser(db, "Caio", household, "member");
+      const items: Items = { ...copies({ rows: 4 }), [REMADE]: [busy] };
+      const { connectionId } = await connect(db, items, ana, FIRST);
+      await connect(db, items, bia, OTHER);
+      await connect(db, items, caio, REMADE);
+      const { id } = await accountIn(db, REMADE, NAME);
+      await countHeldAccount(id, caio.session, db);
+
+      await deleteConnection(connectionId, ana.session, db);
+      await syncAll(db, items);
+
+      expect(await placeOf(db, OTHER)).toEqual(counted(household));
+      expect(await placeOf(db, REMADE)).toEqual(counted(household));
     });
   });
 
@@ -347,6 +371,67 @@ describe("a held out account when the counted one goes", () => {
     });
   });
 
+  it("brings back an open copy before a closed one", async () => {
+    await withCouple(async ({ db, ana, bia, household }) => {
+      const caio = await seedUser(db, "Caio", household, "member");
+      const items: Items = { ...copies({ rows: 4 }), [REMADE]: [busy] };
+      const { connectionId } = await connect(db, items, ana, FIRST);
+      await connect(db, items, bia, OTHER);
+      await connect(db, items, caio, REMADE);
+      items[OTHER] = [];
+      await syncAll(db, items);
+      expect((await accountIn(db, OTHER, NAME)).closedAt).not.toBeNull();
+
+      await deleteConnection(connectionId, ana.session, db);
+
+      expect(await placeOf(db, REMADE)).toEqual(counted(household));
+      expect((await placeOf(db, OTHER)).household).toBeNull();
+    });
+  });
+
+  it.each(["connection", "person"] as const)(
+    "lets a %s with two copies of it be deleted afterwards",
+    async (deleted) => {
+      await withCouple(async ({ db, ana, bia, householdB }) => {
+        const relisted = { ...busy, name: "Conjunta nova" };
+        const items: Items = { [FIRST]: [busy], [OTHER]: [busy] };
+        const counting = await connect(db, items, ana, FIRST);
+        const repeating = await connect(db, items, bia, OTHER);
+        items[OTHER] = [relisted];
+        await syncAll(db, items);
+        expect((await placeOf(db, OTHER)).heldOutOf).not.toBeNull();
+        expect((await placeOf(db, OTHER, relisted.name)).heldOutOf).not.toBeNull();
+
+        await deleteConnection(counting.connectionId, ana.session, db);
+        if (deleted === "connection") {
+          expect(await deleteConnection(repeating.connectionId, bia.session, db)).toMatchObject({
+            status: "ok",
+          });
+        } else {
+          await db.delete(organization).where(eq(organization.id, householdB));
+          await db.delete(user).where(eq(user.id, bia.id));
+        }
+
+        expect(await db.select().from(bankAccount)).toEqual([]);
+      });
+    },
+  );
+
+  it("is left where its owner put it when something else moved it meanwhile", async () => {
+    await withCouple(async ({ db, ana, bia, householdB }) => {
+      const items = copies({ rows: 4 });
+      const { connectionId } = await connect(db, items, ana, FIRST);
+      await connect(db, items, bia, OTHER);
+      const { id } = await accountIn(db, OTHER, NAME);
+      // What code from before these columns writes during a deploy.
+      await db.update(bankAccount).set({ householdId: householdB }).where(eq(bankAccount.id, id));
+
+      await deleteConnection(connectionId, ana.session, db);
+
+      expect((await placeOf(db, OTHER)).household).toBe(householdB);
+    });
+  });
+
   it("follows the copy that takes the counted one's place", async () => {
     await withCouple(async ({ db, ana, bia, household }) => {
       const caio = await seedUser(db, "Caio", household, "member");
@@ -415,7 +500,48 @@ describe("a held out account when the counted one goes", () => {
   });
 });
 
+describe("a person's own account in another household", () => {
+  it("still counts in the household it is added to", async () => {
+    await withTwoUsers(async ({ db, userA, householdA, householdB }) => {
+      await joinHousehold(db, userA.id, householdB);
+      const items: Items = { [FIRST]: [busy], [OTHER]: [busy] };
+      await connect(db, items, userA, FIRST);
+
+      const { heldOut } = await connect(db, items, inHouseholdOf(userA, householdB), OTHER);
+
+      expect(heldOut).toEqual([]);
+      expect(await placeOf(db, FIRST)).toEqual(counted(householdA));
+      expect(await placeOf(db, OTHER)).toEqual(counted(householdB));
+    });
+  });
+});
+
 describe("a person's own investment in two connections", () => {
+  it("is named when a swapped Item ID brings it, and Contas asks about it", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const cdb = { name: "CDB", type: "investment", dueDate: "2030-01-10", balance: 100 };
+      const checking = { name: "Conta", rows: 4 };
+      const items: Items = { [FIRST]: [cdb], [OTHER]: [checking], [REMADE]: [checking, cdb] };
+      await connect(db, items, userA, FIRST);
+      const { connectionId } = await connect(db, items, userA, OTHER);
+
+      const outcome = await replaceConnectionItem(
+        { connectionId, providerItemId: REMADE },
+        userA.session,
+        db,
+        depsOf(items),
+      );
+
+      expect(outcome).toMatchObject({
+        status: "ok",
+        arrived: { accounts: 0, investments: 1 },
+        heldOut: [],
+        lookAlikes: [{ accountName: "CDB", institutionName: "MeuPluggy", isOwn: true }],
+      });
+      expect(await pairsSeenBy(db, userA)).toHaveLength(1);
+    });
+  });
+
   it("is asked about when a new connection's read brings it, and answered once", async () => {
     await withTwoUsers(async ({ db, userA, householdA }) => {
       const cdb = { name: "CDB", type: "investment", dueDate: "2030-01-10", balance: 100 };

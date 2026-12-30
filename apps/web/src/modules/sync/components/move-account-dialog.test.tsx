@@ -47,7 +47,7 @@ describe("MoveAccountDialog", () => {
     );
     expect(sent).toEqual([
       { accountId: "acc-1", householdId: "house-b" },
-      { accountId: "acc-1", householdId: "house-b", confirmedSeparate: "on" },
+      { accountId: "acc-1", householdId: "house-b", confirmation: "move" },
     ]);
   });
 });

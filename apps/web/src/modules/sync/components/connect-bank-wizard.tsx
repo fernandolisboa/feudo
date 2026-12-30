@@ -24,13 +24,13 @@ import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentCheckbox } from "./consent-checkbox";
 import { ConsentTopics } from "./consent-topics";
 import { ItemIdField } from "./item-id-field";
-import { SeparateAccountsCheckbox } from "./separate-accounts-checkbox";
+import { ConfirmationCheckbox } from "./confirmation-checkbox";
 
 type Step =
   { kind: "consent" } | { kind: "guide"; consentId: string } | { kind: "form"; consentId: string };
 
 type ConnectionFormValues = Record<
-  keyof Omit<ConnectProviderFormInput, "consentId" | "confirmedSeparate">,
+  keyof Omit<ConnectProviderFormInput, "consentId" | "confirmation">,
   string
 >;
 
@@ -144,7 +144,7 @@ function CredentialsStep({
     connectProvider,
     initialActionState,
   );
-  const [confirmedSeparate, setConfirmedSeparate] = useState(false);
+  const [isConfirmed, setIsConfirmed] = useState(false);
   const confirmable =
     state.status === "error" &&
     state.confirmable?.itemId === normalizeProviderItemId(values.providerItemId)
@@ -223,15 +223,15 @@ function CredentialsStep({
           value={values.providerItemId}
           onChange={(providerItemId) => {
             onChange({ ...values, providerItemId });
-            setConfirmedSeparate(false);
+            setIsConfirmed(false);
           }}
           error={state.status === "error" && state.field ? state : null}
         />
         {confirmable ? (
-          <SeparateAccountsCheckbox
-            label={t.connections.confirmations[confirmable.confirmation]}
-            checked={confirmedSeparate}
-            onChange={setConfirmedSeparate}
+          <ConfirmationCheckbox
+            confirmation={confirmable.confirmation}
+            checked={isConfirmed}
+            onChange={setIsConfirmed}
           />
         ) : null}
         <div className="flex flex-col gap-1.5">

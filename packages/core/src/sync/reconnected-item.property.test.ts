@@ -46,6 +46,16 @@ const underNewKeys = (accounts: ReconnectedAccount[]) =>
 const open = (accounts: ReconnectedAccount[]) =>
   accounts.map((account) => ({ ...account, closed: false }));
 
+const distinctive = [11, 12, 13].map((amountCentavos): ReconnectedTransaction => ({
+  key: `distinctive-${String(amountCentavos)}`,
+  type: "debit",
+  amountCentavos,
+  currency: "BRL",
+  date: "2026-01-21",
+  occurredAt: null,
+  description: "ALUGUEL",
+}));
+
 const unique = (values: string[]) => new Set(values).size === values.length;
 
 describe("matchReconnectedItem properties", () => {
@@ -87,7 +97,12 @@ describe("matchReconnectedItem properties", () => {
 
   it("matches everything of an item against a copy of itself under new keys", () => {
     fc.assert(
-      fc.property(anyAccounts, (accounts) => {
+      fc.property(anyAccounts, (quiet) => {
+        const accounts = quiet.map((account, index) =>
+          index === 0
+            ? { ...account, transactions: [...account.transactions, ...distinctive] }
+            : account,
+        );
         const result = matchReconnectedItem(open(accounts), underNewKeys(accounts), WINDOW_START);
 
         expect(result.status).toBe("ok");

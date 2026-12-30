@@ -25,7 +25,7 @@ import { moveAccountAction } from "../actions";
 import type { MoveFormState } from "../form-state";
 import { t } from "../strings";
 import { catchRejectedRequest } from "./catch-rejected-request";
-import { SeparateAccountsCheckbox } from "./separate-accounts-checkbox";
+import { ConfirmationCheckbox } from "./confirmation-checkbox";
 
 const moveAccount = catchRejectedRequest(moveAccountAction);
 
@@ -86,7 +86,7 @@ function MoveAccountForm({
   // Controlled: React resets an uncontrolled form after its action, even a
   // failed one.
   const [householdId, setHouseholdId] = useState(items[0]?.value ?? "");
-  const [confirmedSeparate, setConfirmedSeparate] = useState(false);
+  const [isConfirmed, setIsConfirmed] = useState(false);
   const isRepeated = state.status === "error" && state.repeatedIn === householdId;
 
   return (
@@ -113,7 +113,7 @@ function MoveAccountForm({
           value={householdId}
           onValueChange={(value) => {
             setHouseholdId(value ?? "");
-            setConfirmedSeparate(false);
+            setIsConfirmed(false);
           }}
         >
           <SelectTrigger id={`move-account-${accountId}`}>
@@ -130,11 +130,7 @@ function MoveAccountForm({
       </div>
 
       {isRepeated ? (
-        <SeparateAccountsCheckbox
-          label={t.connections.confirmations.move}
-          checked={confirmedSeparate}
-          onChange={setConfirmedSeparate}
-        />
+        <ConfirmationCheckbox confirmation="move" checked={isConfirmed} onChange={setIsConfirmed} />
       ) : null}
 
       <DialogFooter>

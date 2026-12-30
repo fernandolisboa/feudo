@@ -12,7 +12,6 @@ import { carryTransactionAnnotations } from "@/modules/ledger";
 import { createNotifierFromEnv, type Notifier } from "@/modules/notifications";
 import {
   findReplacementsToCarry,
-  findSameAccounts,
   localDateOf,
   matchReconnectedItem,
   shiftIsoDate,
@@ -59,14 +58,15 @@ import {
   createSyncUserRepository,
   listConnectionsToSync,
   listHouseholdConnectionsToSync,
-  type AccountToMove,
   type ComparableAccount,
   type ConnectionToSync,
   type DataProviderKind,
   type SyncUserRepository,
 } from "./repository";
 import {
-  applyOwnAnswer,
+  declareOwnSeparate,
+  findRepeatsThere,
+  lockComparisons,
   findOwnRepeats,
   settleRepeatedAccounts,
   type HouseholdOverlap,
@@ -83,13 +83,15 @@ import {
   transactionsSince,
   type ReadWindow,
 } from "./transactions-window";
-import type {
-  AddConnectionFormInput,
-  ConnectProviderFormInput,
-  MoveAccountFormInput,
-  RelabelAccountFormInput,
-  RenameConnectionFormInput,
-  ReplaceConnectionItemFormInput,
+import {
+  CONFIRMATION_FOR,
+  type AddConnectionFormInput,
+  type Confirmation,
+  type ConnectProviderFormInput,
+  type MoveAccountFormInput,
+  type RelabelAccountFormInput,
+  type RenameConnectionFormInput,
+  type ReplaceConnectionItemFormInput,
 } from "./validation";
 
 export type SyncDeps = {
@@ -481,6 +483,7 @@ async function writeSnapshot(
   read: { now: Date; providerUpdatedAt: Date | null },
 ): Promise<SettledAccounts> {
   const { now } = read;
+  await lockComparisons(repository, db, connection);
   const known = new Set((await repository.listAccountIdsByProvider(db, connection.id)).keys());
   await repository.upsertAccounts(db, connection.id, snapshot.accounts, { syncedAt: now });
   await repository.closeUnlistedAccounts(
@@ -562,7 +565,7 @@ async function establishConnection(
     userId: string;
     household: HouseholdScope;
     institutionName?: string;
-    confirmedSeparate?: boolean;
+    confirmation?: Confirmation;
   },
 ): Promise<ConnectionOutcome> {
   const alreadyConnected = async (on: DatabaseOrTransaction) => {
@@ -610,7 +613,7 @@ async function establishConnection(
       const incoming = incomingAccounts(snapshot);
       const repeats = await findOwnRepeats(repository, tx, incoming, syncedAt);
       const refusal = repeatsRefusal(repeats);
-      if (refusal && !input.confirmedSeparate) {
+      if (refusal && input.confirmation !== CONFIRMATION_FOR[refusal.status]) {
         return refusal;
       }
       const connectionId = await repository.createConnection(tx, {
@@ -622,11 +625,14 @@ async function establishConnection(
         defaultHousehold: input.household,
       });
       const connection = { id: connectionId, userId: input.userId };
+      await lockComparisons(repository, tx, connection);
       const accountsCount = await repository.upsertAccounts(tx, connectionId, snapshot.accounts, {
         syncedAt,
       });
       await repository.upsertTransactions(tx, connectionId, snapshot.transactions, { syncedAt });
-      const ownHeld = await applyOwnAnswer(repository, tx, connection, repeats);
+      if (input.confirmation === "separate") {
+        await declareOwnSeparate(repository, tx, connection, repeats);
+      }
       const { heldOut, lookAlikes } = await settleRepeatedAccounts(
         repository,
         tx,
@@ -646,7 +652,7 @@ async function establishConnection(
         status: "ok",
         connectionId,
         accountsCount,
-        heldOut: [...ownHeld, ...heldOut],
+        heldOut,
         lookAlikes,
       };
     });
@@ -756,7 +762,7 @@ export async function connectProvider(
     userId: session.userId,
     household: householdScope(session),
     institutionName: input.institutionName,
-    confirmedSeparate: input.confirmedSeparate,
+    confirmation: input.confirmation,
   });
   switch (established.status) {
     case "ok":
@@ -814,7 +820,7 @@ export async function addConnection(
     userId: session.userId,
     household: householdScope(session),
     institutionName: input.institutionName,
-    confirmedSeparate: input.confirmedSeparate,
+    confirmation: input.confirmation,
   });
 }
 
@@ -940,6 +946,7 @@ export async function replaceConnectionItem(
   try {
     return await db.transaction(async (tx): Promise<ReplaceConnectionItemOutcome> => {
       await repository.lockConnectionItem(tx, connection.id, connection.providerItemId);
+      await lockComparisons(repository, tx, { id: connection.id, userId: session.userId });
       // The whole window even after a narrowed read: the rows it did not reach
       // are what say where the replaced item's history ends.
       const windowStart = transactionsSince(now, null);
@@ -1081,36 +1088,6 @@ export type MoveAccountOutcome =
   | SimpleOutcome<"ok" | "not_found" | "not_member" | "failed">
   | { status: "already_in_household"; personName: string; holderClosed: boolean };
 
-async function findHoldersThere(
-  repository: SyncUserRepository,
-  db: DatabaseOrTransaction,
-  destination: HouseholdScope,
-  userId: string,
-  accountId: string,
-  account: AccountToMove,
-  now: Date,
-): Promise<ComparableAccount[]> {
-  const household = createHouseholdAccountsRepository(destination, scopeForUser(userId));
-  await household.lockAccounts(db);
-  const comparison = { like: [account], since: transactionsSince(now, null) };
-  const [moving] = await repository.listAccountsToCompare(db, { ...comparison, accountId });
-  if (!moving) {
-    return [];
-  }
-  const held = await household.listAccountsToCompare(db, {
-    ...comparison,
-    excludingConnectionId: account.connectionId,
-  });
-  const apart = await household.listSeparatePairs(db);
-  return held
-    .filter((each) =>
-      findSameAccounts([each.account], [moving.account], apart).some(
-        (pair) => pair.evidence === "proven",
-      ),
-    )
-    .sort((a, b) => Number(a.account.closed) - Number(b.account.closed));
-}
-
 // Any household the owner belongs to, not only the active one: an account
 // left without a household when its owner departed has to be reachable from
 // wherever that owner works now (#13).
@@ -1139,17 +1116,15 @@ export async function moveAccount(
       }
       let repeated: ComparableAccount[] = [];
       if (account.householdId !== destination.householdId) {
-        repeated = await findHoldersThere(
+        repeated = await findRepeatsThere(
           repository,
           tx,
           destination,
-          session.userId,
-          input.accountId,
-          account,
+          { id: input.accountId, userId: session.userId, account },
           now,
         );
         const [holder] = repeated;
-        if (holder && !input.confirmedSeparate) {
+        if (holder && input.confirmation !== "move") {
           return {
             status: "already_in_household",
             personName: holder.connectedByName,

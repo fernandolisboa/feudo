@@ -3,19 +3,23 @@
 import { Checkbox } from "@/ui/checkbox";
 import { Label } from "@/ui/label";
 
-export function SeparateAccountsCheckbox({
-  label,
+import { t } from "../strings";
+import type { Confirmation } from "../validation";
+
+export function ConfirmationCheckbox({
+  confirmation,
   checked,
   onChange,
 }: {
-  label: string;
+  confirmation: Confirmation;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
   return (
     <Label className="flex items-start gap-2 text-sm font-normal">
       <Checkbox
-        name="confirmedSeparate"
+        name="confirmation"
+        value={confirmation}
         className="mt-0.5"
         checked={checked}
         onCheckedChange={onChange}
@@ -27,7 +31,7 @@ export function SeparateAccountsCheckbox({
           }
         }}
       />
-      <span>{label}</span>
+      <span>{t.connections.confirmations[confirmation]}</span>
     </Label>
   );
 }

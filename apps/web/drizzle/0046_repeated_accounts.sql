@@ -20,10 +20,10 @@ CREATE INDEX "bank_account_sameAsAccountId_idx" ON "bank_account" USING btree ("
 -- An account held out because the household already counts it through another
 -- connection (ADR-0005) comes back in the same transaction in which the counted
 -- copy is deleted or leaves the household, however that happens: a deleted
--- connection or user, a departure, a move. Of several copies one comes back and
--- the others stay out as its copies. One whose owner no longer belongs to the
+-- connection or user, a departure, a move. Of several copies one comes back, an
+-- open one first, and the others stay out as its copies. One whose owner no longer belongs to the
 -- household only stops being held.
-CREATE FUNCTION "bank_account_give_back_held_out"(gone_id text, still_in text) RETURNS void AS $$
+CREATE FUNCTION "bank_account_give_back_held_out"(gone_id text, still_in text, deleted_connection_id text) RETURNS void AS $$
 DECLARE
   held RECORD;
   heirs jsonb := '{}';
@@ -33,8 +33,12 @@ BEGIN
     FROM "bank_account"
     WHERE "same_as_account_id" = gone_id
       AND "held_out_household_id" IS NOT NULL
+      AND "household_id" IS NULL
       AND "held_out_household_id" IS DISTINCT FROM still_in
-    ORDER BY "created_at", "id"
+      -- One of the same connection is being deleted by the same statement,
+      -- which fails if its rows change underneath it.
+      AND "connection_id" IS DISTINCT FROM deleted_connection_id
+    ORDER BY ("closed_at" IS NOT NULL), "created_at", "id"
   LOOP
     IF heirs ->> held."household_id" IS NOT NULL THEN
       UPDATE "bank_account" SET "same_as_account_id" = heirs ->> held."household_id"
@@ -55,7 +59,7 @@ BEGIN
       SET "household_id" = "held_out_household_id",
         "held_out_household_id" = NULL,
         "same_as_account_id" = NULL
-      WHERE "id" = held."id" AND "held_out_household_id" = held."household_id";
+      WHERE "id" = held."id" AND "held_out_household_id" = held."household_id" AND "household_id" IS NULL;
       heirs := heirs || jsonb_build_object(held."household_id", held."id");
     ELSE
       UPDATE "bank_account" SET "held_out_household_id" = NULL, "same_as_account_id" = NULL
@@ -68,7 +72,7 @@ $$ LANGUAGE plpgsql;
 CREATE FUNCTION "bank_account_release_held_out"() RETURNS trigger AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    PERFORM "bank_account_give_back_held_out"(OLD."id", NULL);
+    PERFORM "bank_account_give_back_held_out"(OLD."id", NULL, OLD."connection_id");
     RETURN OLD;
   END IF;
 
@@ -79,7 +83,7 @@ BEGIN
       AND "held_out_household_id" = NEW."held_out_household_id";
   END IF;
 
-  PERFORM "bank_account_give_back_held_out"(NEW."id", NEW."household_id");
+  PERFORM "bank_account_give_back_held_out"(NEW."id", NEW."household_id", NULL);
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;

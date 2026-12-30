@@ -329,10 +329,8 @@ describe("ConnectBankWizard look-alike accounts", () => {
     await waitFor(() => {
       expect(connectMock).toHaveBeenCalledTimes(2);
     });
-    const sent = connectMock.mock.calls.map((call) =>
-      (call[1] as FormData).get("confirmedSeparate"),
-    );
-    expect(sent).toEqual([null, "on"]);
+    const sent = connectMock.mock.calls.map((call) => (call[1] as FormData).get("confirmation"));
+    expect(sent).toEqual([null, "separate"]);
 
     fireEvent.change(itemId(), { target: { value: `${ITEM_ID.slice(0, -1)}6` } });
     expect(separate()).toBeNull();

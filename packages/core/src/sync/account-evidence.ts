@@ -298,6 +298,23 @@ export function sharesDistinctiveRows(candidate: Candidate): boolean {
   return amounts.size >= ENOUGH_AMOUNTS || timesOfDay.size >= ENOUGH_INSTANTS;
 }
 
+// An account with little to compare: everything else about it is the same too.
+// One deposit repeated is still a pattern two accounts share, and two empty
+// accounts with one deposit in common are too alike to tell.
+export function isSameQuietAccount(candidate: Candidate): boolean {
+  const [first, ...others] = supportedPairs(candidate).map(([old]) => old);
+  if (!first || !sameAttributes(candidate) || !sameBalance(candidate)) {
+    return false;
+  }
+  return others.length === 0
+    ? sameMoney(candidate)
+    : others.some(
+        (row) =>
+          row.amountCentavos !== first.amountCentavos ||
+          !similarDescriptions(row.description, first.description),
+      );
+}
+
 export const holdsTransactions = (account: ReconnectedAccount) => account.type !== "investment";
 
 export function hasRows(account: StoredReconnectedAccount): boolean {
@@ -335,6 +352,16 @@ export function ruledOutByRows(candidate: Candidate): boolean {
 
 export const sameBalance = ({ stored, incoming }: Candidate) =>
   stored.balanceCentavos === incoming.balanceCentavos;
+
+// Two empty accounts have nothing in common.
+export const sameMoney = (candidate: Candidate) =>
+  candidate.stored.balanceCentavos !== 0 && sameBalance(candidate);
+
+// Two connections read one investment on different days, a day's yield apart.
+export function closeMoney({ stored, incoming }: Candidate): boolean {
+  const [one, other] = [stored.balanceCentavos, incoming.balanceCentavos];
+  return Math.abs(one - other) * 100 <= Math.max(one, other) && one !== 0;
+}
 
 export function attributesOf(account: ReconnectedAccount): unknown[] {
   return [account.productType, account.name, account.dueDate, account.acquisitionDate];

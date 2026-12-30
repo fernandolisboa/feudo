@@ -120,12 +120,12 @@ describe("ConnectionsPanel account left out of a household", () => {
     [{}, "Fora de Casa A: é a conta que Ana conectou em Inter."],
     [
       { sameAs: { ...sameAs, closed: true } },
-      "Fora de Casa A: é a conta que Ana conectou em Inter, lá encerrada.",
+      "Fora de Casa A: é a conta que Ana conectou em Inter, que está encerrada.",
     ],
     [{ sameAs: { ...sameAs, isOwn: true } }, "Fora de Casa A: é a conta da sua conexão Inter."],
     [
       { sameAs: { ...sameAs, isOwn: true, closed: true } },
-      "Fora de Casa A: é a conta da sua conexão Inter, lá encerrada.",
+      "Fora de Casa A: é a conta da sua conexão Inter, que está encerrada.",
     ],
     [{ sameAs: null }, "Fora de Casa A, para não contar duas vezes."],
   ])("says why on its row (%o)", (heldOut, text) => {

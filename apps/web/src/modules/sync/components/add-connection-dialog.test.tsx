@@ -220,7 +220,7 @@ describe("AddConnectionDialog accounts that look alike", () => {
     await waitFor(() => {
       expect(addMock).toHaveBeenCalledTimes(2);
     });
-    expect((addMock.mock.calls[1]?.[1] as FormData).get("confirmedSeparate")).toBe("on");
+    expect((addMock.mock.calls[1]?.[1] as FormData).get("confirmation")).toBe("separate");
     await waitFor(() => {
       expect(separate()?.getAttribute("aria-checked")).toBe("true");
     });

@@ -39,6 +39,7 @@ import {
 } from "./repeated-accounts";
 import { t } from "./strings";
 import {
+  CONFIRMATION_FOR,
   accountIdFormSchema,
   accountPairFormSchema,
   addConnectionFormSchema,
@@ -68,9 +69,7 @@ function itemIdError(message: string): SyncFormState {
   return { status: "error", message, field: "providerItemId" };
 }
 
-function confirmedSeparateInput(formData: FormData): true | undefined {
-  return formData.get("confirmedSeparate") === "on" ? true : undefined;
-}
+const confirmationInput = (formData: FormData) => formData.get("confirmation") ?? undefined;
 
 function withOverlap(message: string, { heldOut, lookAlikes }: HouseholdOverlap): string {
   const strings = t.connections;
@@ -142,7 +141,7 @@ function repeatedState(refusal: SameAccountsRefusal, itemId: string): SyncFormSt
       institution: refusal.institutionName,
     }),
     field: "providerItemId",
-    confirmable: { itemId, confirmation: isSame ? "leaveOut" : "separate" },
+    confirmable: { itemId, confirmation: CONFIRMATION_FOR[refusal.status] },
   };
 }
 
@@ -244,7 +243,7 @@ export async function connectProviderAction(
     clientSecret: formData.get("clientSecret"),
     providerItemId: formData.get("providerItemId"),
     institutionName: institutionNameInput(formData),
-    confirmedSeparate: confirmedSeparateInput(formData),
+    confirmation: confirmationInput(formData),
   });
   if (!parsed.success) {
     return invalidFormState(parsed.error.issues);
@@ -304,7 +303,7 @@ export async function addConnectionAction(
   const parsed = addConnectionFormSchema.safeParse({
     providerItemId: formData.get("providerItemId"),
     institutionName: institutionNameInput(formData),
-    confirmedSeparate: confirmedSeparateInput(formData),
+    confirmation: confirmationInput(formData),
   });
   if (!parsed.success) {
     return invalidFormState(parsed.error.issues);
@@ -501,7 +500,7 @@ export async function moveAccountAction(
   const parsed = moveAccountFormSchema.safeParse({
     accountId: formData.get("accountId"),
     householdId: formData.get("householdId"),
-    confirmedSeparate: confirmedSeparateInput(formData),
+    confirmation: confirmationInput(formData),
   });
   if (!parsed.success) {
     return { status: "error", message: t.errors.invalidInput };
@@ -559,7 +558,7 @@ export async function mergeRepeatedAccountsAction(
       revalidatePath(ROUTES.home, "layout");
       return {
         status: "success",
-        message: interpolateAll(t.repeated.merged, {
+        message: interpolateAll(t.repeated.merged[outcome.held.isOwn ? "own" : "other"], {
           account: outcome.held.accountName,
           person: outcome.held.personName,
           institution: outcome.held.institutionName,

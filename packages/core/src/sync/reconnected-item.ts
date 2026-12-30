@@ -8,11 +8,11 @@ import {
   holderCompatible,
   holdsTransactions,
   incomingAgrees,
+  isSameQuietAccount,
   ruledOutByRows,
   sameAttributes,
   sameBalance,
   sameKind,
-  sharesARow,
   sharesDistinctiveRows,
   attributesOf,
   type Candidate,
@@ -45,8 +45,7 @@ function provesItself(candidate: Candidate): boolean {
     candidate.overlap > 0 &&
     agrees(candidate) &&
     incomingAgrees(candidate) &&
-    (sharesDistinctiveRows(candidate) ||
-      (sameAttributes(candidate) && sameBalance(candidate) && sharesARow(candidate)))
+    (sharesDistinctiveRows(candidate) || isSameQuietAccount(candidate))
   );
 }
 

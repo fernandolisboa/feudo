@@ -28,7 +28,7 @@ import { INSTITUTION_NAME_MAX_LENGTH, normalizeProviderItemId } from "../validat
 import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentStep } from "./consent-step";
 import { ItemIdField } from "./item-id-field";
-import { SeparateAccountsCheckbox } from "./separate-accounts-checkbox";
+import { ConfirmationCheckbox } from "./confirmation-checkbox";
 
 const addConnection = catchRejectedRequest(addConnectionAction);
 
@@ -69,7 +69,7 @@ function AddConnectionForm({
   // failed one.
   const [providerItemId, setProviderItemId] = useState("");
   const [institutionName, setInstitutionName] = useState("");
-  const [confirmedSeparate, setConfirmedSeparate] = useState(false);
+  const [isConfirmed, setIsConfirmed] = useState(false);
   const confirmable =
     state.status === "error" &&
     state.confirmable?.itemId === normalizeProviderItemId(providerItemId)
@@ -96,16 +96,16 @@ function AddConnectionForm({
         value={providerItemId}
         onChange={(value) => {
           setProviderItemId(value);
-          setConfirmedSeparate(false);
+          setIsConfirmed(false);
         }}
         error={state.status === "error" && state.field ? state : null}
       />
 
       {confirmable ? (
-        <SeparateAccountsCheckbox
-          label={t.connections.confirmations[confirmable.confirmation]}
-          checked={confirmedSeparate}
-          onChange={setConfirmedSeparate}
+        <ConfirmationCheckbox
+          confirmation={confirmable.confirmation}
+          checked={isConfirmed}
+          onChange={setIsConfirmed}
         />
       ) : null}
 

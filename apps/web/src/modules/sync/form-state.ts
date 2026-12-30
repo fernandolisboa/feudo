@@ -1,8 +1,6 @@
 import type { ActionState } from "@/lib/action-state";
 
-// What ticking the box means: "separate", they are other accounts; "leaveOut",
-// add the connection and leave the repeated ones out.
-export type Confirmation = "separate" | "leaveOut";
+import type { Confirmation } from "./validation";
 
 export type SyncFormState =
   | Exclude<ActionState, { status: "error" }>

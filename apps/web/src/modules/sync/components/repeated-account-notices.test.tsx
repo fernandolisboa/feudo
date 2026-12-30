@@ -29,12 +29,14 @@ const pair = (suffix: string): RepeatedPair => ({
     accountName: `Conjunta ${suffix}`,
     institutionName: "Itaú",
     personName: "Ana",
+    isOwn: true,
   },
   newer: {
     accountId: `newer-${suffix}`,
     accountName: `Conjunta ${suffix}`,
     institutionName: "Inter",
     personName: "Bia",
+    isOwn: false,
   },
 });
 

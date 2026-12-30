@@ -9,6 +9,7 @@ import { createSyncUserRepository } from "../repository";
 import { bankAccount } from "../schema";
 import { addConnection, syncAllConnections, type SyncDeps } from "../service";
 import { seedAccount, seedTransaction } from "./seed-synced-connection";
+import type { Confirmation } from "../validation";
 import type { SeededUser } from "./with-two-users";
 
 // Items a test spells out account by account, read through the real service.
@@ -134,7 +135,7 @@ export async function add(
   items: Items,
   user: SeededUser,
   providerItemId: string,
-  extra: { institutionName?: string; confirmedSeparate?: true } = {},
+  extra: { institutionName?: string; confirmation?: Confirmation } = {},
 ) {
   await saveCredentials(db, user);
   return addConnection({ providerItemId, ...extra }, user.session, db, depsOf(items));

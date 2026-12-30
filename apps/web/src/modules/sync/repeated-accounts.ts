@@ -9,7 +9,6 @@ import { errorName } from "@/lib/error-name";
 import type { SimpleOutcome } from "@/lib/outcome";
 import type { CurrentSession } from "@/modules/auth";
 import {
-  householdScope,
   lockMembershipScope,
   type HouseholdScope,
   type HouseholdSession,
@@ -19,13 +18,15 @@ import type { Database, DatabaseOrTransaction } from "@/platform/db/client";
 import {
   createHouseholdAccountsRepository,
   createSyncUserRepository,
+  type AccountToMove,
   type ComparableAccount,
   type SyncUserRepository,
 } from "./repository";
 import { scopeForUser, userScope } from "./scope";
 import { transactionsSince } from "./transactions-window";
+import type { AccountPairFormInput } from "./validation";
 
-// `isOwn`: the other copy is of another connection of the same person.
+// `isOwn`: of a connection of the person this is said to.
 export type LookAlikeAccount = {
   accountName: string;
   institutionName: string;
@@ -59,6 +60,8 @@ function pairsBetween(
     return holder && account ? [{ holder, account, evidence }] : [];
   });
 }
+
+type ConnectionOwner = { id: string; userId: string };
 
 type OwnRepeat = { holder: ComparableAccount; providerAccountId: string; accountName: string };
 
@@ -95,48 +98,92 @@ export async function findOwnRepeats(
   };
 }
 
-// What the user answered about their own accounts when adding: the proven ones
-// stay out wherever the first copy is, the ones only alike are other accounts.
-export async function applyOwnAnswer(
+// The user confirmed that accounts of theirs which only look alike are others.
+export async function declareOwnSeparate(
   repository: SyncUserRepository,
   db: DatabaseOrTransaction,
-  connection: { id: string; userId: string },
-  repeats: OwnRepeats,
-): Promise<HeldAccount[]> {
+  connection: ConnectionOwner,
+  { possible }: OwnRepeats,
+): Promise<void> {
   const householdId = await repository.findDefaultHouseholdId(db, connection.id);
   const destination = householdId
     ? await lockMembershipScope(db, connection.userId, householdId)
     : null;
   if (!destination) {
-    return [];
+    return;
   }
   const household = createHouseholdAccountsRepository(destination, scopeForUser(connection.userId));
   const accountIds = await repository.listAccountIdsByProvider(db, connection.id);
-  const held: HeldAccount[] = [];
-  for (const { holder, providerAccountId, accountName } of repeats.proven) {
+  for (const { holder, providerAccountId } of possible) {
     const accountId = accountIds.get(providerAccountId);
-    if (
-      accountId &&
-      (await household.holdOut(db, accountId, holder.sameAsAccountId ?? holder.account.key))
-    ) {
-      held.push({
-        accountName,
-        institutionName: holder.institutionName,
-        personName: holder.connectedByName,
-        isOwn: true,
-        holderClosed: holder.account.closed,
-      });
+    if (accountId) {
+      await household.declareSeparate(db, accountId, holder.account.key);
     }
   }
-  if (repeats.proven.length === 0) {
-    for (const { holder, providerAccountId } of repeats.possible) {
-      const accountId = accountIds.get(providerAccountId);
-      if (accountId) {
-        await household.declareSeparate(db, accountId, holder.account.key);
-      }
+}
+
+// Taken before any account row is written: a holder of the lock may need the
+// rows of a connection that waits for it. In one order, so that two writes
+// reaching the same households never wait for each other. Only inside a
+// transaction that locked the connection.
+export async function lockComparisons(
+  repository: SyncUserRepository,
+  db: DatabaseOrTransaction,
+  connection: ConnectionOwner,
+): Promise<void> {
+  await lockHouseholdAccounts(
+    db,
+    connection.userId,
+    await repository.listHouseholdIdsToCompare(db, connection.id),
+  );
+}
+
+async function lockHouseholdAccounts(
+  db: DatabaseOrTransaction,
+  userId: string,
+  householdIds: readonly string[],
+): Promise<void> {
+  for (const householdId of [...new Set(householdIds)].sort()) {
+    const household = await lockMembershipScope(db, userId, householdId);
+    if (household) {
+      await createHouseholdAccountsRepository(household, scopeForUser(userId)).lockAccounts(db);
     }
   }
-  return held;
+}
+
+// Which accounts of the destination an account about to be moved there repeats,
+// an open one first. Locks the household it leaves too: a copy may be being
+// held out there for it.
+export async function findRepeatsThere(
+  repository: SyncUserRepository,
+  db: DatabaseOrTransaction,
+  destination: HouseholdScope,
+  moving: { id: string; userId: string; account: AccountToMove },
+  now: Date,
+): Promise<ComparableAccount[]> {
+  const { id, userId, account } = moving;
+  await lockHouseholdAccounts(db, userId, [
+    destination.householdId,
+    ...(account.householdId ? [account.householdId] : []),
+  ]);
+  const household = createHouseholdAccountsRepository(destination, scopeForUser(userId));
+  const comparison = { like: [account], since: transactionsSince(now, null) };
+  const [own] = await repository.listAccountsToCompare(db, { ...comparison, accountId: id });
+  if (!own) {
+    return [];
+  }
+  const there = await household.listAccountsToCompare(db, {
+    ...comparison,
+    excludingConnectionId: account.connectionId,
+  });
+  const apart = await household.listSeparatePairs(db);
+  return there
+    .filter((each) =>
+      findSameAccounts([each.account], [own.account], apart).some(
+        (pair) => pair.evidence === "proven",
+      ),
+    )
+    .sort((a, b) => Number(a.account.closed) - Number(b.account.closed));
 }
 
 export type SettledAccounts = HouseholdOverlap & { heldIds: ReadonlySet<string> };
@@ -146,11 +193,12 @@ export type SettledAccounts = HouseholdOverlap & { heldIds: ReadonlySet<string> 
 // holds the provider ids the connection had before that read. Between two
 // accounts already counted the newer one leaves, and only when it is of the
 // connection being written: its own sync does it otherwise, so no write ever
-// takes the rows of a connection it did not lock. Only inside a transaction.
+// takes the rows of a connection it did not lock. Only inside a transaction,
+// after lockComparisons.
 export async function settleRepeatedAccounts(
   repository: SyncUserRepository,
   db: DatabaseOrTransaction,
-  connection: { id: string; userId: string },
+  connection: ConnectionOwner,
   known: ReadonlySet<string>,
   now: Date,
 ): Promise<SettledAccounts> {
@@ -166,9 +214,13 @@ export async function settleRepeatedAccounts(
       destination,
       scopeForUser(connection.userId),
     );
-    await household.lockAccounts(db);
+    const accountIds = await household.listComparableAccountIds(db, connection.id);
+    if (accountIds.length === 0) {
+      continue;
+    }
     const present = await household.listAccountsToCompare(db, {
       since: transactionsSince(now, null),
+      accountIds,
     });
     const isMine = (each: ComparableAccount) => each.connectionId === connection.id;
     const isNew = (each: ComparableAccount) => !known.has(each.providerAccountId);
@@ -202,21 +254,17 @@ export async function settleRepeatedAccounts(
   return { heldOut, lookAlikes, heldIds };
 }
 
-export type RepeatedAccount = {
-  accountId: string;
-  accountName: string;
-  institutionName: string;
-  personName: string;
-};
+export type RepeatedAccount = LookAlikeAccount & { accountId: string };
 
 // `newer` is the one that leaves if they are the same account.
 export type RepeatedPair = { older: RepeatedAccount; newer: RepeatedAccount };
 
-const describe = (each: ComparableAccount): RepeatedAccount => ({
+const describeTo = (viewerId: string, each: ComparableAccount): RepeatedAccount => ({
   accountId: each.account.key,
   accountName: each.account.name,
   institutionName: each.institutionName,
   personName: each.connectedByName,
+  isOwn: each.connectedByUserId === viewerId,
 });
 
 // Every pair of open accounts the household counts that may be one account
@@ -246,12 +294,10 @@ export async function listRepeatedPairs(
     ).map(({ holder, account }) => {
       const [older, newer] =
         present.indexOf(holder) < present.indexOf(account) ? [holder, account] : [account, holder];
-      return { older: describe(older), newer: describe(newer) };
+      return { older: describeTo(viewer.userId, older), newer: describeTo(viewer.userId, newer) };
     }),
   );
 }
-
-export type PairInput = { accountId: string; otherAccountId: string };
 
 export type MergeAccountsOutcome =
   { status: "ok"; held: RepeatedAccount } | SimpleOutcome<"not_found" | "failed">;
@@ -260,7 +306,7 @@ export type MergeAccountsOutcome =
 // only a pair the comparison itself found can be answered, so this is not a way
 // to take someone's account out of the household.
 export async function mergeRepeatedAccounts(
-  input: PairInput,
+  input: AccountPairFormInput,
   session: HouseholdSession,
   db: Database,
   now: Date = new Date(),
@@ -298,16 +344,31 @@ export async function mergeRepeatedAccounts(
 export type SeparateAccountsOutcome = SimpleOutcome<"ok" | "not_found" | "failed">;
 
 export async function separateAccounts(
-  input: PairInput,
+  input: AccountPairFormInput,
   session: HouseholdSession,
   db: Database,
+  now: Date = new Date(),
 ): Promise<SeparateAccountsOutcome> {
+  const answered = [input.accountId, input.otherAccountId];
   try {
-    const declared = await createHouseholdAccountsRepository(
-      householdScope(session),
-      userScope(session),
-    ).declareSeparate(db, input.accountId, input.otherAccountId);
-    return { status: declared ? "ok" : "not_found" };
+    return await db.transaction(async (tx): Promise<SeparateAccountsOutcome> => {
+      const destination = await lockMembershipScope(tx, session.userId, session.householdId);
+      if (!destination) {
+        return { status: "not_found" };
+      }
+      const household = createHouseholdAccountsRepository(destination, userScope(session));
+      await household.lockAccounts(tx);
+      const asked = (await listRepeatedPairs(destination, session, tx, now)).some(
+        ({ older, newer }) =>
+          answered.includes(older.accountId) && answered.includes(newer.accountId),
+      );
+      return {
+        status:
+          asked && (await household.declareSeparate(tx, input.accountId, input.otherAccountId))
+            ? "ok"
+            : "not_found",
+      };
+    });
   } catch (error) {
     console.warn(`sync: declaring accounts separate failed (${errorName(error)})`);
     return { status: "failed" };
@@ -337,7 +398,13 @@ export async function countHeldAccount(
       }
       const household = createHouseholdAccountsRepository(destination, userScope(session));
       if (held.sameAsAccountId) {
-        await household.declareSeparate(tx, accountId, held.sameAsAccountId);
+        // From the other copies too: one of them may take the counted one's place.
+        for (const otherId of [
+          held.sameAsAccountId,
+          ...(await household.listOtherCopies(tx, accountId, held.sameAsAccountId)),
+        ]) {
+          await household.declareSeparate(tx, accountId, otherId);
+        }
       }
       const accountName = await repository.returnHeldOut(tx, accountId, destination);
       return accountName === null ? { status: "not_found" } : { status: "ok", accountName };

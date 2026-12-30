@@ -135,7 +135,7 @@ describe("adding a connection with accounts the user already has", () => {
       await add(db, items, userA, FIRST, { institutionName: "Itaú" });
 
       expect((await add(db, items, userA, OTHER)).status).toBe("same_connection");
-      expect(await add(db, items, userA, OTHER, { confirmedSeparate: true })).toMatchObject({
+      expect(await add(db, items, userA, OTHER, { confirmation: "leaveOut" })).toMatchObject({
         status: "ok",
         heldOut: [
           {
@@ -165,7 +165,7 @@ describe("adding a connection with accounts the user already has", () => {
     await withTwoUsers(async ({ db, userA, householdA }) => {
       await add(db, items, userA, FIRST);
 
-      const outcome = await add(db, items, userA, OTHER, { confirmedSeparate: true });
+      const outcome = await add(db, items, userA, OTHER, { confirmation: "separate" });
 
       expect(outcome).toMatchObject({ status: "ok", heldOut: [], lookAlikes: [] });
       expect(Object.values(await householdsByAccount(db))).toEqual([householdA, householdA]);
@@ -185,7 +185,7 @@ describe("adding a connection with accounts the user already has", () => {
         accountNames: ["Conta corrente"],
       });
       expect(await connectionCount(db)).toBe(1);
-      expect((await add(db, items, userA, REMADE, { confirmedSeparate: true })).status).toBe("ok");
+      expect((await add(db, items, userA, REMADE, { confirmation: "separate" })).status).toBe("ok");
     });
   });
 
@@ -411,14 +411,14 @@ describe("an account another member already brought to the household", () => {
       await add(db, items, userA, FIRST);
       await add(db, items, inHouseholdOf(userB, householdA), OTHER);
       const { id: accountId } = await accountIn(db, OTHER, "Conta corrente");
-      const move = (householdId: string, confirmedSeparate?: true) =>
-        moveAccount({ accountId, householdId, confirmedSeparate }, userB.session, db);
+      const move = (householdId: string, confirmation?: "move") =>
+        moveAccount({ accountId, householdId, confirmation }, userB.session, db);
       const refused = { status: "already_in_household", personName: "Ana", holderClosed: false };
 
       expect(await move(householdA)).toEqual(refused);
       expect(await move(householdB)).toEqual({ status: "ok" });
       expect(await move(householdA)).toEqual(refused);
-      expect(await move(householdA, true)).toEqual({ status: "ok" });
+      expect(await move(householdA, "move")).toEqual({ status: "ok" });
 
       await syncAll(db, items);
 
@@ -527,7 +527,7 @@ describe("an account that only looks like one another member connected", () => {
       const items: Items = { [FIRST]: [joint], [OTHER]: [joint] };
       await add(db, items, userA, FIRST);
 
-      expect(await add(db, items, userA, OTHER, { confirmedSeparate: true })).toMatchObject({
+      expect(await add(db, items, userA, OTHER, { confirmation: "separate" })).toMatchObject({
         status: "ok",
         lookAlikes: [],
       });
@@ -539,6 +539,44 @@ describe("an account that only looks like one another member connected", () => {
       await add(db, items, userB, FIRST);
 
       expect(await add(db, items, userA, OTHER)).toMatchObject({ status: "ok", lookAlikes: [] });
+    });
+  });
+});
+
+describe("a move of the counted copy while another one is being held out for it", () => {
+  it("waits, and then brings the other one back", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA, householdB }) => {
+      await joinHousehold(db, userB.id, householdA);
+      await joinHousehold(db, userA.id, householdB);
+      const joint = { name: "Conjunta", balance: 700 };
+      const items: Items = { [FIRST]: [joint], [OTHER]: [joint] };
+      await add(db, items, userA, FIRST);
+      await add(db, items, inHouseholdOf(userB, householdA), OTHER);
+      const { id: accountId } = await accountIn(db, FIRST, "Conjunta");
+      const { id: copyId } = await accountIn(db, OTHER, "Conjunta");
+
+      const outcome = await whileHolding(
+        db,
+        async (tx) => {
+          await lockHousehold(householdA)(tx);
+          await tx
+            .update(bankAccount)
+            .set({ householdId: null, heldOutHouseholdId: householdA, sameAsAccountId: accountId })
+            .where(eq(bankAccount.id, copyId));
+        },
+        async (release) => {
+          const move = moveAccount({ accountId, householdId: householdB }, userA.session, db);
+          await waitForBlocked(db, 1);
+          release();
+          return move;
+        },
+      );
+
+      expect(outcome).toEqual({ status: "ok" });
+      expect(await accountIn(db, OTHER, "Conjunta")).toMatchObject({
+        householdId: householdA,
+        heldOutHouseholdId: null,
+      });
     });
   });
 });

@@ -163,7 +163,8 @@ listed days with one gone and not revised. For another bank the member uses "Adi
 same bank they delete this connection first, so nothing counts twice. A member who already added
 the new item as a second connection deletes that one and swaps here with the same Item ID, which
 keeps the history and choices. The same deposits in another bank do not match: a swap needs three
-different amounts, or two exact times, in common, or the same account data and balance with one row.
+different amounts, or two exact times, in common, or the same account data and balance with rows that are not one deposit
+repeated.
 The success message counts the accounts and investments closed and
 created.
 
