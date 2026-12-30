@@ -279,10 +279,16 @@ describe("getReservePageProps (integration)", () => {
         [
           ["Conta global", t.ranking.reasons.foreign_currency],
           ["LCI Fixture 92% CDI", t.ranking.reasons.liquidity_unknown],
+          ["CDB Corretora 102% CDI", t.ranking.reasons.liquidity_unknown],
         ].sort(),
       );
       expect(props.positions.map((row) => row.name)).not.toContain("Cartão Fixture Platinum");
-      expect(props.positions).toHaveLength(6);
+      expect(props.positions).toHaveLength(7);
+      expect(props.positions.find((row) => row.name === "CDB Corretora 102% CDI")).toMatchObject({
+        institutionLabel: "BTG Pactual",
+      });
+      expect(props.ranking?.top[0]?.guaranteeLabel).toContain("supondo emissão de Inter");
+      expect(props.ranking?.top[0]?.guaranteeLabel).toContain("ainda cabem");
 
       const reserveCentavos = 1_025_075 + 1_500_040;
       expect(props.tiles?.currentReserve).toMatchObject({
@@ -309,9 +315,12 @@ describe("getReservePageProps (integration)", () => {
 
       expect(props.hasHistory).toBe(false);
       expect(props.coverage).toBeNull();
-      expect(props.positions.map((row) => row.name)).toEqual(["Tesouro Selic 2029"]);
+      expect(props.positions.map((row) => row.name)).toEqual([
+        "CDB Corretora 102% CDI",
+        "Tesouro Selic 2029",
+      ]);
       expect(props.ranking?.top).toEqual([]);
-      expect(props.ranking?.excluded[0]?.reasonsLabel).toBe(
+      expect(props.ranking?.excluded[1]?.reasonsLabel).toBe(
         t.ranking.reasons.market_data_unavailable,
       );
       expect(props.ranking?.indicatorsLabel).toBe(t.ranking.indicatorsMissing);

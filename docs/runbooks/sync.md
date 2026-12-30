@@ -148,7 +148,9 @@ answers 400, and Meu Pluggy refreshes it every 24 hours anyway (ADR-0005).
   `rate` is the percentage of the index and `fixedAnnualRate` the fixed yearly part: CDI stores
   `rate` as the rate and `fixedAnnualRate` as the spread; IPCA stores `fixedAnnualRate` as the rate,
   only when `rate` is 100 or absent; a prefixed one stores `fixedAnnualRate`. Anything else is left
-  unknown (ADR-0009).
+  unknown (ADR-0009). Investments carry no holder document (Pluggy sends none); their `issuer` and
+  `issuerCNPJ` are stored as `issuer_name` and `issuer_cnpj` (14 digits or null), and a strange value
+  is dropped, never failing the sync. Rows synced before this get them on the next sync.
 - `fake`: `provider/fake-provider.ts`, fixtures in `provider/fake-fixtures.ts` shaped like real
   Pluggy payloads. Any client id and secret are accepted except the secret `invalid`; the item ids
   exported there resolve to "Banco Fixture", "Corretora Fixture" and "Banco Reserva Fixture", and one

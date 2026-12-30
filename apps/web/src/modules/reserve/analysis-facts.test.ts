@@ -149,6 +149,23 @@ describe("reserveAnalysisFacts", () => {
     expect(JSON.stringify(facts)).not.toContain("Maria");
   });
 
+  it("carries the ranking's caveats about holder and issuer as the screen words them", () => {
+    const caveat =
+      "FGC: cabem pelo menos R$ 1,00, supondo emissão de Banco Inter; titular não informado";
+    const facts = reserveAnalysisFacts(
+      props({
+        ranking: {
+          top: [rankedRow({ guaranteeLabel: caveat })],
+          alsoRanked: [],
+          excluded: [],
+          indicatorsLabel: "x",
+        },
+      }),
+    );
+
+    expect(facts.find((fact) => fact.key === "reserve.ranking.1")?.value).toContain(caveat);
+  });
+
   it("says in words when the target is not computed yet and nothing is ranked", () => {
     const facts = reserveAnalysisFacts(
       props({

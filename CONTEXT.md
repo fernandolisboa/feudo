@@ -196,7 +196,7 @@ An account, including an investment position, that the household marks as part o
 _Avoid_: reserve account, emergency fund holding
 
 **Reserve mark**:
-What one household says about one of its accounts for the reserve: whether it is a reserve position; whether it can be redeemed within one business day, asked only where the product type cannot tell (a CDB, LCI or fund can; a checking account, poupança and Tesouro Selic always can); and which institution issued it, asked only for deposits and bank-issued instruments. The issuer defaults to the institution the connection's label names (`matchInstitutionByLabel`), and the household can pick another or say it is outside the reference list, which leaves its FGC coverage unverified.
+What one household says about one of its accounts for the reserve: whether it is a reserve position; whether it can be redeemed within one business day, asked only where the product type cannot tell (a CDB, LCI or fund can; a checking account, poupança and Tesouro Selic always can); and which institution issued it, asked only for deposits and bank-issued instruments. For a bank-issued instrument the issuer defaults to the one the provider names, and to unidentified when that one is not in the reference list; only when the provider names none, and for deposits, does it default to the institution the connection's label names (`matchInstitutionByLabel`), which for a bank-issued instrument is said to be assumed. The household can pick another or say it is outside the reference list, which leaves its FGC coverage unverified.
 _Avoid_: reserve flag, reserve setting
 
 **Placement ranking**:
@@ -208,7 +208,7 @@ What a reserve position earns after income tax, compared against the 12-month ac
 _Avoid_: real return, net rate
 
 **FGC headroom**:
-How much more a CPF can hold in one financial conglomerate (as the Central Bank publishes it) while staying inside the FGC coverage limit. For a credit cooperative covered by FGCoop, the limit applies per cooperative instead; since the provider does not name the cooperative, every Sicoob position of a holder shares one limit, which can only understate the headroom. Computed over the household's own covered BRL positions of that holder; a position without a holder document is its own group. A holder with no headroom left in a conglomerate is excluded there.
+How much more a CPF can hold in one financial conglomerate (as the Central Bank publishes it) while staying inside the FGC coverage limit. For a credit cooperative covered by FGCoop, the limit applies per cooperative instead; since the provider does not name the cooperative, every Sicoob position of a holder shares one limit, which can only understate the headroom. Computed over the household's own covered BRL positions. A position's holder is its own document; without one, the only one among the accounts of the same connection, else among the accounts the same user connected, in this household. A position whose holder stays unknown may be anyone's, so it counts against every holder: the headroom is never overstated, and the screen says "pelo menos" and that the holder is not informed. A position with no headroom left is excluded, as reached or, where unknown holders are involved, as possibly reached.
 _Avoid_: FGC room, remaining coverage
 
 **Average fixed cost**:

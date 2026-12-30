@@ -5,7 +5,10 @@ import {
   rankReservePlacements,
   RESERVE_PRODUCTS,
   reservePositionAdvice,
+  classifyReserveProduct,
+  resolveHolderHash,
   type ExclusionReason,
+  type HolderEvidence,
   type PlacementEvaluation,
   type PositionGuarantee,
   type PositionLiquidity,
@@ -15,7 +18,12 @@ import {
   type ReserveMarketRates,
   type ReserveProductId,
 } from "@feudo/core";
-import { INSTITUTIONS, institutionById, matchInstitutionByLabel } from "@feudo/core/reference-data";
+import {
+  INSTITUTIONS,
+  institutionById,
+  matchInstitutionByIssuer,
+  matchInstitutionByLabel,
+} from "@feudo/core/reference-data";
 
 import { interpolate, interpolateAll } from "@/lib/interpolate";
 import type { StatTileView } from "@/ui/stat-tile";
@@ -133,12 +141,92 @@ function liquidityLabel(liquidity: PositionLiquidity): string {
   return t.liquidity[liquidity];
 }
 
-function guaranteeLabel(guarantee: PositionGuarantee): string {
+type AutomaticInstitution = { id: string | null; source: "issuer" | "label" };
+
+// What Feudo concludes on its own: for a bank-issued instrument, the issuer the
+// provider names, and never the connection's label when that issuer is not in
+// the list; otherwise the label.
+function automaticInstitution(row: ReservePositionRow): AutomaticInstitution {
+  if (issuedProduct(row) && (row.issuerName !== null || row.issuerCnpj !== null)) {
+    const issuer = { name: row.issuerName, cnpj: row.issuerCnpj };
+    return { id: matchInstitutionByIssuer(issuer), source: "issuer" };
+  }
+  return { id: matchInstitutionByLabel(row.connectionLabel), source: "label" };
+}
+
+function issuedProduct(row: ReservePositionRow): boolean {
+  const product = classifyReserveProduct({
+    accountType: row.type,
+    productType: row.productType,
+    name: row.name,
+  });
+  return RESERVE_PRODUCTS[product].guarantee === "issued";
+}
+
+// An issuer the household picked wins; "unlisted" means none of the known
+// institutions.
+export function resolveInstitutionId(row: ReservePositionRow): string | null {
+  if (row.institutionId === UNLISTED_INSTITUTION) {
+    return null;
+  }
+  return row.institutionId ?? automaticInstitution(row).id;
+}
+
+function nameOf(id: string | null): string | null {
+  return (id === null ? undefined : institutionById(id)?.name) ?? null;
+}
+
+function institutionName(row: ReservePositionRow): string | null {
+  return nameOf(resolveInstitutionId(row));
+}
+
+// The provider names an issuer that is not in the reference list, and the
+// household has not said otherwise.
+function unlistedIssuer(row: ReservePositionRow): boolean {
+  if (row.institutionId !== null) {
+    return false;
+  }
+  const automatic = automaticInstitution(row);
+  return automatic.source === "issuer" && automatic.id === null;
+}
+
+// The institution is only the connection's label, which for a bank-issued
+// instrument may be the broker rather than the issuer.
+function assumedIssuerName(row: ReservePositionRow): string | null {
+  return row.institutionId === null &&
+    issuedProduct(row) &&
+    automaticInstitution(row).source === "label"
+    ? institutionName(row)
+    : null;
+}
+
+function institutionLabel(row: ReservePositionRow): string {
+  const issuer = unlistedIssuer(row) ? row.issuerName : null;
+  return institutionName(row) ?? issuer ?? row.connectionLabel;
+}
+
+function assuming(label: string, institution: string | null): string {
+  return institution === null
+    ? label
+    : `${label}, ${interpolate(t.ranking.assumedIssuer, "{institution}", institution)}`;
+}
+
+function guaranteeLabel(guarantee: PositionGuarantee, assumed: string | null): string {
   switch (guarantee.kind) {
     case "fgc":
-      return interpolate(t.ranking.fgc, "{amount}", money(guarantee.headroomCentavos));
-    case "fgcoop":
-      return interpolate(t.ranking.fgcoop, "{amount}", money(guarantee.headroomCentavos));
+    case "fgcoop": {
+      const template = guarantee.holderKnown
+        ? t.ranking[guarantee.kind]
+        : t.ranking.atLeast[guarantee.kind];
+      const covered = assuming(
+        interpolate(template, "{amount}", money(guarantee.headroomCentavos)),
+        assumed,
+      );
+      if (guarantee.holderKnown) {
+        return covered;
+      }
+      return `${covered}${assumed === null ? "," : ";"} ${t.ranking.holderUnknown}`;
+    }
     case "sovereign":
       return t.ranking.sovereign;
     case "none":
@@ -146,45 +234,44 @@ function guaranteeLabel(guarantee: PositionGuarantee): string {
   }
 }
 
-function reasonLabel(reason: ExclusionReason, guarantee: PositionGuarantee): string {
-  return reason === "fgc_limit_reached" && guarantee.kind === "fgcoop"
-    ? t.ranking.reasons.fgcoop_limit_reached
-    : t.ranking.reasons[reason];
+function limitReachedLabel(guarantee: PositionGuarantee, assumed: string | null): string {
+  const fund = guarantee.kind === "fgcoop" ? "fgcoop" : "fgc";
+  const certain =
+    (guarantee.kind === "fgc" || guarantee.kind === "fgcoop") && guarantee.limitCertainlyReached;
+  const reason = certain ? t.ranking.limitReached[fund] : t.ranking.limitMayBeReached[fund];
+  return assuming(reason, assumed);
 }
 
-function reasonsLabel({ exclusions, guarantee }: PlacementEvaluation): string {
-  return exclusions.map((reason) => reasonLabel(reason, guarantee)).join("; ");
-}
-
-// An issuer the household picked wins; "unlisted" means none of the known
-// institutions; otherwise the connection's own label decides, if it can.
-export function resolveInstitutionId(row: ReservePositionRow): string | null {
-  if (row.institutionId === UNLISTED_INSTITUTION) {
-    return null;
+function reasonLabel(
+  reason: ExclusionReason,
+  row: ReservePositionRow,
+  guarantee: PositionGuarantee,
+): string {
+  if (reason === "fgc_limit_reached") {
+    return limitReachedLabel(guarantee, assumedIssuerName(row));
   }
-  return row.institutionId ?? matchInstitutionByLabel(row.connectionLabel);
+  if (reason === "institution_unknown" && unlistedIssuer(row)) {
+    return t.ranking.reasons.issuer_unlisted;
+  }
+  return t.ranking.reasons[reason];
 }
 
-function institutionName(row: ReservePositionRow): string | null {
-  const id = resolveInstitutionId(row);
-  return (id === null ? undefined : institutionById(id)?.name) ?? null;
-}
-
-function institutionLabel(row: ReservePositionRow): string {
-  return institutionName(row) ?? row.connectionLabel;
+function reasonsLabel(
+  row: ReservePositionRow,
+  { exclusions, guarantee }: PlacementEvaluation,
+): string {
+  return exclusions.map((reason) => reasonLabel(reason, row, guarantee)).join("; ");
 }
 
 function markEdit(row: ReservePositionRow, evaluation: PlacementEvaluation): ReserveMarkEdit {
   const product = RESERVE_PRODUCTS[evaluation.product];
-  const automaticId = matchInstitutionByLabel(row.connectionLabel);
   return {
     isReserve: row.isReserve,
     liquidity: row.liquidity ?? "unknown",
     institutionChoice: row.institutionId ?? "auto",
     asksLiquidity: product.liquidity === "household",
     asksInstitution: product.guarantee === "deposit" || product.guarantee === "issued",
-    automaticInstitutionName:
-      automaticId === null ? null : (institutionById(automaticId)?.name ?? null),
+    automaticInstitutionName: nameOf(automaticInstitution(row).id),
   };
 }
 
@@ -224,7 +311,7 @@ function placementRow(
       ? interpolate(t.ranking.netYield, "{rate}", formatRate(placementYield.netAnnualPpm))
       : t.yield.unknown,
     taxLabel: taxLabel(evaluation.tax),
-    guaranteeLabel: guaranteeLabel(evaluation.guarantee),
+    guaranteeLabel: guaranteeLabel(evaluation.guarantee, assumedIssuerName(row)),
   };
 }
 
@@ -232,6 +319,7 @@ export function buildPlacementViews(
   rows: readonly ReservePositionRow[],
   rates: ReserveMarketRates,
   today: string,
+  holderEvidence: readonly HolderEvidence[],
 ): { positions: ReservePositionView[]; ranking: PlacementRankingView } {
   const rowsById = new Map(rows.map((row) => [row.accountId, row]));
   const { ranked, excluded } = rankReservePlacements(
@@ -246,7 +334,7 @@ export function buildPlacementViews(
       ratePpm: row.ratePpm,
       spreadPpm: row.spreadPpm,
       acquisitionDate: row.acquisitionDate,
-      holderDocumentHash: row.holderDocumentHash,
+      holderDocumentHash: resolveHolderHash(row, holderEvidence),
       institutionId: resolveInstitutionId(row),
       liquidityMark: row.liquidity,
     })),
@@ -304,7 +392,7 @@ export function buildPlacementViews(
                 accountId: row.accountId,
                 name: row.name,
                 institutionLabel: institutionLabel(row),
-                reasonsLabel: reasonsLabel(evaluation),
+                reasonsLabel: reasonsLabel(row, evaluation),
               },
             ]
           : [];
