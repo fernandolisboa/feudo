@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { member } from "@/modules/auth/schema";
 
+import { countHeldAccount } from "./repeated-accounts";
 import { createSyncUserRepository } from "./repository";
-import { bankAccount, bankConnection } from "./schema";
+import { bankAccount, bankConnection, separateAccountPair } from "./schema";
 import {
   addConnection,
   connectProvider,
@@ -28,7 +29,13 @@ import {
   syncAll,
   type Items,
 } from "./test/listed-items";
-import { joinHousehold, seedHousehold, withTwoUsers, type SeededUser } from "./test/with-two-users";
+import {
+  joinHousehold,
+  seedHousehold,
+  seedUser,
+  withTwoUsers,
+  type SeededUser,
+} from "./test/with-two-users";
 
 import type { Database } from "@/platform/db/client";
 
@@ -577,6 +584,110 @@ describe("a move of the counted copy while another one is being held out for it"
         householdId: householdA,
         heldOutHouseholdId: null,
       });
+    });
+  });
+});
+
+describe("copies held out of one household while something else changes one of them", () => {
+  const joint = { name: "Conjunta", rows: 4 };
+  const items: Items = { [FIRST]: [joint], [OTHER]: [joint], [REMADE]: [joint] };
+
+  async function withThreeCopies(
+    run: (three: {
+      db: Database;
+      ana: SeededUser;
+      caio: SeededUser;
+      householdB: string;
+      connectionId: string;
+      idOf: (itemId: string) => Promise<string>;
+    }) => Promise<void>,
+  ): Promise<void> {
+    await withTwoUsers(async ({ db, userA: ana, userB, householdA, householdB }) => {
+      await joinHousehold(db, userB.id, householdA);
+      const bia = inHouseholdOf(userB, householdA);
+      const caio = await seedUser(db, "Caio", householdA, "member");
+      const counted = await add(db, items, ana, FIRST);
+      if (counted.status !== "ok") {
+        throw new Error(counted.status);
+      }
+      await add(db, items, bia, OTHER);
+      await add(db, items, caio, REMADE);
+      await run({
+        db,
+        ana,
+        caio,
+        householdB,
+        connectionId: counted.connectionId,
+        idOf: async (itemId) => (await accountIn(db, itemId, "Conjunta")).id,
+      });
+    });
+  }
+
+  it("brings back the next copy when the first one's owner has just moved it", async () => {
+    await withThreeCopies(async ({ db, ana, householdB, connectionId, idOf }) => {
+      const movingId = await idOf(OTHER);
+
+      await whileHolding(
+        db,
+        (tx) =>
+          tx
+            .update(bankAccount)
+            .set({ householdId: householdB, heldOutHouseholdId: null, sameAsAccountId: null })
+            .where(eq(bankAccount.id, movingId)),
+        async (release) => {
+          const deletion = deleteConnection(connectionId, ana.session, db);
+          await waitForBlocked(db, 1);
+          release();
+          return deletion;
+        },
+      );
+
+      expect((await accountIn(db, OTHER, "Conjunta")).householdId).toBe(householdB);
+      expect(await accountIn(db, REMADE, "Conjunta")).toMatchObject({
+        householdId: ana.session.householdId,
+        heldOutHouseholdId: null,
+      });
+    });
+  });
+
+  it("records an answer against the copy that became the counted one meanwhile", async () => {
+    await withThreeCopies(async ({ db, ana, caio, idOf }) => {
+      const { householdId } = ana.session;
+      const [firstId, otherId, remadeId] = [
+        await idOf(FIRST),
+        await idOf(OTHER),
+        await idOf(REMADE),
+      ];
+      // Bia's copy is counted and Ana's becomes a copy of it, Caio's with it.
+      await db
+        .update(bankAccount)
+        .set({ householdId, heldOutHouseholdId: null, sameAsAccountId: null })
+        .where(eq(bankAccount.id, otherId));
+
+      const outcome = await whileHolding(
+        db,
+        async (tx) => {
+          await lockHousehold(householdId)(tx);
+          await tx
+            .update(bankAccount)
+            .set({ householdId: null, heldOutHouseholdId: householdId, sameAsAccountId: otherId })
+            .where(eq(bankAccount.id, firstId));
+        },
+        async (release) => {
+          const answer = countHeldAccount(remadeId, caio.session, db);
+          await waitForBlocked(db, 1);
+          release();
+          return answer;
+        },
+      );
+
+      expect(outcome).toMatchObject({ status: "ok" });
+      const separate = (await db.select().from(separateAccountPair)).map((pair) =>
+        [pair.firstAccountId, pair.secondAccountId].toSorted(),
+      );
+      expect(separate).toHaveLength(2);
+      expect(separate).toContainEqual([remadeId, otherId].toSorted());
+      expect(separate).toContainEqual([remadeId, firstId].toSorted());
     });
   });
 });

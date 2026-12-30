@@ -969,26 +969,6 @@ export function createSyncUserRepository(scope: UserScope) {
     },
 
     // Locks the connection, the order a sync takes the two rows in.
-    async lockHeldOutAccount(
-      db: Database,
-      accountId: string,
-    ): Promise<{ householdId: string; sameAsAccountId: string | null } | undefined> {
-      const account = await this.lockAccountToMove(db, accountId);
-      if (!account) {
-        return undefined;
-      }
-      const [held] = await db
-        .select({
-          householdId: bankAccount.heldOutHouseholdId,
-          sameAsAccountId: bankAccount.sameAsAccountId,
-        })
-        .from(bankAccount)
-        .where(eq(bankAccount.id, accountId));
-      return held?.householdId
-        ? { householdId: held.householdId, sameAsAccountId: held.sameAsAccountId }
-        : undefined;
-    },
-
     // The caller holds the membership lock that built the scope.
     async returnHeldOut(
       db: Database,
@@ -1019,13 +999,19 @@ export function createSyncUserRepository(scope: UserScope) {
       return returned?.name ?? null;
     },
 
-    async findHeldOutHouseholdId(db: Database, accountId: string): Promise<string | null> {
-      const [row] = await db
-        .select({ householdId: bankAccount.heldOutHouseholdId })
+    async findHeldOut(
+      db: Database,
+      accountId: string,
+    ): Promise<{ householdId: string; sameAsAccountId: string | null } | undefined> {
+      const [held] = await db
+        .select({
+          householdId: bankAccount.heldOutHouseholdId,
+          sameAsAccountId: bankAccount.sameAsAccountId,
+        })
         .from(bankAccount)
         .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
         .where(and(eq(bankAccount.id, accountId), eq(bankConnection.userId, scope.userId)));
-      return row?.householdId ?? null;
+      return held?.householdId ? { ...held, householdId: held.householdId } : undefined;
     },
 
     // The destination arrives as a scope, and households.lockMembershipScope

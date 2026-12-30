@@ -58,7 +58,7 @@ function RepeatedAccountNotice({
   return (
     <Notice
       action={
-        <div className="mt-2 flex flex-wrap gap-2 sm:mt-0">
+        <div className="mt-2 grid gap-2 sm:mt-0 sm:flex">
           {answers.map(({ action, label, isRunning }) => (
             <form key={label} action={action}>
               <input type="hidden" name="householdId" value={householdId} />
@@ -68,7 +68,9 @@ function RepeatedAccountNotice({
                 type="submit"
                 variant="outline"
                 size="sm"
+                className="w-full sm:w-auto"
                 disabled={isPending}
+                focusableWhenDisabled
                 aria-describedby={questionId}
               >
                 {isRunning ? t.repeated.pending : label}

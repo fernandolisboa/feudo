@@ -95,7 +95,9 @@ describe("RepeatedAccountNotices", () => {
     const buttons = ["Salvando…", t.repeated.separate].map((name) =>
       screen.getByRole("button", { name }),
     );
-    expect(buttons.map((button) => button.hasAttribute("disabled"))).toEqual([true, true]);
+    expect(buttons.map((button) => button.getAttribute("aria-disabled"))).toEqual(["true", "true"]);
+    await press(t.repeated.separate);
+    expect(actions.separateAccountsAction).not.toHaveBeenCalled();
     await act(async () => {
       saving.resolve({ status: "success", message: "Feito." });
       await saving.promise;

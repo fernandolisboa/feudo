@@ -99,7 +99,7 @@ function MoveAccountForm({
         <DialogDescription>{t.connections.moveDialog.description}</DialogDescription>
       </DialogHeader>
 
-      {state.status === "error" ? (
+      {state.status === "error" && (isRepeated || state.repeatedIn === undefined) ? (
         <Alert variant="destructive">
           <AlertDescription>{state.message}</AlertDescription>
         </Alert>

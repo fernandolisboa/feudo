@@ -21,8 +21,8 @@ CREATE INDEX "bank_account_sameAsAccountId_idx" ON "bank_account" USING btree ("
 -- connection (ADR-0005) comes back in the same transaction in which the counted
 -- copy is deleted or leaves the household, however that happens: a deleted
 -- connection or user, a departure, a move. Of several copies one comes back, an
--- open one first, and the others stay out as its copies. One whose owner no longer belongs to the
--- household only stops being held.
+-- open one first, and the others stay out as its copies. One whose owner no
+-- longer belongs to the household only stops being held.
 CREATE FUNCTION "bank_account_give_back_held_out"(gone_id text, still_in text, deleted_connection_id text) RETURNS void AS $$
 DECLARE
   held RECORD;
@@ -60,7 +60,10 @@ BEGIN
         "held_out_household_id" = NULL,
         "same_as_account_id" = NULL
       WHERE "id" = held."id" AND "held_out_household_id" = held."household_id" AND "household_id" IS NULL;
-      heirs := heirs || jsonb_build_object(held."household_id", held."id");
+      -- Nothing came back if its owner moved it while this waited for the row.
+      IF FOUND THEN
+        heirs := heirs || jsonb_build_object(held."household_id", held."id");
+      END IF;
     ELSE
       UPDATE "bank_account" SET "held_out_household_id" = NULL, "same_as_account_id" = NULL
       WHERE "id" = held."id";

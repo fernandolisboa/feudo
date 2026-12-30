@@ -28,8 +28,14 @@ export function CountHeldAccountButton({
       <Button
         type="submit"
         variant="ghost"
+        size="sm"
         disabled={isPending}
-        aria-label={interpolate(t.connections.countHeldActionFor, "{account}", accountName)}
+        focusableWhenDisabled
+        aria-label={
+          isPending
+            ? undefined
+            : interpolate(t.connections.countHeldActionFor, "{account}", accountName)
+        }
       >
         {isPending ? t.connections.countHeldPending : t.connections.countHeldAction}
       </Button>

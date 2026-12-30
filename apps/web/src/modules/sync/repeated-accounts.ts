@@ -388,15 +388,19 @@ export async function countHeldAccount(
   const repository = createSyncUserRepository(userScope(session));
   try {
     return await db.transaction(async (tx): Promise<CountHeldAccountOutcome> => {
-      const householdId = await repository.findHeldOutHouseholdId(tx, accountId);
-      const destination = householdId
-        ? await lockMembershipScope(tx, session.userId, householdId)
+      const found = await repository.findHeldOut(tx, accountId);
+      const destination = found
+        ? await lockMembershipScope(tx, session.userId, found.householdId)
         : null;
-      const held = destination ? await repository.lockHeldOutAccount(tx, accountId) : undefined;
-      if (!destination || held?.householdId !== destination.householdId) {
+      if (!destination || !(await repository.lockAccountToMove(tx, accountId))) {
         return { status: "not_found" };
       }
       const household = createHouseholdAccountsRepository(destination, userScope(session));
+      await household.lockAccounts(tx);
+      const held = await repository.findHeldOut(tx, accountId);
+      if (held?.householdId !== destination.householdId) {
+        return { status: "not_found" };
+      }
       if (held.sameAsAccountId) {
         // From the other copies too: one of them may take the counted one's place.
         for (const otherId of [
