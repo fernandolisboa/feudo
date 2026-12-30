@@ -671,24 +671,24 @@
   }
 }
 
-/* The Contas success message stays on screen above the phone's tabs or the
+/* A success message (ui/toast) stays on screen above the phone's tabs or the
    dock, wherever the person scrolled to. */
-.action-announcement {
+.toast-viewport {
   position: sticky;
   bottom: 72px;
   z-index: 10;
 }
 
-html:has(.app-shell[data-shell="dock"]) .action-announcement {
+html:has(.app-shell[data-shell="dock"]) .toast-viewport {
   bottom: 96px;
 }
 
 @media (min-width: 768px) {
-  .action-announcement {
+  .toast-viewport {
     bottom: 16px;
   }
 
-  html:has(.app-shell[data-shell="dock"]) .action-announcement {
+  html:has(.app-shell[data-shell="dock"]) .toast-viewport {
     bottom: 100px;
   }
 }

@@ -19,11 +19,11 @@ import { initialActionState } from "@/lib/action-state";
 import { MIN_CALENDAR_DATE } from "@/lib/calendar-date";
 import { blockWriteWhenOffline } from "@/lib/offline-writes";
 import { useCloseOnSuccess } from "@/lib/use-close-on-success";
+import { useAnnouncedAction } from "@/ui/toast";
 
 import { relabelAccountAction } from "../actions";
 import type { AccountLabel } from "../repository";
 import { t } from "../strings";
-import { useAnnouncedAction } from "./announcements";
 
 function SharedSinceForm({
   accountId,

@@ -13,10 +13,10 @@ import {
 } from "@/ui/dialog";
 import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { useActionInTransition } from "@/lib/use-action-in-transition";
+import { useAnnouncedAction } from "@/ui/toast";
 
 import { removeCredentialsAction } from "../actions";
 import { t } from "../strings";
-import { useAnnouncedAction } from "./announcements";
 
 export function RemoveCredentialsDialog() {
   const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();

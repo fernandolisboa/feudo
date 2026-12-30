@@ -183,6 +183,10 @@ progress), PlacementRanking (ranked rows
 with reasons, plus "também avaliados"), SectionTabs (the parts of a destination),
 BankChoice (verdict, reasons, best argument against, inputs used, model and prompt version).
 
+Success messages (`ui/toast`, on the Toast primitive): one at a time, a hairline panel with no
+shadow, stuck above the phone tabs or the dock; it stays until dismissed or the next action, and
+its always-mounted status region is heard while a dialog is open.
+
 ## States
 
 - **Loading**: skeleton bars in `--surface-2` matching the final layout; never spinners over data.

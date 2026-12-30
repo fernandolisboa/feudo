@@ -19,11 +19,11 @@ import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
+import { useAnnouncedAction } from "@/ui/toast";
 
 import { renameConnectionAction } from "../actions";
 import { t } from "../strings";
 import { INSTITUTION_NAME_MAX_LENGTH } from "../validation";
-import { useAnnouncedAction } from "./announcements";
 import { catchRejectedRequest } from "./catch-rejected-request";
 
 type RenameConnectionDialogProps = { connectionId: string; institutionName: string };

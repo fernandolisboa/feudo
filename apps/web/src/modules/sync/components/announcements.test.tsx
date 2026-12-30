@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { interpolate } from "@/lib/interpolate";
+import { Announcements, toastStrings } from "@/ui/toast";
 
 import { t } from "../strings";
 
@@ -19,11 +22,13 @@ const actions = vi.hoisted(() => ({
 vi.mock("../actions", () => actions);
 
 import { AccountRowActions } from "./account-row-actions";
-import { Announcements } from "./announcements";
+import { AddConnectionDialog } from "./add-connection-dialog";
 import { DeleteConnectionDialog } from "./delete-connection-dialog";
 import { ManualSyncControl } from "./manual-sync-control";
+import { MoveAccountDialog } from "./move-account-dialog";
 import { RemoveCredentialsDialog } from "./remove-credentials-dialog";
 import { RenameConnectionDialog } from "./rename-connection-dialog";
+import { ReplaceItemDialog } from "./replace-item-dialog";
 
 afterEach(() => {
   cleanup();
@@ -177,13 +182,110 @@ describe("success messages on Contas", () => {
     expect(region().textContent).toBe("");
   });
 
+  it("replaces an older message with the new one", async () => {
+    actions.renameConnectionAction
+      .mockResolvedValueOnce(success("Primeira."))
+      .mockResolvedValueOnce(success("Segunda."));
+    renderScreen();
+    await rename();
+
+    await rename();
+
+    expect(region().textContent).toBe("Segunda.");
+  });
+
+  it("offers the dismiss button to the keyboard and to screen readers", async () => {
+    actions.renameConnectionAction.mockResolvedValue(success(t.connections.renameDialog.renamed));
+    renderScreen();
+    await rename();
+
+    const dismiss = screen.getByRole("button", { name: "Dispensar aviso" });
+
+    expect(dismiss.tabIndex).toBe(0);
+    expect(dismiss.closest("[aria-hidden=true]")).toBeNull();
+  });
+
   it("can be dismissed", async () => {
     actions.renameConnectionAction.mockResolvedValue(success(t.connections.renameDialog.renamed));
     renderScreen();
     await rename();
 
-    await press(t.announcement.dismiss);
+    await press(toastStrings.ptBR.dismiss);
 
     expect(region().textContent).toBe("");
+  });
+});
+
+describe("success messages of the connection dialogs", () => {
+  const ITEM_ID = "11111111-2222-4333-8444-555555555555";
+
+  async function fillItemIdAndConsent(label: string) {
+    fireEvent.change(await screen.findByLabelText(label), { target: { value: ITEM_ID } });
+    fireEvent.click(screen.getByRole("checkbox", { name: t.consent.checkbox }));
+  }
+
+  async function announced(message: string) {
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(region().textContent).toContain(message);
+    });
+  }
+
+  it("announces an added connection", async () => {
+    const message = t.connections.addDialog.added;
+    actions.addConnectionAction.mockResolvedValue(success(message));
+    render(
+      <Announcements>
+        <AddConnectionDialog householdId="house-a" />
+      </Announcements>,
+    );
+
+    await press(t.connections.addAction);
+    await fillItemIdAndConsent(t.connections.addDialog.itemIdLabel);
+    await press(t.connections.addDialog.submit);
+
+    await announced(message);
+  });
+
+  it("announces a moved account", async () => {
+    const message = t.connections.moveDialog.moved;
+    actions.moveAccountAction.mockResolvedValue(success(message));
+    render(
+      <Announcements>
+        <MoveAccountDialog
+          accountId="acc-1"
+          accountName="Conta"
+          destinations={[{ id: "house-b", name: "Casa B" }]}
+        />
+      </Announcements>,
+    );
+
+    await press(/Conta$/);
+    await press(t.connections.moveDialog.submit);
+
+    await announced(message);
+  });
+
+  it("announces a replaced Item ID with what was closed and added", async () => {
+    const message = [
+      interpolate(t.connections.replaceItemDialog.closed, "{list}", "2 contas"),
+      interpolate(t.connections.replaceItemDialog.arrived, "{list}", "1 conta"),
+    ].join(" ");
+    actions.replaceConnectionItemAction.mockResolvedValue(success(message));
+    render(
+      <Announcements>
+        <ReplaceItemDialog
+          connectionId="conn-1"
+          institutionName="Banco Exemplo"
+          householdName="Casa A"
+        />
+      </Announcements>,
+    );
+
+    await press(/^Trocar Item ID /);
+    await fillItemIdAndConsent(t.connections.replaceItemDialog.itemIdLabel);
+    await press(t.connections.replaceItemDialog.submit);
+
+    await announced(message);
   });
 });
