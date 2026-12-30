@@ -36,6 +36,8 @@ function account(overrides: Partial<NormalizedAccount> = {}): NormalizedAccount 
     rateType: null,
     dueDate: null,
     acquisitionDate: null,
+    issuerName: null,
+    issuerCnpj: null,
     ...overrides,
   };
 }
@@ -249,6 +251,31 @@ describe("sync user-scoped repository isolation (integration)", () => {
       );
 
       expect(await stored()).toEqual([{ id: before?.id, ratePpm: 100_000, spreadPpm: 50_000 }]);
+    });
+  });
+
+  it("stores the provider's issuer and updates it on the next sync", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const repository = createSyncUserRepository(userA.scope);
+      const connectionId = await connectFor(db, userA, {
+        accounts: [account({ type: "investment" })],
+      });
+      const stored = () =>
+        db
+          .select({ issuerName: bankAccount.issuerName, issuerCnpj: bankAccount.issuerCnpj })
+          .from(bankAccount)
+          .where(eq(bankAccount.connectionId, connectionId));
+      const issuer = { issuerName: "Banco Fictício S.A.", issuerCnpj: "11222333000181" };
+      expect(await stored()).toEqual([{ issuerName: null, issuerCnpj: null }]);
+
+      await repository.upsertAccounts(
+        db,
+        connectionId,
+        [account({ type: "investment", ...issuer })],
+        { syncedAt: new Date() },
+      );
+
+      expect(await stored()).toEqual([issuer]);
     });
   });
 

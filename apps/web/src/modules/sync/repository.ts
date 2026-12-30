@@ -470,6 +470,8 @@ export function createSyncUserRepository(scope: UserScope) {
               rateType: account.rateType,
               dueDate: account.dueDate,
               acquisitionDate: account.acquisitionDate,
+              issuerName: account.issuerName,
+              issuerCnpj: account.issuerCnpj,
               syncedAt: options.syncedAt,
             })),
           )
@@ -487,6 +489,8 @@ export function createSyncUserRepository(scope: UserScope) {
               rateType: sql`excluded.rate_type`,
               dueDate: sql`excluded.due_date`,
               acquisitionDate: sql`excluded.acquisition_date`,
+              issuerName: sql`excluded.issuer_name`,
+              issuerCnpj: sql`excluded.issuer_cnpj`,
               syncedAt: sql`excluded.synced_at`,
               closedAt: sql`null`,
             },

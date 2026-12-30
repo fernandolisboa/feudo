@@ -128,6 +128,8 @@ export function normalizeAccount(
       rateType: null,
       dueDate: null,
       acquisitionDate: null,
+      issuerName: null,
+      issuerCnpj: null,
     },
     "accounts",
   );
@@ -196,10 +198,17 @@ function ratesOf(
   }
 }
 
-export function normalizeInvestment(
-  investment: PluggyInvestment,
-  hasher: DocumentHasher,
-): NormalizedAccount {
+// Postgres text refuses the NUL character, which would fail the whole sync.
+function issuerNameOf(issuer: string | null | undefined): string | null {
+  return issuer?.replaceAll("\u0000", "").trim() || null;
+}
+
+function issuerCnpjOf(cnpj: string | null | undefined): string | null {
+  const digits = cnpj?.replace(/[\s./-]/g, "") ?? "";
+  return /^\d{14}$/.test(digits) ? digits : null;
+}
+
+export function normalizeInvestment(investment: PluggyInvestment): NormalizedAccount {
   const rateType = rateTypeOf(investment);
   return normalizeOrThrow(
     normalizedAccountSchema,
@@ -211,11 +220,13 @@ export function normalizeInvestment(
       name: investment.name,
       balanceCentavos: decimalToCentavos(investment.balance),
       currency: currencyOf(investment.currencyCode),
-      holderDocumentHash: hashOrNull(hasher, investment.taxNumber),
+      holderDocumentHash: null,
       ...ratesOf(investment, rateType),
       rateType,
       dueDate: isoDateOnly(investment.dueDate),
       acquisitionDate: isoDateOnly(investment.purchaseDate),
+      issuerName: issuerNameOf(investment.issuer),
+      issuerCnpj: issuerCnpjOf(investment.issuerCNPJ),
     },
     "investments",
   );

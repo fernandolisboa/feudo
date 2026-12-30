@@ -175,6 +175,8 @@ export const bankAccount = pgTable(
     spreadPpm: integer("spread_ppm"),
     dueDate: date("due_date", { mode: "string" }),
     acquisitionDate: date("acquisition_date", { mode: "string" }),
+    issuerName: text("issuer_name"),
+    issuerCnpj: text("issuer_cnpj"),
     syncedAt: timestamp("synced_at", { withTimezone: true }).notNull(),
     // First successful sync that no longer listed the account (#102); cleared
     // when it is listed again.

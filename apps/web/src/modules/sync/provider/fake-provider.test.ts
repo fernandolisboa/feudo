@@ -55,7 +55,7 @@ describe("createFakeProvider", () => {
     expect(accounts).toHaveLength(4);
     expect(accounts.every((account) => Number.isInteger(account.balanceCentavos))).toBe(true);
     const positions = await fake.listInvestmentPositions(FAKE_ITEM_CORRETORA_FIXTURE);
-    expect(positions).toHaveLength(1);
+    expect(positions).toHaveLength(2);
     expect(positions[0]?.type).toBe("investment");
     await expect(fake.listAccounts("unknown")).resolves.toEqual([]);
   });

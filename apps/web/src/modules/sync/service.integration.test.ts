@@ -557,7 +557,7 @@ describe("addConnection, removeCredentials, deleteConnection, relabelAccount (in
         deps,
       );
 
-      expect(outcome).toMatchObject({ status: "ok", accountsCount: 1 });
+      expect(outcome).toMatchObject({ status: "ok", accountsCount: 2 });
       const connections = await createSyncUserRepository(userA.scope).listConnections(db);
       expect(connections.map((connection) => connection.institutionName)).toEqual([
         "Banco Fixture",

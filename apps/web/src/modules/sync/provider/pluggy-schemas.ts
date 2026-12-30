@@ -48,7 +48,9 @@ export const pluggyInvestmentSchema = z
     issueDate: isoDateTime.nullable().optional(),
     status: z.string().nullable().optional(),
     owner: z.string().nullable().optional(),
-    taxNumber: z.string().nullable().optional(),
+    // Enrichment only: a value of the wrong kind is dropped, never fails the sync.
+    issuer: z.string().nullable().optional().catch(null),
+    issuerCNPJ: z.string().nullable().optional().catch(null),
   })
   .loose();
 export type PluggyInvestment = z.infer<typeof pluggyInvestmentSchema>;
