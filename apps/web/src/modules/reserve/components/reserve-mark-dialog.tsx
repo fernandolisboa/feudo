@@ -16,6 +16,7 @@ import {
 import { Label } from "@/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { Switch } from "@/ui/switch";
+import { useAnnouncedAction } from "@/ui/toast";
 import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
@@ -87,10 +88,8 @@ function ReserveMarkForm({
   holdWhile: (isPending: boolean) => void;
 }) {
   const [isReserve, setIsReserve] = useState(edit.isReserve);
-  const [state, formAction, isPending] = useActionState(
-    updateReserveMarkAction,
-    initialActionState,
-  );
+  const announcedUpdate = useAnnouncedAction(updateReserveMarkAction);
+  const [state, formAction, isPending] = useActionState(announcedUpdate, initialActionState);
   const institutionItems = [
     {
       value: "auto",
