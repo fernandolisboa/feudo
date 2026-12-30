@@ -14,6 +14,7 @@ const rowArbitrary = fc.record({
   amountCentavos: fc.integer({ min: 1, max: 4 }),
   currency: fc.constant("BRL"),
   date: fc.integer({ min: 1, max: 20 }).map((day) => `2026-01-${String(day).padStart(2, "0")}`),
+  occurredAt: fc.constant(null),
   description: fc.constantFrom("PADARIA", "MERCADO", "PIX JOAO", ""),
 });
 

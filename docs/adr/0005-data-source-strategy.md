@@ -109,6 +109,8 @@ A Meu Pluggy authorization granted again can create another item, with new accou
 
 ## Amendment 2026-12-30: the same account through another connection
 
+_The evidence, the refusal when adding, the refusal when moving and what happens to a pair already counted were replaced the same day by the second amendment below._
+
 A connection made again at Meu Pluggy has a new Item ID whose accounts and transactions have new ids, and a joint account can be connected by both people. Comparing Item IDs alone stored and counted such accounts twice. Accounts are now compared by what they hold (`findSameAccounts`, `@feudo/core`), over the twelve-month window.
 
 - Evidence `rows`: same type and currency, not an investment, at least three incoming rows paired with stored ones and at least 70% of the stored rows from the incoming account's first day on paired. The holder is ignored, since a joint account carries either one.
@@ -124,3 +126,24 @@ A connection made again at Meu Pluggy has a new Item ID whose accounts and trans
 - The wizard treats an Item ID already on one of the user's connections as saved credentials, not as a refusal.
 - Carrying choices to replacements (2026-12-29) now also pairs k removed rows with exactly k live ones that nothing tells apart on each side, in a stable order. Such a group is carried whole when any of its pairs is new in the run, since replacements can arrive over several syncs; a pair an earlier run already carried is left out, so a choice cleared since stays cleared. A link does not move onto a pair the household dismissed. Limit: a choice made and cleared on a replacement before the group completes leaves no trace, so the original one is carried onto it.
 - An item still `UPDATING` is refused when added, as when swapped, before its accounts are read: a remade one could list too few rows to be recognized. Nothing is stored; the wizard keeps the credentials it saved.
+
+## Amendment 2026-12-30 (second): a repeated account is answered, not guessed for good
+
+The first rules failed both ways. A quiet joint account connected by both people, one or two rows and each copy with its own CPF, counted twice with nobody told, and stayed so after its transactions could prove it, because an account the connection already held was never judged again. Two different accounts that receive the same deposit on the same days were taken for one, with no way past it, and one repeated account refused a whole connection that also brought new ones.
+
+**Evidence.** Both sides are weighed: at least 70% of the rows each side should hold in the days both cover are paired, a row on or after the other side's last day not being expected there yet. Two rows whose provider clocks disagree are not paired evidence; a whole number of hours apart is the same time in another time zone, and a round minute is no clock at all.
+
+- `proven`: not an investment, both sides agree, and the pairs are distinctive: three different amounts, or two exact instants at different times of day. One amount repeated proves nothing, however often it comes.
+- `possible`: the household's copy is open, both sides agree, and either the same product, name and dates with the same non-zero balance, a dated investment or a paired row, or the same non-zero balance with a paired row.
+- The holder is ignored in both: each person's copy of a joint account carries that person's document.
+- "Trocar Item ID" needs the same distinctive pairs, or the same product, name, dates and balance with one paired row. The same deposits in another bank no longer pass, and some genuine quiet items are refused.
+
+**What happens.**
+
+- Adding a connection still asks when the user's own connections already have one of its accounts, and the confirmation now works for both answers: `proven` accounts stay out and everything else is added; accounts only `possible` are recorded as different ones. Moving a `proven` account into a household that has it asks the same way.
+- Every write of a connection (adding, swapping, daily and manual sync) compares all its accounts with the other connections' in the same household, after its rows are stored. A new account that is `proven` stays out. Between two already counted, the newer one leaves, and only when its own connection is the one being written, so no sync changes a connection it did not lock. A pair whose older copy is closed is left as it is.
+- Contas lists every pair of open accounts that is `proven` or `possible`, computed when the page loads, until a member answers. "É a mesma conta" leaves the newer one out. "São contas diferentes" records the pair (`separate_account_pair`, household-scoped) and neither is asked about or held out for the other again.
+- Any member can answer for either person's account, because either sees the total counted twice and nothing is erased. The answer is accepted only for a pair the comparison itself finds, so it is not a way to take someone's account out. The owner of the account left out can undo it ("Contar como outra conta").
+- An account left out keeps which household it is out of and of which account it is a copy (`held_out_household_id`, `same_as_account_id`), so its row says why. It comes back in the same transaction in which the counted copy is deleted or leaves the household, by whatever path (`bank_account_release_held_out`, migration `0046`): the paths include cascades no service runs in. Of several copies one comes back and the others become copies of it. A copy whose owner no longer belongs to the household only stops being held.
+
+**Accepted.** A person with two genuinely identical-looking investments at two banks is asked once. A `proven` match can still be wrong for two accounts fed the same three amounts on the same days; it is undone on its row. The comparison is not cached: it reads the window's rows of accounts whose type and currency another connection also has.

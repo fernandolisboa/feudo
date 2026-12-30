@@ -4,6 +4,7 @@ export type HolderEvidence = {
   connectionId: string;
   userId: string;
   holderDocumentHash: string | null;
+  isCompany: boolean;
 };
 
 function onlyHash(evidence: readonly HolderEvidence[]): string | null {
@@ -26,9 +27,19 @@ export function resolveHolderHash(
   },
   evidence: readonly HolderEvidence[],
 ): string | null {
+  if (position.holderDocumentHash !== null) {
+    return position.holderDocumentHash;
+  }
+  const beside = evidence.filter((entry) => entry.connectionId === position.connectionId);
+  // Beside a company's account the position may be the company's, which has a
+  // limit of its own.
+  if (beside.some((entry) => entry.isCompany)) {
+    return null;
+  }
   return (
-    position.holderDocumentHash ??
-    onlyHash(evidence.filter((entry) => entry.connectionId === position.connectionId)) ??
-    onlyHash(evidence.filter((entry) => entry.userId === position.connectionUserId))
+    onlyHash(beside) ??
+    onlyHash(
+      evidence.filter((entry) => entry.userId === position.connectionUserId && !entry.isCompany),
+    )
   );
 }

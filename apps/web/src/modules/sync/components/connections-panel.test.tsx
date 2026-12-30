@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "../strings";
 
 vi.mock("../actions", () => ({
   addConnectionAction: vi.fn(),
+  countHeldAccountAction: vi.fn(),
   deleteConnectionAction: vi.fn(),
   moveAccountAction: vi.fn(),
   removeCredentialsAction: vi.fn(),
@@ -13,8 +14,9 @@ vi.mock("../actions", () => ({
   replaceConnectionItemAction: vi.fn(),
 }));
 
+import { countHeldAccountAction } from "../actions";
 import { ConnectionsPanel } from "./connections-panel";
-import type { ConnectionSummary, OwnedAccount } from "../repository";
+import type { ConnectionSummary, HeldOutAccount, OwnedAccount } from "../repository";
 
 afterEach(() => {
   cleanup();
@@ -39,6 +41,7 @@ const assigned: OwnedAccount = {
   type: "checking",
   householdId: "house-a",
   householdName: "Casa A",
+  heldOut: null,
 };
 
 const unassigned: OwnedAccount = {
@@ -48,6 +51,7 @@ const unassigned: OwnedAccount = {
   type: "savings",
   householdId: null,
   householdName: null,
+  heldOut: null,
 };
 
 function renderPanel(ownHouseholds: { id: string; name: string }[]) {
@@ -85,6 +89,74 @@ describe("ConnectionsPanel accounts", () => {
 
     expect(screen.queryByRole("button", { name: "Mover Conta corrente" })).toBeNull();
     expect(screen.getByRole("button", { name: "Mover Poupança" })).toBeDefined();
+  });
+});
+
+describe("ConnectionsPanel account left out of a household", () => {
+  const sameAs = { institutionName: "Inter", personName: "Ana", isOwn: false, closed: false };
+  const renderHeld = (heldOut: Partial<HeldOutAccount>) => {
+    render(
+      <ConnectionsPanel
+        householdId="house-a"
+        connections={[connection]}
+        ownedAccounts={[
+          {
+            ...unassigned,
+            heldOut: { householdId: "house-a", householdName: "Casa A", sameAs, ...heldOut },
+          },
+        ]}
+        ownHouseholds={[
+          { id: "house-a", name: "Casa A" },
+          { id: "house-b", name: "Casa B" },
+        ]}
+        hasCredentials
+        credentialsSavedAt={new Date("2026-09-01T00:00:00Z")}
+        timeZone="America/Sao_Paulo"
+      />,
+    );
+  };
+
+  it.each([
+    [{}, "Fora de Casa A: é a conta que Ana conectou em Inter."],
+    [
+      { sameAs: { ...sameAs, closed: true } },
+      "Fora de Casa A: é a conta que Ana conectou em Inter, lá encerrada.",
+    ],
+    [{ sameAs: { ...sameAs, isOwn: true } }, "Fora de Casa A: é a conta da sua conexão Inter."],
+    [
+      { sameAs: { ...sameAs, isOwn: true, closed: true } },
+      "Fora de Casa A: é a conta da sua conexão Inter, lá encerrada.",
+    ],
+    [{ sameAs: null }, "Fora de Casa A, para não contar duas vezes."],
+  ])("says why on its row (%o)", (heldOut, text) => {
+    renderHeld(heldOut);
+
+    expect(screen.getByText(text)).toBeDefined();
+    expect(screen.queryByText(t.connections.accountUnassigned)).toBeNull();
+  });
+
+  it("counts it again from its row", async () => {
+    vi.mocked(countHeldAccountAction).mockResolvedValue({ status: "success", message: "ok" });
+    renderHeld({});
+
+    await act(async () => {
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Contar como outra conta: Poupança" }),
+      );
+    });
+
+    const form = vi.mocked(countHeldAccountAction).mock.lastCall?.[1];
+    expect(form?.get("accountId")).toBe("acc-unassigned");
+  });
+
+  it("offers Mover only to the households it is not out of", async () => {
+    renderHeld({});
+
+    fireEvent.click(screen.getByRole("button", { name: "Mover Poupança" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Casa B")).toBeDefined();
+    expect(within(dialog).queryByText("Casa A")).toBeNull();
   });
 });
 

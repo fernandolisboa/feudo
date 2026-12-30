@@ -18,7 +18,6 @@ import {
   shiftIsoDate,
   type ReconnectedAccount,
   type ReconnectedAccountMatch,
-  type SameAccountEvidence,
   type StoredReconnectedAccount,
 } from "@feudo/core";
 
@@ -66,6 +65,14 @@ import {
   type DataProviderKind,
   type SyncUserRepository,
 } from "./repository";
+import {
+  applyOwnAnswer,
+  findOwnRepeats,
+  settleRepeatedAccounts,
+  type HouseholdOverlap,
+  type OwnRepeats,
+  type SettledAccounts,
+} from "./repeated-accounts";
 import { scopeForUser, userScope } from "./scope";
 import type { ConnectionSyncFailure } from "./sync-status";
 import { reachedRepeatedFailure, shouldNarrowFirstSync } from "./sync-status";
@@ -218,18 +225,12 @@ async function reserveAuthAttempt(repository: SyncUserRepository, db: Database):
   return recent <= AUTH_ATTEMPTS_PER_WINDOW;
 }
 
-export type LookAlikeAccount = { accountName: string; personName: string };
-
-// An account left in no household because another connection already brought it there.
-export type HeldAccount = LookAlikeAccount & { holderClosed: boolean };
-
-// The accounts a connection brought that the household already had: proven by
-// their transactions and held out, or only alike and let in.
-export type HouseholdOverlap = { heldOut: HeldAccount[]; lookAlikes: LookAlikeAccount[] };
-
-type SameAccountsRefusal = {
+// Accounts the user already has through another of their connections: proven
+// the same, or only alike.
+export type SameAccountsRefusal = {
   status: "same_connection" | "similar_connection";
   institutionName: string;
+  accountNames: string[];
 };
 
 type ItemRefusal =
@@ -469,103 +470,6 @@ function incomingAccounts(snapshot: ConnectionSnapshot): ReconnectedAccount[] {
   }));
 }
 
-type OverlapByProviderId = {
-  heldOut: (HeldAccount & { providerAccountId: string })[];
-  lookAlikes: LookAlikeAccount[];
-};
-
-// Among the accounts new to a connection: one it already has is never judged
-// again. Only inside a transaction.
-async function findHouseholdOverlap(
-  repository: SyncUserRepository,
-  db: DatabaseOrTransaction,
-  connection: Pick<ConnectionToSync, "id" | "userId">,
-  snapshot: ConnectionSnapshot,
-  now: Date,
-): Promise<OverlapByProviderId> {
-  const none: OverlapByProviderId = { heldOut: [], lookAlikes: [] };
-  const known = await repository.listProviderAccountIds(db, connection.id);
-  const added = incomingAccounts(snapshot).filter((account) => !known.has(account.key));
-  if (added.length === 0) {
-    return none;
-  }
-  const householdId = await repository.findDefaultHouseholdId(db, connection.id);
-  const destination = householdId
-    ? await lockMembershipScope(db, connection.userId, householdId)
-    : null;
-  if (!destination) {
-    return none;
-  }
-  const accounts = createHouseholdAccountsRepository(destination, scopeForUser(connection.userId));
-  await accounts.lockAccounts(db);
-  const stored = await accounts.listAccountsToCompare(db, {
-    like: added,
-    since: transactionsSince(now, null),
-    excludingConnectionId: connection.id,
-  });
-  const heldOut = pairAccounts(stored, added, "rows").map(({ holder, account }) => ({
-    providerAccountId: account.key,
-    accountName: account.name,
-    personName: holder.connectedByName,
-    holderClosed: holder.account.closed,
-  }));
-  const heldIds = new Set(heldOut.map((each) => each.providerAccountId));
-  // Not the user's own: adding a connection already asked about those.
-  const lookAlikes = pairAccounts(
-    stored.filter((each) => each.connectedByUserId !== connection.userId),
-    added.filter((account) => !heldIds.has(account.key)),
-    "attributes",
-  ).map(({ holder, account }) => ({
-    accountName: account.name,
-    personName: holder.connectedByName,
-  }));
-  return { heldOut, lookAlikes };
-}
-
-function pairAccounts(
-  stored: readonly ComparableAccount[],
-  incoming: readonly ReconnectedAccount[],
-  evidence: SameAccountEvidence,
-): { holder: ComparableAccount; account: ReconnectedAccount }[] {
-  return findSameAccounts(
-    stored.map((each) => each.account),
-    incoming,
-  ).flatMap((pair) => {
-    const holder = stored.find((each) => each.account.key === pair.storedKey);
-    const account = incoming.find((each) => each.key === pair.incomingKey);
-    return pair.evidence === evidence && holder && account ? [{ holder, account }] : [];
-  });
-}
-
-async function upsertSnapshotAccounts(
-  repository: SyncUserRepository,
-  db: DatabaseOrTransaction,
-  connection: Pick<ConnectionToSync, "id" | "userId">,
-  snapshot: ConnectionSnapshot,
-  now: Date,
-): Promise<{ accountsCount: number } & HouseholdOverlap> {
-  const { heldOut, lookAlikes } = await findHouseholdOverlap(
-    repository,
-    db,
-    connection,
-    snapshot,
-    now,
-  );
-  const accountsCount = await repository.upsertAccounts(db, connection.id, snapshot.accounts, {
-    syncedAt: now,
-    unassigned: new Set(heldOut.map((each) => each.providerAccountId)),
-  });
-  return {
-    accountsCount,
-    heldOut: heldOut.map(({ accountName, personName, holderClosed }) => ({
-      accountName,
-      personName,
-      holderClosed,
-    })),
-    lookAlikes,
-  };
-}
-
 // What a successful read of a connection stores, inside the caller's
 // transaction and after it locked the connection.
 async function writeSnapshot(
@@ -575,15 +479,10 @@ async function writeSnapshot(
   snapshot: ConnectionSnapshot,
   removed: Removals,
   read: { now: Date; providerUpdatedAt: Date | null },
-): Promise<HouseholdOverlap> {
+): Promise<SettledAccounts> {
   const { now } = read;
-  const { heldOut, lookAlikes } = await upsertSnapshotAccounts(
-    repository,
-    db,
-    connection,
-    snapshot,
-    now,
-  );
+  const known = new Set((await repository.listAccountIdsByProvider(db, connection.id)).keys());
+  await repository.upsertAccounts(db, connection.id, snapshot.accounts, { syncedAt: now });
   await repository.closeUnlistedAccounts(
     db,
     connection.id,
@@ -600,12 +499,13 @@ async function writeSnapshot(
     removedAt: now,
   });
   await carryToReplacements(repository, db, connection, now);
+  const settled = await settleRepeatedAccounts(repository, db, connection, known, now);
   await repository.markSynced(db, connection.id, {
     syncedAt: now,
     error: null,
     providerUpdatedAt: read.providerUpdatedAt,
   });
-  return { heldOut, lookAlikes };
+  return settled;
 }
 
 // The first read of an item. A listing too long to page through on the usual
@@ -635,30 +535,14 @@ async function readNewItem(
   }
 }
 
-async function findOwnClash(
-  repository: SyncUserRepository,
-  db: DatabaseOrTransaction,
-  snapshot: ConnectionSnapshot,
-  now: Date,
-): Promise<SameAccountsRefusal | undefined> {
-  const incoming = incomingAccounts(snapshot);
-  if (incoming.length === 0) {
-    return undefined;
-  }
-  const own = await repository.listAccountsToCompare(db, {
-    like: incoming,
-    since: transactionsSince(now, null),
-  });
-  const pairs = findSameAccounts(
-    own.map((each) => each.account),
-    incoming,
-  );
-  const pair = pairs.find((each) => each.evidence === "rows") ?? pairs[0];
-  const holder = own.find((each) => each.account.key === pair?.storedKey);
-  return pair && holder
+function repeatsRefusal({ proven, possible }: OwnRepeats): SameAccountsRefusal | undefined {
+  const repeated = proven.length > 0 ? proven : possible;
+  const [first] = repeated;
+  return first
     ? {
-        status: pair.evidence === "rows" ? "same_connection" : "similar_connection",
-        institutionName: holder.institutionName,
+        status: proven.length > 0 ? "same_connection" : "similar_connection",
+        institutionName: first.holder.institutionName,
+        accountNames: repeated.map((each) => each.accountName),
       }
     : undefined;
 }
@@ -723,9 +607,11 @@ async function establishConnection(
       if (raced) {
         return raced;
       }
-      const clash = await findOwnClash(repository, tx, snapshot, syncedAt);
-      if (clash && (clash.status === "same_connection" || !input.confirmedSeparate)) {
-        return clash;
+      const incoming = incomingAccounts(snapshot);
+      const repeats = await findOwnRepeats(repository, tx, incoming, syncedAt);
+      const refusal = repeatsRefusal(repeats);
+      if (refusal && !input.confirmedSeparate) {
+        return refusal;
       }
       const connectionId = await repository.createConnection(tx, {
         provider: PROVIDER_KIND,
@@ -735,14 +621,19 @@ async function establishConnection(
         consentId: input.consentId,
         defaultHousehold: input.household,
       });
-      const stored = await upsertSnapshotAccounts(
+      const connection = { id: connectionId, userId: input.userId };
+      const accountsCount = await repository.upsertAccounts(tx, connectionId, snapshot.accounts, {
+        syncedAt,
+      });
+      await repository.upsertTransactions(tx, connectionId, snapshot.transactions, { syncedAt });
+      const ownHeld = await applyOwnAnswer(repository, tx, connection, repeats);
+      const { heldOut, lookAlikes } = await settleRepeatedAccounts(
         repository,
         tx,
-        { id: connectionId, userId: input.userId },
-        snapshot,
+        connection,
+        new Set(),
         syncedAt,
       );
-      await repository.upsertTransactions(tx, connectionId, snapshot.transactions, { syncedAt });
       await repository.markSynced(tx, connectionId, {
         syncedAt,
         error: null,
@@ -751,7 +642,13 @@ async function establishConnection(
       if (narrowedSince) {
         await repository.narrowFirstSync(tx, connectionId, narrowedSince);
       }
-      return { status: "ok", connectionId, ...stored };
+      return {
+        status: "ok",
+        connectionId,
+        accountsCount,
+        heldOut: [...ownHeld, ...heldOut],
+        lookAlikes,
+      };
     });
   } catch {
     return (await alreadyConnected(db)) ?? { status: "failed" };
@@ -951,6 +848,7 @@ function replacementChanges(
   held: readonly StoredReconnectedAccount[],
   incoming: readonly ReconnectedAccount[],
   matches: readonly ReconnectedAccountMatch[],
+  heldIds: ReadonlySet<string>,
 ): { closed: AccountCounts; arrived: AccountCounts } {
   const matchedStored = new Set(matches.map((match) => match.storedKey));
   const matchedIncoming = new Set(matches.map((match) => match.incomingKey));
@@ -965,7 +863,10 @@ function replacementChanges(
     ),
     arrived: countAccounts(
       incoming.filter(
-        (account) => !matchedIncoming.has(account.key) && !storedKeys.has(account.key),
+        (account) =>
+          !matchedIncoming.has(account.key) &&
+          !storedKeys.has(account.key) &&
+          !heldIds.has(account.key),
       ),
     ),
   };
@@ -1064,7 +965,7 @@ export async function replaceConnectionItem(
           providerAccountId: account.incomingKey,
           providerTransactionIds: account.missing,
         }));
-      const overlap = await writeSnapshot(
+      const { heldOut, lookAlikes, heldIds } = await writeSnapshot(
         repository,
         tx,
         { id: connection.id, userId: session.userId },
@@ -1072,7 +973,12 @@ export async function replaceConnectionItem(
         { found: [], removals },
         { now, providerUpdatedAt: institution.lastUpdatedAt },
       );
-      return { status: "ok", ...replacementChanges(held, incoming, match.accounts), ...overlap };
+      return {
+        status: "ok",
+        ...replacementChanges(held, incoming, match.accounts, heldIds),
+        heldOut,
+        lookAlikes,
+      };
     });
   } catch (error) {
     if (error instanceof ConnectionNotOwnedError) {
@@ -1175,7 +1081,7 @@ export type MoveAccountOutcome =
   | SimpleOutcome<"ok" | "not_found" | "not_member" | "failed">
   | { status: "already_in_household"; personName: string; holderClosed: boolean };
 
-async function findHolderThere(
+async function findHoldersThere(
   repository: SyncUserRepository,
   db: DatabaseOrTransaction,
   destination: HouseholdScope,
@@ -1183,26 +1089,26 @@ async function findHolderThere(
   accountId: string,
   account: AccountToMove,
   now: Date,
-): Promise<ComparableAccount | undefined> {
+): Promise<ComparableAccount[]> {
   const household = createHouseholdAccountsRepository(destination, scopeForUser(userId));
   await household.lockAccounts(db);
   const comparison = { like: [account], since: transactionsSince(now, null) };
   const [moving] = await repository.listAccountsToCompare(db, { ...comparison, accountId });
   if (!moving) {
-    return undefined;
+    return [];
   }
   const held = await household.listAccountsToCompare(db, {
     ...comparison,
     excludingConnectionId: account.connectionId,
   });
-  // Both ways: either one may have stopped syncing before the other.
-  const holders = held.filter((each) =>
-    [
-      ...findSameAccounts([each.account], [moving.account]),
-      ...findSameAccounts([moving.account], [each.account]),
-    ].some((pair) => pair.evidence === "rows"),
-  );
-  return holders.find((each) => !each.account.closed) ?? holders[0];
+  const apart = await household.listSeparatePairs(db);
+  return held
+    .filter((each) =>
+      findSameAccounts([each.account], [moving.account], apart).some(
+        (pair) => pair.evidence === "proven",
+      ),
+    )
+    .sort((a, b) => Number(a.account.closed) - Number(b.account.closed));
 }
 
 // Any household the owner belongs to, not only the active one: an account
@@ -1231,8 +1137,9 @@ export async function moveAccount(
       if (account.householdId && !locked.includes(account.householdId)) {
         return { status: "failed" };
       }
+      let repeated: ComparableAccount[] = [];
       if (account.householdId !== destination.householdId) {
-        const holder = await findHolderThere(
+        repeated = await findHoldersThere(
           repository,
           tx,
           destination,
@@ -1241,7 +1148,8 @@ export async function moveAccount(
           account,
           now,
         );
-        if (holder) {
+        const [holder] = repeated;
+        if (holder && !input.confirmedSeparate) {
           return {
             status: "already_in_household",
             personName: holder.connectedByName,
@@ -1249,7 +1157,15 @@ export async function moveAccount(
           };
         }
       }
-      return { status: await repository.moveAccount(tx, input.accountId, destination) };
+      const status = await repository.moveAccount(tx, input.accountId, destination);
+      for (const holder of repeated) {
+        await createHouseholdAccountsRepository(destination, userScope(session)).declareSeparate(
+          tx,
+          input.accountId,
+          holder.account.key,
+        );
+      }
+      return { status };
     });
   } catch {
     return { status: "failed" };

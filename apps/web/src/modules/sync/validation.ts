@@ -20,7 +20,7 @@ const optionalInstitutionNameSchema = z.preprocess(
   z.string().trim().max(INSTITUTION_NAME_MAX_LENGTH).optional(),
 );
 
-// Ticked when the accounts only look like ones already connected.
+// Ticked after being told the accounts are, or look like, ones already here.
 const confirmedSeparateSchema = z.boolean().optional();
 
 export const connectProviderFormSchema = z.object({
@@ -65,5 +65,13 @@ export type RelabelAccountFormInput = z.infer<typeof relabelAccountFormSchema>;
 export const moveAccountFormSchema = z.object({
   accountId: idSchema,
   householdId: idSchema,
+  confirmedSeparate: confirmedSeparateSchema,
 });
 export type MoveAccountFormInput = z.infer<typeof moveAccountFormSchema>;
+
+export const accountPairFormSchema = z.object({
+  accountId: idSchema,
+  otherAccountId: idSchema,
+});
+
+export const accountIdFormSchema = z.object({ accountId: idSchema });

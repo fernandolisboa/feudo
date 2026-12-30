@@ -28,7 +28,7 @@ describe("referenceFacts", () => {
       {
         key: "reference.income_tax.exempt",
         label: "Produtos isentos de IR",
-        value: "LCI, LCA, LIG e poupança",
+        value: "LCI, LCA, LCD, LIG e poupança",
       },
       {
         key: "reference.fgc_limit",

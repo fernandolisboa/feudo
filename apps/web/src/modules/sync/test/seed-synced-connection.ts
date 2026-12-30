@@ -20,6 +20,7 @@ export function seedAccount(overrides: Partial<NormalizedAccount> = {}): Normali
     balanceCentavos: 123456,
     currency: "BRL",
     holderDocumentHash: null,
+    holderIsCompany: false,
     ratePpm: null,
     spreadPpm: null,
     rateType: null,

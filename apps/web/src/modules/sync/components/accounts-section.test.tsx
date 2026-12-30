@@ -31,6 +31,7 @@ function renderSection(overrides: Partial<AccountsSectionProps> = {}) {
       now={new Date("2026-10-04T12:00:00Z")}
       analysisStart={null}
       manualSyncQuota={{ remaining: 3, limit: 3, used: 0 }}
+      repeatedPairs={[]}
       {...overrides}
     />,
   );

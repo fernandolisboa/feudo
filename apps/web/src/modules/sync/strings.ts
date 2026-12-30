@@ -162,6 +162,18 @@ const en = {
     nothingToSync: "This household has no account to sync.",
     unexpected: "We could not sync now. Try again.",
   },
+  repeated: {
+    question:
+      "{newer} ({newerPerson}, {newerInstitution}) and {older} ({olderPerson}, {olderInstitution}) look like the same account. If they are, it is counting twice.",
+    same: "It is the same account",
+    separate: "They are different accounts",
+    pending: "Saving…",
+    merged:
+      "{account}, connected by {person} at {institution}, stayed out of the household. To undo it, {person} uses Count as another account, under Your connections.",
+    separated: "Noted: the two accounts count separately.",
+    changed: "These accounts have changed since. Reload the page.",
+    failed: "Your answer could not be saved. Try again.",
+  },
   syncNotices: {
     staleOne:
       "One account in this household has not been updated for more than 48 hours. Check the connection in Meu Pluggy.",
@@ -210,15 +222,40 @@ const en = {
     syncStopped: "Sync stopped: credentials removed.",
     syncFailedBecause: "Last sync failed: {cause}",
     empty: "No connection yet.",
-    heldOut:
-      "{account} is already in the household through {person}'s connection and stayed out, so it does not count twice.",
-    heldOutByClosed:
-      "{account} is already in the household through {person}'s connection, but closed there. It stayed out, so its history does not count twice. For this one to take its place, {person} has to delete that connection, which deletes its accounts and history here; then use Move, under Your connections.",
-    looksAlike:
-      "{account} looks like the account {person} already connected. If it is the same one, it is counting twice: you or {person} can delete your own connection, under Your connections, which deletes the accounts and history it brought here.",
-    looksAlikeMove:
-      "If you prefer, use Move, also under Your connections, to take yours to another household you belong to.",
-    separateAccounts: "These are other accounts, add them anyway",
+    heldOut: {
+      other:
+        "{account} is already in the household through {person}'s connection and stayed out, so it does not count twice.",
+      own: "{account} is already in Feudo through your {institution} connection and stayed out, so it does not count twice.",
+      otherClosed:
+        "{account} is already in the household through {person}'s connection, but closed there. It stayed out, so its history does not count twice. For this one to take its place, {person} has to delete that connection, which deletes its accounts and history here.",
+      ownClosed:
+        "{account} is already in Feudo through your {institution} connection, but closed there. It stayed out, so its history does not count twice. For this one to take its place, delete that connection, which deletes its accounts and history here.",
+    },
+    heldOutWayBack:
+      "If it is another account, use Count as another account, under Your connections.",
+    looksAlike: {
+      other: "{account} looks like the account {person} already connected.",
+      own: "{account} looks like the one in your {institution} connection.",
+    },
+    looksAlikeAnswer: "If it is the same one, it is counting twice: answer the notice in Accounts.",
+    accountHeldOut: {
+      other: "Out of {household}: it is the account {person} connected at {institution}.",
+      own: "Out of {household}: it is the account in your {institution} connection.",
+      otherClosed:
+        "Out of {household}: it is the account {person} connected at {institution}, closed there.",
+      ownClosed:
+        "Out of {household}: it is the account in your {institution} connection, closed there.",
+      unknown: "Out of {household}, so it does not count twice.",
+    },
+    countHeldAction: "Count as another account",
+    countHeldActionFor: "Count {account} as another account",
+    countHeldPending: "Saving…",
+    countedHeld: "{account} is counting in the household again.",
+    confirmations: {
+      separate: "These are other accounts, add them anyway",
+      leaveOut: "Add anyway and leave the repeated ones out of the household",
+      move: "It is another account, move it anyway",
+    },
     addDialog: {
       title: "Add a connection",
       description:
@@ -303,15 +340,18 @@ const en = {
     currentItem: "This is already the Item ID of this connection.",
     onAnotherConnection:
       "This Item ID is on the {institution} connection. To keep the history and choices here, delete that connection and use Replace Item ID here with the same Item ID.",
-    sameConnection:
-      "These accounts are already in Feudo through the {institution} connection. If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections: what Feudo recognizes keeps its categories and marks.",
+    sameConnection: {
+      one: "{accounts} is already in Feudo through the {institution} connection.",
+      many: "{accounts} are already in Feudo through the {institution} connection.",
+      next: "If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections: what Feudo recognizes keeps its categories and marks. If not, tick the option below.",
+    },
     similarConnection:
       "These accounts look like the ones in the {institution} connection. If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections. If they are other accounts, tick the option below.",
     credentialsSavedBut: "Your credentials were saved.",
     alreadyInHousehold:
-      "This account is already in that household through {person}'s connection. Moving it would count it twice.",
+      "This account is already in that household through {person}'s connection. Moving it would count it twice. If it is another account, tick the option below.",
     alreadyInHouseholdClosed:
-      "This account is already in that household through {person}'s connection, but closed there. Moving it would count its history twice. For this one to take its place, {person} has to delete that connection, which deletes its accounts and history here.",
+      "This account is already in that household through {person}'s connection, but closed there. Moving it would count its history twice. For this one to take its place, {person} has to delete that connection, which deletes its accounts and history here. If it is another account, tick the option below.",
     stillLoading:
       "Meu Pluggy is still reading the data of this Item ID. Try again in a few minutes.",
     differentAccounts:
@@ -328,6 +368,7 @@ const en = {
       "We could not read your saved credentials. Remove them and enter them again.",
     connectionNotFound: "This connection no longer exists.",
     accountNotFound: "This account no longer exists or is not yours to relabel.",
+    accountNotHeldOut: "This account is no longer out of the household. Reload the page.",
     accountNotMovable: "This account no longer exists or is not yours to move.",
     notAMember: "You are no longer a member of that household.",
     moveFailed: "We could not move this account. Try again.",
@@ -502,6 +543,18 @@ const ptBR = {
     nothingToSync: "Esta casa não tem contas para sincronizar.",
     unexpected: "Não foi possível sincronizar agora. Tente de novo.",
   },
+  repeated: {
+    question:
+      "{newer} ({newerPerson}, {newerInstitution}) e {older} ({olderPerson}, {olderInstitution}) parecem ser a mesma conta. Se forem, ela está contando duas vezes.",
+    same: "É a mesma conta",
+    separate: "São contas diferentes",
+    pending: "Salvando…",
+    merged:
+      "{account}, que {person} conectou em {institution}, ficou fora da casa. Para desfazer, {person} usa Contar como outra conta, em Suas conexões.",
+    separated: "Anotado: as duas contas contam separadas.",
+    changed: "Essas contas mudaram desde então. Recarregue a página.",
+    failed: "Não foi possível salvar sua resposta. Tente de novo.",
+  },
   syncNotices: {
     staleOne:
       "Uma conta desta casa está sem atualização há mais de 48 horas. Confira a conexão no Meu Pluggy.",
@@ -551,15 +604,39 @@ const ptBR = {
     syncStopped: "Sincronização interrompida: credenciais removidas.",
     syncFailedBecause: "Última sincronização falhou: {cause}",
     empty: "Nenhuma conexão ainda.",
-    heldOut:
-      "{account} já está na casa pela conexão de {person} e ficou fora, para não contar duas vezes.",
-    heldOutByClosed:
-      "{account} já está na casa pela conexão de {person}, mas lá está encerrada. Ela ficou fora, para o histórico não contar duas vezes. Para esta entrar no lugar, {person} precisa excluir aquela conexão, o que apaga daqui as contas e o histórico dela; depois, use Mover, em Suas conexões.",
-    looksAlike:
-      "{account} parece ser a conta que {person} já conectou. Se for a mesma, está contando duas vezes: você ou {person} pode excluir a própria conexão, em Suas conexões, o que apaga daqui as contas e o histórico que ela trouxe.",
-    looksAlikeMove:
-      "Se preferir, use Mover, também em Suas conexões, para levar a sua conta para outra casa de que você participa.",
-    separateAccounts: "São outras contas, adicionar mesmo assim",
+    heldOut: {
+      other:
+        "{account} já está na casa pela conexão de {person} e ficou fora, para não contar duas vezes.",
+      own: "{account} já está no Feudo pela sua conexão {institution} e ficou fora, para não contar duas vezes.",
+      otherClosed:
+        "{account} já está na casa pela conexão de {person}, mas lá está encerrada. Ela ficou fora, para o histórico não contar duas vezes. Para esta entrar no lugar, {person} precisa excluir aquela conexão, o que apaga daqui as contas e o histórico dela.",
+      ownClosed:
+        "{account} já está no Feudo pela sua conexão {institution}, mas lá está encerrada. Ela ficou fora, para o histórico não contar duas vezes. Para esta entrar no lugar, exclua aquela conexão, o que apaga daqui as contas e o histórico dela.",
+    },
+    heldOutWayBack: "Se for outra conta, use Contar como outra conta, em Suas conexões.",
+    looksAlike: {
+      other: "{account} parece ser a conta que {person} já conectou.",
+      own: "{account} parece ser a da sua conexão {institution}.",
+    },
+    looksAlikeAnswer:
+      "Se for a mesma, está contando duas vezes: responda no aviso que aparece em Contas.",
+    accountHeldOut: {
+      other: "Fora de {household}: é a conta que {person} conectou em {institution}.",
+      own: "Fora de {household}: é a conta da sua conexão {institution}.",
+      otherClosed:
+        "Fora de {household}: é a conta que {person} conectou em {institution}, lá encerrada.",
+      ownClosed: "Fora de {household}: é a conta da sua conexão {institution}, lá encerrada.",
+      unknown: "Fora de {household}, para não contar duas vezes.",
+    },
+    countHeldAction: "Contar como outra conta",
+    countHeldActionFor: "Contar como outra conta: {account}",
+    countHeldPending: "Salvando…",
+    countedHeld: "{account} voltou a contar na casa.",
+    confirmations: {
+      separate: "São outras contas, adicionar mesmo assim",
+      leaveOut: "Adicionar mesmo assim e deixar as repetidas fora da casa",
+      move: "É outra conta, mover mesmo assim",
+    },
     addDialog: {
       title: "Adicionar conexão",
       description:
@@ -643,15 +720,18 @@ const ptBR = {
     currentItem: "Esse já é o Item ID desta conexão.",
     onAnotherConnection:
       "Esse Item ID está na conexão {institution}. Para manter o histórico e as escolhas daqui, exclua aquela conexão e use Trocar Item ID aqui com o mesmo Item ID.",
-    sameConnection:
-      "Essas contas já estão no Feudo pela conexão {institution}. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões: o que o Feudo reconhecer mantém categorias e marcações.",
+    sameConnection: {
+      one: "{accounts} já está no Feudo pela conexão {institution}.",
+      many: "{accounts} já estão no Feudo pela conexão {institution}.",
+      next: "Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões: o que o Feudo reconhecer mantém categorias e marcações. Se não foi, marque a opção abaixo.",
+    },
     similarConnection:
       "Essas contas parecem as da conexão {institution}. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões. Se forem outras contas, marque a opção abaixo.",
     credentialsSavedBut: "Suas credenciais foram salvas.",
     alreadyInHousehold:
-      "Essa conta já está nessa casa pela conexão de {person}. Movê-la contaria o dinheiro duas vezes.",
+      "Essa conta já está nessa casa pela conexão de {person}. Movê-la contaria o dinheiro duas vezes. Se for outra conta, marque a opção abaixo.",
     alreadyInHouseholdClosed:
-      "Essa conta já está nessa casa pela conexão de {person}, mas lá está encerrada. Movê-la contaria o histórico duas vezes. Para esta entrar no lugar, {person} precisa excluir aquela conexão, o que apaga daqui as contas e o histórico dela.",
+      "Essa conta já está nessa casa pela conexão de {person}, mas lá está encerrada. Movê-la contaria o histórico duas vezes. Para esta entrar no lugar, {person} precisa excluir aquela conexão, o que apaga daqui as contas e o histórico dela. Se for outra conta, marque a opção abaixo.",
     stillLoading:
       "O Meu Pluggy ainda está lendo os dados desse Item ID. Tente de novo em alguns minutos.",
     differentAccounts:
@@ -668,6 +748,7 @@ const ptBR = {
       "Não foi possível ler as credenciais salvas. Remova as credenciais e informe-as de novo.",
     connectionNotFound: "Essa conexão não existe mais.",
     accountNotFound: "Essa conta não existe mais ou não é sua para rotular.",
+    accountNotHeldOut: "Essa conta não está mais fora da casa. Recarregue a página.",
     accountNotMovable: "Essa conta não existe mais ou não é sua para mover.",
     notAMember: "Você não faz mais parte dessa casa.",
     moveFailed: "Não foi possível mover essa conta. Tente novamente.",

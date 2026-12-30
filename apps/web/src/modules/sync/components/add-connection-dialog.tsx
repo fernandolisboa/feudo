@@ -70,8 +70,11 @@ function AddConnectionForm({
   const [providerItemId, setProviderItemId] = useState("");
   const [institutionName, setInstitutionName] = useState("");
   const [confirmedSeparate, setConfirmedSeparate] = useState(false);
-  const similar =
-    state.status === "error" && state.similarItemId === normalizeProviderItemId(providerItemId);
+  const confirmable =
+    state.status === "error" &&
+    state.confirmable?.itemId === normalizeProviderItemId(providerItemId)
+      ? state.confirmable
+      : null;
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -98,8 +101,12 @@ function AddConnectionForm({
         error={state.status === "error" && state.field ? state : null}
       />
 
-      {similar ? (
-        <SeparateAccountsCheckbox checked={confirmedSeparate} onChange={setConfirmedSeparate} />
+      {confirmable ? (
+        <SeparateAccountsCheckbox
+          label={t.connections.confirmations[confirmable.confirmation]}
+          checked={confirmedSeparate}
+          onChange={setConfirmedSeparate}
+        />
       ) : null}
 
       <div className="flex flex-col gap-1.5">

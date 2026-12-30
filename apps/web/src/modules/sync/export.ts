@@ -66,6 +66,8 @@ export async function getSyncExportData(session: CurrentSession) {
           id: bankAccount.id,
           connectionId: bankAccount.connectionId,
           householdId: bankAccount.householdId,
+          heldOutHouseholdId: bankAccount.heldOutHouseholdId,
+          holderIsCompany: bankAccount.holderIsCompany,
           type: bankAccount.type,
           productType: bankAccount.productType,
           name: bankAccount.name,

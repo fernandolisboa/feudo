@@ -3,14 +3,17 @@ import { shiftIsoDate } from "../ledger/year-month";
 import {
   agrees,
   compare,
-  ENOUGH_ROWS_ALONE,
   groupBy,
   hasRows,
   holderCompatible,
   holdsTransactions,
+  incomingAgrees,
   ruledOutByRows,
   sameAttributes,
+  sameBalance,
   sameKind,
+  sharesARow,
+  sharesDistinctiveRows,
   attributesOf,
   type Candidate,
   type ReconnectedAccount,
@@ -41,7 +44,9 @@ function provesItself(candidate: Candidate): boolean {
     holdsTransactions(candidate.stored) &&
     candidate.overlap > 0 &&
     agrees(candidate) &&
-    (candidate.transactions.length >= ENOUGH_ROWS_ALONE || sameAttributes(candidate))
+    incomingAgrees(candidate) &&
+    (sharesDistinctiveRows(candidate) ||
+      (sameAttributes(candidate) && sameBalance(candidate) && sharesARow(candidate)))
   );
 }
 
@@ -123,7 +128,7 @@ export function matchReconnectedItem(
         free(candidate) &&
         !ruledOutByRows(candidate) &&
         sameAttributes(candidate) &&
-        (!withBalance || candidate.stored.balanceCentavos === candidate.incoming.balanceCentavos),
+        (!withBalance || sameBalance(candidate)),
     );
     const perStored = groupBy(alike, (candidate) => candidate.stored.key);
     const perIncoming = groupBy(alike, (candidate) => candidate.incoming.key);

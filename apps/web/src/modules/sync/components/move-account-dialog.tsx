@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -22,8 +22,10 @@ import type { HouseholdSummary } from "@/modules/households";
 import { useAnnouncedAction } from "@/ui/toast";
 
 import { moveAccountAction } from "../actions";
+import type { MoveFormState } from "../form-state";
 import { t } from "../strings";
 import { catchRejectedRequest } from "./catch-rejected-request";
+import { SeparateAccountsCheckbox } from "./separate-accounts-checkbox";
 
 const moveAccount = catchRejectedRequest(moveAccountAction);
 
@@ -68,7 +70,10 @@ function MoveAccountForm({
   holdWhile: (isPending: boolean) => void;
 }) {
   const announcedMove = useAnnouncedAction(moveAccount);
-  const [state, formAction, isPending] = useActionState(announcedMove, initialActionState);
+  const [state, formAction, isPending] = useActionState<MoveFormState, FormData>(
+    announcedMove,
+    initialActionState,
+  );
   useHoldDialog(holdWhile, isPending);
   // An effect rather than useCloseOnSuccess, which would set the parent's state
   // while this child renders.
@@ -78,6 +83,11 @@ function MoveAccountForm({
     }
   }, [state, onClose]);
   const items = destinations.map((household) => ({ value: household.id, label: household.name }));
+  // Controlled: React resets an uncontrolled form after its action, even a
+  // failed one.
+  const [householdId, setHouseholdId] = useState(items[0]?.value ?? "");
+  const [confirmedSeparate, setConfirmedSeparate] = useState(false);
+  const isRepeated = state.status === "error" && state.repeatedIn === householdId;
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -97,7 +107,15 @@ function MoveAccountForm({
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`move-account-${accountId}`}>{t.connections.moveDialog.label}</Label>
-        <Select name="householdId" items={items} defaultValue={items[0]?.value}>
+        <Select
+          name="householdId"
+          items={items}
+          value={householdId}
+          onValueChange={(value) => {
+            setHouseholdId(value ?? "");
+            setConfirmedSeparate(false);
+          }}
+        >
           <SelectTrigger id={`move-account-${accountId}`}>
             <SelectValue />
           </SelectTrigger>
@@ -110,6 +128,14 @@ function MoveAccountForm({
           </SelectContent>
         </Select>
       </div>
+
+      {isRepeated ? (
+        <SeparateAccountsCheckbox
+          label={t.connections.confirmations.move}
+          checked={confirmedSeparate}
+          onChange={setConfirmedSeparate}
+        />
+      ) : null}
 
       <DialogFooter>
         <Button

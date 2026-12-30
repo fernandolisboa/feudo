@@ -1,13 +1,16 @@
 import {
   bigint,
+  boolean,
   date,
   index,
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 import { organization, user } from "../auth/schema.ts";
@@ -160,6 +163,15 @@ export const bankAccount = pgTable(
       .notNull()
       .references(() => bankConnection.id, { onDelete: "cascade" }),
     householdId: text("household_id").references(() => organization.id, { onDelete: "set null" }),
+    // Set together, with household_id null, while this copy of an account the
+    // household already counts stays out of it. bank_account_release_held_out
+    // gives it back when the counted copy goes.
+    heldOutHouseholdId: text("held_out_household_id").references(() => organization.id, {
+      onDelete: "set null",
+    }),
+    sameAsAccountId: text("same_as_account_id").references((): AnyPgColumn => bankAccount.id, {
+      onDelete: "set null",
+    }),
     providerAccountId: text("provider_account_id").notNull(),
     type: bankAccountTypeEnum("type").notNull(),
     productType: text("product_type"),
@@ -169,6 +181,7 @@ export const bankAccount = pgTable(
     label: bankAccountLabelEnum("label").notNull().default("individual"),
     sharedSince: date("shared_since", { mode: "string" }),
     holderDocumentHash: text("holder_document_hash"),
+    holderIsCompany: boolean("holder_is_company").notNull().default(false),
     ratePpm: integer("rate_ppm"),
     rateType: rateTypeEnum("rate_type"),
     // The fixed yearly part on top of a percentage of CDI ("100% CDI + 5%").
@@ -192,6 +205,33 @@ export const bankAccount = pgTable(
       table.providerAccountId,
     ),
     index("bank_account_householdId_idx").on(table.householdId),
+    index("bank_account_sameAsAccountId_idx").on(table.sameAsAccountId),
+  ],
+);
+
+// Household-scoped (ADR-0001): two accounts a member said are different ones,
+// so the household is not asked again and neither is held out for the other.
+export const separateAccountPair = pgTable(
+  "separate_account_pair",
+  {
+    householdId: text("household_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    firstAccountId: text("first_account_id")
+      .notNull()
+      .references(() => bankAccount.id, { onDelete: "cascade" }),
+    secondAccountId: text("second_account_id")
+      .notNull()
+      .references(() => bankAccount.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "separate_account_pair_pk",
+      columns: [table.householdId, table.firstAccountId, table.secondAccountId],
+    }),
+    index("separate_account_pair_firstAccountId_idx").on(table.firstAccountId),
+    index("separate_account_pair_secondAccountId_idx").on(table.secondAccountId),
   ],
 );
 

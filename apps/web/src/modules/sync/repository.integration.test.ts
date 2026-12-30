@@ -31,6 +31,7 @@ function account(overrides: Partial<NormalizedAccount> = {}): NormalizedAccount 
     balanceCentavos: 123456,
     currency: "BRL",
     holderDocumentHash: null,
+    holderIsCompany: false,
     ratePpm: null,
     spreadPpm: null,
     rateType: null,

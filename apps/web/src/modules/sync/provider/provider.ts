@@ -24,6 +24,7 @@ export const normalizedAccountSchema = z.object({
   balanceCentavos: z.number().int(),
   currency: currencySchema,
   holderDocumentHash: z.string().min(1).nullable(),
+  holderIsCompany: z.boolean(),
   ratePpm: z.number().int().nullable(),
   spreadPpm: z.number().int().nullable(),
   rateType: z.enum(RATE_TYPES).nullable(),

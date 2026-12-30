@@ -89,6 +89,7 @@ describe("normalizeAccount", () => {
       balanceCentavos: 123456,
       currency: "BRL",
       holderDocumentHash: hasher(FAKE_HOLDER_DOCUMENT),
+      holderIsCompany: false,
       ratePpm: null,
       spreadPpm: null,
       rateType: null,
@@ -122,6 +123,17 @@ describe("normalizeAccount", () => {
     ).toBeNull();
   });
 
+  it.each([
+    ["12.345.678/0001-95", true],
+    ["12345678000195", true],
+    [FAKE_HOLDER_DOCUMENT, false],
+    [null, false],
+  ])("tells a company's document from a person's (%s)", (taxNumber, holderIsCompany) => {
+    expect(
+      normalizeAccount({ ...requireAt(bancoAccounts, 0), taxNumber }, hasher)?.holderIsCompany,
+    ).toBe(holderIsCompany);
+  });
+
   it("skips an account whose subtype Feudo does not model", () => {
     expect(
       normalizeAccount({ ...requireAt(bancoAccounts, 0), subtype: "PREPAID_CARD" }, hasher),
@@ -146,6 +158,7 @@ describe("normalizeInvestment", () => {
       balanceCentavos: 1025075,
       currency: "BRL",
       holderDocumentHash: null,
+      holderIsCompany: false,
       ratePpm: 1_100_000,
       spreadPpm: null,
       rateType: "percentage_of_cdi",

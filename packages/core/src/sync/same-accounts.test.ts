@@ -17,6 +17,7 @@ function row(date: string, amountCentavos: number, description = "COMPRA"): Reco
     amountCentavos,
     currency: "BRL",
     date,
+    occurredAt: null,
     description,
   };
 }
@@ -64,7 +65,7 @@ describe("findSameAccounts", () => {
     const rows = history();
     const incoming = account("new", newIds(rows), { name: "Outra", balanceCentavos: 9 });
 
-    expect(evidenceOf([account("old", rows)], [incoming])).toEqual([["old", "new", "rows"]]);
+    expect(evidenceOf([account("old", rows)], [incoming])).toEqual([["old", "new", "proven"]]);
   });
 
   it("ignores the holder for rows, since a joint account carries either one", () => {
@@ -72,7 +73,7 @@ describe("findSameAccounts", () => {
     const incoming = account("new", newIds(rows), { holderDocumentHash: "b" });
 
     expect(evidenceOf([account("old", rows, { holderDocumentHash: "a" })], [incoming])).toEqual([
-      ["old", "new", "rows"],
+      ["old", "new", "proven"],
     ]);
   });
 
@@ -81,7 +82,7 @@ describe("findSameAccounts", () => {
 
     expect(
       evidenceOf([account("old", rows, { closed: true })], [account("new", newIds(rows))]),
-    ).toEqual([["old", "new", "rows"]]);
+    ).toEqual([["old", "new", "proven"]]);
   });
 
   it("prefers an open account to a closed one holding the same rows", () => {
@@ -92,7 +93,7 @@ describe("findSameAccounts", () => {
         [account("closed", rows, { closed: true }), account("open", rows.slice(1))],
         [account("new", newIds(rows))],
       ),
-    ).toEqual([["open", "new", "rows"]]);
+    ).toEqual([["open", "new", "proven"]]);
   });
 
   it("needs most of the stored rows from the incoming first day on", () => {
@@ -106,7 +107,7 @@ describe("findSameAccounts", () => {
     const rows = history().slice(0, 2);
 
     expect(evidenceOf([account("old", rows)], [account("new", newIds(rows))])).toEqual([
-      ["old", "new", "attributes"],
+      ["old", "new", "possible"],
     ]);
   });
 
@@ -114,7 +115,7 @@ describe("findSameAccounts", () => {
     const held = account("old", [], { balanceCentavos: 500 });
 
     expect(evidenceOf([held], [account("new", [], { balanceCentavos: 500 })])).toEqual([
-      ["old", "new", "attributes"],
+      ["old", "new", "possible"],
     ]);
   });
 
@@ -126,22 +127,44 @@ describe("findSameAccounts", () => {
         [account("old", [], { ...dated, balanceCentavos: 1 })],
         [account("new", [], { ...dated, balanceCentavos: 2 })],
       ),
-    ).toEqual([["old", "new", "attributes"]]);
+    ).toEqual([["old", "new", "possible"]]);
   });
 
   it("says nothing about two same-named empty accounts with no balance", () => {
     expect(evidenceOf([account("old")], [account("new")])).toEqual([]);
   });
 
-  it("gives no weak evidence against another holder, a closed account or other rows", () => {
+  it("asks about a joint account with little history, whoever holds each copy", () => {
+    const deposit = row("2026-01-05", 500_000, "DEPOSITO INICIAL");
+    const joint = { name: "Conta conjunta", balanceCentavos: 500_000 };
+
+    expect(
+      evidenceOf(
+        [account("old", [deposit], { ...joint, holderDocumentHash: "a" })],
+        [account("new", newIds([deposit]), { ...joint, holderDocumentHash: "b" })],
+      ),
+    ).toEqual([["old", "new", "possible"]]);
+  });
+
+  it("asks about the same balance and a shared row under another name", () => {
+    const deposit = row("2026-01-05", 500, "DEPOSITO INICIAL");
     const balance = { balanceCentavos: 500 };
-    const incoming = account("new", [row("2026-01-07", 9)], {
-      ...balance,
-      holderDocumentHash: "b",
-    });
+    const renamed = { ...balance, name: "Conta conjunta" };
+
+    expect(
+      evidenceOf(
+        [account("old", [deposit], balance)],
+        [account("new", newIds([deposit]), renamed)],
+      ),
+    ).toEqual([["old", "new", "possible"]]);
+    expect(evidenceOf([account("old", [], balance)], [account("new", [], renamed)])).toEqual([]);
+  });
+
+  it("gives no weak evidence against a closed account or other rows", () => {
+    const balance = { balanceCentavos: 500 };
+    const incoming = account("new", [row("2026-01-07", 9)], balance);
 
     for (const held of [
-      account("old", [], { ...balance, holderDocumentHash: "a" }),
       account("old", [], { ...balance, closed: true }),
       account("old", history(), balance),
     ]) {
@@ -158,6 +181,120 @@ describe("findSameAccounts", () => {
         [account("twin", [], balance), account("real", rows, balance)],
         [account("new", newIds(rows), balance)],
       ),
-    ).toEqual([["real", "new", "rows"]]);
+    ).toEqual([["real", "new", "proven"]]);
+  });
+
+  it("leaves out the pairs known to be different accounts", () => {
+    const rows = history();
+    const stored = [account("old", rows), account("other", rows)];
+
+    expect(
+      findSameAccounts(stored, [account("new", newIds(rows))], (key) => key === "old"),
+    ).toEqual([{ storedKey: "other", incomingKey: "new", evidence: "proven" }]);
+  });
+});
+
+describe("deposits two different accounts receive alike", () => {
+  const monthly = (description: string, amounts: number[] = [50_000]) =>
+    amounts.flatMap((amount) =>
+      ["01", "02", "03", "04", "05", "06"].map((month) =>
+        row(`2026-${month}-05`, amount, description),
+      ),
+    );
+
+  it("are not the same account when one amount repeats", () => {
+    const stored = account("old", [...monthly("TED RECEBIDA"), row("2026-03-10", 8990)], {
+      name: "Conta",
+      balanceCentavos: 321_040,
+    });
+    const incoming = account("new", monthly("PIX PROGRAMADO"), {
+      name: "Conta digital",
+      balanceCentavos: 300_000,
+    });
+
+    expect(evidenceOf([stored], [incoming])).toEqual([]);
+  });
+
+  it("are not proof even with the same words", () => {
+    const rows = monthly("PIX RECEBIDO");
+
+    expect(
+      evidenceOf(
+        [account("old", rows)],
+        [account("new", newIds(rows), { name: "Conta digital", balanceCentavos: 1 })],
+      ),
+    ).toEqual([]);
+  });
+
+  it("are not the same account when the times differ", () => {
+    const at = (rows: ReconnectedTransaction[], time: string) =>
+      rows.map((each) => ({ ...each, occurredAt: new Date(`${each.date}T${time}Z`) }));
+    const rows = monthly("PIX RECEBIDO", [100, 200, 300]);
+
+    expect(
+      evidenceOf(
+        [account("old", at(rows, "12:10:15"))],
+        [account("new", at(newIds(rows), "12:47:02"))],
+      ),
+    ).toEqual([]);
+    expect(
+      evidenceOf(
+        [account("old", at(rows, "12:10:15"))],
+        [account("new", at(newIds(rows), "15:10:15"))],
+      ),
+    ).toEqual([["old", "new", "proven"]]);
+  });
+
+  it("are not the same account when either side has much the other lacks", () => {
+    const shared = history();
+    const busy = [
+      ...newIds(shared),
+      ...["06", "07", "08", "09", "11"].map((day) => row(`2026-01-${day}`, Number(day), "UBER")),
+    ];
+
+    expect(evidenceOf([account("old", shared)], [account("new", busy)])).toEqual([]);
+    expect(evidenceOf([account("old", busy)], [account("new", shared)])).toEqual([]);
+  });
+});
+
+describe("the same movement seen twice", () => {
+  const at = (each: ReconnectedTransaction, instant: string, description: string) => ({
+    ...each,
+    key: `at-${each.key}`,
+    occurredAt: new Date(instant),
+    description,
+  });
+
+  it("is proven by two rows of the same second at different times, whatever they say", () => {
+    const rows = [row("2026-01-05", 500), row("2026-01-09", 500)];
+    const [first, second] = ["2026-01-05T12:10:15Z", "2026-01-09T18:22:41Z"];
+    const side = (words: string) =>
+      rows.map((each, index) => at(each, index === 0 ? first : second, words));
+
+    expect(
+      evidenceOf([account("old", side("TED"))], [account("new", side("PIX"), { name: "Outra" })]),
+    ).toEqual([["old", "new", "proven"]]);
+  });
+
+  it("is not proven by an order that runs every month at the same second", () => {
+    const rows = [row("2026-01-05", 500), row("2026-02-05", 500), row("2026-03-05", 500)];
+    const side = (words: string) => rows.map((each) => at(each, `${each.date}T03:00:05Z`, words));
+
+    expect(
+      evidenceOf([account("old", side("TED"))], [account("new", side("PIX"), { name: "Outra" })]),
+    ).toEqual([]);
+  });
+
+  it("does not count against either copy the days the other has not read yet", () => {
+    const rows = history();
+    const later = ["23", "24", "25", "26"].map((day) => row(`2026-01-${day}`, Number(day), "UBER"));
+    const earlier = ["01", "02", "03", "04"].map((day) => row(`2025-12-${day}`, 9, "UBER"));
+
+    expect(
+      evidenceOf(
+        [account("old", [...earlier, ...rows])],
+        [account("new", [...newIds(rows), ...later])],
+      ),
+    ).toEqual([["old", "new", "proven"]]);
   });
 });

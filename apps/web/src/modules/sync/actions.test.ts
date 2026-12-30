@@ -5,7 +5,9 @@ const connectProviderMock = vi.hoisted(() => vi.fn());
 const addConnectionMock = vi.hoisted(() => vi.fn());
 const replaceItemMock = vi.hoisted(() => vi.fn());
 const moveAccountMock = vi.hoisted(() => vi.fn());
-const listHouseholdsMock = vi.hoisted(() => vi.fn());
+const mergeAccountsMock = vi.hoisted(() => vi.fn());
+const separateAccountsMock = vi.hoisted(() => vi.fn());
+const countHeldMock = vi.hoisted(() => vi.fn());
 const acceptConsentMock = vi.hoisted(() => vi.fn());
 const revalidatePathMock = vi.hoisted(() => vi.fn());
 const redirectMock = vi.hoisted(() => vi.fn());
@@ -19,11 +21,15 @@ vi.mock("@/modules/households", async (importOriginal) => {
   return {
     refuseStaleScreen,
     t,
-    listHouseholds: listHouseholdsMock,
     requireHouseholdSession: () =>
       Promise.resolve({ userId: "user-1", householdId: "household-1" }),
   };
 });
+vi.mock("./repeated-accounts", () => ({
+  mergeRepeatedAccounts: mergeAccountsMock,
+  separateAccounts: separateAccountsMock,
+  countHeldAccount: countHeldMock,
+}));
 vi.mock("./service", () => ({
   createSyncDeps: () => ({}),
   runHouseholdSyncNow: runHouseholdSyncNowMock,
@@ -41,17 +47,33 @@ import {
   acceptConsentAction,
   addConnectionAction,
   connectProviderAction,
+  countHeldAccountAction,
+  mergeRepeatedAccountsAction,
   moveAccountAction,
   replaceConnectionItemAction,
+  separateAccountsAction,
   syncNowAction,
 } from "./actions";
 import { t } from "./strings";
 
 const ACCOUNT_PAGES = ["/", "/financas", "/financas/contas"];
 
+const ACCOUNT_ID = "5a0f4f0e-7e2d-4b59-8a3a-0a7a3a1f0001";
+const OTHER_ID = "5a0f4f0e-7e2d-4b59-8a3a-0a7a3a1f0002";
+
 function screenForm(fields: Record<string, string> = {}, householdId = "household-1") {
   const formData = new FormData();
   formData.set("householdId", householdId);
+  for (const [name, value] of Object.entries(fields)) {
+    formData.set(name, value);
+  }
+  return formData;
+}
+
+// A move names its destination in `householdId`, so it carries no stale-screen check.
+function moveForm(fields: Record<string, string>) {
+  const formData = new FormData();
+  formData.set("accountId", ACCOUNT_ID);
   for (const [name, value] of Object.entries(fields)) {
     formData.set(name, value);
   }
@@ -64,8 +86,9 @@ beforeEach(() => {
   addConnectionMock.mockReset();
   replaceItemMock.mockReset();
   moveAccountMock.mockReset();
-  listHouseholdsMock.mockReset();
-  listHouseholdsMock.mockResolvedValue([{ id: "household-1", name: "Casa" }]);
+  mergeAccountsMock.mockReset();
+  separateAccountsMock.mockReset();
+  countHeldMock.mockReset();
   acceptConsentMock.mockReset();
   revalidatePathMock.mockClear();
   redirectMock.mockClear();
@@ -348,125 +371,159 @@ describe("accounts already connected", () => {
       ...extra,
     });
   const add = (formData = form()) => addConnectionAction(initialActionState, formData);
+  const joint = {
+    accountName: "Conjunta",
+    institutionName: "Itaú",
+    personName: "Ana",
+    isOwn: false,
+  };
+  const SAME =
+    "Conjunta já está no Feudo pela conexão Itaú. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões: o que o Feudo reconhecer mantém categorias e marcações. Se não foi, marque a opção abaixo.";
+  const SIMILAR =
+    "Essas contas parecem as da conexão Itaú. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões. Se forem outras contas, marque a opção abaixo.";
+  const WAY_BACK = "Se for outra conta, use Contar como outra conta, em Suas conexões.";
 
-  it("names the connection that has them, with no way past it", async () => {
-    addConnectionMock.mockResolvedValue({ status: "same_connection", institutionName: "Itaú" });
+  it.each([
+    ["same_connection", SAME, "leaveOut"],
+    ["similar_connection", SIMILAR, "separate"],
+  ])("names what is %s and lets it be added by confirming", async (status, message, answer) => {
+    const refusal = { status, institutionName: "Itaú", accountNames: ["Conjunta"] };
+    const confirmable = { itemId, confirmation: answer };
+    addConnectionMock.mockResolvedValue(refusal);
+    connectProviderMock.mockResolvedValue({ ...refusal, credentialsSaved: true });
 
     expect(await add()).toEqual({
       status: "error",
-      message: t.errors.sameConnection.replace("{institution}", "Itaú"),
+      message,
       field: "providerItemId",
+      confirmable,
     });
-  });
-
-  it("offers to add accounts that only look like them, and passes the confirmation on", async () => {
-    addConnectionMock.mockResolvedValue({ status: "similar_connection", institutionName: "Itaú" });
-
-    expect(await add()).toEqual({
-      status: "error",
-      message: t.errors.similarConnection.replace("{institution}", "Itaú"),
-      field: "providerItemId",
-      similarItemId: itemId,
-    });
-    await add(form({ confirmedSeparate: "on" }));
-
-    expect(addConnectionMock.mock.lastCall?.[0]).toMatchObject({ confirmedSeparate: true });
-  });
-
-  it("refuses them in the wizard too, with the credentials saved", async () => {
-    connectProviderMock.mockResolvedValue({
-      status: "same_connection",
-      institutionName: "Itaú",
-      credentialsSaved: true,
-    });
-
     expect(await connectProviderAction(initialActionState, form())).toEqual({
       status: "error",
-      message: `${t.errors.credentialsSavedBut} ${t.errors.sameConnection.replace("{institution}", "Itaú")}`,
+      message: `${t.errors.credentialsSavedBut} ${message}`,
       field: "providerItemId",
+      confirmable,
     });
-  });
-
-  it("offers to add look-alikes in the wizard, and passes the confirmation on", async () => {
-    connectProviderMock.mockResolvedValue({
-      status: "similar_connection",
-      institutionName: "Itaú",
-      credentialsSaved: true,
-    });
-
-    expect(await connectProviderAction(initialActionState, form())).toEqual({
-      status: "error",
-      message: `${t.errors.credentialsSavedBut} ${t.errors.similarConnection.replace("{institution}", "Itaú")}`,
-      field: "providerItemId",
-      similarItemId: itemId,
-    });
+    expect(addConnectionMock.mock.lastCall?.[0]).toMatchObject({ confirmedSeparate: undefined });
     expect(connectProviderMock.mock.lastCall?.[0]).toMatchObject({ confirmedSeparate: undefined });
+
+    await add(form({ confirmedSeparate: "on" }));
     await connectProviderAction(initialActionState, form({ confirmedSeparate: "on" }));
 
+    expect(addConnectionMock.mock.lastCall?.[0]).toMatchObject({ confirmedSeparate: true });
     expect(connectProviderMock.mock.lastCall?.[0]).toMatchObject({ confirmedSeparate: true });
   });
 
-  it("says how an account held out by a closed copy can take its place", async () => {
+  it("names each repeated account once", async () => {
+    addConnectionMock.mockResolvedValue({
+      status: "same_connection",
+      institutionName: "Itaú",
+      accountNames: ["Conjunta", "Cartão", "Cartão"],
+    });
+
+    expect(await add()).toMatchObject({
+      message: expect.stringContaining(
+        "Conjunta e Cartão já estão no Feudo pela conexão Itaú.",
+      ) as string,
+    });
+  });
+
+  it.each([
+    [
+      { isOwn: false, holderClosed: false },
+      "Conjunta já está na casa pela conexão de Ana e ficou fora, para não contar duas vezes.",
+    ],
+    [
+      { isOwn: true, holderClosed: false },
+      "Conjunta já está no Feudo pela sua conexão Itaú e ficou fora, para não contar duas vezes.",
+    ],
+    [
+      { isOwn: false, holderClosed: true },
+      "Conjunta já está na casa pela conexão de Ana, mas lá está encerrada. Ela ficou fora, para o histórico não contar duas vezes. Para esta entrar no lugar, Ana precisa excluir aquela conexão, o que apaga daqui as contas e o histórico dela.",
+    ],
+    [
+      { isOwn: true, holderClosed: true },
+      "Conjunta já está no Feudo pela sua conexão Itaú, mas lá está encerrada. Ela ficou fora, para o histórico não contar duas vezes. Para esta entrar no lugar, exclua aquela conexão, o que apaga daqui as contas e o histórico dela.",
+    ],
+  ])("says what stayed out, why and the way back (%o)", async (kind, sentence) => {
     addConnectionMock.mockResolvedValue({
       status: "ok",
-      heldOut: [{ accountName: "Conjunta", personName: "Ana", holderClosed: true }],
+      heldOut: [{ ...joint, ...kind }],
       lookAlikes: [],
     });
 
     expect(await add()).toEqual({
       status: "success",
-      message:
-        "Conexão adicionada. Conjunta já está na casa pela conexão de Ana, mas lá está encerrada. Ela ficou fora, para o histórico não contar duas vezes. Para esta entrar no lugar, Ana precisa excluir aquela conexão, o que apaga daqui as contas e o histórico dela; depois, use Mover, em Suas conexões.",
+      message: `Conexão adicionada. ${sentence} ${WAY_BACK}`,
     });
+  });
+
+  it("says the way back once for several accounts", async () => {
+    addConnectionMock.mockResolvedValue({
+      status: "ok",
+      heldOut: [
+        { ...joint, holderClosed: false },
+        { ...joint, accountName: "Cartão", holderClosed: false },
+      ],
+      lookAlikes: [],
+    });
+
+    const state = await add();
+
+    expect(state).toMatchObject({ status: "success" });
+    expect("message" in state ? state.message.split(WAY_BACK) : []).toHaveLength(2);
   });
 
   it.each([
     [false, t.errors.alreadyInHousehold],
-    [
-      true,
-      "Essa conta já está nessa casa pela conexão de Ana, mas lá está encerrada. Movê-la contaria o histórico duas vezes. Para esta entrar no lugar, Ana precisa excluir aquela conexão, o que apaga daqui as contas e o histórico dela.",
-    ],
-  ])("refuses a move into a household holding it (closed there: %s)", async (closed, message) => {
-    moveAccountMock.mockResolvedValue({
-      status: "already_in_household",
-      personName: "Ana",
-      holderClosed: closed,
-    });
-
-    expect(await moveAccountAction(initialActionState, screenForm({ accountId: "acc-1" }))).toEqual(
-      {
-        status: "error",
-        message: message.replace("{person}", "Ana"),
-      },
-    );
-  });
-
-  describe("when one only looks like another person's", () => {
-    const lookAlikes = [{ accountName: "Conjunta", personName: "Ana" }];
-    const said =
-      "Conjunta parece ser a conta que Ana já conectou. Se for a mesma, está contando duas vezes: você ou Ana pode excluir a própria conexão, em Suas conexões, o que apaga daqui as contas e o histórico que ela trouxe.";
-
-    it("offers Mover only to who has another household to take it to", async () => {
-      addConnectionMock.mockResolvedValue({ status: "ok", heldOut: [], lookAlikes });
-      listHouseholdsMock.mockResolvedValue([
-        { id: "household-1", name: "Casa" },
-        { id: "household-2", name: "Outra casa" },
-      ]);
-
-      expect(await add()).toEqual({
-        status: "success",
-        message: `Conexão adicionada. ${said} Se preferir, use Mover, também em Suas conexões, para levar a sua conta para outra casa de que você participa.`,
+    [true, t.errors.alreadyInHouseholdClosed],
+  ])(
+    "asks before moving into a household holding it (closed there: %s)",
+    async (closed, message) => {
+      const householdId = "2b0c5a52-6c1f-4a53-9d9e-0f3f8f0f6a11";
+      const move = (extra: Record<string, string> = {}) =>
+        moveAccountAction(initialActionState, moveForm({ householdId, ...extra }));
+      moveAccountMock.mockResolvedValue({
+        status: "already_in_household",
+        personName: "Ana",
+        holderClosed: closed,
       });
-    });
+
+      expect(await move()).toEqual({
+        status: "error",
+        message: message.replaceAll("{person}", "Ana"),
+        repeatedIn: householdId,
+      });
+      await move({ confirmedSeparate: "on" });
+
+      expect(moveAccountMock.mock.lastCall?.[0]).toMatchObject({ confirmedSeparate: true });
+    },
+  );
+
+  describe("when one only looks like another account", () => {
+    const said =
+      "Conjunta parece ser a conta que Ana já conectou. Se for a mesma, está contando duas vezes: responda no aviso que aparece em Contas.";
 
     it("says so after adding a connection", async () => {
-      addConnectionMock.mockResolvedValue({ status: "ok", heldOut: [], lookAlikes });
+      addConnectionMock.mockResolvedValue({ status: "ok", heldOut: [], lookAlikes: [joint] });
 
       expect(await add()).toEqual({ status: "success", message: `Conexão adicionada. ${said}` });
     });
 
+    it("names the person's own connection", async () => {
+      addConnectionMock.mockResolvedValue({
+        status: "ok",
+        heldOut: [],
+        lookAlikes: [{ ...joint, isOwn: true }],
+      });
+
+      expect(await add()).toMatchObject({
+        message: expect.stringContaining("parece ser a da sua conexão Itaú.") as string,
+      });
+    });
+
     it("stays on the wizard to say so", async () => {
-      connectProviderMock.mockResolvedValue({ status: "ok", heldOut: [], lookAlikes });
+      connectProviderMock.mockResolvedValue({ status: "ok", heldOut: [], lookAlikes: [joint] });
 
       expect(await connectProviderAction(initialActionState, form())).toEqual({
         status: "success",
@@ -482,7 +539,7 @@ describe("accounts already connected", () => {
         closed: none,
         arrived: none,
         heldOut: [],
-        lookAlikes,
+        lookAlikes: [joint],
       });
 
       expect(
@@ -494,27 +551,10 @@ describe("accounts already connected", () => {
     });
   });
 
-  it("says which account stayed out and through whose connection", async () => {
-    addConnectionMock.mockResolvedValue({
-      status: "ok",
-      heldOut: [
-        { accountName: "Conjunta", personName: "Ana", holderClosed: false },
-        { accountName: "Cartão", personName: "Ana", holderClosed: false },
-      ],
-      lookAlikes: [],
-    });
-
-    expect(await add()).toEqual({
-      status: "success",
-      message:
-        "Conexão adicionada. Conjunta já está na casa pela conexão de Ana e ficou fora, para não contar duas vezes. Cartão já está na casa pela conexão de Ana e ficou fora, para não contar duas vezes.",
-    });
-  });
-
   it("stays on the wizard to say what stayed out", async () => {
     connectProviderMock.mockResolvedValue({
       status: "ok",
-      heldOut: [{ accountName: "Conjunta", personName: "Ana", holderClosed: false }],
+      heldOut: [{ ...joint, holderClosed: false }],
       lookAlikes: [],
     });
 
@@ -570,6 +610,68 @@ describe("accounts already connected", () => {
       status: "error",
       message: t.errors.onAnotherConnection.replace("{institution}", "Itaú"),
       field: "providerItemId",
+    });
+  });
+});
+
+describe("answering about a repeated account", () => {
+  const pair = { accountId: ACCOUNT_ID, otherAccountId: OTHER_ID };
+  const held = { accountName: "Conjunta", personName: "Bia", institutionName: "Itaú" };
+
+  it.each([
+    [mergeRepeatedAccountsAction, mergeAccountsMock],
+    [separateAccountsAction, separateAccountsMock],
+  ])("refuses a malformed pair and a screen of another household", async (action, service) => {
+    const unknown = await action(initialActionState, screenForm({ accountId: "x" }));
+    const stale = await action(initialActionState, screenForm(pair, "household-2"));
+
+    expect(unknown).toEqual({ status: "error", message: t.errors.invalidInput });
+    expect(stale.status).toBe("error");
+    expect(service).not.toHaveBeenCalled();
+  });
+
+  it("says which copy left and who can undo it", async () => {
+    mergeAccountsMock.mockResolvedValue({ status: "ok", held });
+
+    expect(await mergeRepeatedAccountsAction(initialActionState, screenForm(pair))).toEqual({
+      status: "success",
+      message:
+        "Conjunta, que Bia conectou em Itaú, ficou fora da casa. Para desfazer, Bia usa Contar como outra conta, em Suas conexões.",
+    });
+    expect(mergeAccountsMock).toHaveBeenCalledWith(pair, expect.anything(), expect.anything());
+  });
+
+  it("notes that they are different accounts", async () => {
+    separateAccountsMock.mockResolvedValue({ status: "ok" });
+
+    expect(await separateAccountsAction(initialActionState, screenForm(pair))).toEqual({
+      status: "success",
+      message: "Anotado: as duas contas contam separadas.",
+    });
+  });
+
+  it("counts a held out account again", async () => {
+    countHeldMock.mockResolvedValue({ status: "ok", accountName: "Conjunta" });
+
+    expect(
+      await countHeldAccountAction(initialActionState, screenForm({ accountId: ACCOUNT_ID })),
+    ).toEqual({ status: "success", message: "Conjunta voltou a contar na casa." });
+  });
+
+  it.each([
+    [mergeRepeatedAccountsAction, mergeAccountsMock, t.repeated.changed],
+    [separateAccountsAction, separateAccountsMock, t.repeated.changed],
+    [countHeldAccountAction, countHeldMock, t.errors.accountNotHeldOut],
+  ])("tells a gone answer from a failed one", async (action, service, gone) => {
+    service.mockResolvedValueOnce({ status: "not_found" });
+    expect(await action(initialActionState, screenForm(pair))).toEqual({
+      status: "error",
+      message: gone,
+    });
+    service.mockResolvedValueOnce({ status: "failed" });
+    expect(await action(initialActionState, screenForm(pair))).toEqual({
+      status: "error",
+      message: t.repeated.failed,
     });
   });
 });

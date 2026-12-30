@@ -3,12 +3,12 @@
 import { Checkbox } from "@/ui/checkbox";
 import { Label } from "@/ui/label";
 
-import { t } from "../strings";
-
 export function SeparateAccountsCheckbox({
+  label,
   checked,
   onChange,
 }: {
+  label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
@@ -27,7 +27,7 @@ export function SeparateAccountsCheckbox({
           }
         }}
       />
-      <span>{t.connections.separateAccounts}</span>
+      <span>{label}</span>
     </Label>
   );
 }

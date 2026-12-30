@@ -299,7 +299,8 @@ describe("ConnectBankWizard saved credentials", () => {
 
 describe("ConnectBankWizard look-alike accounts", () => {
   const ITEM_ID = "11111111-2222-4333-8444-555555555555";
-  const separate = () => screen.queryByRole("checkbox", { name: t.connections.separateAccounts });
+  const separate = () =>
+    screen.queryByRole("checkbox", { name: t.connections.confirmations.separate });
   const itemId = () => screen.getByLabelText<HTMLInputElement>(t.form.itemIdLabel);
   const submit = () => {
     fireEvent.click(screen.getByRole("button", { name: t.form.submit }));
@@ -310,7 +311,7 @@ describe("ConnectBankWizard look-alike accounts", () => {
       status: "error",
       message: "Parecem as mesmas.",
       field: "providerItemId",
-      similarItemId: ITEM_ID,
+      confirmable: { itemId: ITEM_ID, confirmation: "separate" },
     });
     render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
     await acceptConsent();

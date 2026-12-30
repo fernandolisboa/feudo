@@ -28,7 +28,9 @@ Everything else (`service.ts`, `repository.ts`, `actions.ts`, `validation.ts`, `
   still a member there (`households.lockMembershipScope`, share-locked in the insert's transaction);
   the trigger clears that default too. Writes to `bank_account` go only through the user-scoped
   connection repository (`upsertAccounts`), and the label is changed only by the household member
-  who owns the connection.
+  who owns the connection. An account left out as a repeated one also has a null `household_id`, with
+  `held_out_household_id` and `same_as_account_id` saying of what; leaving it out and recording two
+  accounts as different (`separate_account_pair`, household-scoped) are the household repository's.
 
 `repository.integration.test.ts` proves both: user A never reads, reuses or deletes user B's
 credential, consent or connection; household A never lists or relabels household B's accounts.
@@ -75,20 +77,29 @@ saved).
 
 ## The same account twice (ADR-0005, 2026-12-30)
 
-| outcome                | meaning                                                                     |
-| ---------------------- | --------------------------------------------------------------------------- |
-| `same_connection`      | the user's own connections already hold these accounts, by transactions     |
-| `similar_connection`   | they only look alike; the member can confirm they are other accounts        |
-| `credentials_saved`    | wizard only: the Item ID is already on a connection, which syncs again      |
-| `already_in_household` | moving an account into a household that holds it through another connection |
-| `still_loading`        | the item is `UPDATING`: not added, try again in a few minutes               |
+| outcome                | meaning                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `same_connection`      | the user's own connections hold some of these accounts; confirming adds the rest |
+| `similar_connection`   | they only look alike; confirming records them as other accounts                  |
+| `credentials_saved`    | wizard only: the Item ID is already on a connection, which syncs again           |
+| `already_in_household` | the household holds it through another connection; confirming moves it anyway    |
+| `still_loading`        | the item is `UPDATING`: not added, try again in a few minutes                    |
 
-An account new to a connection that its destination household already holds (by transactions) is
-stored with `household_id` null; the success message of adding or swapping says which one and whose
-connection has it. The daily sync does the same, silently. When the household's copy is closed, the
-live account still stays out: that copy's owner deletes their connection, then "Mover" brings the
-live one in. An account that only looks like another person's (an investment, or fewer than three
-matching rows) enters the household and counts; the same message says so.
+Every write of a connection ends by comparing its accounts with the other connections' in the same
+household (`settleRepeatedAccounts`). One proven by its transactions is left out: `household_id` null,
+`held_out_household_id` and `same_as_account_id` set. A new account leaves whenever it is proven; of
+two already counted the newer leaves, at its own connection's sync. "Suas conexões" says on the row
+whose account it is a copy of. One that is only possible counts, and Contas asks about it until a
+member answers (`mergeRepeatedAccounts`, `separateAccounts`); the owner of an account left out undoes
+it with "Contar como outra conta" (`countHeldAccount`).
+
+An account left out returns by itself when the counted copy is deleted, moves or its owner leaves:
+the triggers of migration `0046` do it in the same transaction. To see who is out and why:
+
+```sql
+select id, held_out_household_id, same_as_account_id, closed_at
+from bank_account where held_out_household_id is not null;
+```
 
 Writes serialize on the owner's `user` row and on `pg_advisory_xact_lock` of
 `household-accounts:<household id>`. The wait for the second is capped at 5s (`lock_timeout`): adding,
@@ -151,7 +162,9 @@ changed; an account with old rows whose new counterpart lists none; one or two s
 listed days with one gone and not revised. For another bank the member uses "Adicionar conexão"; for the
 same bank they delete this connection first, so nothing counts twice. A member who already added
 the new item as a second connection deletes that one and swaps here with the same Item ID, which
-keeps the history and choices. The success message counts the accounts and investments closed and
+keeps the history and choices. The same deposits in another bank do not match: a swap needs three
+different amounts, or two exact times, in common, or the same account data and balance with one row.
+The success message counts the accounts and investments closed and
 created.
 
 ## Providers (ADR-0005)

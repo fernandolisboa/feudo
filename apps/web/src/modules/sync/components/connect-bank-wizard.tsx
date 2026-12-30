@@ -145,9 +145,11 @@ function CredentialsStep({
     initialActionState,
   );
   const [confirmedSeparate, setConfirmedSeparate] = useState(false);
-  const similar =
+  const confirmable =
     state.status === "error" &&
-    state.similarItemId === normalizeProviderItemId(values.providerItemId);
+    state.confirmable?.itemId === normalizeProviderItemId(values.providerItemId)
+      ? state.confirmable
+      : null;
   const savedRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     savedRef.current?.focus();
@@ -225,8 +227,12 @@ function CredentialsStep({
           }}
           error={state.status === "error" && state.field ? state : null}
         />
-        {similar ? (
-          <SeparateAccountsCheckbox checked={confirmedSeparate} onChange={setConfirmedSeparate} />
+        {confirmable ? (
+          <SeparateAccountsCheckbox
+            label={t.connections.confirmations[confirmable.confirmation]}
+            checked={confirmedSeparate}
+            onChange={setConfirmedSeparate}
+          />
         ) : null}
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="institutionName">{t.form.institutionNameLabel}</Label>

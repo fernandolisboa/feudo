@@ -15,9 +15,9 @@ export type LiquidityMark = (typeof LIQUIDITY_MARKS)[number];
 // - liquidity: "daily" when the product type alone makes it redeemable within
 //   one business day, "household" when only the household's mark can tell;
 // - guarantee: "deposit" for a balance held at the account's institution,
-//   "issued" for an instrument issued by an FGC or FGCoop member, "sovereign"
-//   for Tesouro Selic, "none" for products no guarantee fund covers and
-//   "unknown" for a product type Feudo does not recognise;
+//   "issued" for a covered instrument issued by an FGC or FGCoop member,
+//   "sovereign" for Tesouro Selic, "none" for products no guarantee fund covers
+//   and "unknown" for a product type Feudo does not recognise;
 // - yield: "none" for a balance that earns nothing, "poupanca" for the legal
 //   savings rule, "contract" for the position's own rate, "selic" for Tesouro
 //   Selic;
@@ -37,7 +37,8 @@ export const RESERVE_PRODUCTS = {
   lc: { liquidity: "household", guarantee: "issued", yield: "contract", tax: "regressive" },
   lci: { liquidity: "household", guarantee: "issued", yield: "contract", tax: "exempt" },
   lca: { liquidity: "household", guarantee: "issued", yield: "contract", tax: "exempt" },
-  lig: { liquidity: "household", guarantee: "issued", yield: "contract", tax: "exempt" },
+  lcd: { liquidity: "household", guarantee: "issued", yield: "contract", tax: "exempt" },
+  lig: { liquidity: "household", guarantee: "none", yield: "contract", tax: "exempt" },
   tesouro_selic: { liquidity: "daily", guarantee: "sovereign", yield: "selic", tax: "regressive" },
   other_treasury: {
     liquidity: "household",
@@ -52,16 +53,25 @@ export const RESERVE_PRODUCTS = {
 export type ReserveProductId = keyof typeof RESERVE_PRODUCTS;
 
 // Provider product types (Pluggy's investment subtype, else its type) that
-// name an FGC-guaranteed instrument (FGC regulation, art. 2: time deposits,
-// LC, LCI, LCA and LIG among them).
-const ISSUED_PRODUCT_TYPES: Readonly<Record<string, ReserveProductId>> = {
+// name a bank-issued instrument. Being issued by a bank is not being covered:
+// CMN Resolution 4,222, Annex II, art. 2 (as amended by 5,184/2024) lists time
+// deposits, LC, LCI, LCA and LCD among others, and not LIG, which rests on a
+// segregated asset pool.
+const BANK_ISSUED_PRODUCT_TYPES: Readonly<Record<string, ReserveProductId>> = {
   CDB: "cdb",
   RDB: "rdb",
   LC: "lc",
   LCI: "lci",
   LCA: "lca",
+  LCD: "lcd",
   LIG: "lig",
 };
+
+const BANK_ISSUED_PRODUCTS = new Set(Object.values(BANK_ISSUED_PRODUCT_TYPES));
+
+export function isBankIssued(product: ReserveProductId): boolean {
+  return BANK_ISSUED_PRODUCTS.has(product);
+}
 
 // Provider product types no deposit guarantee covers: funds, equities,
 // corporate debt and structured notes. A type in neither list is "unknown",
@@ -115,9 +125,9 @@ export function classifyReserveProduct(input: {
       if (productType === TREASURY_PRODUCT_TYPE) {
         return SELIC_IN_NAME.test(input.name) ? "tesouro_selic" : "other_treasury";
       }
-      const issued = ISSUED_PRODUCT_TYPES[productType];
-      if (issued) {
-        return issued;
+      const bankIssued = BANK_ISSUED_PRODUCT_TYPES[productType];
+      if (bankIssued) {
+        return bankIssued;
       }
       return UNCOVERED_PRODUCT_TYPES.has(productType) ? "uncovered" : "unknown";
     }
