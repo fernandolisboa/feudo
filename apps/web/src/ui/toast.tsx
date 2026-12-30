@@ -147,12 +147,14 @@ function useKeepFocusClear(shown: boolean, updateKey: number | undefined) {
     if (!shown) {
       return;
     }
+    let pressing = false;
     function scrollFocusClear() {
       const message = messageRef.current;
       const active = document.activeElement;
       if (
         !message ||
         !(active instanceof HTMLElement) ||
+        !active.matches(":focus-visible") ||
         active.contains(message) ||
         message.contains(active)
       ) {
@@ -162,10 +164,33 @@ function useKeepFocusClear(shown: boolean, updateKey: number | undefined) {
         active.scrollIntoView({ block: "nearest", behavior: "instant" });
       }
     }
+    function scrollNewFocusClear() {
+      if (!pressing) {
+        scrollFocusClear();
+      }
+    }
+    function startPress() {
+      pressing = true;
+    }
+    function endPress() {
+      pressing = false;
+    }
     scrollFocusClear();
-    document.addEventListener("focusin", scrollFocusClear);
+    // Not ended by pointerup: on touch the mousedown that focuses comes after it.
+    const listeners = [
+      ["focusin", scrollNewFocusClear],
+      ["pointerdown", startPress],
+      ["click", endPress],
+      ["keydown", endPress],
+      ["pointercancel", endPress],
+    ] as const;
+    for (const [type, listener] of listeners) {
+      document.addEventListener(type, listener, true);
+    }
     return () => {
-      document.removeEventListener("focusin", scrollFocusClear);
+      for (const [type, listener] of listeners) {
+        document.removeEventListener(type, listener, true);
+      }
     };
   }, [shown, updateKey]);
   return messageRef;

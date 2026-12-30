@@ -187,7 +187,9 @@ BankChoice (verdict, reasons, best argument against, inputs used, model and prom
 
 Success messages (`ui/toast`, on the Toast primitive): one at a time, a hairline panel with no
 shadow, stuck above the phone tabs or the dock; it stays until dismissed or the next action, and
-its always-mounted status region is heard while a dialog is open.
+its always-mounted status region is heard while a dialog is open. Visible keyboard
+focus is scrolled clear of the message, but never while a pointer is pressing a control, so no click
+is lost.
 
 ## States
 

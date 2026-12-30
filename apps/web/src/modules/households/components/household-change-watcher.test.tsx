@@ -4,16 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OFFLINE_COPY_MARKER } from "@/lib/offline-writes";
 
-const navigation = vi.hoisted(() => ({ pathname: "/", refresh: vi.fn() }));
+const navigation = vi.hoisted(() => ({ pathname: "/", query: "", refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.pathname,
+  useSearchParams: () => new URLSearchParams(navigation.query),
   useRouter: () => ({ refresh: navigation.refresh }),
 }));
 
 import { HouseholdChangeWatcher } from "./household-change-watcher";
 
 const fetchMock = vi.fn<typeof fetch>();
-const INTERVAL_MS = 30_000;
+const INTERVAL_MS = 2_000;
 
 function answer(householdId: unknown, status = 200): void {
   fetchMock.mockImplementation(() =>
@@ -41,21 +42,21 @@ async function wait(ms = INTERVAL_MS): Promise<void> {
 
 function renderWatcher(householdId = "household-a") {
   const view = render(<HouseholdChangeWatcher householdId={householdId} />);
-  return {
-    unmount: view.unmount,
-    async show(id: string, pathname = navigation.pathname) {
-      navigation.pathname = pathname;
-      await act(async () => {
-        view.rerender(<HouseholdChangeWatcher householdId={id} />);
-        await vi.advanceTimersByTimeAsync(0);
-      });
-    },
-  };
+  async function show(id: string, pathname = navigation.pathname, query = navigation.query) {
+    navigation.pathname = pathname;
+    navigation.query = query;
+    await act(async () => {
+      view.rerender(<HouseholdChangeWatcher householdId={id} />);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  }
+  return { unmount: view.unmount, show };
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
   navigation.pathname = "/";
+  navigation.query = "";
   navigation.refresh.mockReset();
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
@@ -100,6 +101,39 @@ describe("HouseholdChangeWatcher", () => {
     expect(navigation.refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("refreshes when only the query changes", async () => {
+    const watcher = renderWatcher();
+
+    await watcher.show("household-a", "/", "mes=2026-11");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks nothing when re-rendered with the same path and query", async () => {
+    navigation.query = "mes=2026-11";
+    const watcher = renderWatcher();
+
+    await watcher.show("household-a");
+    await watcher.show("household-a", "/", "mes=2026-11");
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("makes one postponed check for two quick query changes", async () => {
+    answer("household-a");
+    const watcher = renderWatcher();
+    await becomeVisible();
+
+    await watcher.show("household-a", "/", "mes=2026-11");
+    await watcher.show("household-a", "/", "mes=2026-10");
+    expect(vi.getTimerCount()).toBe(1);
+    await wait();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("refreshes when the person no longer has any household", async () => {
     answer(null);
     renderWatcher();
@@ -118,7 +152,7 @@ describe("HouseholdChangeWatcher", () => {
     expect(navigation.refresh).not.toHaveBeenCalled();
   });
 
-  it("asks at most once every 30 seconds", async () => {
+  it("asks at most once every 2 seconds", async () => {
     answer("household-a");
     const watcher = renderWatcher();
 
