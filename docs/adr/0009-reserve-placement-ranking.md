@@ -63,3 +63,12 @@ A shape Feudo cannot read is unknown rather than guessed: a percentage of IPCA o
 - **An assumed issuer is said to be assumed** once on every row that shows it, including excluded rows, the positions table and the automatic option in Adjust. A bank-issued instrument whose label matches no institution shows the label marked as the connection's name.
 - **An all-zero or digit-less issuer CNPJ is no CNPJ**: with a name it is matched by name, without one the position has no issuer.
 - **A company's document is not a person's.** The provider's document on an account can be a CNPJ, now recorded as such (`bank_account.holder_is_company`, never the number itself). Beside a company's account in the same connection, an investment with no holder may be the company's, which has its own limit, so its holder is unknown; elsewhere a company's document is not evidence of who holds the user's investments. An account closed before this was recorded keeps counting as a person's, since a closed account is not read again.
+
+## Amendment 2026-12-30 (third): an assumed or missing issuer makes the headroom a minimum
+
+A CDB placed at a bank by its connection's label alone used that bank's limit, and only its own row said so; every other row of the bank showed "R$ X still fits" as exact. A bank-issued instrument with no issuer and a label that matches no institution used nobody's limit and said nothing.
+
+- A bank-issued instrument whose issuer is not identified at all (no provider issuer, no pick, no matching label) may be any bank's, so it counts against every guarantee bucket, for its own holder, or for everyone when the holder is unknown too: the headroom errs low. Saying which institution issued it, or that it is outside the list, ends that. One whose issuer is known to be outside the list uses nobody's limit, as before.
+- One placed by an assumed issuer counts against that issuer's bucket only. The assumption is not carried to other banks' rows.
+- A headroom is "at least" also when another position counted in it has an assumed or unidentified issuer, and the row names each reason. A limit is "reached" only by the position itself and others whose holder and issuer are both known; otherwise it "may be reached".
+- A deposit with a label that matches no institution is not treated as unidentified: the label is where its owner says it is.

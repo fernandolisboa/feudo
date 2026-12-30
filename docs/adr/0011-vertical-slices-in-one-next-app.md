@@ -122,4 +122,10 @@ The OAuth provider (ADR-0016) is a Better Auth plugin over the session, user and
 
 ## Amendment 2026-12-29: sync calls ledger
 
-The sync carries a replaced transaction's manual choices inside its own write transaction (ADR-0005), through `carryTransactionAnnotations` from `@/modules/ledger`: the annotation tables stay ledger's. It is the one call from `sync` into `ledger`; ledger imports only `@/modules/sync/schema`, so there is no cycle.
+The sync carries a replaced transaction's manual choices inside its own write transaction (ADR-0005), through `carryTransactionAnnotations` from `@/modules/ledger`: the annotation tables stay ledger's. It is the one TypeScript call from `sync` into `ledger` (see the next amendment for the SQL one); ledger imports only `@/modules/sync/schema`, so there is no cycle.
+
+## Amendment 2026-12-30: one carry in SQL crosses slices
+
+When another copy of a repeated account starts to count, the household's choices are copied to it by `bank_account_carry_choices` (migration `0047`, ADR-0005 third amendment). It writes ledger's annotation tables (`transaction_categorization`, `internal_transfer_mark`, `categorization_deferral`, `transaction_link`, `transaction_link_dismissal`) and reserve's `reserve_mark`. It is SQL because the counted copy can go by a cascade (a deleted connection, a departure, a deleted user) in which no service runs, and a second implementation in TypeScript for the other cases would drift from it. `sync` calls the same function, and nothing else writes those tables from outside their slices.
+
+It is a second list of the choices a transaction can hold, next to `ledger/carry-annotations.ts`, which carries them inside one account when the provider recreates a row. A new choice table, or a renamed column, must be considered in both: the SQL is not type-checked, and a column it no longer finds fails the deletion that fired it. The schemas of those tables point here.

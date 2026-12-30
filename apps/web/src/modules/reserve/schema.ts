@@ -77,6 +77,9 @@ export const reserveLiquidityEnum = pgEnum("reserve_liquidity", ["daily", "not_d
 // "unlisted" for an issuer outside it; null means "use the label". A mark is
 // read only while its account is assigned to the same household, so an
 // account moved elsewhere leaves its old household's mark behind, unread.
+// Also written by bank_account_carry_choices (SQL, ADR-0011), which says in
+// `updatedAt`, to the microsecond, that a mark came from another copy of the
+// account: do not rewrite it at a lower precision.
 export const reserveMark = pgTable(
   "reserve_mark",
   {

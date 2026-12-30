@@ -58,19 +58,16 @@ import {
   createSyncUserRepository,
   listConnectionsToSync,
   listHouseholdConnectionsToSync,
-  type ComparableAccount,
   type ConnectionToSync,
   type DataProviderKind,
   type SyncUserRepository,
 } from "./repository";
 import {
-  declareOwnSeparate,
   findRepeatsThere,
   lockComparisons,
   findOwnRepeats,
   settleRepeatedAccounts,
   type HouseholdOverlap,
-  type OwnRepeats,
   type SettledAccounts,
 } from "./repeated-accounts";
 import { scopeForUser, userScope } from "./scope";
@@ -84,7 +81,6 @@ import {
   type ReadWindow,
 } from "./transactions-window";
 import {
-  CONFIRMATION_FOR,
   type AddConnectionFormInput,
   type Confirmation,
   type ConnectProviderFormInput,
@@ -227,10 +223,10 @@ async function reserveAuthAttempt(repository: SyncUserRepository, db: Database):
   return recent <= AUTH_ATTEMPTS_PER_WINDOW;
 }
 
-// Accounts the user already has through another of their connections: proven
-// the same, or only alike.
+// Accounts the user already has through another of their connections, proven
+// the same.
 export type SameAccountsRefusal = {
-  status: "same_connection" | "similar_connection";
+  status: "same_connection";
   institutionName: string;
   accountNames: string[];
 };
@@ -502,13 +498,13 @@ async function writeSnapshot(
     removedAt: now,
   });
   await carryToReplacements(repository, db, connection, now);
-  const settled = await settleRepeatedAccounts(repository, db, connection, known, now);
+  // Before the comparison: the connection just read is up to date in it.
   await repository.markSynced(db, connection.id, {
     syncedAt: now,
     error: null,
     providerUpdatedAt: read.providerUpdatedAt,
   });
-  return settled;
+  return settleRepeatedAccounts(repository, db, connection, known, now);
 }
 
 // The first read of an item. A listing too long to page through on the usual
@@ -538,12 +534,13 @@ async function readNewItem(
   }
 }
 
-function repeatsRefusal({ proven, possible }: OwnRepeats): SameAccountsRefusal | undefined {
-  const repeated = proven.length > 0 ? proven : possible;
+function repeatsRefusal(
+  repeated: Awaited<ReturnType<typeof findOwnRepeats>>,
+): SameAccountsRefusal | undefined {
   const [first] = repeated;
   return first
     ? {
-        status: proven.length > 0 ? "same_connection" : "similar_connection",
+        status: "same_connection",
         institutionName: first.holder.institutionName,
         accountNames: repeated.map((each) => each.accountName),
       }
@@ -611,9 +608,8 @@ async function establishConnection(
         return raced;
       }
       const incoming = incomingAccounts(snapshot);
-      const repeats = await findOwnRepeats(repository, tx, incoming, syncedAt);
-      const refusal = repeatsRefusal(repeats);
-      if (refusal && input.confirmation !== CONFIRMATION_FOR[refusal.status]) {
+      const refusal = repeatsRefusal(await findOwnRepeats(repository, tx, incoming, syncedAt));
+      if (refusal && input.confirmation !== "leaveOut") {
         return refusal;
       }
       const connectionId = await repository.createConnection(tx, {
@@ -630,21 +626,18 @@ async function establishConnection(
         syncedAt,
       });
       await repository.upsertTransactions(tx, connectionId, snapshot.transactions, { syncedAt });
-      if (input.confirmation === "separate") {
-        await declareOwnSeparate(repository, tx, connection, repeats);
-      }
-      const { heldOut, lookAlikes } = await settleRepeatedAccounts(
+      await repository.markSynced(tx, connectionId, {
+        syncedAt,
+        error: null,
+        providerUpdatedAt: institution.lastUpdatedAt,
+      });
+      const { heldOut, tookOver, lookAlikes } = await settleRepeatedAccounts(
         repository,
         tx,
         connection,
         new Set(),
         syncedAt,
       );
-      await repository.markSynced(tx, connectionId, {
-        syncedAt,
-        error: null,
-        providerUpdatedAt: institution.lastUpdatedAt,
-      });
       if (narrowedSince) {
         await repository.narrowFirstSync(tx, connectionId, narrowedSince);
       }
@@ -653,6 +646,7 @@ async function establishConnection(
         connectionId,
         accountsCount,
         heldOut,
+        tookOver,
         lookAlikes,
       };
     });
@@ -775,7 +769,6 @@ export async function connectProvider(
     case "provider_unavailable":
     case "failed":
     case "same_connection":
-    case "similar_connection":
       return { ...established, credentialsSaved: true };
   }
 }
@@ -972,7 +965,7 @@ export async function replaceConnectionItem(
           providerAccountId: account.incomingKey,
           providerTransactionIds: account.missing,
         }));
-      const { heldOut, lookAlikes, heldIds } = await writeSnapshot(
+      const { heldOut, tookOver, lookAlikes, heldIds } = await writeSnapshot(
         repository,
         tx,
         { id: connection.id, userId: session.userId },
@@ -984,6 +977,7 @@ export async function replaceConnectionItem(
         status: "ok",
         ...replacementChanges(held, incoming, match.accounts, heldIds),
         heldOut,
+        tookOver,
         lookAlikes,
       };
     });
@@ -1025,14 +1019,16 @@ export async function deleteConnection(
   session: CurrentSession,
   db: Database,
 ): Promise<DeleteConnectionOutcome> {
+  const repository = createSyncUserRepository(userScope(session));
   try {
-    const deleted = await createSyncUserRepository(userScope(session)).deleteConnection(
-      db,
-      connectionId,
-    );
+    const deleted = await db.transaction(async (tx) => {
+      await repository.lockConnection(tx, connectionId);
+      await lockComparisons(repository, tx, { id: connectionId, userId: session.userId });
+      return repository.deleteConnection(tx, connectionId);
+    });
     return { status: deleted ? "ok" : "not_found" };
-  } catch {
-    return { status: "failed" };
+  } catch (error) {
+    return { status: error instanceof ConnectionNotOwnedError ? "not_found" : "failed" };
   }
 }
 
@@ -1086,7 +1082,7 @@ export async function relabelAccount(
 
 export type MoveAccountOutcome =
   | SimpleOutcome<"ok" | "not_found" | "not_member" | "failed">
-  | { status: "already_in_household"; personName: string; holderClosed: boolean };
+  | { status: "already_in_household"; personName: string };
 
 // Any household the owner belongs to, not only the active one: an account
 // left without a household when its owner departed has to be reachable from
@@ -1111,34 +1107,34 @@ export async function moveAccount(
       if (!account) {
         return { status: "not_found" };
       }
-      if (account.householdId && !locked.includes(account.householdId)) {
+      const leaving = account.householdId ?? account.heldOutHouseholdId;
+      if (leaving && !locked.includes(leaving)) {
         return { status: "failed" };
       }
-      let repeated: ComparableAccount[] = [];
-      if (account.householdId !== destination.householdId) {
-        repeated = await findRepeatsThere(
-          repository,
-          tx,
-          destination,
-          { id: input.accountId, userId: session.userId, account },
-          now,
-        );
-        const [holder] = repeated;
-        if (holder && input.confirmation !== "move") {
-          return {
-            status: "already_in_household",
-            personName: holder.connectedByName,
-            holderClosed: holder.account.closed,
-          };
-        }
+      const { repeated, takesPlace } =
+        account.householdId === destination.householdId
+          ? { repeated: [], takesPlace: false }
+          : await findRepeatsThere(
+              repository,
+              tx,
+              destination,
+              { id: input.accountId, userId: session.userId, account },
+              now,
+            );
+      const [holder] = repeated;
+      if (holder && !takesPlace && input.confirmation !== "move") {
+        return { status: "already_in_household", personName: holder.connectedByName };
       }
       const status = await repository.moveAccount(tx, input.accountId, destination);
-      for (const holder of repeated) {
-        await createHouseholdAccountsRepository(destination, userScope(session)).declareSeparate(
-          tx,
-          input.accountId,
-          holder.account.key,
-        );
+      const household = createHouseholdAccountsRepository(destination, userScope(session));
+      // The preferred one last, so its choices are the ones that stay.
+      for (const each of [...repeated].reverse()) {
+        if (takesPlace) {
+          await household.holdOut(tx, each.id, input.accountId, true);
+        } else {
+          await household.declareSeparate(tx, input.accountId, each.id);
+          await household.takeBackReserveMark(tx, input.accountId, each.id);
+        }
       }
       return { status };
     });

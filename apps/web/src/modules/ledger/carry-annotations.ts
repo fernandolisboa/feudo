@@ -3,6 +3,9 @@ import { sql, type SQL } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "@/platform/db/client";
 import type { ReplacedTransaction } from "@feudo/core";
 
+// bank_account_carry_choices (SQL, ADR-0011) carries the same choices between
+// two copies of an account.
+//
 // Both ids come from the caller, so every statement re-proves that they are two
 // transactions of one account, on a connection of that user (ADR-0001).
 function provenPairs(userId: string, pairs: readonly ReplacedTransaction[]): SQL {

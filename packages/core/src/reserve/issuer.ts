@@ -18,14 +18,17 @@ export type PositionIssuerInput = {
   connectionLabel: string;
 };
 
+// "assumed": a bank-issued instrument placed by the connection's label alone,
+// which may name the broker. "unidentified": nothing says which bank issued it,
+// so it may be any of them. An issuer known to be outside the list is "known".
+export type IssuerCertainty = "known" | "assumed" | "unidentified";
+
 export type PositionIssuer = {
   institutionId: string | null;
   source: "household" | "issuer" | "label";
-  // A bank-issued instrument placed by the connection's label alone, which may
-  // name the broker rather than the issuer, or no institution at all.
-  isAssumed: boolean;
+  certainty: IssuerCertainty;
   automaticInstitutionId: string | null;
-  automaticIsAssumed: boolean;
+  automaticCertainty: IssuerCertainty;
 };
 
 type Automatic = { id: string | null; source: "issuer" | "label" };
@@ -45,26 +48,29 @@ function automaticIssuer(position: PositionIssuerInput, bankIssued: boolean): Au
 export function resolvePositionIssuer(position: PositionIssuerInput): PositionIssuer {
   const bankIssued = isBankIssued(classifyReserveProduct(position));
   const automatic = automaticIssuer(position, bankIssued);
-  const automaticResult = {
-    automaticInstitutionId: automatic.id,
-    automaticIsAssumed: bankIssued && automatic.source === "label",
-  };
+  const isAssumed = bankIssued && automatic.source === "label";
+  const automaticCertainty: IssuerCertainty = !isAssumed
+    ? "known"
+    : automatic.id === null
+      ? "unidentified"
+      : "assumed";
+  const automaticResult = { automaticInstitutionId: automatic.id, automaticCertainty };
   const { pick } = position;
   switch (pick.kind) {
     case "institution":
       return {
         institutionId: pick.institutionId,
         source: "household",
-        isAssumed: false,
+        certainty: "known",
         ...automaticResult,
       };
     case "unlisted":
-      return { institutionId: null, source: "household", isAssumed: false, ...automaticResult };
+      return { institutionId: null, source: "household", certainty: "known", ...automaticResult };
     case "automatic":
       return {
         institutionId: automatic.id,
         source: automatic.source,
-        isAssumed: automaticResult.automaticIsAssumed,
+        certainty: automaticCertainty,
         ...automaticResult,
       };
   }

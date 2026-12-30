@@ -5,6 +5,7 @@ import { interpolate } from "@/lib/interpolate";
 
 import { t } from "./strings";
 
+// Also written in SQL: bank_account_give_back_held_out (migration 0047).
 export const STALE_AFTER_MS = 48 * 60 * 60 * 1000;
 
 export type Freshness = {
@@ -40,10 +41,22 @@ export function displayedAsOf(account: { syncedAt: Date; providerUpdatedAt: Date
   return account.providerUpdatedAt ?? account.syncedAt;
 }
 
-// Stale is a fact about when the provider last read the bank, else about the
-// connection's last successful read, not the account's own stamp: an account
-// the provider stops listing keeps its old stamp forever, and no sync could
-// ever clear a warning keyed on it. A closed account has nothing to refresh.
+// What an account's data is as of: when the provider last read the bank, else
+// the connection's last successful read, not the account's own stamp, which an
+// account the provider stops listing keeps forever.
+export function accountAsOf(account: {
+  syncedAt: Date;
+  connectionSyncedAt: Date | null;
+  providerUpdatedAt: Date | null;
+}): Date {
+  return account.providerUpdatedAt ?? account.connectionSyncedAt ?? account.syncedAt;
+}
+
+export function staleBefore(now: Date): Date {
+  return new Date(now.getTime() - STALE_AFTER_MS);
+}
+
+// A closed account has nothing to refresh.
 export function isStale(
   account: {
     syncedAt: Date;
@@ -56,8 +69,7 @@ export function isStale(
   if (account.closedAt !== null) {
     return false;
   }
-  const asOf = account.providerUpdatedAt ?? account.connectionSyncedAt ?? account.syncedAt;
-  return now.getTime() - asOf.getTime() > STALE_AFTER_MS;
+  return accountAsOf(account) < staleBefore(now);
 }
 
 export function closedLabel(closedAt: Date, timeZone: string): string {

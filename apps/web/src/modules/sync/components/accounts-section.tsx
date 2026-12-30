@@ -12,6 +12,7 @@ import type { AccountsSectionProps } from "../page-props";
 import { AccountsTable } from "./accounts-table";
 import { ConnectionsPanel } from "./connections-panel";
 import { RepeatedAccountNotices } from "./repeated-account-notices";
+import { SeparateAnswers } from "./separate-answers";
 import { ManualSyncControl } from "./manual-sync-control";
 import { SyncNotices } from "./sync-notices";
 import { t } from "../strings";
@@ -37,6 +38,7 @@ export function AccountsSection({
   analysisStart,
   manualSyncQuota,
   repeatedPairs,
+  separateAnswers,
 }: AccountsSectionProps) {
   const householdAccounts = [...domesticAccounts, ...foreignAccounts];
   return (
@@ -93,6 +95,8 @@ export function AccountsSection({
           />
         </section>
       ) : null}
+
+      <SeparateAnswers householdId={householdId} pairs={separateAnswers} />
 
       <section className="mt-8">
         <SectionHeader title={t.connections.sectionTitle} />

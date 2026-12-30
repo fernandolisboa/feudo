@@ -297,10 +297,10 @@ describe("ConnectBankWizard saved credentials", () => {
   });
 });
 
-describe("ConnectBankWizard look-alike accounts", () => {
+describe("ConnectBankWizard repeated accounts", () => {
   const ITEM_ID = "11111111-2222-4333-8444-555555555555";
-  const separate = () =>
-    screen.queryByRole("checkbox", { name: t.connections.confirmations.separate });
+  const leaveOut = () =>
+    screen.queryByRole("checkbox", { name: t.connections.confirmations.leaveOut });
   const itemId = () => screen.getByLabelText<HTMLInputElement>(t.form.itemIdLabel);
   const submit = () => {
     fireEvent.click(screen.getByRole("button", { name: t.form.submit }));
@@ -309,20 +309,20 @@ describe("ConnectBankWizard look-alike accounts", () => {
   it("sends the confirmation once ticked, and asks again for another Item ID", async () => {
     connectMock.mockResolvedValue({
       status: "error",
-      message: "Parecem as mesmas.",
+      message: "Já estão no Feudo.",
       field: "providerItemId",
-      confirmable: { itemId: ITEM_ID, confirmation: "separate" },
+      confirmable: { itemId: ITEM_ID, confirmation: "leaveOut" },
     });
     render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
     await acceptConsent();
     openForm();
     typeCredentials();
     fireEvent.change(itemId(), { target: { value: ` ${ITEM_ID.toUpperCase()} ` } });
-    expect(separate()).toBeNull();
+    expect(leaveOut()).toBeNull();
     submit();
 
     fireEvent.click(
-      await screen.findByRole("checkbox", { name: "São outras contas, adicionar mesmo assim" }),
+      await screen.findByRole("checkbox", { name: t.connections.confirmations.leaveOut }),
     );
     submit();
 
@@ -330,11 +330,11 @@ describe("ConnectBankWizard look-alike accounts", () => {
       expect(connectMock).toHaveBeenCalledTimes(2);
     });
     const sent = connectMock.mock.calls.map((call) => (call[1] as FormData).get("confirmation"));
-    expect(sent).toEqual([null, "separate"]);
+    expect(sent).toEqual([null, "leaveOut"]);
 
     fireEvent.change(itemId(), { target: { value: `${ITEM_ID.slice(0, -1)}6` } });
-    expect(separate()).toBeNull();
+    expect(leaveOut()).toBeNull();
     fireEvent.change(itemId(), { target: { value: ITEM_ID } });
-    expect(separate()?.getAttribute("aria-checked")).toBe("false");
+    expect(leaveOut()?.getAttribute("aria-checked")).toBe("false");
   });
 });

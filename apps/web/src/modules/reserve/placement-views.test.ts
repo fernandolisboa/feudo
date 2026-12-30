@@ -87,7 +87,8 @@ describe("buildPlacementViews", () => {
       realYieldLabel: "8% a.a.",
       netYieldLabel: "13,6% a.a. depois do IR",
       taxLabel: "17,5%",
-      guaranteeLabel: "FGC: ainda cabem R$\u00a0238.749,25, supondo emissão de Inter",
+      guaranteeLabel:
+        "FGC: ainda cabem pelo menos R$\u00a0238.749,25, supondo emissão de Inter; há aplicação com emissor presumido no mesmo banco",
     });
     expect(ranking.top[1]?.guaranteeLabel).toBe(t.ranking.sovereign);
   });
@@ -388,7 +389,9 @@ describe("a position whose holder is unknown", () => {
       TODAY,
       [],
     );
-    expect(ranking.excluded[0]?.reasonsLabel).toBe(t.ranking.limitMayBeReached.fgc);
+    expect(ranking.excluded[0]?.reasonsLabel).toBe(
+      "o limite do FGC pode estar atingido: titular não informado",
+    );
   });
 
   it("says the limit is reached for a known holder, and which issuer was assumed", () => {
@@ -433,7 +436,7 @@ describe("a headroom that is only a minimum for a known holder", () => {
       ]),
     ).toMatchObject({
       guaranteeLabel:
-        "FGC: ainda cabem pelo menos R$\u00a0229.498,50, supondo emissão de Inter; há aplicação sem titular informado no mesmo banco",
+        "FGC: ainda cabem pelo menos R$\u00a0229.498,50, supondo emissão de Inter; há aplicação sem titular informado no mesmo banco e há aplicação com emissor presumido no mesmo banco",
     });
   });
 
@@ -558,5 +561,89 @@ describe("a bank shown from the connection label alone", () => {
       institutionLabel: "Outra instituição",
       reasonsLabel: t.ranking.reasons.issuer_unlisted,
     });
+  });
+});
+
+describe("a headroom made a minimum by another position's issuer", () => {
+  const known = { ...CDB, institutionId: "inter" };
+  const assumed = { ...CDB, accountId: "assumed", name: "CDB DA MARIA" };
+  const lost = { ...assumed, accountId: "lost", connectionLabel: "MeuPluggy" };
+  const anonymous = {
+    ...known,
+    accountId: "anon",
+    connectionId: "other",
+    connectionUserId: "other",
+    holderDocumentHash: null,
+  };
+  const viewsOf = (rows: ReservePositionRow[]) => buildPlacementViews(rows, RATES, TODAY, []);
+  const rowOf = (rows: ReservePositionRow[], accountId = "cdb") => {
+    const { ranking } = viewsOf(rows);
+    return [...ranking.top, ...ranking.alsoRanked].find((entry) => entry.accountId === accountId);
+  };
+
+  it("names an assumed issuer at the same bank", () => {
+    expect(rowOf([known, assumed])?.guaranteeLabel).toBe(
+      "FGC: ainda cabem pelo menos R$\u00a0229.498,50, há aplicação com emissor presumido no mesmo banco",
+    );
+  });
+
+  it("names an unidentified issuer, whose own row says so too", () => {
+    expect(rowOf([known, lost])?.guaranteeLabel).toBe(
+      "FGC: ainda cabem pelo menos R$\u00a0229.498,50, há aplicação sem banco emissor identificado",
+    );
+    expect(viewsOf([known, lost]).ranking.excluded[0]?.reasonsLabel).toBe(
+      t.ranking.reasons.institution_unknown,
+    );
+  });
+
+  it("joins every reason, in order", () => {
+    expect(rowOf([lost, assumed, anonymous, known])?.guaranteeLabel).toBe(
+      "FGC: ainda cabem pelo menos R$\u00a0208.997,00, há aplicação sem titular informado no mesmo banco, há aplicação com emissor presumido no mesmo banco e há aplicação sem banco emissor identificado",
+    );
+  });
+
+  it("names the cooperative under FGCoop", () => {
+    expect(
+      rowOf([
+        { ...known, institutionId: "sicoob" },
+        { ...assumed, connectionLabel: "Sicoob" },
+      ])?.guaranteeLabel,
+    ).toBe(
+      "FGCoop: ainda cabem pelo menos R$\u00a0229.498,50, há aplicação com emissor presumido na mesma cooperativa",
+    );
+  });
+
+  it("says the limit may be reached and names why", () => {
+    const { ranking } = viewsOf([known, { ...lost, balanceCentavos: 30_000_000 }]);
+
+    expect(ranking.excluded.find((entry) => entry.accountId === "cdb")?.reasonsLabel).toBe(
+      "o limite do FGC pode estar atingido: há aplicação sem banco emissor identificado",
+    );
+  });
+
+  it("stops once the household says who issued it, or that it is outside the list", () => {
+    for (const institutionId of ["unlisted", "btg"]) {
+      expect(rowOf([known, { ...lost, institutionId }])?.guaranteeLabel).toBe(
+        "FGC: ainda cabem R$\u00a0239.749,25",
+      );
+    }
+  });
+
+  it("reaches the AI facts with its reasons and no account names", () => {
+    const { positions, ranking } = viewsOf([known, assumed, lost]);
+    const facts = reserveAnalysisFacts({
+      hasAccounts: true,
+      multiple: 6,
+      tiles: null,
+      awaitingSinceLabel: null,
+      positions,
+      ranking,
+    } as unknown as ReservePageProps);
+
+    expect(JSON.stringify(facts)).toContain(
+      "há aplicação com emissor presumido no mesmo banco e há aplicação sem banco emissor identificado",
+    );
+    expect(JSON.stringify(facts)).not.toContain("CDB DA MARIA");
+    expect(JSON.stringify(facts)).not.toContain("MeuPluggy");
   });
 });
