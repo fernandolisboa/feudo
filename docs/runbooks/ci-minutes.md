@@ -129,6 +129,10 @@ The workflow files already do what configuration can do:
   deletions and both sides of a rename, so removing or moving code never reads as documentation;
   everything else, `.claude/` and non-Markdown files under `docs/` included, draws the full suite.
 
+`e2e` starts together with `integration` rather than after it, which trades about five `e2e` minutes
+on a push whose integration tests fail for a shorter wait on every green one. If this repository
+becomes private and minutes run short, put `integration` back in the `needs` of `e2e`.
+
 What configuration cannot fix is the number of pushes. Each push to an open pull request costs a
 full suite, so:
 

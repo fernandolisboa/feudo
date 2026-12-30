@@ -231,7 +231,8 @@ shares its host policy with the reset guard (`apps/web/src/platform/db/host-poli
 
 Because the guard never skips, every environment declares its host: Vercel Production carries
 `DATABASE_PRODUCTION_HOST`, Vercel Preview and Development carry `DATABASE_RESET_ALLOWED_HOST` (see
-the table above), CI passes the GitHub variables to each step that connects, and a local shell or
+the table above), CI's `e2e` and `migrate-production` jobs pass the GitHub variables to each step
+that connects, `integration` declares `localhost` for its own Postgres, and a local shell or
 `.env.local` sets `DATABASE_RESET_ALLOWED_HOST` by hand. The guard is deliberately not keyed on
 `VERCEL=1` or any other variable the platform injects: `vercel env pull` writes those same variables
 into the pulled file, so a skip based on them would be switched off by the very workflow that
@@ -313,16 +314,17 @@ notice and exits 0 locally, and fails loudly (exit 1) when `CI` is set. `pnpm te
 
 The suite needs a Postgres that is reachable through a WebSocket proxy on `localhost:5433`. The
 driver is pointed at that proxy unconditionally, and the proxy forwards to the one Postgres it was
-started against whatever `DATABASE_URL` says, so the suite cannot reach a Neon project. With Docker:
+started against whatever `DATABASE_URL` says, so the suite cannot reach a Neon project. With
+Docker, taking both image references, digest included, from the `integration` job in `.github/workflows/ci.yml`:
 
 ```
 docker network create feudo-test
 docker run -d --name feudo-test-postgres --network feudo-test --tmpfs /var/lib/postgresql \
   -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_INITDB_ARGS="--locale-provider=builtin --locale=C.UTF-8" postgres:18-alpine
-docker run -d --name feudo-test-wsproxy --network feudo-test -p 5433:80 -e LISTEN_PORT=:80 \
+  -e POSTGRES_INITDB_ARGS="--locale-provider=builtin --locale=C.UTF-8" <postgres image>
+docker run -d --name feudo-test-wsproxy --network feudo-test -p 127.0.0.1:5433:80 -e LISTEN_PORT=:80 \
   -e APPEND_PORT=feudo-test-postgres:5432 -e ALLOW_ADDR_REGEX='^feudo-test-postgres:5432$' \
-  ghcr.io/neondatabase/wsproxy:latest
+  <wsproxy image>
 
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres \
 DATABASE_RESET_ALLOWED_HOST=localhost \
