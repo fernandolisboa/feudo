@@ -225,7 +225,13 @@ type SameAccountsRefusal = {
 };
 
 type ItemRefusal =
-  | SimpleOutcome<"item_not_found" | "reauthorization_required" | "provider_unavailable" | "failed">
+  | SimpleOutcome<
+      | "item_not_found"
+      | "reauthorization_required"
+      | "still_loading"
+      | "provider_unavailable"
+      | "failed"
+    >
   | SameAccountsRefusal;
 
 type ConnectionRefusal = ItemRefusal | { status: "already_connected"; institutionName: string };
@@ -651,6 +657,9 @@ async function establishConnection(
     if (described.connection.needsReauthorization) {
       return { status: "reauthorization_required" };
     }
+    if (described.connection.isUpdating) {
+      return { status: "still_loading" };
+    }
     first = await readNewItem(client, input.providerItemId, syncedAt, "being added");
   } catch (error) {
     if (isProviderFailure(error)) {
@@ -812,6 +821,7 @@ export async function connectProvider(
       return { status: "credentials_saved", institutionName: established.institutionName };
     case "item_not_found":
     case "reauthorization_required":
+    case "still_loading":
     case "provider_unavailable":
     case "failed":
     case "same_connection":

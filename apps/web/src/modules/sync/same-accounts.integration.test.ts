@@ -60,7 +60,7 @@ function rowsOf(itemId: string, listed: Listed) {
   );
 }
 
-function providerOf(items: Items): DataProvider {
+function providerOf(items: Items, updating: ReadonlySet<string>): DataProvider {
   const rows = () =>
     Object.entries(items).flatMap(([itemId, listed]) =>
       listed.flatMap((each) => rowsOf(itemId, each)),
@@ -82,7 +82,7 @@ function providerOf(items: Items): DataProvider {
                       institutionProviderId: "999",
                       lastUpdatedAt: null,
                       needsReauthorization: false,
-                      isUpdating: false,
+                      isUpdating: updating.has(itemId),
                     },
                   }
                 : { status: "not_found" },
@@ -106,8 +106,8 @@ function providerOf(items: Items): DataProvider {
 
 const isLedger = (account: NormalizedAccount) => account.type !== "investment";
 
-const depsOf = (items: Items): SyncDeps => ({
-  provider: providerOf(items),
+const depsOf = (items: Items, updating: ReadonlySet<string> = new Set()): SyncDeps => ({
+  provider: providerOf(items, updating),
   encryptionKey: ENCRYPTION_KEY,
   notifier: silentNotifier,
 });
@@ -210,6 +210,53 @@ describe("adding a connection with accounts the user already has", () => {
 
       expect(outcome).toEqual({ status: "credentials_saved", institutionName: "Itaú" });
       expect(await repository.getCredential(db)).toBeDefined();
+    });
+  });
+});
+
+describe("adding an item Meu Pluggy is still reading", () => {
+  const items: Items = { [FIRST]: [checking] };
+  const updating = new Set([FIRST]);
+
+  const stored = async (db: Database) => ({
+    connections: await connectionCount(db),
+    accounts: (await db.select().from(bankAccount)).length,
+  });
+  const nothing = { connections: 0, accounts: 0 };
+
+  it("is refused by the dialog and stores nothing, until the item is read", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await saveCredentials(db, userA);
+      const input = { providerItemId: FIRST };
+
+      expect(await addConnection(input, userA.session, db, depsOf(items, updating))).toEqual({
+        status: "still_loading",
+      });
+      expect(await stored(db)).toEqual(nothing);
+
+      expect((await addConnection(input, userA.session, db, depsOf(items))).status).toBe("ok");
+      expect(await stored(db)).toEqual({ connections: 1, accounts: 1 });
+    });
+  });
+
+  it("is refused by the wizard with the credentials saved, and the same consent retries", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      const repository = createSyncUserRepository(userA.scope);
+      const consentId = await repository.createConsent(db, {
+        scopeVersion: "v",
+        scopeText: "text",
+      });
+      const input = { consentId, clientId: "id", clientSecret: "secret", providerItemId: FIRST };
+
+      expect(await connectProvider(input, userA.session, db, depsOf(items, updating))).toEqual({
+        status: "still_loading",
+        credentialsSaved: true,
+      });
+      expect(await stored(db)).toEqual(nothing);
+      expect(await repository.getCredential(db)).toBeDefined();
+
+      expect((await connectProvider(input, userA.session, db, depsOf(items))).status).toBe("ok");
+      expect(await stored(db)).toEqual({ connections: 1, accounts: 1 });
     });
   });
 });

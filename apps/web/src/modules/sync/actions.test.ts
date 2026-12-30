@@ -232,6 +232,19 @@ describe("an error about the Item ID", () => {
     }
   });
 
+  it.each([
+    [...actions[0], `${t.errors.credentialsSavedBut} ${t.errors.stillLoading}`],
+    [...actions[1], t.errors.stillLoading],
+  ])("%s asks to wait for an item still being read", async (_name, action, service, message) => {
+    service.mockResolvedValue({ status: "still_loading", credentialsSaved: true });
+
+    expect(await action(initialActionState, screenForm(fields))).toEqual({
+      status: "error",
+      message,
+      field: "providerItemId",
+    });
+  });
+
   it.each(actions)("%s keeps other errors off the field", async (_name, action, service) => {
     service.mockResolvedValue({ status: "rate_limited" });
 

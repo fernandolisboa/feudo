@@ -129,6 +129,7 @@ type ProviderRefusal =
   | "already_connected"
   | "current_item"
   | "reauthorization_required"
+  | "still_loading"
   | "provider_unavailable"
   | "failed";
 
@@ -149,6 +150,8 @@ function providerRefusalState(
       return itemIdError(t.errors.currentItem);
     case "reauthorization_required":
       return itemIdError(reauthorizationMessage);
+    case "still_loading":
+      return itemIdError(t.errors.stillLoading);
     case "provider_unavailable":
       return { status: "error", message: t.errors.providerUnavailable };
     case "failed":
@@ -255,6 +258,7 @@ export async function connectProviderAction(
       return providerRefusalState(outcome.status);
     case "item_not_found":
     case "reauthorization_required":
+    case "still_loading":
       return savedRefusal(providerRefusalState(outcome.status));
     case "provider_unavailable":
     case "failed": {
@@ -311,6 +315,7 @@ export async function addConnectionAction(
     case "item_not_found":
     case "already_connected":
     case "reauthorization_required":
+    case "still_loading":
     case "provider_unavailable":
     case "failed":
       return providerRefusalState(outcome.status, t.errors.reauthorizationRequired);
@@ -349,8 +354,6 @@ export async function replaceConnectionItemAction(
       return { status: "error", message: t.errors.noCredentials };
     case "credentials_unreadable":
       return { status: "error", message: t.errors.credentialsUnreadable };
-    case "still_loading":
-      return itemIdError(t.errors.stillLoading);
     case "different_accounts":
       return itemIdError(t.errors.differentAccounts);
     case "already_connected":
@@ -362,6 +365,7 @@ export async function replaceConnectionItemAction(
     case "item_not_found":
     case "current_item":
     case "reauthorization_required":
+    case "still_loading":
     case "provider_unavailable":
     case "failed":
       return providerRefusalState(outcome.status);

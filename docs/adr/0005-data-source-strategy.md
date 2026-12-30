@@ -122,4 +122,4 @@ A connection made again at Meu Pluggy has a new Item ID whose accounts and trans
 - The wizard treats an Item ID already on one of the user's connections as saved credentials, not as a refusal.
 - Carrying choices to replacements (2026-12-29) now also pairs k removed rows with exactly k live ones that nothing tells apart on each side, in a stable order.
 
-A remade item still being read by Meu Pluggy can list too few rows to be recognized when it is added.
+- An item still `UPDATING` is refused when added, as when swapped, before its accounts are read: a remade one could list too few rows to be recognized. Nothing is stored; the wizard keeps the credentials it saved.

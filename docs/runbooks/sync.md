@@ -80,6 +80,7 @@ concurrent submit of the same Item ID is reported as already connected.
 | `similar_connection`   | they only look alike; the member can confirm they are other accounts        |
 | `credentials_saved`    | wizard only: the Item ID is already on a connection, which syncs again      |
 | `already_in_household` | moving an account into a household that holds it through another connection |
+| `still_loading`        | the item is `UPDATING`: not added, try again in a few minutes               |
 
 An account new to a connection that its destination household already holds (by transactions) is
 stored with `household_id` null; the success message of adding or swapping says which one and whose
