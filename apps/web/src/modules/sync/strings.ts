@@ -215,6 +215,10 @@ const en = {
     empty: "No connection yet.",
     heldOut:
       "{account} is already in the household through {person}'s connection and stayed out, so it does not count twice.",
+    heldOutByClosed:
+      "{account} is already in the household through {person}'s connection, but closed there. It stayed out, so its history does not count twice. For this one to take its place, {person} has to delete that connection, which deletes its accounts and history here; then use Move, under Your connections.",
+    looksAlike:
+      "{account} looks like the account {person} already connected. If it is the same one, it counts twice: use Move, under Your connections, to take it to another household of yours.",
     separateAccounts: "These are other accounts, add them anyway",
     addDialog: {
       title: "Add a connection",
@@ -307,6 +311,8 @@ const en = {
     credentialsSavedBut: "Your credentials were saved.",
     alreadyInHousehold:
       "This account is already in that household through {person}'s connection. Moving it would count it twice.",
+    alreadyInHouseholdClosed:
+      "This account is already in that household through {person}'s connection, but closed there. Moving it would count its history twice. For this one to take its place, {person} has to delete that connection, which deletes its accounts and history here.",
     stillLoading:
       "Meu Pluggy is still reading the data of this Item ID. Try again in a few minutes.",
     differentAccounts:
@@ -551,6 +557,10 @@ const ptBR = {
     empty: "Nenhuma conexão ainda.",
     heldOut:
       "{account} já está na casa pela conexão de {person} e ficou fora, para não contar duas vezes.",
+    heldOutByClosed:
+      "{account} já está na casa pela conexão de {person}, mas lá está encerrada. Ela ficou fora, para o histórico não contar duas vezes. Para esta entrar no lugar, {person} precisa excluir aquela conexão, o que apaga daqui as contas e o histórico dela; depois, use Mover, em Suas conexões.",
+    looksAlike:
+      "{account} parece ser a conta que {person} já conectou. Se for a mesma, ela conta duas vezes: use Mover, em Suas conexões, para levá-la a outra casa sua.",
     separateAccounts: "São outras contas, adicionar mesmo assim",
     addDialog: {
       title: "Adicionar conexão",
@@ -642,6 +652,8 @@ const ptBR = {
     credentialsSavedBut: "Suas credenciais foram salvas.",
     alreadyInHousehold:
       "Essa conta já está nessa casa pela conexão de {person}. Movê-la contaria o dinheiro duas vezes.",
+    alreadyInHouseholdClosed:
+      "Essa conta já está nessa casa pela conexão de {person}, mas lá está encerrada. Movê-la contaria o histórico duas vezes. Para esta entrar no lugar, {person} precisa excluir aquela conexão, o que apaga daqui as contas e o histórico dela.",
     stillLoading:
       "O Meu Pluggy ainda está lendo os dados desse Item ID. Tente de novo em alguns minutos.",
     differentAccounts:

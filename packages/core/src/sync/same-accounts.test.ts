@@ -84,6 +84,17 @@ describe("findSameAccounts", () => {
     ).toEqual([["old", "new", "rows"]]);
   });
 
+  it("prefers an open account to a closed one holding the same rows", () => {
+    const rows = history();
+
+    expect(
+      evidenceOf(
+        [account("closed", rows, { closed: true }), account("open", rows.slice(1))],
+        [account("new", newIds(rows))],
+      ),
+    ).toEqual([["open", "new", "rows"]]);
+  });
+
   it("needs most of the stored rows from the incoming first day on", () => {
     const rows = [...history(), row("2026-01-23", 500), row("2026-01-24", 600)];
     const incoming = account("new", newIds(rows.slice(0, 3)).concat(row("2026-01-25", 7)));

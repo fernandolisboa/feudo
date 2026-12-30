@@ -47,6 +47,7 @@ function looksAlike(candidate: Candidate): boolean {
 
 function byStrength(a: Candidate, b: Candidate): number {
   return (
+    Number(a.stored.closed) - Number(b.stored.closed) ||
     b.transactions.length - a.transactions.length ||
     Number(sameBalance(b)) - Number(sameBalance(a)) ||
     Number(sameAttributes(b)) - Number(sameAttributes(a)) ||

@@ -26,7 +26,7 @@ import {
   replaceConnectionItem,
   runHouseholdSyncNow,
   type AccountCounts,
-  type HeldAccount,
+  type HouseholdOverlap,
   type HouseholdSyncOutcome,
   type SyncDeps,
 } from "./service";
@@ -63,11 +63,16 @@ function confirmedSeparateInput(formData: FormData): true | undefined {
   return formData.get("confirmedSeparate") === "on" ? true : undefined;
 }
 
-function withHeldOut(message: string, heldOut: HeldAccount[]): string {
+function withOverlap(message: string, { heldOut, lookAlikes }: HouseholdOverlap): string {
+  const { heldOut: held, heldOutByClosed, looksAlike } = t.connections;
+  const said = [
+    ...heldOut.map((each) => ({ ...each, sentence: each.holderClosed ? heldOutByClosed : held })),
+    ...lookAlikes.map((each) => ({ ...each, sentence: looksAlike })),
+  ];
   return [
     message,
-    ...heldOut.map(({ accountName, personName }) =>
-      interpolateAll(t.connections.heldOut, { account: accountName, person: personName }),
+    ...said.map(({ sentence, accountName, personName }) =>
+      interpolateAll(sentence, { account: accountName, person: personName }),
     ),
   ].join(" ");
 }
@@ -90,17 +95,15 @@ function countedAccounts({ accounts, investments }: AccountCounts): string {
     .join(counts.and);
 }
 
-function replacedMessage(outcome: {
-  closed: AccountCounts;
-  arrived: AccountCounts;
-  heldOut: HeldAccount[];
-}): string {
+function replacedMessage(
+  outcome: { closed: AccountCounts; arrived: AccountCounts } & HouseholdOverlap,
+): string {
   const dialog = t.connections.replaceItemDialog;
   const parts = [
     { list: countedAccounts(outcome.closed), sentence: dialog.closed },
     { list: countedAccounts(outcome.arrived), sentence: dialog.arrived },
   ].flatMap(({ list, sentence }) => (list ? [interpolate(sentence, "{list}", list)] : []));
-  return withHeldOut([dialog.replaced, ...parts].join(" "), outcome.heldOut);
+  return withOverlap([dialog.replaced, ...parts].join(" "), outcome);
 }
 
 function similarState(institutionName: string, providerItemId: string): SyncFormState {
@@ -234,12 +237,12 @@ export async function connectProviderAction(
   switch (outcome.status) {
     case "ok":
       revalidateAccountPages();
-      if (outcome.heldOut.length === 0) {
+      if (outcome.heldOut.length + outcome.lookAlikes.length === 0) {
         redirect(ROUTES.home);
       }
       return {
         status: "success",
-        message: withHeldOut(t.connections.addDialog.added, outcome.heldOut),
+        message: withOverlap(t.connections.addDialog.added, outcome),
       };
     case "credentials_saved":
       revalidateAccountPages();
@@ -300,7 +303,7 @@ export async function addConnectionAction(
       revalidateAccountPages();
       return {
         status: "success",
-        message: withHeldOut(t.connections.addDialog.added, outcome.heldOut),
+        message: withOverlap(t.connections.addDialog.added, outcome),
       };
     case "no_credentials":
       return { status: "error", message: t.errors.noCredentials };
@@ -492,7 +495,10 @@ export async function moveAccountAction(
     case "already_in_household":
       return {
         status: "error",
-        message: interpolate(t.errors.alreadyInHousehold, "{person}", outcome.personName),
+        message: interpolateAll(
+          outcome.holderClosed ? t.errors.alreadyInHouseholdClosed : t.errors.alreadyInHousehold,
+          { person: outcome.personName },
+        ),
       };
     case "failed":
       return { status: "error", message: t.errors.moveFailed };
