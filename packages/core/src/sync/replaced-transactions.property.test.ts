@@ -28,6 +28,16 @@ function rows(prefix: string): fc.Arbitrary<ReplaceableTransaction[]> {
     .map((list) => list.map((row, index) => ({ ...row, id: `${prefix}${String(index)}` })));
 }
 
+const identity = (row: ReplaceableTransaction) =>
+  JSON.stringify([
+    row.accountId,
+    row.type,
+    row.amountCentavos,
+    row.date,
+    row.description,
+    row.counterpartDocumentHash,
+  ]);
+
 const inOrder = (pairs: { removedId: string; replacementId: string }[]) =>
   pairs.map((pair) => `${pair.removedId}>${pair.replacementId}`).sort();
 
@@ -66,14 +76,29 @@ describe("findReplacedTransactions properties", () => {
     );
   });
 
-  it("never picks between two identical candidates", () => {
+  it("picks between two identical candidates only for two identical removed rows", () => {
     fc.assert(
       fc.property(rows("r"), rowArbitrary, (removed, candidate) => {
         const twins = [
           { ...candidate, id: "twin-a" },
           { ...candidate, id: "twin-b" },
         ];
-        expect(findReplacedTransactions(removed, twins)).toEqual([]);
+        const pairs = findReplacedTransactions(removed, twins);
+        const claimants = pairs.map((pair) => removed.find((row) => row.id === pair.removedId));
+        expect([0, 2]).toContain(pairs.length);
+        expect(new Set(claimants.map((row) => row && identity(row))).size).toBeLessThanOrEqual(1);
+      }),
+    );
+  });
+
+  it("never pairs with a row outside the group", () => {
+    fc.assert(
+      fc.property(rows("r"), rows("l"), (removed, live) => {
+        for (const pair of findReplacedTransactions(removed, live)) {
+          const gone = removed.find((row) => row.id === pair.removedId);
+          const later = live.find((row) => row.id === pair.replacementId);
+          expect(gone && later && findReplacedTransactions([gone], [later])).toEqual([pair]);
+        }
       }),
     );
   });

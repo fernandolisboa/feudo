@@ -340,3 +340,5 @@ export type {
   TransactionKeyPair,
 } from "./sync/reconnected-item";
 export { matchReconnectedItem } from "./sync/reconnected-item";
+export type { SameAccountEvidence, SameAccountPair } from "./sync/same-accounts";
+export { findSameAccounts } from "./sync/same-accounts";

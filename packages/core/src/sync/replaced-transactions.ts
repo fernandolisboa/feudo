@@ -55,6 +55,48 @@ function couldReplace(later: ReplaceableTransaction, gone: ReplaceableTransactio
   );
 }
 
+function identityOf(row: ReplaceableTransaction): string {
+  return JSON.stringify([
+    row.accountId,
+    row.type,
+    row.amountCentavos,
+    row.currency,
+    row.date,
+    foldDescription(row.description),
+    row.counterpartDocumentHash,
+  ]);
+}
+
+const byId = (a: ReplaceableTransaction, b: ReplaceableTransaction) => (a.id < b.id ? -1 : 1);
+
+type Claim = { gone: ReplaceableTransaction; candidates: ReplaceableTransaction[] };
+
+// k removed rows that nothing tells apart, claiming the same k live ones that
+// nothing tells apart either and that nobody else claims: whichever takes which,
+// the household holds the same.
+function pairInterchangeable(
+  claims: readonly Claim[],
+  claimCounts: ReadonlyMap<string, number>,
+): ReplacedTransaction[] {
+  const olds = claims.map((claim) => claim.gone).sort(byId);
+  const news = [...(claims[0]?.candidates ?? [])].sort(byId);
+  const listed = new Set(news.map((row) => row.id));
+  const interchangeable =
+    news.length === olds.length &&
+    new Set(news.map(identityOf)).size === 1 &&
+    news.every((row) => claimCounts.get(row.id) === olds.length) &&
+    claims.every(
+      ({ candidates }) =>
+        candidates.length === news.length && candidates.every((row) => listed.has(row.id)),
+    );
+  return interchangeable
+    ? olds.flatMap((gone, index) => {
+        const later = news[index];
+        return later ? [{ removedId: gone.id, replacementId: later.id }] : [];
+      })
+    : [];
+}
+
 // Which live row is each removed one under a new id. Any ambiguity, on either
 // side, is no pair. A removed row that another removed row already replaced is
 // out: in a chain A, B, C only B speaks for the transaction.
@@ -71,10 +113,10 @@ export function findReplacedTransactions(
       claimCounts.set(candidate.id, (claimCounts.get(candidate.id) ?? 0) + 1);
     }
   }
-  return claims.flatMap(({ gone, candidates }) => {
-    const [candidate, ...others] = candidates;
-    return candidate && others.length === 0 && claimCounts.get(candidate.id) === 1
-      ? [{ removedId: gone.id, replacementId: candidate.id }]
-      : [];
-  });
+  const groups = new Map<string, Claim[]>();
+  for (const claim of claims) {
+    const key = identityOf(claim.gone);
+    groups.set(key, [...(groups.get(key) ?? []), claim]);
+  }
+  return [...groups.values()].flatMap((group) => pairInterchangeable(group, claimCounts));
 }
