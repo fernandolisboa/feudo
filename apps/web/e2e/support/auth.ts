@@ -37,23 +37,41 @@ export async function lastEmailLink(
   return link;
 }
 
+const RATE_LIMITED_MESSAGE = "Muitas tentativas. Tente novamente em instantes.";
+
 // Better Auth's own default rate limit on /sign-in and /sign-up is a strict,
 // IP-keyed 3 requests per 10s (ADR-0001, deliberately not overridden) —
 // several e2e files signing up or in around the same moment share that
-// bucket and can get a 429, which never navigates. A fixed backoff would
-// resynchronize every retrying file onto the same next attempt, recreating
-// the same collision one window later; a randomized one spreads them out
-// instead. Retrying past the window, rather than loosening the limit or
-// serializing the whole e2e run, keeps the production rate limit intact and
-// only spends extra time on an actual collision.
+// bucket and can get a 429, which never navigates. A refused request does not
+// extend the window, so a refused file asks again every second or so and takes
+// a place as soon as one opens. Sleeping a whole window instead let the other
+// files fill it again, three times in a row on one run. The production rate
+// limit stays intact.
 //
 // Reloading the starting page before each retry (not just the first attempt)
 // gives every retry a freshly rendered form, with no alert from the previous
 // attempt left on screen.
-const SIGN_UP_OR_IN_RETRY_ATTEMPTS = 3;
+const RETRY_BUDGET_MS = 45_000;
+// Long enough not to send a slow sign-up again, which would email a second,
+// different link. A refusal shows its alert at once.
+const ANSWER_TIMEOUT_MS = 15_000;
 
-function randomBackoffMs(): number {
-  return 10_000 + Math.floor(Math.random() * 6_000);
+async function retryUntilAccepted(
+  page: Page,
+  attempt: (isRetry: boolean) => Promise<boolean>,
+): Promise<boolean> {
+  const deadline = Date.now() + RETRY_BUDGET_MS;
+  let isRetry = false;
+  while (Date.now() < deadline) {
+    if (isRetry) {
+      await page.waitForTimeout(500 + Math.floor(Math.random() * 1_000));
+    }
+    if (await attempt(isRetry)) {
+      return true;
+    }
+    isRetry = true;
+  }
+  return false;
 }
 
 async function fillAndAwaitNavigation(
@@ -63,35 +81,29 @@ async function fillAndAwaitNavigation(
   buttonName: string,
   urlPattern: RegExp,
 ): Promise<void> {
-  for (let attempt = 0; attempt < SIGN_UP_OR_IN_RETRY_ATTEMPTS; attempt += 1) {
-    // A submit that actually succeeded but navigated after the previous
-    // attempt's 5s window (e.g. a 429 the server retried into a slow
-    // success) already reached the target URL — checking here, before any
-    // goto/fill, catches that success even if it lands during the
-    // back-off. Reading page.url() is synchronous, so checking on the
-    // first attempt too costs nothing.
-    if (urlPattern.test(page.url())) {
-      return;
+  const arrived = (): boolean => urlPattern.test(page.url());
+  await retryUntilAccepted(page, async (isRetry) => {
+    // A submit that succeeded after the previous attempt stopped waiting
+    // already reached the target URL.
+    if (arrived()) {
+      return true;
     }
-    if (attempt > 0) {
+    if (isRetry) {
       await page.goto(startUrl);
       // A confirmation page redirects whoever is already signed in.
-      if (urlPattern.test(page.url())) {
-        return;
+      if (arrived()) {
+        return true;
       }
     }
     await fill();
     await page.getByRole("button", { name: buttonName }).click();
-    try {
-      await expect(page).toHaveURL(urlPattern, { timeout: 5_000 });
-      return;
-    } catch (error) {
-      if (attempt === SIGN_UP_OR_IN_RETRY_ATTEMPTS - 1) {
-        throw error;
-      }
-      await page.waitForTimeout(randomBackoffMs());
-    }
-  }
+    await Promise.race([
+      page.waitForURL(urlPattern, { timeout: ANSWER_TIMEOUT_MS, waitUntil: "commit" }),
+      page.getByText(RATE_LIMITED_MESSAGE).waitFor({ timeout: ANSWER_TIMEOUT_MS }),
+    ]).catch(() => undefined);
+    return arrived();
+  });
+  await expect(page).toHaveURL(urlPattern);
 }
 
 // Stops at /verificar-email, with the confirmation email sent and nothing
@@ -181,27 +193,26 @@ export async function signInWithPassword(
   );
 }
 
-// Expects to start at /esqueci-a-senha. The request shares Better Auth's
-// IP-keyed rate limit the same way sign-in and sign-up do, so a 429 backs off
-// and retries on a freshly loaded form rather than failing the run.
+// Expects to start at /esqueci-a-senha. The request has an IP-keyed rate limit
+// of its own, so a 429 retries on a freshly loaded form rather than failing the
+// run.
 export async function requestPasswordReset(page: Page, email: string): Promise<void> {
   const sent = page.getByText(
     "Se este e-mail tiver cadastro, procure nele o link para redefinir a senha.",
   );
-  const rateLimited = page.getByText("Muitas tentativas. Tente novamente em instantes.");
-  for (let attempt = 0; attempt < SIGN_UP_OR_IN_RETRY_ATTEMPTS; attempt += 1) {
-    if (attempt > 0) {
-      await page.waitForTimeout(randomBackoffMs());
+  const rateLimited = page.getByText(RATE_LIMITED_MESSAGE);
+  const accepted = await retryUntilAccepted(page, async (isRetry) => {
+    if (isRetry) {
       await page.goto("/esqueci-a-senha");
     }
     await page.getByLabel("E-mail").fill(email);
     await page.getByRole("button", { name: "Enviar link" }).click();
     await expect(sent.or(rateLimited)).toBeVisible();
-    if (await sent.isVisible()) {
-      return;
-    }
+    return sent.isVisible();
+  });
+  if (!accepted) {
+    throw new Error("password reset request stayed rate limited");
   }
-  throw new Error("password reset request stayed rate limited");
 }
 
 // Submits a form that answers on the same page, backing off and retrying on a
@@ -214,20 +225,19 @@ export async function submitExpectingAnswer(
   answer: string,
 ): Promise<void> {
   const answered = page.getByText(answer);
-  const rateLimited = page.getByText("Muitas tentativas. Tente novamente em instantes.");
-  for (let attempt = 0; attempt < SIGN_UP_OR_IN_RETRY_ATTEMPTS; attempt += 1) {
-    if (attempt > 0) {
-      await page.waitForTimeout(randomBackoffMs());
+  const rateLimited = page.getByText(RATE_LIMITED_MESSAGE);
+  const accepted = await retryUntilAccepted(page, async (isRetry) => {
+    if (isRetry) {
       await page.goto(startUrl);
     }
     await fill();
     await page.getByRole("button", { name: buttonName, exact: true }).click();
     await expect(answered.or(rateLimited)).toBeVisible();
-    if (await answered.isVisible()) {
-      return;
-    }
+    return answered.isVisible();
+  });
+  if (!accepted) {
+    throw new Error(`"${buttonName}" stayed rate limited`);
   }
-  throw new Error(`"${buttonName}" stayed rate limited`);
 }
 
 // Expects to start at /entrar.
