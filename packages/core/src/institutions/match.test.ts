@@ -154,11 +154,37 @@ describe("matchInstitutionByIssuer, by name alone", () => {
     );
   });
 
-  it("identifies no listed name once a word nobody has is added", () => {
+  it("identifies no listed bank's name once a word nobody has is added", () => {
+    const banks = listed.filter(({ id }) => id !== "sicoob");
     fc.assert(
-      fc.property(fc.constantFrom(...listed), ({ name }) => {
+      fc.property(fc.constantFrom(...banks), ({ name }) => {
         expect(byName(`${name} Zyxw`)).toBeNull();
       }),
     );
   });
+});
+
+describe("matchInstitutionByIssuer, for a cooperative system", () => {
+  const UNLISTED_CNPJ = "11222333000181";
+
+  it.each(["Banco Cooperativo Sicoob S.A.", "Sicoob Credicitrus", "SICOOB"])(
+    "resolves %s, whether or not the CNPJ that comes with it is listed",
+    (name) => {
+      expect(matchInstitutionByIssuer({ name, cnpj: null })).toBe("sicoob");
+      expect(matchInstitutionByIssuer({ name, cnpj: UNLISTED_CNPJ })).toBe("sicoob");
+    },
+  );
+
+  it("lets a listed CNPJ win over the cooperative's name", () => {
+    expect(matchInstitutionByIssuer({ name: "Sicoob Credicitrus", cnpj: "30306294000145" })).toBe(
+      "btg",
+    );
+  });
+
+  it.each([null, "Cooperativa de Crédito Desconhecida", "Banco Sicoobank"])(
+    "does not identify an unlisted CNPJ named %s",
+    (name) => {
+      expect(matchInstitutionByIssuer({ name, cnpj: UNLISTED_CNPJ })).toBeNull();
+    },
+  );
 });

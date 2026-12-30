@@ -154,11 +154,27 @@ function byIssuerName(
   );
 }
 
+// Each cooperative of a system has its own name and CNPJ, none of them listed,
+// so here carrying the system's brand is enough. Their positions then share one
+// limit, which can only understate the headroom (ADR-0009).
+function byCooperativeBrand(
+  name: string,
+  institutions: readonly Institution[],
+): Institution["id"] | null {
+  const words = new Set(significantWords(name));
+  return onlyOne(
+    institutions.filter(
+      (entry) => entry.depositGuarantee.fund === "FGCoop" && namedIn(words, entry),
+    ),
+  );
+}
+
 // The issuer the provider names on an investment. A CNPJ identifies a legal
-// entity, so one that matches nobody is never overridden by a name. All zeros
+// entity, so one that matches nobody is never overridden by a name, except a
+// cooperative system's. All zeros
 // is a filler, not Banco do Brasil, whose own CNPJ ends in 000191. A name has
-// to match word for word: one that only contains a brand, such as "Porto
-// Seguro Financeira", is another company.
+// to match word for word: one that only contains a bank's brand, such as
+// "Porto Seguro Financeira", is another company.
 export function matchInstitutionByIssuer(
   issuer: { name: string | null; cnpj: string | null },
   institutions: readonly Institution[] = INSTITUTIONS,
@@ -166,11 +182,16 @@ export function matchInstitutionByIssuer(
   const { name, cnpj } = issuer;
   if (cnpj !== null && CNPJ_PATTERN.test(cnpj) && cnpj !== NO_CNPJ) {
     const base = cnpj.slice(0, 8);
-    return onlyOne(
-      institutions.filter((entry) =>
-        legalEntitiesOf(entry).some((entity) => entity.cnpjBase === base),
-      ),
+    const listed = institutions.filter((entry) =>
+      legalEntitiesOf(entry).some((entity) => entity.cnpjBase === base),
     );
+    if (listed.length > 0) {
+      return onlyOne(listed);
+    }
+    return name === null ? null : byCooperativeBrand(name, institutions);
   }
-  return name === null ? null : byIssuerName(name, institutions);
+  if (name === null) {
+    return null;
+  }
+  return byIssuerName(name, institutions) ?? byCooperativeBrand(name, institutions);
 }
