@@ -23,11 +23,13 @@ import { t } from "../strings";
 export function TransferOwnershipDialog({
   memberId,
   memberName,
+  householdId,
   open,
   onOpenChange,
 }: {
   memberId: string;
   memberName: string;
+  householdId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -39,6 +41,7 @@ export function TransferOwnershipDialog({
         <TransferOwnershipForm
           memberId={memberId}
           memberName={memberName}
+          householdId={householdId}
           onOpenChange={onOpenChange}
           holdWhile={held.holdWhile}
         />
@@ -50,11 +53,13 @@ export function TransferOwnershipDialog({
 function TransferOwnershipForm({
   memberId,
   memberName,
+  householdId,
   onOpenChange,
   holdWhile,
 }: {
   memberId: string;
   memberName: string;
+  householdId: string;
   onOpenChange: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
@@ -69,6 +74,7 @@ function TransferOwnershipForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="householdId" value={householdId} />
       <input type="hidden" name="memberId" value={memberId} />
       <DialogHeader>
         <DialogTitle>{interpolate(t.casa.transferDialog.title, "{name}", memberName)}</DialogTitle>

@@ -272,10 +272,14 @@ export async function resendVerification(
   requestHeaders: Headers,
   next?: string | null,
 ): Promise<RequestEmailFlowOutcome> {
+  // With a session, Better Auth only resends to that session's own email.
+  const signedOutHeaders = new Headers(requestHeaders);
+  signedOutHeaders.delete("cookie");
+  signedOutHeaders.delete("authorization");
   return requestEmailFlow(
     "/send-verification-email",
     { email, callbackURL: next ? `/entrar?next=${encodeURIComponent(next)}` : "/entrar" },
-    requestHeaders,
+    signedOutHeaders,
   );
 }
 

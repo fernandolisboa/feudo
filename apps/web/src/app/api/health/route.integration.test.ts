@@ -20,7 +20,7 @@ interface HealthBody {
 }
 
 describe("GET /api/health (integration)", () => {
-  it("reports migrations up to date once the preview project is fully migrated", async () => {
+  it("reports migrations up to date once the database is fully migrated", async () => {
     await withTestDb(async () => {
       resetHealthProbeCache();
 

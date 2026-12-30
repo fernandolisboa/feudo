@@ -27,7 +27,7 @@ apps/web/src/
       handlers.ts          Route Handler bodies, when the slice has an HTTP surface
       components/          React for this slice
       strings.ts           pt-BR copy
-      *.test.ts            unit, *.integration.test.ts against feudo-preview
+      *.test.ts            unit, *.integration.test.ts against a local Postgres
       test/                fixtures and helpers other slices may import for tests
   platform/                infrastructure with no domain meaning: db client and
                            migration tooling, cron auth, health probe, service

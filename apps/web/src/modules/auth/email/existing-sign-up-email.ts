@@ -15,6 +15,7 @@ export function buildExistingSignUpEmail(
         resetUrl: withNextPath(`${baseURL}/esqueci-a-senha`, next),
       })
     : renderEmail(t.unconfirmedSignUpEmail, {
+        resetUrl: withNextPath(`${baseURL}/esqueci-a-senha`, next),
         magicLinkUrl: withNextPath(`${baseURL}/entrar/link-magico`, next),
       });
 }

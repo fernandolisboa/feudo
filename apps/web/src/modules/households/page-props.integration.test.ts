@@ -10,7 +10,12 @@ import { signUpVerifiedUser } from "@/modules/auth/test/sign-up-verified-user";
 import { joinHousehold, withTwoUsers } from "@/modules/sync/test/with-two-users";
 import { withTestDb } from "@/platform/db/test/harness";
 
-import { getAnalysisStartProps, getPeoplePageProps } from "./page-props";
+import { requestHouseholdDeletion } from "./household-deletion";
+import {
+  getAnalysisStartProps,
+  getHouseholdDeletionNotices,
+  getPeoplePageProps,
+} from "./page-props";
 import { createHouseholdSettingsRepository } from "./repository";
 import { scopeForNewHousehold } from "./scope";
 import { createHousehold } from "./service";
@@ -76,6 +81,29 @@ describe("getAnalysisStartProps (integration)", () => {
         householdId: householdB,
         analysisStart: null,
       });
+    });
+  });
+});
+
+describe("getHouseholdDeletionNotices (integration)", () => {
+  it("dates the last day to restore in the household's time zone", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA }) => {
+      await createHouseholdSettingsRepository(scopeForNewHousehold(householdA)).create(db, {
+        timeZone: "Pacific/Auckland",
+        reserveMultiple: 6,
+        analysisStart: null,
+      });
+      await joinHousehold(db, userB.id, householdA, "member");
+      await requestHouseholdDeletion(userA.session, db, new Date("2026-10-03T12:00:00.000Z"));
+
+      expect(await getHouseholdDeletionNotices(userB.session)).toEqual([
+        {
+          id: householdA,
+          householdName: "Household A",
+          ownerName: expect.any(String) as string,
+          restorableUntil: "11/10/2026",
+        },
+      ]);
     });
   });
 });

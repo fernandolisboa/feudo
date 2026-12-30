@@ -12,7 +12,9 @@ vi.mock("@/modules/households", async (importOriginal) => ({
   getPeoplePageProps: getPeoplePagePropsMock,
   InviteMemberDialog: () => <button type="button">Convidar</button>,
   MembersTable: () => <p>Ana e Bia</p>,
-  PendingInvitationsTable: () => <p>convite pendente</p>,
+  PendingInvitationsTable: ({ householdId }: { householdId: string }) => (
+    <p data-household={householdId}>convite pendente</p>
+  ),
 }));
 vi.mock("@/modules/shell", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/shell")>()),
@@ -57,6 +59,7 @@ describe("Pessoas page", () => {
     ]);
     expect(screen.getByText("Ana e Bia")).not.toBeNull();
     expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.getByText("convite pendente").dataset.household).toBe("h-1");
   });
 
   it("has no invite button and no pending invites for someone who cannot manage", async () => {

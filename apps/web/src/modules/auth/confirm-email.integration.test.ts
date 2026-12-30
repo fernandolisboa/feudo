@@ -21,6 +21,7 @@ import { getAuth } from "./auth";
 import { readConfirmation } from "./confirmation";
 import { confirmEmail, requestMagicLink, resendVerification, signIn, signUp } from "./service";
 import { t } from "./strings";
+import { signUpVerifiedUser } from "./test/sign-up-verified-user";
 import { extractTokenFromEmail } from "./test/extract-token-from-email";
 import { waitForLastFakeSentEmail } from "./test/wait-for-last-fake-sent-email";
 
@@ -191,6 +192,24 @@ describe("confirming an email", () => {
       const link = await emailedLink(db, email, t.verificationEmail.subject);
       expect(`${link.origin}${link.pathname}`).toBe(confirmPage);
       expect(link.searchParams.get("next")).toBe(invitePath);
+    });
+  });
+
+  it("is resent to the address asked for, whoever is signed in on that browser", async () => {
+    await withTestDb(async (db) => {
+      const signedIn = await signUpVerifiedUser(db, {
+        name: "Someone Else",
+        email: "signed-in@example.com",
+        password,
+      });
+      signedIn.set("x-real-ip", "10.7.200.1");
+      const email = "unconfirmed-b@example.com";
+      await register(db, email);
+
+      expect(await resendVerification(email, signedIn, invitePath)).toEqual({ status: "ok" });
+
+      const sent = await db.select().from(fakeSentEmails).where(eq(fakeSentEmails.to, email));
+      expect(sent).toHaveLength(2);
     });
   });
 

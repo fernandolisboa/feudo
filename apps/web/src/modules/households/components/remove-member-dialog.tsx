@@ -23,11 +23,13 @@ import { t } from "../strings";
 export function RemoveMemberDialog({
   memberId,
   memberName,
+  householdId,
   open,
   onOpenChange,
 }: {
   memberId: string;
   memberName: string;
+  householdId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -39,6 +41,7 @@ export function RemoveMemberDialog({
         <RemoveMemberForm
           memberId={memberId}
           memberName={memberName}
+          householdId={householdId}
           onOpenChange={onOpenChange}
           holdWhile={held.holdWhile}
         />
@@ -50,11 +53,13 @@ export function RemoveMemberDialog({
 function RemoveMemberForm({
   memberId,
   memberName,
+  householdId,
   onOpenChange,
   holdWhile,
 }: {
   memberId: string;
   memberName: string;
+  householdId: string;
   onOpenChange: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
@@ -66,6 +71,7 @@ function RemoveMemberForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="householdId" value={householdId} />
       <input type="hidden" name="memberId" value={memberId} />
       <DialogHeader>
         <DialogTitle>{interpolate(t.casa.removeDialog.title, "{name}", memberName)}</DialogTitle>

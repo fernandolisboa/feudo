@@ -1,4 +1,5 @@
-import { and, asc, eq, exists, inArray, isNotNull, isNull, lte, type SQL } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, isNotNull, isNull, lte, ne, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { deletionPurgeAt, deletionPurgeCutoff } from "@feudo/core";
 
 import { endAppConnectionsForHousehold, type CurrentSession } from "@/modules/auth";
@@ -7,6 +8,7 @@ import {
   member,
   organization,
   session as sessionTable,
+  user,
 } from "@/modules/auth/schema";
 
 import { errorName } from "@/lib/error-name";
@@ -105,8 +107,8 @@ export type HouseholdPendingDeletion = {
   timeZone: string;
 };
 
-// Only the owner sees a household they asked to delete, and only here: it is
-// the one way back to it before the purge.
+// The owner's one way back to a household they asked to delete, before the
+// purge.
 export async function listOwnedHouseholdsPendingDeletion(
   session: CurrentSession,
   db: Database,
@@ -135,6 +137,54 @@ export async function listOwnedHouseholdsPendingDeletion(
           {
             id: row.id,
             name: row.name,
+            purgeAt: deletionPurgeAt(row.deletionRequestedAt),
+            timeZone: row.timeZone ?? DEFAULT_TIME_ZONE,
+          },
+        ]
+      : [],
+  );
+}
+
+export type HouseholdDeletedByOwner = HouseholdPendingDeletion & { ownerName: string };
+
+// What the other members are told during the grace. It takes no household id:
+// only the session's own memberships are read.
+export async function listMemberHouseholdsPendingDeletion(
+  session: CurrentSession,
+  db: Database,
+): Promise<HouseholdDeletedByOwner[]> {
+  const ownerMember = alias(member, "owner_member");
+  const rows = await db
+    .select({
+      id: organization.id,
+      name: organization.name,
+      ownerName: user.name,
+      deletionRequestedAt: organization.deletionRequestedAt,
+      timeZone: householdSettings.timeZone,
+    })
+    .from(organization)
+    .innerJoin(member, eq(member.organizationId, organization.id))
+    .innerJoin(
+      ownerMember,
+      and(eq(ownerMember.organizationId, organization.id), eq(ownerMember.role, "owner")),
+    )
+    .innerJoin(user, eq(user.id, ownerMember.userId))
+    .leftJoin(householdSettings, eq(householdSettings.householdId, organization.id))
+    .where(
+      and(
+        eq(member.userId, session.userId),
+        ne(member.role, "owner"),
+        isNotNull(organization.deletionRequestedAt),
+      ),
+    )
+    .orderBy(asc(organization.deletionRequestedAt));
+  return rows.flatMap((row) =>
+    row.deletionRequestedAt
+      ? [
+          {
+            id: row.id,
+            name: row.name,
+            ownerName: row.ownerName,
             purgeAt: deletionPurgeAt(row.deletionRequestedAt),
             timeZone: row.timeZone ?? DEFAULT_TIME_ZONE,
           },

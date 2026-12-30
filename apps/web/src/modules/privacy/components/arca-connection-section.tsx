@@ -15,6 +15,7 @@ import {
 } from "@/ui/dialog";
 import { interpolate } from "@/lib/interpolate";
 import { useActionInTransition } from "@/lib/use-action-in-transition";
+import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 
 import { disconnectAppAction } from "../actions";
 import type { ArcaConnectionView } from "../page-props";
@@ -37,9 +38,10 @@ export function ArcaConnectionSection({
   compact?: boolean;
 }) {
   const copy = t.arcaConnection;
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
   const [disconnectedMessage, setDisconnectedMessage] = useState<string | null>(null);
   const { errorMessage, isPending, run, clearError } = useActionInTransition(copy.failed);
+  useHoldDialog(holdWhile, isPending);
 
   const framed = (content: ReactNode) =>
     compact ? (
@@ -92,7 +94,7 @@ export function ArcaConnectionSection({
         open={open}
         onOpenChange={(next) => {
           clearError();
-          setOpen(next);
+          onOpenChange(next);
         }}
       >
         <DialogTrigger render={<Button type="button" variant="outline" />}>
@@ -116,6 +118,7 @@ export function ArcaConnectionSection({
             <Button
               type="button"
               variant="outline"
+              disabled={isPending}
               onClick={() => {
                 clearError();
                 setOpen(false);
