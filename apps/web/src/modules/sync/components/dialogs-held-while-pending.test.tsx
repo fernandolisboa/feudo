@@ -57,7 +57,7 @@ const cases = [
     name: "rename connection",
     element: <RenameConnectionDialog connectionId="conn-1" institutionName="Banco Exemplo" />,
     action: actions.renameConnectionAction,
-    open: () => press(t.connections.renameAction),
+    open: () => press(/^Renomear /),
     submit: t.connections.renameDialog.submit,
     pending: t.connections.renameDialog.submitting,
     cancel: t.connections.renameDialog.cancel,
@@ -73,7 +73,7 @@ const cases = [
     ),
     action: actions.replaceConnectionItemAction,
     open: async () => {
-      await press(t.connections.replaceItemAction);
+      await press(/^Trocar Item ID /);
       fireEvent.change(screen.getByLabelText(t.connections.replaceItemDialog.itemIdLabel), {
         target: { value: "11111111-2222-4333-8444-555555555555" },
       });
@@ -87,7 +87,7 @@ const cases = [
     name: "delete connection",
     element: <DeleteConnectionDialog connectionId="conn-1" institutionName="Banco Exemplo" />,
     action: actions.deleteConnectionAction,
-    open: () => press(t.connections.deleteAction),
+    open: () => press(/^Excluir conexão /),
     submit: t.connections.deleteDialog.confirm,
     pending: t.connections.deleteDialog.submitting,
     cancel: t.connections.deleteDialog.cancel,
@@ -155,6 +155,7 @@ describe("dialogs held while sending", () => {
         fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
         await Promise.resolve();
       });
+      expect(screen.getByRole("button", { name: "Fechar" })).toHaveProperty("disabled", true);
       await press("Fechar");
       expect(screen.getByRole("dialog")).toBeDefined();
 
@@ -164,6 +165,7 @@ describe("dialogs held while sending", () => {
       });
 
       expect(screen.getByRole("alert").textContent).toContain("Não deu.");
+      expect(screen.getByRole("button", { name: "Fechar" })).toHaveProperty("disabled", false);
     },
   );
 });

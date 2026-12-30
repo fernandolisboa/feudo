@@ -22,6 +22,7 @@ import type { HouseholdSummary } from "@/modules/households";
 
 import { moveAccountAction } from "../actions";
 import { t } from "../strings";
+import { useAnnouncedAction } from "./announcements";
 import { catchRejectedRequest } from "./catch-rejected-request";
 
 const moveAccount = catchRejectedRequest(moveAccountAction);
@@ -66,7 +67,8 @@ function MoveAccountForm({
   onClose: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
-  const [state, formAction, isPending] = useActionState(moveAccount, initialActionState);
+  const announcedMove = useAnnouncedAction(moveAccount);
+  const [state, formAction, isPending] = useActionState(announcedMove, initialActionState);
   useHoldDialog(holdWhile, isPending);
   // An effect rather than useCloseOnSuccess, which would set the parent's state
   // while this child renders.

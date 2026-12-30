@@ -8,6 +8,7 @@ import { interpolate } from "@/lib/interpolate";
 import { ROUTES } from "@/lib/routes";
 
 import type { AccountsSectionProps } from "../page-props";
+import { Announcements } from "./announcements";
 import { AccountsTable } from "./accounts-table";
 import { ConnectionsPanel } from "./connections-panel";
 import { ManualSyncControl } from "./manual-sync-control";
@@ -37,7 +38,7 @@ export function AccountsSection({
 }: AccountsSectionProps) {
   const householdAccounts = [...domesticAccounts, ...foreignAccounts];
   return (
-    <>
+    <Announcements key={householdId}>
       <PageHeader
         overline={t.accounts.overline}
         title={accountsHeadline(householdAccounts.length)}
@@ -102,6 +103,6 @@ export function AccountsSection({
           timeZone={timeZone}
         />
       </section>
-    </>
+    </Announcements>
   );
 }

@@ -21,6 +21,7 @@ import { interpolate } from "@/lib/interpolate";
 import { replaceConnectionItemAction } from "../actions";
 import type { SyncFormState } from "../form-state";
 import { t } from "../strings";
+import { useAnnouncedAction } from "./announcements";
 import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentStep } from "./consent-step";
 import { ItemIdField } from "./item-id-field";
@@ -38,7 +39,20 @@ export function ReplaceItemDialog(props: ReplaceItemDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>
+      <DialogTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={interpolate(
+              t.connections.replaceItemActionFor,
+              "{institution}",
+              props.institutionName,
+            )}
+          />
+        }
+      >
         {t.connections.replaceItemAction}
       </DialogTrigger>
       <DialogContent>
@@ -60,8 +74,9 @@ function ReplaceItemForm({
   onClose: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
+  const announcedReplace = useAnnouncedAction(replaceConnectionItem);
   const [state, formAction, isPending] = useActionState<SyncFormState, FormData>(
-    replaceConnectionItem,
+    announcedReplace,
     initialActionState,
   );
   useHoldDialog(holdWhile, isPending);

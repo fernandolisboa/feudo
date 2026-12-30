@@ -18,7 +18,7 @@ afterEach(() => {
 const ITEM_ID = "11111111-2222-4333-8444-555555555555";
 
 async function submit() {
-  fireEvent.click(screen.getByRole("button", { name: t.connections.replaceItemAction }));
+  fireEvent.click(screen.getByRole("button", { name: /^Trocar Item ID / }));
   await screen.findByRole("dialog");
   const input = screen.getByLabelText<HTMLInputElement>(
     t.connections.replaceItemDialog.itemIdLabel,
@@ -56,7 +56,7 @@ describe("ReplaceItemDialog", () => {
   it("asks for consent, with the text to read, before sending", async () => {
     render(dialog());
 
-    fireEvent.click(screen.getByRole("button", { name: t.connections.replaceItemAction }));
+    fireEvent.click(screen.getByRole("button", { name: /^Trocar Item ID / }));
     await screen.findByRole("dialog");
 
     expect(screen.getByRole("button", { name: t.consent.readText })).toBeDefined();
@@ -70,7 +70,7 @@ describe("ReplaceItemDialog", () => {
   ])("says where new accounts go when the default household is %s", async (name, sentence) => {
     render(dialog(name));
 
-    fireEvent.click(screen.getByRole("button", { name: t.connections.replaceItemAction }));
+    fireEvent.click(screen.getByRole("button", { name: /^Trocar Item ID / }));
     const opened = await screen.findByRole("dialog");
 
     const description = document.getElementById(opened.getAttribute("aria-describedby") ?? "");

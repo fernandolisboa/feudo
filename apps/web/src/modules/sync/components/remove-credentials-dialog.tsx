@@ -16,6 +16,7 @@ import { useActionInTransition } from "@/lib/use-action-in-transition";
 
 import { removeCredentialsAction } from "../actions";
 import { t } from "../strings";
+import { useAnnouncedAction } from "./announcements";
 
 export function RemoveCredentialsDialog() {
   const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
@@ -42,6 +43,7 @@ function RemoveCredentialsConfirmation({
 }) {
   const { errorMessage, isPending, run } = useActionInTransition(t.errors.requestFailed);
   useHoldDialog(holdWhile, isPending);
+  const removeCredentials = useAnnouncedAction(removeCredentialsAction);
 
   return (
     <>
@@ -73,7 +75,7 @@ function RemoveCredentialsConfirmation({
           disabled={isPending}
           onClick={() => {
             run(async () => {
-              const result = await removeCredentialsAction();
+              const result = await removeCredentials();
               if (result.status === "success") {
                 onClose(false);
               }

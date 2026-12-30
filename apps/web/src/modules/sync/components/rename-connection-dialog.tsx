@@ -23,6 +23,7 @@ import { interpolate } from "@/lib/interpolate";
 import { renameConnectionAction } from "../actions";
 import { t } from "../strings";
 import { INSTITUTION_NAME_MAX_LENGTH } from "../validation";
+import { useAnnouncedAction } from "./announcements";
 import { catchRejectedRequest } from "./catch-rejected-request";
 
 type RenameConnectionDialogProps = { connectionId: string; institutionName: string };
@@ -34,7 +35,20 @@ export function RenameConnectionDialog(props: RenameConnectionDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>
+      <DialogTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={interpolate(
+              t.connections.renameActionFor,
+              "{institution}",
+              props.institutionName,
+            )}
+          />
+        }
+      >
         {t.connections.renameAction}
       </DialogTrigger>
       <DialogContent>
@@ -55,7 +69,8 @@ function RenameConnectionForm({
   onClose: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
-  const [state, formAction, isPending] = useActionState(renameConnection, initialActionState);
+  const announcedRename = useAnnouncedAction(renameConnection);
+  const [state, formAction, isPending] = useActionState(announcedRename, initialActionState);
   useHoldDialog(holdWhile, isPending);
   useCloseOnSuccess(state, onClose);
   // Controlled: React resets an uncontrolled form after its action, even a
