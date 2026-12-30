@@ -20,18 +20,13 @@ const optionalInstitutionNameSchema = z.preprocess(
   z.string().trim().max(INSTITUTION_NAME_MAX_LENGTH).optional(),
 );
 
-// The box ticked after being told an account is, or looks like, one already
-// here: they are other accounts, leave out what this household counts, move it
-// although it is there. It says which question was answered, since the accounts
-// are read again on every submit.
-const CONFIRMATIONS = ["separate", "leaveOut", "move"] as const;
+// The box ticked after being told an account is one already here: add it
+// leaving out what this household counts, or move it although it is there. It
+// says which question was answered, since the accounts are read again on every
+// submit.
+const CONFIRMATIONS = ["leaveOut", "move"] as const;
 const confirmationSchema = z.enum(CONFIRMATIONS).optional();
 export type Confirmation = (typeof CONFIRMATIONS)[number];
-
-export const CONFIRMATION_FOR = {
-  same_connection: "leaveOut",
-  similar_connection: "separate",
-} as const satisfies Record<string, Confirmation>;
 
 export const connectProviderFormSchema = z.object({
   consentId: idSchema,

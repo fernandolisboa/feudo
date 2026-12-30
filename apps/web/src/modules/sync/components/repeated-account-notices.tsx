@@ -12,6 +12,7 @@ import { mergeRepeatedAccountsAction, separateAccountsAction } from "../actions"
 import type { RepeatedPair } from "../repeated-accounts";
 import { t } from "../strings";
 import { catchRejectedRequest } from "./catch-rejected-request";
+import { useFocusAfterRemoval } from "./use-focus-after-removal";
 
 const mergeAccounts = catchRejectedRequest(mergeRepeatedAccountsAction);
 const keepApart = catchRejectedRequest(separateAccountsAction);
@@ -23,6 +24,7 @@ export function RepeatedAccountNotices({
   householdId: string;
   pairs: RepeatedPair[];
 }) {
+  useFocusAfterRemoval(pairs.length);
   return pairs.map((pair) => (
     <RepeatedAccountNotice
       key={`${pair.older.accountId} ${pair.newer.accountId}`}

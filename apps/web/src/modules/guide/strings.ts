@@ -60,7 +60,7 @@ const en = {
         },
         {
           title: "What the Item ID is",
-          body: "Inside the application, create a connection with the MeuPluggy connector (not your bank's) and sign in with your Meu Pluggy account. Each bank becomes one connection, and its Item ID, a code in the 8-4-4-4-12 format, is in the connection details. Connect the first bank with the wizard and the next ones with Add connection, which reuses your saved credentials. If you authorize a bank again and it gets another Item ID, use Replace Item ID on that connection instead of adding it again. A connection whose accounts you already have in Feudo is refused; if they only look alike, you can confirm with “These are other accounts, add them anyway”.",
+          body: "Inside the application, create a connection with the MeuPluggy connector (not your bank's) and sign in with your Meu Pluggy account. Each bank becomes one connection, and its Item ID, a code in the 8-4-4-4-12 format, is in the connection details. Connect the first bank with the wizard and the next ones with Add connection, which reuses your saved credentials. If you authorize a bank again and it gets another Item ID, use Replace Item ID on that connection instead of adding it again. If Feudo recognizes accounts you already have, it asks before adding and does not count them again; if they only look alike, the connection is added and Accounts asks whether they are the same account.",
         },
         {
           title: "Each person connects with their own CPF",
@@ -86,11 +86,11 @@ const en = {
         },
         {
           title: "No household",
-          body: "An account with no household is still yours, but it shows up in no household: only you see it, in Your connections, until you move it to one. It happens when you leave a household or are removed from one, and when a household is erased. An account also arrives this way when the household already has it through another person's connection, so it does not count twice.",
+          body: "An account with no household is still yours, but it shows up in no household: only you see it, in Your connections, until you move it to one. It happens when you leave a household or are removed from one, and when a household is erased. An account also stays this way when the household already counts the same one through another connection, yours or another person's, so it does not count twice. If the one that counts is closed or stops being updated, the other takes its place, with what the household had marked.",
         },
         {
           title: "Moving an account",
-          body: "If you belong to another household, Move, in Your connections, takes an account there with its balance and its transaction history. Categorization rules stay behind: the other household's rules apply there. Accounts the same connection lists later go to that household too. You cannot move an account into a household that already has it through another person's connection.",
+          body: "If you belong to another household, Move, in Your connections, takes an account there with its balance and its transaction history. Categorization rules stay behind: the other household's rules apply there. Accounts the same connection lists later go to that household too. If the other household already has the same account up to date, Feudo asks you to confirm that yours is another one.",
         },
         {
           title: "When someone leaves",
@@ -204,7 +204,7 @@ const en = {
         },
         {
           title: "Where the next reais should go",
-          body: "Only what can be redeemed within one business day and is protected by the FGC, or is Tesouro Selic, enters the ranking, ordered by what it earns after income tax and inflation. Everything else is listed under Also evaluated with the reason. A balance at a payment institution, such as the Nubank, PicPay or Mercado Pago account, has no FGC. When Feudo does not know who the holder is, the amount counts against everyone's FGC limit, and the screen says “at least”.",
+          body: "Only what can be redeemed within one business day and is protected by the FGC, or is Tesouro Selic, enters the ranking, ordered by what it earns after income tax and inflation. Everything else is listed under Also evaluated with the reason. A balance at a payment institution, such as the Nubank, PicPay or Mercado Pago account, has no FGC. When Feudo does not know who the holder is, the amount counts against everyone's FGC limit, and the screen says “at least”. It says the same when the issuer of an investment is assumed or unknown.",
         },
       ],
     },
@@ -353,7 +353,7 @@ const ptBR = {
         },
         {
           title: "O que é o Item ID",
-          body: "Dentro da aplicação, crie uma conexão com o conector MeuPluggy (não com o do seu banco) e entre com sua conta do Meu Pluggy. Cada banco vira uma conexão, e o Item ID dela, um código no formato 8-4-4-4-12, aparece nos detalhes. Conecte o primeiro banco pelo assistente e os seguintes em Adicionar conexão, que reaproveita as credenciais salvas. Se você reautorizar um banco e ele ganhar outro Item ID, use Trocar Item ID nessa conexão em vez de adicioná-la de novo. Uma conexão com contas que você já tem no Feudo é recusada; se elas só forem parecidas, dá para confirmar em “São outras contas, adicionar mesmo assim”.",
+          body: "Dentro da aplicação, crie uma conexão com o conector MeuPluggy (não com o do seu banco) e entre com sua conta do Meu Pluggy. Cada banco vira uma conexão, e o Item ID dela, um código no formato 8-4-4-4-12, aparece nos detalhes. Conecte o primeiro banco pelo assistente e os seguintes em Adicionar conexão, que reaproveita as credenciais salvas. Se você reautorizar um banco e ele ganhar outro Item ID, use Trocar Item ID nessa conexão em vez de adicioná-la de novo. Se o Feudo reconhecer contas que você já tem, ele pergunta antes de adicionar e não conta de novo; se elas só forem parecidas, a conexão entra e Contas pergunta se são a mesma conta.",
         },
         {
           title: "Cada pessoa conecta com o próprio CPF",
@@ -379,11 +379,11 @@ const ptBR = {
         },
         {
           title: "Sem casa",
-          body: "Uma conta sem casa continua sua, mas não aparece em nenhuma casa: só você a vê, em Suas conexões, até movê-la para uma. Isso acontece quando você sai de uma casa ou é removido dela, e quando a casa é apagada. Uma conta também chega assim quando a casa já a tem pela conexão de outra pessoa, para não contar duas vezes.",
+          body: "Uma conta sem casa continua sua, mas não aparece em nenhuma casa: só você a vê, em Suas conexões, até movê-la para uma. Isso acontece quando você sai de uma casa ou é removido dela, e quando a casa é apagada. Uma conta também fica assim quando a casa já conta a mesma por outra conexão, sua ou de outra pessoa, para não contar duas vezes. Se a que conta for encerrada ou parar de atualizar, a outra assume o lugar, com o que a casa tinha marcado.",
         },
         {
           title: "Mover uma conta",
-          body: "Se você participa de outra casa, Mover, em Suas conexões, leva a conta para lá com o saldo e o histórico de transações. As regras de categorização não vão junto: na outra casa valem as regras dela. As contas que essa conexão trouxer depois também vão para essa casa. Não dá para mover uma conta para uma casa que já a tem pela conexão de outra pessoa.",
+          body: "Se você participa de outra casa, Mover, em Suas conexões, leva a conta para lá com o saldo e o histórico de transações. As regras de categorização não vão junto: na outra casa valem as regras dela. As contas que essa conexão trouxer depois também vão para essa casa. Se a outra casa já tiver a mesma conta em dia, o Feudo pede para você confirmar que a sua é outra.",
         },
         {
           title: "Quando alguém sai da casa",
@@ -497,7 +497,7 @@ const ptBR = {
         },
         {
           title: "Onde colocar os próximos reais",
-          body: "Só entra no ranking o que resgata em até 1 dia útil e tem proteção do FGC, ou é Tesouro Selic, em ordem do que rende depois do IR e da inflação. O resto aparece em Também avaliados, com o motivo. Saldo em instituição de pagamento, como a conta do Nubank, do PicPay ou do Mercado Pago, não tem FGC. Quando o Feudo não sabe quem é o titular, o valor conta no limite do FGC de todo mundo, e a tela diz “pelo menos”.",
+          body: "Só entra no ranking o que resgata em até 1 dia útil e tem proteção do FGC, ou é Tesouro Selic, em ordem do que rende depois do IR e da inflação. O resto aparece em Também avaliados, com o motivo. Saldo em instituição de pagamento, como a conta do Nubank, do PicPay ou do Mercado Pago, não tem FGC. Quando o Feudo não sabe quem é o titular, o valor conta no limite do FGC de todo mundo, e a tela diz “pelo menos”. O mesmo vale quando o emissor de um investimento é suposto ou desconhecido.",
         },
       ],
     },

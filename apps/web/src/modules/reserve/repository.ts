@@ -368,6 +368,7 @@ export function createReserveMarkRepository(scope: HouseholdScope) {
             "liquidity",
           ),
           institutionId: sql<string | null>`${input.institutionId}::text`.as("institution_id"),
+          carriedFromAccountId: sql<string | null>`null::text`.as("carried_from_account_id"),
           updatedByUserId: sql<string>`${userId}::text`.as("updated_by_user_id"),
           updatedAt: sql<Date>`now()`.as("updated_at"),
         })
@@ -391,6 +392,7 @@ export function createReserveMarkRepository(scope: HouseholdScope) {
               isReserve: input.isReserve,
               liquidity: input.liquidity,
               institutionId: input.institutionId,
+              carriedFromAccountId: null,
               updatedByUserId: userId,
               updatedAt: sql`now()`,
             },

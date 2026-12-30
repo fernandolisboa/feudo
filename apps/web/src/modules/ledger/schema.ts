@@ -140,6 +140,9 @@ export const categorizationRule = pgTable(
 // reading scope); once the
 // account moves elsewhere, the destination household's rules and defaults
 // take over instead (ADR-0001, "Moving an account between households").
+// This table and the marks, deferrals, links and dismissals below are also
+// written by bank_account_carry_choices (SQL, ADR-0011): a new or renamed
+// column is changed there too.
 export const transactionCategorization = pgTable(
   "transaction_categorization",
   {

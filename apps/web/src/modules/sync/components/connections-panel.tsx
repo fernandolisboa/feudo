@@ -64,7 +64,7 @@ export function ConnectionsPanel({
               key={connection.id}
               className="flex min-h-[var(--density-row)] flex-wrap items-center justify-between gap-2 py-2"
             >
-              <div className="flex flex-col">
+              <div className="flex min-w-0 flex-col wrap-anywhere">
                 <span className="font-medium">{connection.institutionName}</span>
                 <span className="text-muted-foreground text-xs tabular-nums">
                   {accountsCountText(connection.accountsCount)}

@@ -22,19 +22,19 @@ describe("resolvePositionIssuer", () => {
     ).toEqual({
       institutionId: "inter",
       source: "household",
-      isAssumed: false,
+      certainty: "known",
       automaticInstitutionId: "btg",
-      automaticIsAssumed: false,
+      automaticCertainty: "known",
     });
   });
 
-  it("is unidentified when the household says it is outside the list", () => {
+  it("is known to be outside the list when the household says so", () => {
     expect(resolvePositionIssuer({ ...BTG, pick: { kind: "unlisted" } })).toEqual({
       institutionId: null,
       source: "household",
-      isAssumed: false,
+      certainty: "known",
       automaticInstitutionId: "btg",
-      automaticIsAssumed: false,
+      automaticCertainty: "known",
     });
   });
 
@@ -42,9 +42,9 @@ describe("resolvePositionIssuer", () => {
     expect(resolvePositionIssuer(BTG)).toEqual({
       institutionId: "btg",
       source: "issuer",
-      isAssumed: false,
+      certainty: "known",
       automaticInstitutionId: "btg",
-      automaticIsAssumed: false,
+      automaticCertainty: "known",
     });
   });
 
@@ -53,13 +53,13 @@ describe("resolvePositionIssuer", () => {
     expect(resolvePositionIssuer({ ...BTG, issuerName: null }).institutionId).toBe("btg");
   });
 
-  it("stays unidentified when the provider's issuer is not in the list", () => {
+  it("is known to be outside the list when the provider's issuer is not in the list", () => {
     expect(resolvePositionIssuer(UNLISTED)).toEqual({
       institutionId: null,
       source: "issuer",
-      isAssumed: false,
+      certainty: "known",
       automaticInstitutionId: null,
-      automaticIsAssumed: false,
+      automaticCertainty: "known",
     });
   });
 
@@ -67,9 +67,9 @@ describe("resolvePositionIssuer", () => {
     expect(resolvePositionIssuer(CDB)).toEqual({
       institutionId: "xp",
       source: "label",
-      isAssumed: true,
+      certainty: "assumed",
       automaticInstitutionId: "xp",
-      automaticIsAssumed: true,
+      automaticCertainty: "assumed",
     });
   });
 
@@ -77,9 +77,9 @@ describe("resolvePositionIssuer", () => {
     expect(resolvePositionIssuer({ ...CDB, connectionLabel: "MeuPluggy" })).toEqual({
       institutionId: null,
       source: "label",
-      isAssumed: true,
+      certainty: "unidentified",
       automaticInstitutionId: null,
-      automaticIsAssumed: true,
+      automaticCertainty: "unidentified",
     });
   });
 
@@ -87,9 +87,16 @@ describe("resolvePositionIssuer", () => {
     expect(resolvePositionIssuer(DEPOSIT)).toEqual({
       institutionId: "xp",
       source: "label",
-      isAssumed: false,
+      certainty: "known",
       automaticInstitutionId: "xp",
-      automaticIsAssumed: false,
+      automaticCertainty: "known",
+    });
+  });
+
+  it("does not call a deposit unidentified when its label matches no institution", () => {
+    expect(resolvePositionIssuer({ ...DEPOSIT, connectionLabel: "MeuPluggy" })).toMatchObject({
+      institutionId: null,
+      certainty: "known",
     });
   });
 
@@ -98,7 +105,7 @@ describe("resolvePositionIssuer", () => {
       ...CDB,
       pick: { kind: "institution", institutionId: "inter" },
     });
-    expect(picked).toMatchObject({ isAssumed: false, automaticIsAssumed: true });
+    expect(picked).toMatchObject({ certainty: "known", automaticCertainty: "assumed" });
   });
 
   it("takes a LIG's issuer from the provider, though no fund covers it", () => {
@@ -114,7 +121,7 @@ describe("resolvePositionIssuer", () => {
       expect(resolvePositionIssuer({ ...CDB, issuerCnpj })).toMatchObject({
         institutionId: "xp",
         source: "label",
-        isAssumed: true,
+        certainty: "assumed",
       });
       expect(resolvePositionIssuer({ ...BTG, issuerCnpj })).toMatchObject({
         institutionId: "btg",

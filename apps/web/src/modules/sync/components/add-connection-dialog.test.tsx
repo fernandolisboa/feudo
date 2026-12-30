@@ -196,38 +196,38 @@ describe("AddConnectionDialog Item ID error", () => {
 });
 
 describe("AddConnectionDialog accounts that look alike", () => {
-  const separate = () =>
-    screen.queryByRole("checkbox", { name: t.connections.confirmations.separate });
+  const leaveOut = () =>
+    screen.queryByRole("checkbox", { name: t.connections.confirmations.leaveOut });
 
   it("asks to confirm, keeps the tick, and forgets it when the Item ID changes", async () => {
     addMock.mockResolvedValue({
       status: "error",
-      message: "Parecem as mesmas.",
+      message: "Já estão no Feudo.",
       field: "providerItemId",
-      confirmable: { itemId: ITEM_ID, confirmation: "separate" },
+      confirmable: { itemId: ITEM_ID, confirmation: "leaveOut" },
     });
     render(<AddConnectionDialog householdId="house-a" />);
     await openDialog();
-    expect(separate()).toBeNull();
+    expect(leaveOut()).toBeNull();
     fireEvent.change(itemId(), { target: { value: ITEM_ID } });
     fireEvent.click(screen.getByRole("checkbox", { name: t.consent.checkbox }));
     fireEvent.click(screen.getByRole("button", { name: t.connections.addDialog.submit }));
 
-    const box = await screen.findByRole("checkbox", { name: t.connections.confirmations.separate });
+    const box = await screen.findByRole("checkbox", { name: t.connections.confirmations.leaveOut });
     fireEvent.click(box);
     fireEvent.click(screen.getByRole("button", { name: t.connections.addDialog.submit }));
 
     await waitFor(() => {
       expect(addMock).toHaveBeenCalledTimes(2);
     });
-    expect((addMock.mock.calls[1]?.[1] as FormData).get("confirmation")).toBe("separate");
+    expect((addMock.mock.calls[1]?.[1] as FormData).get("confirmation")).toBe("leaveOut");
     await waitFor(() => {
-      expect(separate()?.getAttribute("aria-checked")).toBe("true");
+      expect(leaveOut()?.getAttribute("aria-checked")).toBe("true");
     });
 
     fireEvent.change(itemId(), { target: { value: `${ITEM_ID.slice(0, -1)}6` } });
-    expect(separate()).toBeNull();
+    expect(leaveOut()).toBeNull();
     fireEvent.change(itemId(), { target: { value: ITEM_ID } });
-    expect(separate()?.getAttribute("aria-checked")).toBe("false");
+    expect(leaveOut()?.getAttribute("aria-checked")).toBe("false");
   });
 });

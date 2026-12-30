@@ -29,8 +29,9 @@ Everything else (`service.ts`, `repository.ts`, `actions.ts`, `validation.ts`, `
   the trigger clears that default too. Writes to `bank_account` go only through the user-scoped
   connection repository (`upsertAccounts`), and the label is changed only by the household member
   who owns the connection. An account left out as a repeated one also has a null `household_id`, with
-  `held_out_household_id` and `same_as_account_id` saying of what; leaving it out and recording two
-  accounts as different (`separate_account_pair`, household-scoped) are the household repository's.
+  `held_out_household_id` and `same_as_account_id` saying of what; leaving it out, bringing
+  back the copy that takes a place and recording two accounts as different (`separate_account_pair`,
+  household-scoped) are the household repository's.
 
 `repository.integration.test.ts` proves both: user A never reads, reuses or deletes user B's
 credential, consent or connection; household A never lists or relabels household B's accounts.
@@ -80,31 +81,48 @@ saved).
 | outcome                | meaning                                                                          |
 | ---------------------- | -------------------------------------------------------------------------------- |
 | `same_connection`      | the user's own connections hold some of these accounts; confirming adds the rest |
-| `similar_connection`   | they only look alike; confirming records them as other accounts                  |
 | `credentials_saved`    | wizard only: the Item ID is already on a connection, which syncs again           |
-| `already_in_household` | the household holds it through another connection; confirming moves it anyway    |
+| `already_in_household` | the household counts it through another connection; confirming moves it anyway   |
 | `still_loading`        | the item is `UPDATING`: not added, try again in a few minutes                    |
 
-Every write of a connection ends by comparing its accounts with the other connections' in the same
-household (`settleRepeatedAccounts`). One proven by its transactions is left out: `household_id` null,
-`held_out_household_id` and `same_as_account_id` set. A new account leaves whenever it is proven; of
-two already counted the newer leaves, at its own connection's sync. "Suas conexões" says on the row
-whose account it is a copy of. One that is only possible counts, and Contas asks about it until a
-member answers (`mergeRepeatedAccounts`, `separateAccounts`); the owner of an account left out undoes
-it with "Contar como outra conta" (`countHeldAccount`).
+An account that only looks like one already there never stops a connection: it is added, the message
+names it, and Contas asks.
 
-An account left out returns by itself when the counted copy is deleted, moves or its owner leaves:
-the triggers of migration `0046` do it in the same transaction. To see who is out and why:
+Which copy counts is `pickCountedCopy` (`@feudo/core`): open before closed, then up to date (read in
+the last 48 hours), the latest read among the out of date, then the oldest. Every write of a
+connection marks it read and then settles each household it reaches (`settleRepeatedAccounts`): the
+rule is applied to each counted account and its copies, and two counted accounts proven the same by
+their transactions are reduced to one. The one left out has `household_id` null,
+`held_out_household_id` and `same_as_account_id` set, and "Suas conexões" says on its row whose
+account it is a copy of.
+
+What the household chose (reserve and joint marks, manual categories, internal-transfer marks,
+deferrals, links and link dismissals) is copied to the copy that counts from then on, by
+`bank_account_carry_choices` (migration `0047`). The originals stay on the copy that left.
+
+A pair that only looks the same counts twice until a member answers (`mergeRepeatedAccounts`,
+`separateAccounts`). Contas lists the "different" answers with "Perguntar de novo"
+(`askAgainAboutAccounts`), which deletes the answer. The owner of a copy left out undoes it with
+"Contar como outra conta" (`countHeldAccount`), and so does a confirmed move. Both also take back a reserve
+mark one copy got from the other: the account leaves the reserve and keeps its liquidity and
+institution. `reserve_mark.carried_from_account_id` says which copy put it there; saving the mark on
+that account clears it, and then it stays.
+
+A copy left out also returns when the counted one is deleted, moves or its owner leaves: the
+triggers of migrations `0046` and `0047` do it in the same transaction. To see who is out and why:
 
 ```sql
 select id, held_out_household_id, same_as_account_id, closed_at
 from bank_account where held_out_household_id is not null;
 ```
 
-Writes serialize on the owner's `user` row and on `pg_advisory_xact_lock` of
-`household-accounts:<household id>`. The wait for the second is capped at 5s (`lock_timeout`): adding,
-swapping and moving then return `failed`, and a sync records `failed` for that connection, with
-nothing written.
+Writes serialize on the owner's `user` row, on `pg_advisory_xact_lock` of
+`household-accounts:<household id>` and then on the household's `member` rows (`for key share`),
+before any account row. A write of one connection may change the household of another person's copy,
+never what was read from their bank. Deleting a connection takes the same locks; deleting a user
+cascades without them, and a deadlock there fails one of the two, to be retried. The wait is capped
+at 5s (`lock_timeout`): adding, swapping, moving and deleting then return `failed`, and a sync
+records `failed` for that connection, with nothing written.
 
 ## Removal
 
@@ -113,7 +131,8 @@ nothing written.
 - **Excluir conexão** (`deleteConnection`): deletes the connection, its accounts (cascade) and, in
   the same transaction, its consent row (a consent backs exactly one connection). It also erases the
   accounts' transactions, hand-picked categories, internal-transfer marks, links and reserve marks;
-  none can be restored.
+  none can be restored, except what was copied to another copy of the same account, which returns to
+  the household with it.
 - **Renomear** (`renameConnection`): "Suas conexões" also offers a rename action at any time, for
   the same reason the wizard offers the field: a MeuPluggy connection's own name is never the bank.
   Only `bank_connection.institution_name` changes; nothing is sent to Meu Pluggy.

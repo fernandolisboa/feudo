@@ -149,7 +149,6 @@ describe("adding a connection with accounts the user already has", () => {
             accountName: "Conta corrente",
             institutionName: "Itaú",
             isOwn: true,
-            holderClosed: false,
           },
         ],
         lookAlikes: [],
@@ -172,27 +171,26 @@ describe("adding a connection with accounts the user already has", () => {
     await withTwoUsers(async ({ db, userA, householdA }) => {
       await add(db, items, userA, FIRST);
 
-      const outcome = await add(db, items, userA, OTHER, { confirmation: "separate" });
+      const outcome = await add(db, items, userA, OTHER);
 
-      expect(outcome).toMatchObject({ status: "ok", heldOut: [], lookAlikes: [] });
+      expect(outcome).toMatchObject({ status: "ok", heldOut: [] });
       expect(Object.values(await householdsByAccount(db))).toEqual([householdA, householdA]);
     });
   });
 
-  it("asks before adding accounts that only look alike, and adds them when confirmed", async () => {
+  it("adds accounts that only look alike, and names them", async () => {
     const alike = { name: "Conta corrente", balance: 500 };
     const items: Items = { [FIRST]: [alike], [REMADE]: [alike] };
 
     await withTwoUsers(async ({ db, userA }) => {
       await add(db, items, userA, FIRST, { institutionName: "Itaú" });
 
-      expect(await add(db, items, userA, REMADE)).toEqual({
-        status: "similar_connection",
-        institutionName: "Itaú",
-        accountNames: ["Conta corrente"],
+      expect(await add(db, items, userA, REMADE)).toMatchObject({
+        status: "ok",
+        heldOut: [],
+        lookAlikes: [{ accountName: "Conta corrente", institutionName: "Itaú", isOwn: true }],
       });
-      expect(await connectionCount(db)).toBe(1);
-      expect((await add(db, items, userA, REMADE, { confirmation: "separate" })).status).toBe("ok");
+      expect(await connectionCount(db)).toBe(2);
     });
   });
 
@@ -330,7 +328,7 @@ describe("an account another member already brought to the household", () => {
 
       expect(outcome).toMatchObject({
         status: "ok",
-        heldOut: [{ accountName: "Conta corrente", personName: "Ana", holderClosed: false }],
+        heldOut: [{ accountName: "Conta corrente", personName: "Ana" }],
       });
       expect(await householdsByAccount(db)).toEqual({
         [`${FIRST}:Conta corrente`]: householdA,
@@ -403,9 +401,9 @@ describe("an account another member already brought to the household", () => {
             institutionName: "MeuPluggy",
             personName: "Ana",
             isOwn: false,
-            holderClosed: false,
           },
         ],
+        tookOver: [],
         lookAlikes: [],
       });
       expect((await householdsByAccount(db))[`${REMADE}:Conta corrente`]).toBeNull();
@@ -420,7 +418,7 @@ describe("an account another member already brought to the household", () => {
       const { id: accountId } = await accountIn(db, OTHER, "Conta corrente");
       const move = (householdId: string, confirmation?: "move") =>
         moveAccount({ accountId, householdId, confirmation }, userB.session, db);
-      const refused = { status: "already_in_household", personName: "Ana", holderClosed: false };
+      const refused = { status: "already_in_household", personName: "Ana" };
 
       expect(await move(householdA)).toEqual(refused);
       expect(await move(householdB)).toEqual({ status: "ok" });
@@ -434,34 +432,6 @@ describe("an account another member already brought to the household", () => {
         heldOutHouseholdId: null,
         sameAsAccountId: null,
       });
-    });
-  });
-
-  it("stays out while the household's copy is closed, and enters once that one is deleted", async () => {
-    await withTwoUsers(async ({ db, userA, userB, householdA }) => {
-      await joinHousehold(db, userB.id, householdA);
-      const live: Items = { [FIRST]: [checking], [OTHER]: [checking] };
-      const first = await add(db, live, userA, FIRST);
-      if (first.status !== "ok") {
-        throw new Error("expected the connection");
-      }
-      live[FIRST] = [];
-      await syncAll(db, live);
-
-      expect(await add(db, live, inHouseholdOf(userB, householdA), OTHER)).toMatchObject({
-        status: "ok",
-        heldOut: [{ accountName: "Conta corrente", personName: "Ana", holderClosed: true }],
-      });
-      const { id: accountId } = await accountIn(db, OTHER, "Conta corrente");
-      expect(await moveAccount({ accountId, householdId: householdA }, userB.session, db)).toEqual({
-        status: "already_in_household",
-        personName: "Ana",
-        holderClosed: true,
-      });
-
-      await deleteConnection(first.connectionId, userA.session, db);
-
-      expect((await accountIn(db, OTHER, "Conta corrente")).householdId).toBe(householdA);
     });
   });
 });
@@ -525,18 +495,6 @@ describe("an account that only looks like one another member connected", () => {
         status: "ok",
         heldOut: [],
         lookAlikes: [{ accountName: "Conjunta", personName: "Ana" }],
-      });
-    });
-  });
-
-  it("is not named for the user's own other connection, which they confirmed as separate", async () => {
-    await withTwoUsers(async ({ db, userA }) => {
-      const items: Items = { [FIRST]: [joint], [OTHER]: [joint] };
-      await add(db, items, userA, FIRST);
-
-      expect(await add(db, items, userA, OTHER, { confirmation: "separate" })).toMatchObject({
-        status: "ok",
-        lookAlikes: [],
       });
     });
   });

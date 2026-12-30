@@ -4,6 +4,7 @@ const recordFinancialDataAccessMock = vi.hoisted(() => vi.fn());
 const listAccountsMock = vi.hoisted(() => vi.fn());
 const getManualSyncQuotaMock = vi.hoisted(() => vi.fn());
 const listRepeatedPairsMock = vi.hoisted(() => vi.fn());
+const listSeparateAnswersMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
 vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: recordFinancialDataAccessMock }));
@@ -22,7 +23,10 @@ vi.mock("./repository", () => ({
     getCredential: vi.fn().mockResolvedValue(undefined),
   }),
 }));
-vi.mock("./repeated-accounts", () => ({ listRepeatedPairs: listRepeatedPairsMock }));
+vi.mock("./repeated-accounts", () => ({
+  listRepeatedPairs: listRepeatedPairsMock,
+  listSeparateAnswers: listSeparateAnswersMock,
+}));
 vi.mock("./service", () => ({ getManualSyncQuota: getManualSyncQuotaMock }));
 
 import { getAccountsSectionProps } from "./page-props";
@@ -42,6 +46,16 @@ beforeEach(() => {
   listAccountsMock.mockReset().mockResolvedValue([]);
   getManualSyncQuotaMock.mockReset().mockResolvedValue({ remaining: 1 });
   listRepeatedPairsMock.mockReset().mockResolvedValue([]);
+  listSeparateAnswersMock.mockReset().mockResolvedValue([]);
+});
+
+describe("getAccountsSectionProps", () => {
+  it("returns the pairs answered as different accounts", async () => {
+    const answers = [{ older: { accountId: "a" }, newer: { accountId: "b" } }];
+    listSeparateAnswersMock.mockResolvedValue(answers);
+
+    expect((await getAccountsSectionProps(SESSION)).separateAnswers).toEqual(answers);
+  });
 });
 
 describe("getAccountsSectionProps recording order (ADR-0008)", () => {

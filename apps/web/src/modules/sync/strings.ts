@@ -170,10 +170,17 @@ const en = {
     pending: "Saving…",
     merged: {
       other:
-        "{account}, connected by {person} at {institution}, stayed out of the household. To undo it, {person} uses Count as another account, under Your connections.",
-      own: "{account}, in your {institution} connection, stayed out of the household. To undo it, use Count as another account, under Your connections.",
+        "{account}, connected by {person} at {institution}, stayed out of the household. The marks only it had went to the one that stayed. To undo it, {person} uses Count as another account, under Your connections.",
+      own: "{account}, in your {institution} connection, stayed out of the household. The marks only it had went to the one that stayed. To undo it, use Count as another account, under Your connections.",
     },
     separated: "Noted: they are different accounts, and each one counts.",
+    answeredTitle: "Marked as different accounts",
+    answered:
+      "{older} ({olderPerson}, {olderInstitution}) and {newer} ({newerPerson}, {newerInstitution})",
+    askAgain: "Ask again",
+    askAgainFor: "Ask again: {accounts}",
+    askingAgain:
+      "Done. If they still look like the same account, the question shows again at the top of the page. If the transactions prove they are the same, one of them stops counting at the next update.",
     changed: "These accounts have changed since. Reload the page.",
     failed: "Your answer could not be saved. Try again.",
   },
@@ -229,10 +236,11 @@ const en = {
       other:
         "{account} is already in the household through {person}'s connection and stayed out, so it does not count twice.",
       own: "{account} is already in Feudo through your {institution} connection and stayed out, so it does not count twice.",
-      otherClosed:
-        "{account} is already in the household through {person}'s connection, but closed there. It stayed out, so its history does not count twice. For this one to take its place, {person} has to delete that connection, which deletes its accounts and history here.",
-      ownClosed:
-        "{account} is already in Feudo through your {institution} connection, but closed there. It stayed out, so its history does not count twice. For this one to take its place, delete that connection, which deletes its accounts and history here.",
+    },
+    tookOver: {
+      other:
+        "{account} now counts in place of the same account {person} connected. That one stayed out, so it does not count twice.",
+      own: "{account} now counts in place of the same account in your {institution} connection. That one stayed out, so it does not count twice.",
     },
     heldOutWayBack:
       "If it is another account, use Count as another account, under Your connections.",
@@ -255,7 +263,6 @@ const en = {
     countHeldPending: "Saving…",
     countedHeld: "{account} is counting in the household again.",
     confirmations: {
-      separate: "These are other accounts, add them anyway",
       leaveOut: "Add anyway, without counting again what this household already has",
       move: "It is another account, move it anyway",
     },
@@ -348,13 +355,9 @@ const en = {
       many: "{accounts} are already in Feudo through the {institution} connection.",
       next: "If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections: what Feudo recognizes keeps its categories and marks. If not, tick the option below.",
     },
-    similarConnection:
-      "These accounts look like the ones in the {institution} connection. If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections. If they are other accounts, tick the option below.",
     credentialsSavedBut: "Your credentials were saved.",
     alreadyInHousehold:
       "This account is already in that household through {person}'s connection. Moving it would count it twice. If it is another account, tick the option below.",
-    alreadyInHouseholdClosed:
-      "This account is already in that household through {person}'s connection, but closed there. Moving it would count its history twice. For this one to take its place, {person} has to delete that connection, which deletes its accounts and history here. If it is another account, tick the option below.",
     stillLoading:
       "Meu Pluggy is still reading the data of this Item ID. Try again in a few minutes.",
     differentAccounts:
@@ -554,10 +557,17 @@ const ptBR = {
     pending: "Salvando…",
     merged: {
       other:
-        "{account}, que {person} conectou em {institution}, ficou fora da casa. Para desfazer, {person} usa Contar como outra conta, em Suas conexões.",
-      own: "{account}, da sua conexão {institution}, ficou fora da casa. Para desfazer, use Contar como outra conta, em Suas conexões.",
+        "{account}, que {person} conectou em {institution}, ficou fora da casa. As marcações que só ela tinha passaram para a conta que ficou. Para desfazer, {person} usa Contar como outra conta, em Suas conexões.",
+      own: "{account}, da sua conexão {institution}, ficou fora da casa. As marcações que só ela tinha passaram para a conta que ficou. Para desfazer, use Contar como outra conta, em Suas conexões.",
     },
     separated: "Anotado: são contas diferentes, e cada uma conta.",
+    answeredTitle: "Marcadas como contas diferentes",
+    answered:
+      "{older} ({olderPerson}, {olderInstitution}) e {newer} ({newerPerson}, {newerInstitution})",
+    askAgain: "Perguntar de novo",
+    askAgainFor: "Perguntar de novo: {accounts}",
+    askingAgain:
+      "Pronto. Se elas ainda parecerem a mesma conta, a pergunta volta a aparecer no alto da página. Se as transações provarem que são a mesma, uma delas deixa de contar na próxima atualização.",
     changed: "Essas contas mudaram desde então. Recarregue a página.",
     failed: "Não foi possível salvar sua resposta. Tente de novo.",
   },
@@ -614,10 +624,11 @@ const ptBR = {
       other:
         "{account} já está na casa pela conexão de {person} e ficou fora, para não contar duas vezes.",
       own: "{account} já está no Feudo pela sua conexão {institution} e ficou fora, para não contar duas vezes.",
-      otherClosed:
-        "{account} já está na casa pela conexão de {person}, mas lá está encerrada. Ela ficou fora, para o histórico não contar duas vezes. Para esta entrar no lugar, {person} precisa excluir aquela conexão, o que apaga daqui as contas e o histórico dela.",
-      ownClosed:
-        "{account} já está no Feudo pela sua conexão {institution}, mas lá está encerrada. Ela ficou fora, para o histórico não contar duas vezes. Para esta entrar no lugar, exclua aquela conexão, o que apaga daqui as contas e o histórico dela.",
+    },
+    tookOver: {
+      other:
+        "{account} passou a contar no lugar da mesma conta que {person} conectou. Aquela ficou fora, para não contar duas vezes.",
+      own: "{account} passou a contar no lugar da mesma conta na sua conexão {institution}. Aquela ficou fora, para não contar duas vezes.",
     },
     heldOutWayBack: "Se for outra conta, use Contar como outra conta, em Suas conexões.",
     looksAlike: {
@@ -639,7 +650,6 @@ const ptBR = {
     countHeldPending: "Salvando…",
     countedHeld: "{account} voltou a contar na casa.",
     confirmations: {
-      separate: "São outras contas, adicionar mesmo assim",
       leaveOut: "Adicionar mesmo assim, sem contar de novo o que esta casa já tem",
       move: "É outra conta, mover mesmo assim",
     },
@@ -731,13 +741,9 @@ const ptBR = {
       many: "{accounts} já estão no Feudo pela conexão {institution}.",
       next: "Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões: o que o Feudo reconhecer mantém categorias e marcações. Se não foi, marque a opção abaixo.",
     },
-    similarConnection:
-      "Essas contas parecem as da conexão {institution}. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões. Se forem outras contas, marque a opção abaixo.",
     credentialsSavedBut: "Suas credenciais foram salvas.",
     alreadyInHousehold:
       "Essa conta já está nessa casa pela conexão de {person}. Movê-la contaria o dinheiro duas vezes. Se for outra conta, marque a opção abaixo.",
-    alreadyInHouseholdClosed:
-      "Essa conta já está nessa casa pela conexão de {person}, mas lá está encerrada. Movê-la contaria o histórico duas vezes. Para esta entrar no lugar, {person} precisa excluir aquela conexão, o que apaga daqui as contas e o histórico dela. Se for outra conta, marque a opção abaixo.",
     stillLoading:
       "O Meu Pluggy ainda está lendo os dados desse Item ID. Tente de novo em alguns minutos.",
     differentAccounts:

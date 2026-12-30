@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   rankReservePlacements,
   reservePositionAdvice,
+  type HeadroomReason,
   type PlacementEvaluation,
   type ReservePositionInput,
 } from "./placement";
@@ -32,6 +33,7 @@ function position(overrides: Partial<ReservePositionInput> & { id: string }): Re
     acquisitionDate: null,
     holderDocumentHash: HOLDER,
     institutionId: null,
+    issuerCertainty: "known",
     liquidityMark: null,
     ...overrides,
   };
@@ -200,8 +202,8 @@ describe("rankReservePlacements", () => {
       kind: "fgc",
       institutionId: "inter",
       headroomCentavos: 25_000_000 - 1_025_075 - 400_000 - 200_000,
-      holderKnown: true,
       headroomIsMinimum: false,
+      minimumReasons: [],
       limitCertainlyReached: false,
     });
     expect(byId(ranked, "tesouro").guarantee).toEqual({ kind: "sovereign" });
@@ -258,15 +260,14 @@ describe("rankReservePlacements", () => {
   });
   const fgc = (
     headroomCentavos: number,
-    holderKnown: boolean,
+    minimumReasons: HeadroomReason[],
     limitCertainlyReached = false,
-    headroomIsMinimum = true,
   ) => ({
     kind: "fgc",
     institutionId: "itau",
     headroomCentavos,
-    holderKnown,
-    headroomIsMinimum,
+    headroomIsMinimum: minimumReasons.length > 0,
+    minimumReasons,
     limitCertainlyReached,
   });
   const guaranteesOf = (positions: ReservePositionInput[]) => {
@@ -278,8 +279,9 @@ describe("rankReservePlacements", () => {
 
   it("counts an unknown holder's position against every other unknown one", () => {
     const guarantees = guaranteesOf([anonymous, { ...anonymous, id: "anon-2" }]);
-    expect(guarantees.get("anon-1")).toEqual(fgc(5_000_000, false));
-    expect(guarantees.get("anon-2")).toEqual(fgc(5_000_000, false));
+    const both: HeadroomReason[] = ["own_holder_unknown", "other_holder_unknown"];
+    expect(guarantees.get("anon-1")).toEqual(fgc(5_000_000, both));
+    expect(guarantees.get("anon-2")).toEqual(fgc(5_000_000, both));
   });
 
   it("counts unknown positions against every known holder", () => {
@@ -291,9 +293,15 @@ describe("rankReservePlacements", () => {
       holderDocumentHash: OTHER_HOLDER,
     };
     const guarantees = guaranteesOf([anonymous, known, other]);
-    expect(guarantees.get("a")).toEqual(fgc(25_000_000 - 6_000_000 - 10_000_000, true));
-    expect(guarantees.get("b")).toEqual(fgc(25_000_000 - 1_000_000 - 10_000_000, true));
-    expect(guarantees.get("anon-1")).toEqual(fgc(25_000_000 - 10_000_000 - 6_000_000, false));
+    expect(guarantees.get("a")).toEqual(
+      fgc(25_000_000 - 6_000_000 - 10_000_000, ["other_holder_unknown"]),
+    );
+    expect(guarantees.get("b")).toEqual(
+      fgc(25_000_000 - 1_000_000 - 10_000_000, ["other_holder_unknown"]),
+    );
+    expect(guarantees.get("anon-1")).toEqual(
+      fgc(25_000_000 - 10_000_000 - 6_000_000, ["own_holder_unknown"]),
+    );
   });
 
   it("says the limit is only possibly reached when unknown positions are what exhaust it", () => {
@@ -301,8 +309,8 @@ describe("rankReservePlacements", () => {
     const big = { ...anonymous, balanceCentavos: 30_000_000 };
     const result = rankReservePlacements([known, big], RATES, TODAY);
     expect(result.excluded.map((entry) => [entry.position.id, entry.guarantee])).toEqual([
-      ["a", fgc(0, true)],
-      ["anon-1", fgc(0, false)],
+      ["a", fgc(0, ["other_holder_unknown"])],
+      ["anon-1", fgc(0, ["own_holder_unknown"])],
     ]);
     expect(result.excluded.map((entry) => entry.exclusions)).toEqual([
       ["fgc_limit_reached"],
@@ -317,7 +325,7 @@ describe("rankReservePlacements", () => {
       balanceCentavos: 25_000_000,
       holderDocumentHash: HOLDER,
     };
-    expect(guaranteesOf([known]).get("a")).toEqual(fgc(0, true, true, false));
+    expect(guaranteesOf([known]).get("a")).toEqual(fgc(0, [], true));
   });
 
   it("shares one FGCoop limit across the cooperative system's positions", () => {
@@ -335,8 +343,8 @@ describe("rankReservePlacements", () => {
       kind: "fgcoop",
       institutionId: "sicoob",
       headroomCentavos: 5_000_000,
-      holderKnown: true,
       headroomIsMinimum: false,
+      minimumReasons: [],
       limitCertainlyReached: false,
     });
   });
@@ -344,9 +352,13 @@ describe("rankReservePlacements", () => {
   it("calls a known holder's headroom a minimum only when unknown money was subtracted", () => {
     const known = { ...anonymous, id: "a", holderDocumentHash: HOLDER };
     const empty = { ...anonymous, balanceCentavos: 0 };
-    expect(guaranteesOf([known, empty]).get("a")).toEqual(fgc(15_000_000, true, false, false));
-    expect(guaranteesOf([known, empty]).get("anon-1")).toEqual(fgc(15_000_000, false));
-    expect(guaranteesOf([known, anonymous]).get("a")).toEqual(fgc(5_000_000, true));
+    expect(guaranteesOf([known, empty]).get("a")).toEqual(fgc(15_000_000, []));
+    expect(guaranteesOf([known, empty]).get("anon-1")).toEqual(
+      fgc(15_000_000, ["own_holder_unknown"]),
+    );
+    expect(guaranteesOf([known, anonymous]).get("a")).toEqual(
+      fgc(5_000_000, ["other_holder_unknown"]),
+    );
   });
 
   it("never covers, suggests or counts a LIG against its issuer's limit", () => {
@@ -360,7 +372,127 @@ describe("rankReservePlacements", () => {
     expect(evaluation.tax).toEqual({ kind: "exempt" });
     expect(evaluation.yield).not.toBeNull();
     expect(reservePositionAdvice(evaluation, false)).toBeNull();
-    expect(byId(result.ranked, "a").guarantee).toEqual(fgc(15_000_000, true, false, false));
+    expect(byId(result.ranked, "a").guarantee).toEqual(fgc(15_000_000, []));
+  });
+
+  describe("an assumed or unidentified issuer", () => {
+    const known = { ...anonymous, id: "a", holderDocumentHash: HOLDER, balanceCentavos: 1_000_000 };
+    const assumed = {
+      ...known,
+      id: "assumed",
+      balanceCentavos: 2_000_000,
+      issuerCertainty: "assumed" as const,
+    };
+    const unidentified = {
+      ...known,
+      id: "unidentified",
+      balanceCentavos: 4_000_000,
+      institutionId: null,
+      issuerCertainty: "unidentified" as const,
+    };
+    const elsewhere = { ...known, id: "inter", institutionId: "inter" };
+
+    it("makes a known row beside an assumed one a minimum, but not the assumed row itself", () => {
+      const guarantees = guaranteesOf([known, assumed]);
+      expect(guarantees.get("a")).toEqual(fgc(22_000_000, ["other_issuer_assumed"]));
+      expect(guarantees.get("assumed")).toEqual(fgc(22_000_000, []));
+    });
+
+    it("does not carry an assumption to another bank's rows", () => {
+      expect(guaranteesOf([elsewhere, assumed]).get("inter")).toMatchObject({
+        headroomCentavos: 24_000_000,
+        minimumReasons: [],
+      });
+    });
+
+    it("counts an unidentified one against every bucket in use", () => {
+      const guarantees = guaranteesOf([known, elsewhere, unidentified]);
+      expect(guarantees.get("a")).toEqual(fgc(20_000_000, ["issuer_unidentified"]));
+      expect(guarantees.get("inter")).toMatchObject({
+        headroomCentavos: 20_000_000,
+        minimumReasons: ["issuer_unidentified"],
+      });
+      expect(guarantees.get("unidentified")).toEqual({ kind: "none" });
+    });
+
+    it("counts it for its own holder only", () => {
+      const other = { ...known, id: "b", holderDocumentHash: OTHER_HOLDER };
+      const guarantees = guaranteesOf([known, other, unidentified]);
+      expect(guarantees.get("a")).toEqual(fgc(20_000_000, ["issuer_unidentified"]));
+      expect(guarantees.get("b")).toEqual(fgc(24_000_000, []));
+    });
+
+    it("counts it for everyone when its holder is unknown too, without placing it in the bank", () => {
+      const anyones = { ...unidentified, holderDocumentHash: null };
+      const other = { ...known, id: "b", holderDocumentHash: OTHER_HOLDER };
+      const guarantees = guaranteesOf([known, other, anyones]);
+      expect(guarantees.get("a")).toEqual(fgc(20_000_000, ["issuer_unidentified"]));
+      expect(guarantees.get("b")).toEqual(fgc(20_000_000, ["issuer_unidentified"]));
+    });
+
+    it("gives every reason in a fixed order", () => {
+      const anonymousAssumed = { ...assumed, id: "anon-assumed", holderDocumentHash: null };
+      const row = { ...known, holderDocumentHash: null };
+      expect(guaranteesOf([unidentified, anonymousAssumed, row]).get("a")).toEqual(
+        fgc(18_000_000, [
+          "own_holder_unknown",
+          "other_holder_unknown",
+          "other_issuer_assumed",
+          "issuer_unidentified",
+        ]),
+      );
+    });
+
+    it("names only what was subtracted: the largest known holder's money for an unknown row", () => {
+      const smaller = { ...assumed, id: "smaller", holderDocumentHash: OTHER_HOLDER };
+      const larger = { ...known, balanceCentavos: 3_000_000 };
+      const row = { ...known, id: "anon", holderDocumentHash: null };
+      expect(guaranteesOf([row, larger, smaller]).get("anon")).toEqual(
+        fgc(21_000_000, ["own_holder_unknown"]),
+      );
+    });
+
+    it.each([
+      ["no balance", { balanceCentavos: 0 }],
+      ["a negative balance", { balanceCentavos: -100 }],
+      ["another currency", { currency: "USD" }],
+    ])("ignores one with %s", (_label, change) => {
+      expect(
+        guaranteesOf([known, { ...assumed, ...change }, { ...unidentified, ...change }]).get("a"),
+      ).toEqual(fgc(24_000_000, []));
+    });
+
+    it("leaves a LIG with no identified issuer out of every limit", () => {
+      expect(guaranteesOf([known, { ...unidentified, productType: "LIG" }]).get("a")).toEqual(
+        fgc(24_000_000, []),
+      );
+    });
+
+    it("ends the doubt once the issuer is picked or said to be outside the list", () => {
+      const outside = { ...unidentified, issuerCertainty: "known" as const };
+      const picked = { ...assumed, issuerCertainty: "known" as const };
+      expect(guaranteesOf([known, outside, picked]).get("a")).toEqual(fgc(22_000_000, []));
+    });
+
+    it.each([
+      ["assumed", assumed],
+      ["unidentified", unidentified],
+    ])("only says the limit may be reached when an %s issuer fills it", (_label, doubtful) => {
+      const big = { ...doubtful, balanceCentavos: 25_000_000 };
+      expect(guaranteesOf([known, big]).get("a")).toMatchObject({
+        headroomCentavos: 0,
+        limitCertainlyReached: false,
+      });
+    });
+
+    it("says the limit is reached when the row and others without doubt fill it", () => {
+      const rest = { ...known, id: "rest", balanceCentavos: 24_000_000 };
+      expect(guaranteesOf([known, rest, unidentified]).get("a")).toEqual(
+        fgc(0, ["issuer_unidentified"], true),
+      );
+      const own = { ...assumed, balanceCentavos: 25_000_000 };
+      expect(guaranteesOf([own]).get("assumed")).toEqual(fgc(0, [], true));
+    });
   });
 
   it("breaks yield ties by headroom, Tesouro Selic first, then by name", () => {

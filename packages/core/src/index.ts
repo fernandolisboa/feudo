@@ -346,3 +346,5 @@ export type {
 export { matchReconnectedItem } from "./sync/reconnected-item";
 export type { SameAccountEvidence, SameAccountPair } from "./sync/same-accounts";
 export { findSameAccounts } from "./sync/same-accounts";
+export type { AccountCopy } from "./sync/counted-copy";
+export { pickCountedCopy } from "./sync/counted-copy";

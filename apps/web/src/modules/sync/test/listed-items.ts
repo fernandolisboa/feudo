@@ -27,6 +27,8 @@ export type Listed = {
   dueDate?: string;
 };
 export type Items = Record<string, Listed[]>;
+// When the provider last read each item's bank; absent leaves it unsaid.
+export type ReadAt = Record<string, Date>;
 
 export const item = (digit: number) => `00000000-0000-4000-8000-${String(digit).padStart(12, "0")}`;
 export const FIRST = item(1);
@@ -65,7 +67,7 @@ function rowsOf(itemId: string, listed: Listed) {
   );
 }
 
-function providerOf(items: Items, updating: ReadonlySet<string>): DataProvider {
+function providerOf(items: Items, updating: ReadonlySet<string>, readAt: ReadAt): DataProvider {
   const rows = () =>
     Object.entries(items).flatMap(([itemId, listed]) =>
       listed.flatMap((each) => rowsOf(itemId, each)),
@@ -85,7 +87,7 @@ function providerOf(items: Items, updating: ReadonlySet<string>): DataProvider {
                       providerItemId: itemId,
                       institutionName: "MeuPluggy",
                       institutionProviderId: "999",
-                      lastUpdatedAt: null,
+                      lastUpdatedAt: readAt[itemId] ?? null,
                       needsReauthorization: false,
                       isUpdating: updating.has(itemId),
                     },
@@ -111,8 +113,12 @@ function providerOf(items: Items, updating: ReadonlySet<string>): DataProvider {
 
 const isLedger = (account: NormalizedAccount) => account.type !== "investment";
 
-export const depsOf = (items: Items, updating: ReadonlySet<string> = new Set()): SyncDeps => ({
-  provider: providerOf(items, updating),
+export const depsOf = (
+  items: Items,
+  updating: ReadonlySet<string> = new Set(),
+  readAt: ReadAt = {},
+): SyncDeps => ({
+  provider: providerOf(items, updating, readAt),
   encryptionKey: ENCRYPTION_KEY,
   notifier: silentNotifier,
 });
@@ -135,10 +141,14 @@ export async function add(
   items: Items,
   user: SeededUser,
   providerItemId: string,
-  extra: { institutionName?: string; confirmation?: Confirmation } = {},
+  {
+    readAt,
+    ...extra
+  }: { institutionName?: string; confirmation?: Confirmation; readAt?: ReadAt } = {},
 ) {
   await saveCredentials(db, user);
-  return addConnection({ providerItemId, ...extra }, user.session, db, depsOf(items));
+  const deps = depsOf(items, new Set(), readAt);
+  return addConnection({ providerItemId, ...extra }, user.session, db, deps);
 }
 
 export const inHouseholdOf = (user: SeededUser, householdId: string): SeededUser => ({
@@ -162,5 +172,7 @@ export async function accountIn(db: Database, itemId: string, name: string) {
   return row;
 }
 
-export const syncAll = (db: Database, items: Items) =>
-  syncAllConnections(db, depsOf(items), { deadline: new Date(Date.now() + 120_000) });
+export const syncAll = (db: Database, items: Items, readAt?: ReadAt) =>
+  syncAllConnections(db, depsOf(items, new Set(), readAt), {
+    deadline: new Date(Date.now() + 120_000),
+  });

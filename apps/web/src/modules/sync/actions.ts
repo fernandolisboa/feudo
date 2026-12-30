@@ -11,7 +11,6 @@ import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { refuseStaleScreen, requireHouseholdSession } from "@/modules/households";
 
 import { InvalidDataProviderError, MissingSecretError } from "./env";
-import { copyKind } from "./copy-kind";
 import type { MoveFormState, SyncFormState } from "./form-state";
 import {
   acceptConsent,
@@ -32,6 +31,7 @@ import {
   type SyncDeps,
 } from "./service";
 import {
+  askAgainAboutAccounts,
   countHeldAccount,
   mergeRepeatedAccounts,
   separateAccounts,
@@ -39,7 +39,6 @@ import {
 } from "./repeated-accounts";
 import { t } from "./strings";
 import {
-  CONFIRMATION_FOR,
   accountIdFormSchema,
   accountPairFormSchema,
   addConnectionFormSchema,
@@ -71,17 +70,16 @@ function itemIdError(message: string): SyncFormState {
 
 const confirmationInput = (formData: FormData) => formData.get("confirmation") ?? undefined;
 
-function withOverlap(message: string, { heldOut, lookAlikes }: HouseholdOverlap): string {
+function withOverlap(message: string, { heldOut, tookOver, lookAlikes }: HouseholdOverlap): string {
   const strings = t.connections;
+  const saying = (
+    accounts: HouseholdOverlap["heldOut"],
+    sentences: Record<"own" | "other", string>,
+  ) => accounts.map((each) => ({ ...each, sentence: sentences[each.isOwn ? "own" : "other"] }));
   const said = [
-    ...heldOut.map((each) => ({
-      ...each,
-      sentence: strings.heldOut[copyKind({ isOwn: each.isOwn, closed: each.holderClosed })],
-    })),
-    ...lookAlikes.map((each) => ({
-      ...each,
-      sentence: strings.looksAlike[each.isOwn ? "own" : "other"],
-    })),
+    ...saying(heldOut, strings.heldOut),
+    ...saying(tookOver, strings.tookOver),
+    ...saying(lookAlikes, strings.looksAlike),
   ].map(({ sentence, accountName, institutionName, personName }) =>
     interpolateAll(sentence, {
       account: accountName,
@@ -130,18 +128,16 @@ const listOf = (names: readonly string[]) =>
   new Intl.ListFormat("pt-BR", { type: "conjunction" }).format([...new Set(names)]);
 
 function repeatedState(refusal: SameAccountsRefusal, itemId: string): SyncFormState {
-  const { sameConnection, similarConnection } = t.errors;
-  const isSame = refusal.status === "same_connection";
-  const { one, many, next } = sameConnection;
+  const { one, many, next } = t.errors.sameConnection;
   const isOne = new Set(refusal.accountNames).size === 1;
   return {
     status: "error",
-    message: interpolateAll(isSame ? `${isOne ? one : many} ${next}` : similarConnection, {
+    message: interpolateAll(`${isOne ? one : many} ${next}`, {
       accounts: listOf(refusal.accountNames),
       institution: refusal.institutionName,
     }),
     field: "providerItemId",
-    confirmable: { itemId, confirmation: CONFIRMATION_FOR[refusal.status] },
+    confirmable: { itemId, confirmation: "leaveOut" },
   };
 }
 
@@ -263,7 +259,7 @@ export async function connectProviderAction(
   switch (outcome.status) {
     case "ok":
       revalidateAccountPages();
-      if (outcome.heldOut.length + outcome.lookAlikes.length === 0) {
+      if (outcome.heldOut.length + outcome.tookOver.length + outcome.lookAlikes.length === 0) {
         redirect(ROUTES.home);
       }
       return {
@@ -279,7 +275,6 @@ export async function connectProviderAction(
     case "consent_required":
       return { status: "error", message: t.errors.consentRequired };
     case "same_connection":
-    case "similar_connection":
       return savedRefusal(repeatedState(outcome, parsed.data.providerItemId));
     case "rate_limited":
     case "invalid_credentials":
@@ -335,7 +330,6 @@ export async function addConnectionAction(
     case "credentials_unreadable":
       return { status: "error", message: t.errors.credentialsUnreadable };
     case "same_connection":
-    case "similar_connection":
       return repeatedState(outcome, parsed.data.providerItemId);
     case "rate_limited":
     case "invalid_credentials":
@@ -520,10 +514,7 @@ export async function moveAccountAction(
     case "already_in_household":
       return {
         status: "error",
-        message: interpolateAll(
-          outcome.holderClosed ? t.errors.alreadyInHouseholdClosed : t.errors.alreadyInHousehold,
-          { person: outcome.personName },
-        ),
+        message: interpolateAll(t.errors.alreadyInHousehold, { person: outcome.personName }),
         repeatedIn: parsed.data.householdId,
       };
     case "failed":
@@ -590,6 +581,32 @@ export async function separateAccountsAction(
     case "ok":
       revalidateAccountPages();
       return { status: "success", message: t.repeated.separated };
+    case "not_found":
+      return { status: "error", message: t.repeated.changed };
+    case "failed":
+      return { status: "error", message: t.repeated.failed };
+  }
+}
+
+export async function askAgainAboutAccountsAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = parsePair(formData);
+  if (!parsed.success) {
+    return { status: "error", message: t.errors.invalidInput };
+  }
+  const session = await requireHouseholdSession();
+  const stale = refuseStaleScreen(formData.get("householdId"), session);
+  if (stale) {
+    return stale;
+  }
+  const outcome = await askAgainAboutAccounts(parsed.data, session, getDb());
+
+  switch (outcome.status) {
+    case "ok":
+      revalidateAccountPages();
+      return { status: "success", message: t.repeated.askingAgain };
     case "not_found":
       return { status: "error", message: t.repeated.changed };
     case "failed":

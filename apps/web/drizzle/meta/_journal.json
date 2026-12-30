@@ -330,6 +330,13 @@
       "when": 1798614275367,
       "tag": "0046_repeated_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798619606488,
+      "tag": "0047_carry_household_choices",
+      "breakpoints": true
     }
   ]
 }

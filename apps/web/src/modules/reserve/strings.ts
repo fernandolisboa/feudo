@@ -104,10 +104,19 @@ const en = {
       fgcoop: "FGCoop: at least {amount} still fits",
     },
     assumedIssuer: "assuming {institution} issued it",
-    holderUnknown: "holder not informed",
-    othersUnknown: {
-      fgc: "an investment at the same bank has no holder informed",
-      fgcoop: "an investment at the same cooperative has no holder informed",
+    minimumReasons: {
+      fgc: {
+        own_holder_unknown: "holder not informed",
+        other_holder_unknown: "an investment at the same bank has no holder informed",
+        other_issuer_assumed: "an investment at the same bank has an assumed issuer",
+        issuer_unidentified: "an investment has no identified issuing bank",
+      },
+      fgcoop: {
+        own_holder_unknown: "holder not informed",
+        other_holder_unknown: "an investment at the same cooperative has no holder informed",
+        other_issuer_assumed: "an investment at the same cooperative has an assumed issuer",
+        issuer_unidentified: "an investment has no identified issuing bank",
+      },
     },
     assumedIssuerLabel: "{institution} (assumed issuer)",
     connectionLabel: "{connection} (connection)",
@@ -117,13 +126,8 @@ const en = {
       fgcoop: "FGCoop limit reached for this holder",
     },
     limitMayBeReached: {
-      fgc: "FGC limit may be reached: holder not informed",
-      fgcoop: "FGCoop limit may be reached: holder not informed",
-    },
-    limitMayBeReachedByOthers: {
-      fgc: "FGC limit may be reached: an investment at the same bank has no holder informed",
-      fgcoop:
-        "FGCoop limit may be reached: an investment at the same cooperative has no holder informed",
+      fgc: "FGC limit may be reached ({reasons})",
+      fgcoop: "FGCoop limit may be reached ({reasons})",
     },
     sovereign: "Tesouro Nacional",
     empty: "No account or investment passes the filter yet.",
@@ -329,10 +333,19 @@ const ptBR = {
       fgcoop: "FGCoop: ainda cabem pelo menos {amount}",
     },
     assumedIssuer: "supondo emissão de {institution}",
-    holderUnknown: "titular não informado",
-    othersUnknown: {
-      fgc: "há aplicação sem titular informado no mesmo banco",
-      fgcoop: "há aplicação sem titular informado na mesma cooperativa",
+    minimumReasons: {
+      fgc: {
+        own_holder_unknown: "titular não informado",
+        other_holder_unknown: "há aplicação sem titular informado no mesmo banco",
+        other_issuer_assumed: "há aplicação com emissor presumido no mesmo banco",
+        issuer_unidentified: "há aplicação sem banco emissor identificado",
+      },
+      fgcoop: {
+        own_holder_unknown: "titular não informado",
+        other_holder_unknown: "há aplicação sem titular informado na mesma cooperativa",
+        other_issuer_assumed: "há aplicação com emissor presumido na mesma cooperativa",
+        issuer_unidentified: "há aplicação sem banco emissor identificado",
+      },
     },
     assumedIssuerLabel: "{institution} (emissor presumido)",
     connectionLabel: "{connection} (conexão)",
@@ -342,13 +355,8 @@ const ptBR = {
       fgcoop: "limite do FGCoop atingido para este titular",
     },
     limitMayBeReached: {
-      fgc: "o limite do FGC pode estar atingido: titular não informado",
-      fgcoop: "o limite do FGCoop pode estar atingido: titular não informado",
-    },
-    limitMayBeReachedByOthers: {
-      fgc: "o limite do FGC pode estar atingido: há aplicação sem titular informado no mesmo banco",
-      fgcoop:
-        "o limite do FGCoop pode estar atingido: há aplicação sem titular informado na mesma cooperativa",
+      fgc: "o limite do FGC pode estar atingido ({reasons})",
+      fgcoop: "o limite do FGCoop pode estar atingido ({reasons})",
     },
     sovereign: "Tesouro Nacional",
     empty: "Nenhuma conta ou investimento passa pelo filtro ainda.",

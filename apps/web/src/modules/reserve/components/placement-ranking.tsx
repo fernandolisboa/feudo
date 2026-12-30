@@ -45,7 +45,7 @@ export function PlacementRanking({ ranking }: { ranking: PlacementRankingView })
               <span className="font-heading w-8 shrink-0 text-[22px] tabular-nums">
                 {row.placeLabel}
               </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5 wrap-anywhere">
                 <p className="font-medium">{row.name}</p>
                 <p className="text-muted-foreground text-[13px]">{row.institutionLabel}</p>
                 <PlacementDetails row={row} />
@@ -65,7 +65,7 @@ export function PlacementRanking({ ranking }: { ranking: PlacementRankingView })
             {ranking.alsoRanked.map((row) => (
               <li key={row.accountId} className="flex items-start gap-4 py-2 text-[13px]">
                 <span className="w-8 shrink-0 tabular-nums">{row.placeLabel}</span>
-                <div className="flex min-w-0 flex-1 flex-col">
+                <div className="flex min-w-0 flex-1 flex-col wrap-anywhere">
                   <span>
                     {row.name}{" "}
                     <span className="text-muted-foreground">· {row.institutionLabel}</span>
@@ -80,7 +80,7 @@ export function PlacementRanking({ ranking }: { ranking: PlacementRankingView })
                 <span className="text-muted-foreground w-8 shrink-0">
                   {t.ranking.excludedLabel}
                 </span>
-                <div className="flex min-w-0 flex-1 flex-col">
+                <div className="flex min-w-0 flex-1 flex-col wrap-anywhere">
                   <span>
                     {row.name}{" "}
                     <span className="text-muted-foreground">· {row.institutionLabel}</span>

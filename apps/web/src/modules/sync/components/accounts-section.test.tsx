@@ -32,6 +32,7 @@ function renderSection(overrides: Partial<AccountsSectionProps> = {}) {
       analysisStart={null}
       manualSyncQuota={{ remaining: 3, limit: 3, used: 0 }}
       repeatedPairs={[]}
+      separateAnswers={[]}
       {...overrides}
     />,
   );
@@ -52,6 +53,20 @@ describe("AccountsSection", () => {
     });
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(headline);
+  });
+
+  it("lists the pairs answered as different accounts", () => {
+    const account = (accountId: string) => ({
+      accountId,
+      accountName: "CDB",
+      institutionName: "Itaú",
+      personName: "Ana",
+      isOwn: true,
+    });
+    renderSection({ separateAnswers: [{ older: account("a"), newer: account("b") }] });
+
+    expect(screen.getByRole("heading", { name: t.repeated.answeredTitle })).not.toBeNull();
+    expect(screen.getByRole("button", { name: /^Perguntar de novo: CDB/ })).not.toBeNull();
   });
 
   it("counts accounts in other currencies too, without calling the household empty", () => {

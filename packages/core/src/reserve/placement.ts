@@ -3,6 +3,7 @@ import type { Institution } from "../institutions/institution";
 import { institutionById } from "../institutions/institutions";
 import type { RatePpm } from "../market-data/rates";
 import { HOUSEHOLD_CURRENCY } from "../money/money";
+import type { IssuerCertainty } from "./issuer";
 import {
   classifyReserveProduct,
   RESERVE_PRODUCTS,
@@ -33,18 +34,27 @@ export type ReservePositionInput = {
   acquisitionDate: string | null;
   holderDocumentHash: string | null;
   institutionId: string | null;
+  issuerCertainty: IssuerCertainty;
   liquidityMark: LiquidityMark | null;
 };
 
 export type PositionLiquidity = LiquidityMark | "unknown";
+
+export const HEADROOM_REASONS = [
+  "own_holder_unknown",
+  "other_holder_unknown",
+  "other_issuer_assumed",
+  "issuer_unidentified",
+] as const;
+export type HeadroomReason = (typeof HEADROOM_REASONS)[number];
 
 export type PositionGuarantee =
   | {
       kind: "fgc" | "fgcoop";
       institutionId: string;
       headroomCentavos: number;
-      holderKnown: boolean;
       headroomIsMinimum: boolean;
+      minimumReasons: HeadroomReason[];
       limitCertainlyReached: boolean;
     }
   | { kind: "sovereign" }
@@ -155,53 +165,115 @@ type ResolvedPosition = {
   resolution: GuaranteeResolution;
 };
 
-type BucketUse = { byHolder: Map<string, number>; unknownCentavos: number };
+type CountedPosition = {
+  id: string;
+  holder: string | null;
+  issuerCertainty: IssuerCertainty;
+  balanceCentavos: number;
+};
 
-function useByBucket(resolved: readonly ResolvedPosition[]): Map<string, BucketUse> {
-  const buckets = new Map<string, BucketUse>();
-  for (const { position, resolution } of resolved) {
-    if (resolution.status !== "fund" || position.currency !== HOUSEHOLD_CURRENCY) {
+type FundUse = {
+  byBucket: Map<string, CountedPosition[]>;
+  unidentified: CountedPosition[];
+};
+
+// Only what takes up a limit: a positive balance in the household's currency,
+// either placed in a bucket or issued by a bank nothing identifies.
+function fundUse(resolved: readonly ResolvedPosition[]): FundUse {
+  const use: FundUse = { byBucket: new Map(), unidentified: [] };
+  for (const { position, productId, resolution } of resolved) {
+    if (position.currency !== HOUSEHOLD_CURRENCY || position.balanceCentavos <= 0) {
       continue;
     }
-    const use = buckets.get(resolution.bucket.key) ?? {
-      byHolder: new Map<string, number>(),
-      unknownCentavos: 0,
+    const counted = {
+      id: position.id,
+      holder: position.holderDocumentHash,
+      issuerCertainty: position.issuerCertainty,
+      balanceCentavos: position.balanceCentavos,
     };
-    const balance = Math.max(0, position.balanceCentavos);
-    const holder = position.holderDocumentHash;
-    if (holder === null) {
-      use.unknownCentavos += balance;
-    } else {
-      use.byHolder.set(holder, (use.byHolder.get(holder) ?? 0) + balance);
+    if (resolution.status === "fund") {
+      const inBucket = use.byBucket.get(resolution.bucket.key) ?? [];
+      inBucket.push(counted);
+      use.byBucket.set(resolution.bucket.key, inBucket);
+    } else if (
+      RESERVE_PRODUCTS[productId].guarantee === "issued" &&
+      position.issuerCertainty === "unidentified"
+    ) {
+      use.unidentified.push(counted);
     }
-    buckets.set(resolution.bucket.key, use);
   }
-  return buckets;
+  return use;
 }
 
+function sumOf(positions: readonly CountedPosition[]): number {
+  return positions.reduce((total, position) => total + position.balanceCentavos, 0);
+}
+
+type Headroom = {
+  headroomCentavos: number;
+  headroomIsMinimum: boolean;
+  minimumReasons: HeadroomReason[];
+  limitCertainlyReached: boolean;
+};
+
 // One CPF's credits against one conglomerate (or cooperative) share one limit
-// (ADR-0009). A position whose holder is unknown may be anyone's, so it counts
-// against everyone: the headroom can be understated, never overstated.
+// (ADR-0009). A position whose holder is unknown may be anyone's, and one whose
+// issuer is unidentified may be any bank's, so both count here: the headroom
+// can be understated, never overstated.
 function headroomOf(
+  rowId: string,
   holder: string | null,
   bucket: GuaranteeBucket,
-  use: BucketUse | undefined,
-): { headroomCentavos: number; headroomIsMinimum: boolean; limitCertainlyReached: boolean } {
-  const ownCentavos =
-    holder === null
-      ? Math.max(0, ...(use?.byHolder.values() ?? []))
-      : (use?.byHolder.get(holder) ?? 0);
-  const unknownCentavos = use?.unknownCentavos ?? 0;
+  counted: readonly CountedPosition[],
+): Headroom {
+  const totals = new Map<string, number>();
+  for (const position of counted) {
+    if (position.holder !== null) {
+      totals.set(position.holder, (totals.get(position.holder) ?? 0) + position.balanceCentavos);
+    }
+  }
+  const largestCentavos = Math.max(0, ...totals.values());
+  const ownCentavos = holder === null ? largestCentavos : (totals.get(holder) ?? 0);
+  const unknownCentavos = sumOf(counted.filter((position) => position.holder === null));
+
+  const subtracted = counted.filter(
+    (position) =>
+      position.holder === null ||
+      (holder === null
+        ? totals.get(position.holder) === largestCentavos
+        : position.holder === holder),
+  );
+  const others = subtracted.filter((position) => position.id !== rowId);
+  const applies: Record<HeadroomReason, boolean> = {
+    own_holder_unknown: holder === null,
+    // An unidentified one is not known to be at this bank, which is what the
+    // holder reason says of a position.
+    other_holder_unknown: others.some(
+      (position) => position.holder === null && position.issuerCertainty !== "unidentified",
+    ),
+    other_issuer_assumed: others.some((position) => position.issuerCertainty === "assumed"),
+    issuer_unidentified: others.some((position) => position.issuerCertainty === "unidentified"),
+  };
+  const minimumReasons = HEADROOM_REASONS.filter((reason) => applies[reason]);
+  const certainCentavos = sumOf(
+    subtracted.filter(
+      (position) =>
+        position.holder === holder &&
+        (position.id === rowId || position.issuerCertainty === "known"),
+    ),
+  );
+
   return {
     headroomCentavos: Math.max(0, bucket.limitCentavos - ownCentavos - unknownCentavos),
-    headroomIsMinimum: holder === null || unknownCentavos > 0,
-    limitCertainlyReached: holder !== null && ownCentavos >= bucket.limitCentavos,
+    headroomIsMinimum: minimumReasons.length > 0,
+    minimumReasons,
+    limitCertainlyReached: holder !== null && certainCentavos >= bucket.limitCentavos,
   };
 }
 
 function evaluate(
   { position, productId, resolution }: ResolvedPosition,
-  buckets: ReadonlyMap<string, BucketUse>,
+  use: FundUse,
   rates: ReserveMarketRates,
   today: string,
 ): PlacementEvaluation {
@@ -228,21 +300,16 @@ function evaluate(
       guarantee = { kind: "sovereign" };
       break;
     case "fund": {
-      const holder = position.holderDocumentHash;
-      const { headroomCentavos, headroomIsMinimum, limitCertainlyReached } = headroomOf(
-        holder,
-        resolution.bucket,
-        buckets.get(resolution.bucket.key),
-      );
+      const headroom = headroomOf(position.id, position.holderDocumentHash, resolution.bucket, [
+        ...(use.byBucket.get(resolution.bucket.key) ?? []),
+        ...use.unidentified,
+      ]);
       guarantee = {
         kind: resolution.bucket.kind,
         institutionId: resolution.institution.id,
-        headroomCentavos,
-        holderKnown: holder !== null,
-        headroomIsMinimum,
-        limitCertainlyReached,
+        ...headroom,
       };
-      if (headroomCentavos <= 0 && position.currency === HOUSEHOLD_CURRENCY) {
+      if (headroom.headroomCentavos <= 0 && position.currency === HOUSEHOLD_CURRENCY) {
         exclusions.push("fgc_limit_reached");
       }
       break;
@@ -322,8 +389,8 @@ export function rankReservePlacements(
       resolution: resolveGuarantee(RESERVE_PRODUCTS[productId], position.institutionId),
     };
   });
-  const buckets = useByBucket(resolved);
-  const evaluations = resolved.map((entry) => evaluate(entry, buckets, rates, today));
+  const use = fundUse(resolved);
+  const evaluations = resolved.map((entry) => evaluate(entry, use, rates, today));
 
   const ranked = evaluations
     .filter((evaluation) => evaluation.exclusions.length === 0)

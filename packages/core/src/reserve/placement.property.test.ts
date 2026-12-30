@@ -45,6 +45,7 @@ const positionArb: fc.Arbitrary<ReservePositionInput> = fc.record({
     fc.constantFrom(...INSTITUTIONS.map((institution) => institution.id), "unknown-bank"),
     { nil: null },
   ),
+  issuerCertainty: fc.constantFrom("known", "assumed", "unidentified"),
   liquidityMark: fc.option(fc.constantFrom(...LIQUIDITY_MARKS), { nil: null }),
 });
 
@@ -162,6 +163,7 @@ function headrooms(
     acquisitionDate: null,
     holderDocumentHash: entry.holder,
     institutionId: "itau",
+    issuerCertainty: "known",
     liquidityMark: "daily",
   }));
   const { ranked, excluded } = rankReservePlacements(
@@ -212,6 +214,84 @@ describe("FGC headroom with unknown holders", () => {
           expect(reported.get(entry.id)).toBe(
             Math.max(0, LIMIT - sumOf(known.filter((other) => other.holder === entry.holder))),
           );
+        }
+      }),
+    );
+  });
+});
+
+const fundPositionArb: fc.Arbitrary<ReservePositionInput> = fc
+  .record({
+    id: fc.uuid(),
+    holderDocumentHash: fc.option(fc.constantFrom("holder-a", "holder-b"), { nil: null }),
+    balanceCentavos: fc.integer({ min: -100_000, max: 15_000_000 }),
+    currency: fc.constantFrom("BRL", "BRL", "BRL", "USD"),
+    issuer: fc.oneof(
+      fc.record({
+        institutionId: fc.constantFrom("itau", "inter", "sicoob"),
+        issuerCertainty: fc.constantFrom("known" as const, "assumed" as const),
+      }),
+      fc.constant({ institutionId: null, issuerCertainty: "unidentified" as const }),
+    ),
+  })
+  .map(({ issuer, ...entry }) => ({
+    ...entry,
+    ...issuer,
+    name: entry.id,
+    accountType: "investment" as const,
+    productType: "CDB",
+    rateType: null,
+    ratePpm: null,
+    spreadPpm: null,
+    acquisitionDate: null,
+    liquidityMark: "daily" as const,
+  }));
+
+const fundPositionsArb = fc.uniqueArray(fundPositionArb, {
+  selector: (position) => position.id,
+  maxLength: 8,
+});
+
+function fundGuarantees(positions: readonly ReservePositionInput[]) {
+  const { ranked, excluded } = rankReservePlacements(
+    positions,
+    { cdiAnnualPpm: null, selicAnnualPpm: null, selicTargetPpm: null, ipca12MonthPpm: null },
+    TODAY,
+  );
+  return new Map(
+    [...ranked, ...excluded].flatMap(({ position, guarantee }) =>
+      guarantee.kind === "fgc" || guarantee.kind === "fgcoop"
+        ? [[position.id, guarantee] as const]
+        : [],
+    ),
+  );
+}
+
+describe("FGC headroom with assumed and unidentified issuers", () => {
+  it("never rises when a doubtful position is added", () => {
+    fc.assert(
+      fc.property(fundPositionsArb, fundPositionArb, (positions, added) => {
+        fc.pre(added.issuerCertainty !== "known");
+        fc.pre(positions.every((position) => position.id !== added.id));
+        const after = fundGuarantees([...positions, added]);
+        for (const [id, before] of fundGuarantees(positions)) {
+          expect(after.get(id)?.headroomCentavos).toBeLessThanOrEqual(before.headroomCentavos);
+        }
+      }),
+    );
+  });
+
+  it("never depends on a doubtful position when it is not called a minimum", () => {
+    fc.assert(
+      fc.property(fundPositionsArb, (positions) => {
+        for (const [id, guarantee] of fundGuarantees(positions)) {
+          if (guarantee.headroomIsMinimum) continue;
+          const without = fundGuarantees(
+            positions.filter(
+              (position) => position.id === id || position.issuerCertainty === "known",
+            ),
+          );
+          expect(without.get(id)?.headroomCentavos).toBe(guarantee.headroomCentavos);
         }
       }),
     );

@@ -430,6 +430,7 @@ describe("reserve mark repository isolation (integration)", () => {
       const repository = createReserveMarkRepository(scopeA);
 
       await repository.set(db, { accountId, ...MARK }, userA.id);
+      await db.update(reserveMark).set({ carriedFromAccountId: "another-copy" });
       await repository.set(
         db,
         { accountId, isReserve: false, liquidity: null, institutionId: "unlisted" },
@@ -439,6 +440,9 @@ describe("reserve mark repository isolation (integration)", () => {
       expect(await repository.listPositions(db)).toMatchObject([
         { accountId, isReserve: false, liquidity: null, institutionId: "unlisted" },
       ]);
+      expect(await db.select({ from: reserveMark.carriedFromAccountId }).from(reserveMark)).toEqual(
+        [{ from: null }],
+      );
     });
   });
 

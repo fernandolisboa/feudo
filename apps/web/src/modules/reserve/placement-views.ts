@@ -164,8 +164,8 @@ function hasUnlistedIssuer({ source, institutionId }: PositionIssuer): boolean {
   return source === "issuer" && institutionId === null;
 }
 
-function assumedIssuerName({ isAssumed, institutionId }: PositionIssuer): string | null {
-  return isAssumed ? nameOf(institutionId) : null;
+function assumedIssuerName({ certainty, institutionId }: PositionIssuer): string | null {
+  return certainty === "assumed" ? nameOf(institutionId) : null;
 }
 
 function assumedLabel(institution: string): string {
@@ -178,7 +178,7 @@ function institutionLabel(row: ReservePositionRow, issuer: PositionIssuer): stri
   const name = nameOf(issuer.institutionId);
   if (name !== null) return name;
   if (issuer.source !== "label") return row.issuerName ?? t.ranking.otherInstitution;
-  if (issuer.isAssumed) {
+  if (issuer.certainty === "unidentified") {
     return interpolate(t.ranking.connectionLabel, "{connection}", row.connectionLabel);
   }
   return row.connectionLabel;
@@ -208,8 +208,10 @@ function assuming(label: string, institution: string | null): string {
 
 type FundGuarantee = Extract<PositionGuarantee, { kind: "fgc" | "fgcoop" }>;
 
-function minimumReason({ kind, holderKnown }: FundGuarantee): string {
-  return holderKnown ? t.ranking.othersUnknown[kind] : t.ranking.holderUnknown;
+function minimumReasonsLabel({ kind, minimumReasons }: FundGuarantee): string {
+  return new Intl.ListFormat("pt-BR", { type: "conjunction" }).format(
+    minimumReasons.map((reason) => t.ranking.minimumReasons[kind][reason]),
+  );
 }
 
 function guaranteeLabel(guarantee: PositionGuarantee, assumed: string | null): string {
@@ -219,14 +221,11 @@ function guaranteeLabel(guarantee: PositionGuarantee, assumed: string | null): s
       const template = guarantee.headroomIsMinimum
         ? t.ranking.atLeast[guarantee.kind]
         : t.ranking[guarantee.kind];
-      const covered = assuming(
-        interpolate(template, "{amount}", money(guarantee.headroomCentavos)),
+      const covered = interpolate(template, "{amount}", money(guarantee.headroomCentavos));
+      return assuming(
+        guarantee.headroomIsMinimum ? `${covered} (${minimumReasonsLabel(guarantee)})` : covered,
         assumed,
       );
-      if (!guarantee.headroomIsMinimum) {
-        return covered;
-      }
-      return `${covered}${assumed === null ? "," : ";"} ${minimumReason(guarantee)}`;
     }
     case "sovereign":
       return t.ranking.sovereign;
@@ -240,9 +239,11 @@ function limitReason(guarantee: PositionGuarantee): string {
     case "fgc":
     case "fgcoop":
       if (guarantee.limitCertainlyReached) return t.ranking.limitReached[guarantee.kind];
-      return guarantee.holderKnown
-        ? t.ranking.limitMayBeReachedByOthers[guarantee.kind]
-        : t.ranking.limitMayBeReached[guarantee.kind];
+      return interpolate(
+        t.ranking.limitMayBeReached[guarantee.kind],
+        "{reasons}",
+        minimumReasonsLabel(guarantee),
+      );
     case "sovereign":
     case "none":
       return "";
@@ -274,10 +275,10 @@ function reasonsLabel(issuer: PositionIssuer, evaluation: PlacementEvaluation): 
 
 function automaticInstitutionName({
   automaticInstitutionId,
-  automaticIsAssumed,
+  automaticCertainty,
 }: PositionIssuer): string | null {
   const name = nameOf(automaticInstitutionId);
-  return name !== null && automaticIsAssumed ? assumedLabel(name) : name;
+  return name !== null && automaticCertainty === "assumed" ? assumedLabel(name) : name;
 }
 
 function markEdit(
@@ -359,6 +360,7 @@ export function buildPlacementViews(
       acquisitionDate: row.acquisitionDate,
       holderDocumentHash: resolveHolderHash(row, holderEvidence),
       institutionId: issuer.institutionId,
+      issuerCertainty: issuer.certainty,
       liquidityMark: row.liquidity,
     })),
     rates,
