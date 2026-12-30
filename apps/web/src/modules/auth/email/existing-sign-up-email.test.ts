@@ -16,10 +16,16 @@ describe("buildExistingSignUpEmail", () => {
     }
   });
 
-  it("carries the invite to the email link of an unconfirmed sign-up", () => {
+  it("offers an unconfirmed sign-up a new password first, then the email link, both with the invite", () => {
     const email = buildExistingSignUpEmail(baseURL, false, next);
 
-    expect(email.text).toContain(`${baseURL}/entrar/link-magico${query}`);
+    for (const body of [email.text, email.html]) {
+      const reset = body.indexOf(`${baseURL}/esqueci-a-senha${query}`);
+      const magicLink = body.indexOf(`${baseURL}/entrar/link-magico${query}`);
+      expect(reset).toBeGreaterThan(-1);
+      expect(magicLink).toBeGreaterThan(reset);
+    }
+    expect(email.html).toContain(`href="${baseURL}/esqueci-a-senha${query}"`);
     expect(email.html).toContain(`href="${baseURL}/entrar/link-magico${query}"`);
   });
 

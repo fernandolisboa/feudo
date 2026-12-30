@@ -10,9 +10,11 @@ import {
   SignedInAs,
 } from "@/modules/auth";
 import {
+  HouseholdDeletionNotices,
   OnboardingForm,
   OnboardingInvitesPanel,
   PendingHouseholdDeletions,
+  getHouseholdDeletionNotices,
   getOnboardingInvites,
   getPendingHouseholdDeletions,
   resolveOnboardingRoute,
@@ -31,8 +33,9 @@ export default async function OnboardingPage() {
   }
   redirectIfTermsOutdated(session);
 
-  const [invitations, pendingHouseholds, deleteAccount] = await Promise.all([
+  const [invitations, deletionNotices, pendingHouseholds, deleteAccount] = await Promise.all([
     getOnboardingInvites(),
+    getHouseholdDeletionNotices(session),
     getPendingHouseholdDeletions(session),
     getDeleteAccountSectionProps(session),
   ]);
@@ -40,6 +43,11 @@ export default async function OnboardingPage() {
   return (
     <main className="flex min-h-full flex-1 flex-col items-center justify-center gap-6 px-4 py-12">
       <ClearOfflineCopies />
+      {deletionNotices.length > 0 ? (
+        <div className="w-full max-w-sm">
+          <HouseholdDeletionNotices notices={deletionNotices} />
+        </div>
+      ) : null}
       <div className="border-border bg-card w-full max-w-sm rounded-lg border p-6">
         <p className="text-muted-foreground text-xs tracking-wide uppercase">
           {t.onboarding.overline}

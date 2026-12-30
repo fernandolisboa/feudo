@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getPendingHouseholdDeletionsMock = vi.hoisted(() => vi.fn());
+const getHouseholdDeletionNoticesMock = vi.hoisted(() => vi.fn());
 const getHouseholdDeletionPropsMock = vi.hoisted(() => vi.fn());
 const getDeleteAccountSectionPropsMock = vi.hoisted(() => vi.fn());
 const getArcaConnectionViewMock = vi.hoisted(() => vi.fn());
@@ -12,6 +13,10 @@ vi.mock("@/modules/households", async (importOriginal) => ({
   requireHouseholdSession: vi.fn().mockResolvedValue({ userId: "user-1", householdId: "h-1" }),
   getPendingHouseholdDeletions: getPendingHouseholdDeletionsMock,
   PendingHouseholdDeletions: () => <p>Casa da praia</p>,
+  getHouseholdDeletionNotices: getHouseholdDeletionNoticesMock,
+  HouseholdDeletionNotices: ({ notices }: { notices: { id: string }[] }) => (
+    <p>notices: {notices.map((notice) => notice.id).join(",")}</p>
+  ),
   getHouseholdDeletionProps: getHouseholdDeletionPropsMock,
   DeleteHouseholdSection: () => <button type="button">Excluir casa</button>,
 }));
@@ -61,6 +66,7 @@ const sectionTitles = () =>
 
 beforeEach(() => {
   getPendingHouseholdDeletionsMock.mockReset().mockResolvedValue([]);
+  getHouseholdDeletionNoticesMock.mockReset().mockResolvedValue([]);
   getHouseholdDeletionPropsMock.mockReset().mockResolvedValue({ householdName: "Casa" });
   getDeleteAccountSectionPropsMock.mockReset().mockResolvedValue({});
   getArcaConnectionViewMock.mockReset().mockResolvedValue(null);
@@ -88,6 +94,18 @@ describe("Privacidade page", () => {
       "Excluir seu cadastro",
     ]);
     expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+  });
+
+  it("shows a member the deleted household before every section", async () => {
+    getHouseholdDeletionNoticesMock.mockResolvedValue([{ id: "h-9" }]);
+
+    await renderPage();
+
+    const notices = screen.getByText("notices: h-9");
+    const [firstSection] = screen.getAllByRole("heading", { level: 2 });
+    expect(firstSection && notices.compareDocumentPosition(firstSection)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it("offers no household deletion to someone who is not the owner", async () => {
@@ -120,6 +138,7 @@ describe("Privacidade page", () => {
     ["account deletion", getDeleteAccountSectionPropsMock],
     ["pending household deletions", getPendingHouseholdDeletionsMock],
     ["household deletion", getHouseholdDeletionPropsMock],
+    ["household deletion notices", getHouseholdDeletionNoticesMock],
     ["Arca connection", getArcaConnectionViewMock],
   ])("keeps the rest of the page usable when the %s read fails", async (_name, read) => {
     read.mockRejectedValue(new Error("household-b"));

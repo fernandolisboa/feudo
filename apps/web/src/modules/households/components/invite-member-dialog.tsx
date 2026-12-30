@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { UserPlus } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -19,6 +19,8 @@ import { Label } from "@/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
+import { useCloseOnSuccess } from "@/lib/use-close-on-success";
+import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 
 import { inviteMemberAction } from "../actions";
 import { t } from "../strings";
@@ -29,16 +31,16 @@ const ROLE_ITEMS = INVITABLE_ROLES.map((role) => ({ value: role, label: t.casa.r
 type InviteMemberDialogProps = { householdId: string; householdName: string };
 
 export function InviteMemberDialog(props: InviteMemberDialogProps) {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger render={<Button type="button" data-tour="household.invite" />}>
         <UserPlus className="size-4" />
         {t.casa.inviteAction}
       </DialogTrigger>
       <DialogContent>
-        <InviteMemberForm {...props} onOpenChange={setOpen} />
+        <InviteMemberForm {...props} onOpenChange={setOpen} holdWhile={holdWhile} />
       </DialogContent>
     </Dialog>
   );
@@ -50,15 +52,16 @@ function InviteMemberForm({
   householdId,
   householdName,
   onOpenChange,
-}: InviteMemberDialogProps & { onOpenChange: (open: boolean) => void }) {
+  holdWhile,
+}: InviteMemberDialogProps & {
+  onOpenChange: (open: boolean) => void;
+  holdWhile: (isPending: boolean) => void;
+}) {
   const [state, formAction, isPending] = useActionState(inviteMemberAction, initialActionState);
-  // An effect, so an invite sent before the dialog was closed and reopened
-  // does not close the new one.
-  useEffect(() => {
-    if (state.status === "success") {
-      onOpenChange(false);
-    }
-  }, [state, onOpenChange]);
+  useHoldDialog(holdWhile, isPending);
+
+  useCloseOnSuccess(state, onOpenChange);
+
   // Controlled: React resets an uncontrolled form after its action, even a
   // failed one.
   const [email, setEmail] = useState("");
@@ -122,6 +125,7 @@ function InviteMemberForm({
         <Button
           type="button"
           variant="outline"
+          disabled={isPending}
           onClick={() => {
             onOpenChange(false);
           }}

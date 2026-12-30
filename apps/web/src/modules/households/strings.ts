@@ -132,6 +132,11 @@ const en = {
       item: "{name}, erased on {date}",
       restore: "Restore",
     },
+    deletionNotice: {
+      title: "Household deleted: {name}",
+      description:
+        "{owner} deleted this household and can restore it until {date}; after that it is erased for good. The accounts you connected stay yours.",
+    },
   },
   errors: {
     invalidDate: "Choose a date from 01/01/2000 up to today.",
@@ -305,6 +310,11 @@ const ptBR = {
         "Só você, como responsável, vê estas casas. Restaurar traz a casa de volta como estava.",
       item: "{name}, apagada em {date}",
       restore: "Restaurar",
+    },
+    deletionNotice: {
+      title: "Casa excluída: {name}",
+      description:
+        "{owner} excluiu esta casa e pode restaurá-la até {date}; depois disso, ela é apagada de vez. As contas que você conectou continuam suas.",
     },
   },
   errors: {

@@ -73,6 +73,26 @@ describe("service boundary error handling", () => {
     consoleErrorSpy.mockRestore();
   });
 
+  it("resendVerification drops whoever is signed in from the request, keeping the other headers", async () => {
+    handlerMock.mockResolvedValueOnce(new Response("{}", { status: 200 }));
+
+    await resendVerification(
+      "a@example.com",
+      new Headers({
+        cookie: "better-auth.session_token=someone-else",
+        authorization: "Bearer someone-else",
+        "x-real-ip": "10.0.0.1",
+        origin: "http://localhost:3000",
+      }),
+    );
+
+    const [request] = handlerMock.mock.calls[0] as [Request];
+    expect(request.headers.get("cookie")).toBeNull();
+    expect(request.headers.get("authorization")).toBeNull();
+    expect(request.headers.get("x-real-ip")).toBe("10.0.0.1");
+    expect(request.headers.get("origin")).toBe("http://localhost:3000");
+  });
+
   it("signUp maps a 429 response to rate_limited", async () => {
     handlerMock.mockResolvedValueOnce(new Response(null, { status: 429 }));
 

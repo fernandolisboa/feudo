@@ -57,7 +57,11 @@ describe("guided tour targets", () => {
           viewerRole="owner"
           timeZone="America/Sao_Paulo"
         />
-        <PendingInvitationsTable invitations={invitations} timeZone="America/Sao_Paulo" />
+        <PendingInvitationsTable
+          householdId="household-1"
+          invitations={invitations}
+          timeZone="America/Sao_Paulo"
+        />
       </>,
     );
 

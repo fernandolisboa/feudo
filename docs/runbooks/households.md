@@ -271,10 +271,15 @@ and "the last member leaving requests the household's deletion"):
   then clears the user's other sessions' stale `activeOrganizationId` itself (see "Active household
   resolution" above). Leaving unassigns the leaver's accounts in this household through the same
   `member_departure_trigger` as removal; a last member's accounts stay assigned until the purge.
-- **Screen's household** (2026-12-29): leave, invite, analysis start and household deletion
-  receive the household id the screen was rendered for and compare it with the session's. When
+- **Screen's household** (2026-12-29): leave, invite, analysis start, household deletion and
+  (2026-12-30) remove, change role, transfer ownership, cancel and resend invite receive the
+  household id the screen was rendered for and compare it with the session's. When
   they differ (another tab switched), nothing happens and the answer is `householdChanged`. The id
   never sets the scope.
+- **Deletion notice** (2026-12-30): while a household is pending deletion, its members other than
+  the owner see a notice on `/comecar` and Configurações > Privacidade
+  (`getHouseholdDeletionNotices`), with the owner's name and the last day to restore it in the
+  household's time zone. The read takes only the session's user; there is no email and no action.
 - **Restore** (`restoreHouseholdAction`, 2026-12-29): after a successful restore the household
   becomes the active one (`switchHousehold`). A failed switch does not undo the restore.
 - **Invitation ceiling** (2026-12-29): past `invitationLimit`, `inviteMember` answers

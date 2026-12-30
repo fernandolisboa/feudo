@@ -44,7 +44,11 @@ async function PeopleContent({ session }: { session: HouseholdSession }) {
       {canManage ? (
         <section className="mt-8">
           <SectionHeader title={t.casa.pendingInvitesSectionTitle} />
-          <PendingInvitationsTable invitations={invitations} timeZone={timeZone} />
+          <PendingInvitationsTable
+            householdId={householdId}
+            invitations={invitations}
+            timeZone={timeZone}
+          />
         </section>
       ) : null}
     </>

@@ -104,4 +104,29 @@ describe("ArcaConnectionSection", () => {
       t.arcaConnection.failed,
     );
   });
+
+  it("stays open while disconnecting, and shows the failure", async () => {
+    const answer = Promise.withResolvers<{ status: "error"; message: string }>();
+    disconnectMock.mockReturnValue(answer.promise);
+    render(<ArcaConnectionSection connection={connection} />);
+    await confirmDisconnect();
+    const dialog = screen.getByRole("dialog");
+
+    expect(
+      within(dialog).getByRole<HTMLButtonElement>("button", {
+        name: t.arcaConnection.dialog.cancel,
+      }).disabled,
+    ).toBe(true);
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+
+    await act(async () => {
+      answer.resolve({ status: "error", message: t.arcaConnection.failed });
+      await answer.promise;
+    });
+    expect(within(screen.getByRole("dialog")).getByRole("alert").textContent).toBe(
+      t.arcaConnection.failed,
+    );
+  });
 });

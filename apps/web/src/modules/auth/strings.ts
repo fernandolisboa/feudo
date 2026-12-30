@@ -1,3 +1,8 @@
+const emailQuotaEn =
+  "Each address gets at most 5 of these emails an hour: if you've already asked for several, wait an hour.";
+const emailQuotaPtBR =
+  "Cada endereço recebe no máximo 5 destes e-mails por hora: se você já pediu vários, espere uma hora.";
+
 const en = {
   signUp: {
     title: "Create your sign-up",
@@ -40,7 +45,7 @@ const en = {
     subtitle: "We'll send a single-use link to your email.",
     emailLabel: "Email",
     submit: "Send link",
-    sent: "If this email has a sign-up, we sent a link to sign in.",
+    sent: `Request received. If this email has a sign-up, look there for the link to sign in. ${emailQuotaEn}`,
     invalidOrExpired: "This link is invalid or has expired. Request a new one.",
     backToSignIn: "Back to sign in",
   },
@@ -49,7 +54,7 @@ const en = {
     subtitle: "We'll send a link to reset your password.",
     emailLabel: "Email",
     submit: "Send link",
-    sent: "If this email has a sign-up, we sent a link to reset the password.",
+    sent: `Request received. If this email has a sign-up, look there for the link to reset the password. ${emailQuotaEn}`,
     backToSignIn: "Back to sign in",
   },
   resetPassword: {
@@ -63,11 +68,11 @@ const en = {
   },
   verifyEmail: {
     title: "Confirm your sign-up",
-    body: "We sent an email to {email}. Open it and follow the link to confirm your sign-up. If this email already has a sign-up, the message explains how to get in.",
+    body: `Look in {email} for the message with the link to confirm your sign-up. If this email already has a sign-up, the message explains how to get in. ${emailQuotaEn}`,
     bodyMissingEmail:
       "We couldn't find the email for this sign-up attempt. Go back to sign up or try signing in.",
     resend: "Resend email",
-    resent: "If this sign-up still needs confirming, we sent a new link.",
+    resent: `Request received. If this sign-up still needs confirming, look for a new link in your email. ${emailQuotaEn}`,
     backToSignIn: "Back to sign in",
     linkExpired:
       "This confirmation link is invalid or has expired. Enter your email to get a new one.",
@@ -76,10 +81,11 @@ const en = {
     signUpAgain: "Sign up again",
   },
   confirmEmail: {
+    emailLabel: "Email",
     passwordLabel: "Password",
     submit: "Confirm and sign in",
     notThisPassword:
-      "This isn't the password of this sign-up. If you don't remember it, use the email link below.",
+      "This isn't the password of this sign-up. If you signed up more than once, use the first password. If you don't remember it, use the email link below.",
     linkInstead:
       "Don't remember the password, or didn't create this sign-up? Get a link by email: it confirms your address and removes this sign-up's password.",
     sendLink: "Send link by email",
@@ -107,8 +113,8 @@ const en = {
   },
   unconfirmedSignUpEmail: {
     subject: "You already have a sign-up at Feudo",
-    text: "Someone tried to sign up with this email, which already has a sign-up that was never confirmed.\n\nTo confirm it and get in, ask for an email link: {magicLinkUrl}\nSigning in that way removes the password created before; you can create another one right after.\n\nIf it wasn't you, ignore this email: nothing changed.",
-    html: '<p>Someone tried to sign up with this email, which already has a sign-up that was never confirmed.</p><p>To confirm it and get in, <a href="{magicLinkUrl}">ask for an email link</a>. Signing in that way removes the password created before; you can create another one right after.</p><p>If it wasn\'t you, ignore this email: nothing changed.</p>',
+    text: "Someone tried to sign up with this email, which already has a sign-up that was never confirmed.\n\nTo confirm it and get in, choose a new password: {resetUrl}\n\nOr ask for an email link: {magicLinkUrl}\nSigning in that way removes the password created before; you can create another one right after.\n\nIf it wasn't you, ignore this email: nothing changed.",
+    html: '<p>Someone tried to sign up with this email, which already has a sign-up that was never confirmed.</p><p>To confirm it and get in, <a href="{resetUrl}">choose a new password</a>.</p><p>Or <a href="{magicLinkUrl}">ask for an email link</a>. Signing in that way removes the password created before; you can create another one right after.</p><p>If it wasn\'t you, ignore this email: nothing changed.</p>',
   },
   magicLinkEmail: {
     passwordRemovalWarning:
@@ -196,7 +202,7 @@ const ptBR = {
     subtitle: "Enviaremos um link de uso único para o seu e-mail.",
     emailLabel: "E-mail",
     submit: "Enviar link",
-    sent: "Se este e-mail tiver cadastro, enviamos um link para entrar.",
+    sent: `Pedido recebido. Se este e-mail tiver cadastro, procure nele o link para entrar. ${emailQuotaPtBR}`,
     invalidOrExpired: "Este link é inválido ou expirou. Peça um novo link.",
     backToSignIn: "Voltar para entrar",
   },
@@ -205,7 +211,7 @@ const ptBR = {
     subtitle: "Enviaremos um link para redefinir sua senha.",
     emailLabel: "E-mail",
     submit: "Enviar link",
-    sent: "Se este e-mail tiver cadastro, enviamos um link para redefinir a senha.",
+    sent: `Pedido recebido. Se este e-mail tiver cadastro, procure nele o link para redefinir a senha. ${emailQuotaPtBR}`,
     backToSignIn: "Voltar para entrar",
   },
   resetPassword: {
@@ -219,11 +225,11 @@ const ptBR = {
   },
   verifyEmail: {
     title: "Confirme seu cadastro",
-    body: "Enviamos um e-mail para {email}. Abra e siga o link para confirmar seu cadastro. Se este e-mail já tiver cadastro, a mensagem explica como entrar.",
+    body: `Procure em {email} a mensagem com o link para confirmar seu cadastro. Se este e-mail já tiver cadastro, a mensagem explica como entrar. ${emailQuotaPtBR}`,
     bodyMissingEmail:
       "Não encontramos o e-mail para este cadastro. Comece novamente ou tente entrar.",
     resend: "Reenviar e-mail",
-    resent: "Se este cadastro ainda não foi confirmado, enviamos um novo link.",
+    resent: `Pedido recebido. Se este cadastro ainda não foi confirmado, procure um novo link no seu e-mail. ${emailQuotaPtBR}`,
     backToSignIn: "Voltar para entrar",
     linkExpired:
       "Este link de confirmação é inválido ou expirou. Informe seu e-mail para receber outro.",
@@ -232,10 +238,11 @@ const ptBR = {
     signUpAgain: "Criar cadastro de novo",
   },
   confirmEmail: {
+    emailLabel: "E-mail",
     passwordLabel: "Senha",
     submit: "Confirmar e entrar",
     notThisPassword:
-      "Esta não é a senha deste cadastro. Se não lembrar, use o link por e-mail abaixo.",
+      "Esta não é a senha deste cadastro. Se você se cadastrou mais de uma vez, vale a senha da primeira. Se não lembrar, use o link por e-mail abaixo.",
     linkInstead:
       "Não lembra a senha ou não criou este cadastro? Receba um link por e-mail: ele confirma seu endereço e remove a senha deste cadastro.",
     sendLink: "Enviar link por e-mail",
@@ -263,8 +270,8 @@ const ptBR = {
   },
   unconfirmedSignUpEmail: {
     subject: "Você já tem cadastro no Feudo",
-    text: "Alguém tentou criar um cadastro com este e-mail. Já existe um, ainda não confirmado.\n\nPara confirmar e entrar, peça um link por e-mail: {magicLinkUrl}\nAo entrar por ele, a senha criada antes é removida; logo depois, você pode criar outra.\n\nSe não foi você, ignore este e-mail: nada mudou.",
-    html: '<p>Alguém tentou criar um cadastro com este e-mail. Já existe um, ainda não confirmado.</p><p>Para confirmar e entrar, <a href="{magicLinkUrl}">peça um link por e-mail</a>. Ao entrar por ele, a senha criada antes é removida; logo depois, você pode criar outra.</p><p>Se não foi você, ignore este e-mail: nada mudou.</p>',
+    text: "Alguém tentou criar um cadastro com este e-mail. Já existe um, ainda não confirmado.\n\nPara confirmar e entrar, escolha uma nova senha: {resetUrl}\n\nOu peça um link por e-mail: {magicLinkUrl}\nAo entrar por ele, a senha criada antes é removida; logo depois, você pode criar outra.\n\nSe não foi você, ignore este e-mail: nada mudou.",
+    html: '<p>Alguém tentou criar um cadastro com este e-mail. Já existe um, ainda não confirmado.</p><p>Para confirmar e entrar, <a href="{resetUrl}">escolha uma nova senha</a>.</p><p>Ou <a href="{magicLinkUrl}">peça um link por e-mail</a>. Ao entrar por ele, a senha criada antes é removida; logo depois, você pode criar outra.</p><p>Se não foi você, ignore este e-mail: nada mudou.</p>',
   },
   magicLinkEmail: {
     passwordRemovalWarning:
