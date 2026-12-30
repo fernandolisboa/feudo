@@ -72,6 +72,20 @@ for Pluggy; the sixth returns `rate_limited`. The connection, its accounts and t
 written in one transaction: a failure after the provider answered leaves no connection row, and a
 concurrent submit of the same Item ID is reported as already connected.
 
+## The same account twice (ADR-0005, 2026-12-30)
+
+| outcome                | meaning                                                                     |
+| ---------------------- | --------------------------------------------------------------------------- |
+| `same_connection`      | the user's own connections already hold these accounts, by transactions     |
+| `similar_connection`   | they only look alike; the member can confirm they are other accounts        |
+| `credentials_saved`    | wizard only: the Item ID is already on a connection, which syncs again      |
+| `already_in_household` | moving an account into a household that holds it through another connection |
+
+An account new to a connection that its destination household already holds (by transactions) is
+stored with `household_id` null; the success message of adding or swapping says which one and whose
+connection has it. The daily sync does the same, silently. Writes serialize on the owner's `user`
+row and on `pg_advisory_xact_lock` of `household-accounts:<household id>`.
+
 ## Removal
 
 - **Remover credenciais** (`removeCredentials`): deletes the `provider_credential` row and nothing
@@ -111,21 +125,25 @@ attempts per 15 minutes per user.
   Rows dated before `bank_account.reconcile_from` are the replaced item's: never asked about, never
   removed, and unknown ones the provider lists are not inserted.
 
-| outcome                    | meaning                                                            |
-| -------------------------- | ------------------------------------------------------------------ |
-| `ok`                       | ids swapped; accounts, rows and choices kept                       |
-| `different_accounts`       | the accounts do not pass the rules above; nothing written          |
-| `still_loading`            | the item is `UPDATING`; try again in a few minutes                 |
-| `already_connected`        | the Item ID is on one of the user's connections, this one included |
-| `item_not_found`           | no such item for these credentials                                 |
-| `reauthorization_required` | the new item is itself `LOGIN_ERROR`                               |
+| outcome                    | meaning                                                    |
+| -------------------------- | ---------------------------------------------------------- |
+| `ok`                       | ids swapped; accounts, rows and choices kept               |
+| `different_accounts`       | the accounts do not pass the rules above; nothing written  |
+| `still_loading`            | the item is `UPDATING`; try again in a few minutes         |
+| `already_connected`        | the Item ID is on another of the user's connections, named |
+| `current_item`             | it is already this connection's Item ID                    |
+| `item_not_found`           | no such item for these credentials                         |
+| `reauthorization_required` | the new item is itself `LOGIN_ERROR`                       |
 
 `not_found`, credential, rate-limit and provider outcomes are the ones adding a connection has. The
 refusal is deliberate when in doubt, so some genuine items are refused too: the only account's
 stored rows are all older than the new item's first day; a sole account with one row whose name
 changed; an account with old rows whose new counterpart lists none; one or two stored rows in the
 listed days with one gone and not revised. For another bank the member uses "Adicionar conexão"; for the
-same bank they delete this connection first, so nothing counts twice.
+same bank they delete this connection first, so nothing counts twice. A member who already added
+the new item as a second connection deletes that one and swaps here with the same Item ID, which
+keeps the history and choices. The success message counts the accounts and investments closed and
+created.
 
 ## Providers (ADR-0005)
 
@@ -167,7 +185,8 @@ The daily and the manual sync do the same for each connection:
 1. `describeConnection`. Item status `LOGIN_ERROR` (a Meu Pluggy authorization that expired, after a
    year, or that the bank refused) records `reauthorization_required` and reads nothing else: Pluggy
    answers every read of such an item with an empty list, which would close every account. An item
-   that no longer answers records `provider_unavailable`. Otherwise the item's `lastUpdatedAt` is
+   that no longer answers records `item_not_found`: its owner makes the connection again at Meu
+   Pluggy and uses "Trocar Item ID". Otherwise the item's `lastUpdatedAt` is
    stored as `bank_connection.provider_updated_at` (an absent one keeps the previous value), which is
    what "Atualização" and the 48h stale notice read.
 2. Accounts and investment positions, then transactions per account (`accountReadWindow`,
@@ -200,7 +219,8 @@ The daily and the manual sync do the same for each connection:
 4. Carrying choices. In the same transaction, a removed row and the live one that replaced it
    (`findReplacedTransactions`, ADR-0005, 2026-12-29) have their category, internal-transfer mark,
    deferral, link dismissals and link carried over, when the pair is unique and one side is new in
-   this run. Ambiguity carries nothing; a member chooses again.
+   this run. Ambiguity carries nothing and a member chooses again, except that k removed rows and
+   exactly k live ones that nothing tells apart are paired in a stable order.
 
 An international purchase arrives in its original currency; when Pluggy sends
 `amountInAccountCurrency`, that is what is stored, in the account's currency.
@@ -231,7 +251,7 @@ The cron route's response is `{ ok, steps: { connections: { ok, synced, failed, 
 (or `{ error }` if the step itself threw before returning a count). Reading the counts:
 
 - `synced` / `failed`: connections attempted this run and how each ended; a failed one's
-  `bank_connection.last_sync_error` names why (`provider_unavailable`, `listing_too_long`,
+  `bank_connection.last_sync_error` names why (`item_not_found`, `provider_unavailable`, `listing_too_long`,
   `too_slow`, `timed_out`, `invalid_credentials`, `reauthorization_required`, `no_credentials`,
   `credentials_unreadable`, `failed`).
 - `gone`: the connection was deleted, or its Item ID replaced (by its owner, through the app), while

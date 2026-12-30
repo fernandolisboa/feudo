@@ -12,10 +12,13 @@ import { carryTransactionAnnotations } from "@/modules/ledger";
 import { createNotifierFromEnv, type Notifier } from "@/modules/notifications";
 import {
   findReplacedTransactions,
+  findSameAccounts,
   localDateOf,
   matchReconnectedItem,
   shiftIsoDate,
   type ReconnectedAccount,
+  type ReconnectedAccountMatch,
+  type StoredReconnectedAccount,
 } from "@feudo/core";
 
 import { errorName } from "@/lib/error-name";
@@ -56,6 +59,7 @@ import {
   createSyncUserRepository,
   listConnectionsToSync,
   listHouseholdConnectionsToSync,
+  type AccountToMove,
   type ConnectionToSync,
   type DataProviderKind,
   type SyncUserRepository,
@@ -212,14 +216,27 @@ async function reserveAuthAttempt(repository: SyncUserRepository, db: Database):
   return recent <= AUTH_ATTEMPTS_PER_WINDOW;
 }
 
-type ConnectionFailure =
-  | "item_not_found"
-  | "already_connected"
-  | "reauthorization_required"
-  | "provider_unavailable"
-  | "failed";
+// An account left in no household because another connection already brought it there.
+export type HeldAccount = { accountName: string; personName: string };
 
-type EstablishedConnection = { connectionId: string; accountsCount: number };
+type SameAccountsRefusal = {
+  status: "same_connection" | "similar_connection";
+  institutionName: string;
+};
+
+type ItemRefusal =
+  | SimpleOutcome<"item_not_found" | "reauthorization_required" | "provider_unavailable" | "failed">
+  | SameAccountsRefusal;
+
+type ConnectionRefusal = ItemRefusal | { status: "already_connected"; institutionName: string };
+
+type EstablishedConnection = {
+  connectionId: string;
+  accountsCount: number;
+  heldOut: HeldAccount[];
+};
+
+type ConnectionOutcome = ({ status: "ok" } & EstablishedConnection) | ConnectionRefusal;
 
 const REPLACEMENT_DATE_SPREAD_DAYS = 7;
 
@@ -429,6 +446,85 @@ async function carryToReplacements(
   await carryTransactionAnnotations(db, { userId: connection.userId }, pairs);
 }
 
+function incomingAccounts(snapshot: ConnectionSnapshot): ReconnectedAccount[] {
+  const accounts = new Map(snapshot.accounts.map((each) => [each.providerAccountId, each]));
+  const rows = new Map(snapshot.transactions.map((each) => [each.providerTransactionId, each]));
+  return [...accounts.values()].map((account) => ({
+    ...account,
+    key: account.providerAccountId,
+    transactions: [...rows.values()]
+      .filter((row) => row.providerAccountId === account.providerAccountId)
+      .map((row) => ({ ...row, key: row.providerTransactionId })),
+  }));
+}
+
+// The accounts new to a connection that its destination household already holds
+// through another one. An account the connection already has is never judged
+// again. Only inside a transaction.
+async function findHeldAccounts(
+  repository: SyncUserRepository,
+  db: DatabaseOrTransaction,
+  connection: Pick<ConnectionToSync, "id" | "userId">,
+  snapshot: ConnectionSnapshot,
+  now: Date,
+): Promise<(HeldAccount & { providerAccountId: string })[]> {
+  const known = await repository.listProviderAccountIds(db, connection.id);
+  const added = incomingAccounts(snapshot).filter(
+    (account) => !known.has(account.key) && account.transactions.length > 0,
+  );
+  if (added.length === 0) {
+    return [];
+  }
+  const householdId = await repository.findDefaultHouseholdId(db, connection.id);
+  const destination = householdId
+    ? await lockMembershipScope(db, connection.userId, householdId)
+    : null;
+  if (!destination) {
+    return [];
+  }
+  const accounts = createHouseholdAccountsRepository(destination, scopeForUser(connection.userId));
+  await accounts.lockAccounts(db);
+  const held = await accounts.listAccountsToCompare(db, {
+    like: added,
+    since: transactionsSince(now, null),
+    excludingConnectionId: connection.id,
+  });
+  return findSameAccounts(
+    held.map((each) => each.account),
+    added,
+  ).flatMap((pair) => {
+    const holder = held.find((each) => each.account.key === pair.storedKey);
+    const account = added.find((each) => each.key === pair.incomingKey);
+    return pair.evidence === "rows" && holder && account
+      ? [
+          {
+            providerAccountId: account.key,
+            accountName: account.name,
+            personName: holder.connectedByName,
+          },
+        ]
+      : [];
+  });
+}
+
+const withoutProviderIds = (held: (HeldAccount & { providerAccountId: string })[]) =>
+  held.map(({ accountName, personName }) => ({ accountName, personName }));
+
+async function upsertSnapshotAccounts(
+  repository: SyncUserRepository,
+  db: DatabaseOrTransaction,
+  connection: Pick<ConnectionToSync, "id" | "userId">,
+  snapshot: ConnectionSnapshot,
+  now: Date,
+): Promise<{ accountsCount: number; heldOut: HeldAccount[] }> {
+  const held = await findHeldAccounts(repository, db, connection, snapshot, now);
+  const accountsCount = await repository.upsertAccounts(db, connection.id, snapshot.accounts, {
+    syncedAt: now,
+    unassigned: new Set(held.map((each) => each.providerAccountId)),
+  });
+  return { accountsCount, heldOut: withoutProviderIds(held) };
+}
+
 // What a successful read of a connection stores, inside the caller's
 // transaction and after it locked the connection.
 async function writeSnapshot(
@@ -438,9 +534,9 @@ async function writeSnapshot(
   snapshot: ConnectionSnapshot,
   removed: Removals,
   read: { now: Date; providerUpdatedAt: Date | null },
-): Promise<void> {
+): Promise<HeldAccount[]> {
   const { now } = read;
-  await repository.upsertAccounts(db, connection.id, snapshot.accounts, { syncedAt: now });
+  const { heldOut } = await upsertSnapshotAccounts(repository, db, connection, snapshot, now);
   await repository.closeUnlistedAccounts(
     db,
     connection.id,
@@ -462,6 +558,7 @@ async function writeSnapshot(
     error: null,
     providerUpdatedAt: read.providerUpdatedAt,
   });
+  return heldOut;
 }
 
 // The first read of an item. A listing too long to page through on the usual
@@ -491,6 +588,36 @@ async function readNewItem(
   }
 }
 
+// Whether this user already has these accounts through another connection:
+// their transactions say so, or only what they look like does.
+async function findOwnClash(
+  repository: SyncUserRepository,
+  db: DatabaseOrTransaction,
+  snapshot: ConnectionSnapshot,
+  now: Date,
+): Promise<SameAccountsRefusal | undefined> {
+  const incoming = incomingAccounts(snapshot);
+  if (incoming.length === 0) {
+    return undefined;
+  }
+  const own = await repository.listAccountsToCompare(db, {
+    like: incoming,
+    since: transactionsSince(now, null),
+  });
+  const pairs = findSameAccounts(
+    own.map((each) => each.account),
+    incoming,
+  );
+  const pair = pairs.find((each) => each.evidence === "rows") ?? pairs[0];
+  const holder = own.find((each) => each.account.key === pair?.storedKey);
+  return pair && holder
+    ? {
+        status: pair.evidence === "rows" ? "same_connection" : "similar_connection",
+        institutionName: holder.institutionName,
+      }
+    : undefined;
+}
+
 // Every provider read happens before the first write, and the writes share
 // one transaction, so neither a provider failure nor a database failure
 // leaves a half-synced connection behind. A concurrent submit of the same
@@ -502,13 +629,15 @@ async function establishConnection(
   input: {
     providerItemId: string;
     consentId: string;
+    userId: string;
     household: HouseholdScope;
     institutionName?: string;
+    confirmedSeparate?: boolean;
   },
-): Promise<Outcome<EstablishedConnection, ConnectionFailure>> {
+): Promise<ConnectionOutcome> {
   const existing = await repository.findConnectionByItem(db, PROVIDER_KIND, input.providerItemId);
   if (existing) {
-    return { status: "already_connected" };
+    return { status: "already_connected", institutionName: existing.institutionName };
   }
 
   const syncedAt = new Date();
@@ -533,7 +662,12 @@ async function establishConnection(
 
   const institution = described.connection;
   try {
-    return await db.transaction(async (tx) => {
+    return await db.transaction(async (tx): Promise<ConnectionOutcome> => {
+      await repository.lockOwner(tx);
+      const clash = await findOwnClash(repository, tx, snapshot, syncedAt);
+      if (clash && (clash.status === "same_connection" || !input.confirmedSeparate)) {
+        return clash;
+      }
       const connectionId = await repository.createConnection(tx, {
         provider: PROVIDER_KIND,
         providerItemId: input.providerItemId,
@@ -542,9 +676,13 @@ async function establishConnection(
         consentId: input.consentId,
         defaultHousehold: input.household,
       });
-      const accountsCount = await repository.upsertAccounts(tx, connectionId, snapshot.accounts, {
+      const { accountsCount, heldOut } = await upsertSnapshotAccounts(
+        repository,
+        tx,
+        { id: connectionId, userId: input.userId },
+        snapshot,
         syncedAt,
-      });
+      );
       await repository.upsertTransactions(tx, connectionId, snapshot.transactions, { syncedAt });
       await repository.markSynced(tx, connectionId, {
         syncedAt,
@@ -554,11 +692,13 @@ async function establishConnection(
       if (narrowedSince) {
         await repository.narrowFirstSync(tx, connectionId, narrowedSince);
       }
-      return { status: "ok", connectionId, accountsCount };
+      return { status: "ok", connectionId, accountsCount, heldOut };
     });
   } catch {
     const raced = await repository.findConnectionByItem(db, PROVIDER_KIND, input.providerItemId);
-    return { status: raced ? "already_connected" : "failed" };
+    return raced
+      ? { status: "already_connected", institutionName: raced.institutionName }
+      : { status: "failed" };
   }
 }
 
@@ -608,10 +748,17 @@ async function openProviderSession(
   }
 }
 
-export type ConnectProviderOutcome = Outcome<
-  EstablishedConnection,
-  "consent_required" | "rate_limited" | "invalid_credentials" | ConnectionFailure
->;
+export type ConnectProviderOutcome =
+  | ({ status: "ok" } & EstablishedConnection)
+  | SimpleOutcome<
+      | "consent_required"
+      | "rate_limited"
+      | "invalid_credentials"
+      | "provider_unavailable"
+      | "failed"
+    >
+  | { status: "credentials_saved"; institutionName: string }
+  | (ItemRefusal & { credentialsSaved: true });
 
 // The wizard's last step: validate the pasted credentials against the
 // provider, store them encrypted, then create and sync the first connection.
@@ -650,22 +797,34 @@ export async function connectProvider(
     return { status: "failed" };
   }
 
-  return establishConnection(authenticated.client, repository, db, {
+  const established = await establishConnection(authenticated.client, repository, db, {
     providerItemId: input.providerItemId,
     consentId: input.consentId,
+    userId: session.userId,
     household: householdScope(session),
     institutionName: input.institutionName,
+    confirmedSeparate: input.confirmedSeparate,
   });
+  switch (established.status) {
+    case "ok":
+      return established;
+    case "already_connected":
+      return { status: "credentials_saved", institutionName: established.institutionName };
+    case "item_not_found":
+    case "reauthorization_required":
+    case "provider_unavailable":
+    case "failed":
+    case "same_connection":
+    case "similar_connection":
+      return { ...established, credentialsSaved: true };
+  }
 }
 
-export type AddConnectionOutcome = Outcome<
-  EstablishedConnection,
-  | "no_credentials"
-  | "credentials_unreadable"
-  | "rate_limited"
-  | "invalid_credentials"
-  | ConnectionFailure
->;
+export type AddConnectionOutcome =
+  | ConnectionOutcome
+  | SimpleOutcome<
+      "no_credentials" | "credentials_unreadable" | "rate_limited" | "invalid_credentials"
+    >;
 
 // Adds another item under the stored credentials. A fresh consent row is
 // recorded for it: consent is per connection (ADR-0008), and the dialog
@@ -698,37 +857,66 @@ export async function addConnection(
   return establishConnection(authenticated.client, repository, db, {
     providerItemId: input.providerItemId,
     consentId: consent.consentId,
+    userId: session.userId,
     household: householdScope(session),
     institutionName: input.institutionName,
+    confirmedSeparate: input.confirmedSeparate,
   });
 }
 
-export type ReplaceConnectionItemOutcome = SimpleOutcome<
-  | "ok"
-  | "not_found"
-  | "no_credentials"
-  | "credentials_unreadable"
-  | "rate_limited"
-  | "invalid_credentials"
-  | "already_connected"
-  | "item_not_found"
-  | "reauthorization_required"
-  | "still_loading"
-  | "different_accounts"
-  | "provider_unavailable"
-  | "failed"
->;
+export type AccountCounts = { accounts: number; investments: number };
 
-function incomingAccounts(snapshot: ConnectionSnapshot): ReconnectedAccount[] {
-  const accounts = new Map(snapshot.accounts.map((each) => [each.providerAccountId, each]));
-  const rows = new Map(snapshot.transactions.map((each) => [each.providerTransactionId, each]));
-  return [...accounts.values()].map((account) => ({
-    ...account,
-    key: account.providerAccountId,
-    transactions: [...rows.values()]
-      .filter((row) => row.providerAccountId === account.providerAccountId)
-      .map((row) => ({ ...row, key: row.providerTransactionId })),
-  }));
+export type ReplaceConnectionItemOutcome =
+  | {
+      status: "ok";
+      closed: AccountCounts;
+      arrived: AccountCounts;
+      heldOut: HeldAccount[];
+    }
+  | { status: "already_connected"; institutionName: string }
+  | SimpleOutcome<
+      | "current_item"
+      | "not_found"
+      | "no_credentials"
+      | "credentials_unreadable"
+      | "rate_limited"
+      | "invalid_credentials"
+      | "item_not_found"
+      | "reauthorization_required"
+      | "still_loading"
+      | "different_accounts"
+      | "provider_unavailable"
+      | "failed"
+    >;
+
+function countAccounts(accounts: readonly Pick<ReconnectedAccount, "type">[]): AccountCounts {
+  const investments = accounts.filter((account) => account.type === "investment").length;
+  return { accounts: accounts.length - investments, investments };
+}
+
+// What a swap ends and what it brings, which members see as marks gone.
+function replacementChanges(
+  held: readonly StoredReconnectedAccount[],
+  incoming: readonly ReconnectedAccount[],
+  matches: readonly ReconnectedAccountMatch[],
+): { closed: AccountCounts; arrived: AccountCounts } {
+  const matchedStored = new Set(matches.map((match) => match.storedKey));
+  const matchedIncoming = new Set(matches.map((match) => match.incomingKey));
+  const storedKeys = new Set(held.map((account) => account.key));
+  const incomingKeys = new Set(incoming.map((account) => account.key));
+  return {
+    closed: countAccounts(
+      held.filter(
+        (account) =>
+          !account.closed && !matchedStored.has(account.key) && !incomingKeys.has(account.key),
+      ),
+    ),
+    arrived: countAccounts(
+      incoming.filter(
+        (account) => !matchedIncoming.has(account.key) && !storedKeys.has(account.key),
+      ),
+    ),
+  };
 }
 
 // A Meu Pluggy authorization granted again can come back as another item, with
@@ -763,8 +951,11 @@ export async function replaceConnectionItem(
   const { client } = authenticated;
   const { providerItemId } = input;
   const findByNewItem = () => repository.findConnectionByItem(db, PROVIDER_KIND, providerItemId);
-  if (await findByNewItem()) {
-    return { status: "already_connected" };
+  const holder = await findByNewItem();
+  if (holder) {
+    return holder.id === connection.id
+      ? { status: "current_item" }
+      : { status: "already_connected", institutionName: holder.institutionName };
   }
 
   let institution: ProviderConnection;
@@ -794,13 +985,14 @@ export async function replaceConnectionItem(
   const { snapshot, narrowedSince } = first;
 
   try {
-    return await db.transaction(async (tx) => {
+    return await db.transaction(async (tx): Promise<ReplaceConnectionItemOutcome> => {
       await repository.lockConnectionItem(tx, connection.id, connection.providerItemId);
       // The whole window even after a narrowed read: the rows it did not reach
       // are what say where the replaced item's history ends.
       const windowStart = transactionsSince(now, null);
       const held = await repository.listReconnectionAccounts(tx, connection.id, windowStart);
-      const match = matchReconnectedItem(held, incomingAccounts(snapshot), windowStart);
+      const incoming = incomingAccounts(snapshot);
+      const match = matchReconnectedItem(held, incoming, windowStart);
       if (match.status !== "ok") {
         return { status: match.status };
       }
@@ -820,7 +1012,7 @@ export async function replaceConnectionItem(
           providerAccountId: account.incomingKey,
           providerTransactionIds: account.missing,
         }));
-      await writeSnapshot(
+      const heldOut = await writeSnapshot(
         repository,
         tx,
         { id: connection.id, userId: session.userId },
@@ -828,14 +1020,15 @@ export async function replaceConnectionItem(
         { found: [], removals },
         { now, providerUpdatedAt: institution.lastUpdatedAt },
       );
-      return { status: "ok" };
+      return { status: "ok", ...replacementChanges(held, incoming, match.accounts), heldOut };
     });
   } catch (error) {
     if (error instanceof ConnectionNotOwnedError) {
       return { status: "not_found" };
     }
-    if (await findByNewItem()) {
-      return { status: "already_connected" };
+    const raced = await findByNewItem();
+    if (raced) {
+      return { status: "already_connected", institutionName: raced.institutionName };
     }
     console.warn(
       `sync: replacing the item of connection ${connection.id} failed (${errorName(error)})`,
@@ -926,7 +1119,39 @@ export async function relabelAccount(
   }
 }
 
-export type MoveAccountOutcome = SimpleOutcome<"ok" | "not_found" | "not_member" | "failed">;
+export type MoveAccountOutcome =
+  | SimpleOutcome<"ok" | "not_found" | "not_member" | "failed">
+  | { status: "already_in_household"; personName: string };
+
+// Whose connection already brings this account to the household it is moving to.
+async function findHolderThere(
+  repository: SyncUserRepository,
+  db: DatabaseOrTransaction,
+  destination: HouseholdScope,
+  userId: string,
+  accountId: string,
+  account: AccountToMove,
+  now: Date,
+): Promise<string | undefined> {
+  const household = createHouseholdAccountsRepository(destination, scopeForUser(userId));
+  await household.lockAccounts(db);
+  const comparison = { like: [account], since: transactionsSince(now, null) };
+  const [moving] = await repository.listAccountsToCompare(db, { ...comparison, accountId });
+  if (!moving) {
+    return undefined;
+  }
+  const held = await household.listAccountsToCompare(db, {
+    ...comparison,
+    excludingConnectionId: account.connectionId,
+  });
+  // Both ways: either one may have stopped syncing before the other.
+  return held.find((each) =>
+    [
+      ...findSameAccounts([each.account], [moving.account]),
+      ...findSameAccounts([moving.account], [each.account]),
+    ].some((pair) => pair.evidence === "rows"),
+  )?.connectedByName;
+}
 
 // Any household the owner belongs to, not only the active one: an account
 // left without a household when its owner departed has to be reachable from
@@ -935,13 +1160,32 @@ export async function moveAccount(
   input: MoveAccountFormInput,
   session: CurrentSession,
   db: Database,
+  now: Date = new Date(),
 ): Promise<MoveAccountOutcome> {
   const repository = createSyncUserRepository(userScope(session));
   try {
-    return await db.transaction(async (tx) => {
+    return await db.transaction(async (tx): Promise<MoveAccountOutcome> => {
       const destination = await lockMembershipScope(tx, session.userId, input.householdId);
       if (!destination) {
         return { status: "not_member" };
+      }
+      const account = await repository.lockAccountToMove(tx, input.accountId);
+      if (!account) {
+        return { status: "not_found" };
+      }
+      if (account.householdId !== destination.householdId) {
+        const personName = await findHolderThere(
+          repository,
+          tx,
+          destination,
+          session.userId,
+          input.accountId,
+          account,
+          now,
+        );
+        if (personName !== undefined) {
+          return { status: "already_in_household", personName };
+        }
       }
       return { status: await repository.moveAccount(tx, input.accountId, destination) };
     });
@@ -1060,7 +1304,7 @@ async function syncConnection(
     readsBackfill = history.size === 0;
     const outcome = await client.describeConnection(connection.providerItemId);
     if (outcome.status === "not_found") {
-      return { status: "provider_unavailable" };
+      return { status: "item_not_found" };
     }
     described = outcome.connection;
     if (described.needsReauthorization) {

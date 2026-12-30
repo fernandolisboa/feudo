@@ -106,3 +106,20 @@ A Meu Pluggy authorization granted again can create another item, with new accou
 - `item_replaced_at` also bounds the recheck of removed rows: those removed by then carry old ids.
 - Every write of what was read from an item first locks the connection row and checks it still holds that item, so a sync that read the old item writes nothing, neither rows nor a failure.
 - An item still `UPDATING` is refused here, because a partial list would not match; the daily sync ignores that status.
+
+## Amendment 2026-12-30: the same account through another connection
+
+A connection made again at Meu Pluggy has a new Item ID whose accounts and transactions have new ids, and a joint account can be connected by both people. Comparing Item IDs alone stored and counted such accounts twice. Accounts are now compared by what they hold (`findSameAccounts`, `@feudo/core`), over the twelve-month window.
+
+- Evidence `rows`: same type and currency, not an investment, at least three incoming rows paired with stored ones and at least 70% of the stored rows from the incoming account's first day on paired. The holder is ignored, since a joint account carries either one.
+- Evidence `attributes`, weaker: compatible holder, an open stored account not ruled out by its rows, same product, name and dates, and either the same non-zero balance, a dated investment, or one or two paired rows.
+- Adding a connection (dialog and wizard) compares with the user's own connections in any household. A `rows` pair refuses it (`same_connection`) and points to "Trocar Item ID". An `attributes` pair alone asks the member to confirm the accounts are other ones (`similar_connection`); the confirmation never overrides a `rows` refusal.
+- An account new to a connection (a new connection, a swapped item or a sync) that its destination household already holds through another connection, by `rows`, is stored unassigned: nobody else sees it and it counts nowhere. An account the connection already holds is never judged again.
+- Moving an account into a household that already holds it through another connection, by `rows`, is refused.
+- Only the destination household is compared, reached through the owner's locked membership. Writes serialize on the owner's user row and on an advisory lock per household.
+- "Trocar Item ID" names the other connection that already has the new Item ID; its owner deletes that one and swaps here. The swap reports how many accounts closed and how many arrived new.
+- A connection the provider no longer finds records `item_not_found`, not `provider_unavailable`.
+- The wizard treats an Item ID already on one of the user's connections as saved credentials, not as a refusal.
+- Carrying choices to replacements (2026-12-29) now also pairs k removed rows with exactly k live ones that nothing tells apart on each side, in a stable order.
+
+A remade item still being read by Meu Pluggy can list too few rows to be recognized when it is added.

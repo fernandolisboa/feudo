@@ -76,6 +76,8 @@ const en = {
     submit: "Connect and sync",
     submitting: "Connecting…",
     back: "Back",
+    credentialsSaved: "Credentials saved. The {institution} connection syncs again.",
+    accountsLink: "See accounts",
   },
   wizard: {
     title: "Connect a bank",
@@ -175,6 +177,8 @@ const en = {
         "Meu Pluggy refused the credentials. The person who connected it needs to remove them and enter them again.",
       reauthorization_required:
         "the authorization in Meu Pluggy expired or was refused by the bank. The person who connected it needs to authorize again at meu.pluggy.ai; if the Item ID changes, that person needs to use Replace Item ID under Your connections.",
+      item_not_found:
+        "Meu Pluggy no longer finds this connection. The person who connected it needs to make it again in Meu Pluggy and use Replace Item ID under Your connections.",
       provider_unavailable: "Meu Pluggy did not answer. Try again later.",
       listing_too_long: "Meu Pluggy returned too much data to read at once. Try again later.",
       timed_out: "the read did not fit in the time available. Try again.",
@@ -202,6 +206,9 @@ const en = {
     syncStopped: "Sync stopped: credentials removed.",
     syncFailedBecause: "Last sync failed: {cause}",
     empty: "No connection yet.",
+    heldOut:
+      "{account} is already in the household through {person}'s connection and stayed out, so it does not count twice.",
+    separateAccounts: "These are other accounts, add them anyway",
     addDialog: {
       title: "Add a connection",
       description:
@@ -235,7 +242,7 @@ const en = {
     replaceItemDialog: {
       title: "Replace the Item ID of {institution}",
       description:
-        "Use this when the connection was made again in Meu Pluggy and got another Item ID. The accounts, the transactions and what you marked stay here.",
+        "Use this when the connection was made again in Meu Pluggy and got another Item ID. The accounts Feudo recognizes keep their transactions and what you marked.",
       newAccountsGoTo: "New accounts, if any, go to {household}.",
       newAccountsUnassigned: "New accounts, if any, stay without a household until you move them.",
       itemIdLabel: "New Item ID",
@@ -243,6 +250,15 @@ const en = {
       submitting: "Replacing…",
       cancel: "Cancel",
       replaced: "Item ID replaced.",
+      closed: "Feudo closed {list}.",
+      arrived: "Feudo added {list}, without reserve and joint-account marks.",
+      counts: {
+        account: "{count} account",
+        accounts: "{count} accounts",
+        investment: "{count} investment",
+        investments: "{count} investments",
+        and: " and ",
+      },
     },
     moveDialog: {
       title: "Move {account} to another household",
@@ -274,6 +290,16 @@ const en = {
       "An Item ID has the format 8-4-4-4-12, using only numbers and letters from A to F.",
     itemNotFound: "No connection with this Item ID was found in your Meu Pluggy account.",
     alreadyConnected: "This connection is already in Feudo.",
+    currentItem: "This is already the Item ID of this connection.",
+    onAnotherConnection:
+      "This Item ID is on the {institution} connection. To keep the history and choices here, delete that connection and use Replace Item ID here with the same Item ID.",
+    sameConnection:
+      "These accounts are already in Feudo through the {institution} connection. If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections, and nothing is lost.",
+    similarConnection:
+      "These accounts look like the ones in the {institution} connection. If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections.",
+    credentialsSavedBut: "Your credentials were saved.",
+    alreadyInHousehold:
+      "This account is already in that household through {person}'s connection. Moving it would count it twice.",
     stillLoading:
       "Meu Pluggy is still reading the data of this Item ID. Try again in a few minutes.",
     differentAccounts:
@@ -377,6 +403,8 @@ const ptBR = {
     submit: "Conectar e sincronizar",
     submitting: "Conectando…",
     back: "Voltar",
+    credentialsSaved: "Credenciais salvas. A conexão {institution} volta a sincronizar.",
+    accountsLink: "Ver contas",
   },
   wizard: {
     title: "Conectar banco",
@@ -477,6 +505,8 @@ const ptBR = {
         "o Meu Pluggy recusou as credenciais. Quem conectou precisa removê-las e informá-las de novo.",
       reauthorization_required:
         "a autorização no Meu Pluggy venceu ou foi recusada pelo banco. Quem conectou precisa reautorizar em meu.pluggy.ai; se o Item ID mudar, essa pessoa precisa usar Trocar Item ID em Suas conexões.",
+      item_not_found:
+        "o Meu Pluggy não encontra mais esta conexão. Quem conectou precisa refazê-la no Meu Pluggy e usar Trocar Item ID em Suas conexões.",
       provider_unavailable: "o Meu Pluggy não respondeu. Tente de novo mais tarde.",
       listing_too_long:
         "o Meu Pluggy devolveu dados demais para ler de uma vez. Tente de novo mais tarde.",
@@ -505,6 +535,9 @@ const ptBR = {
     syncStopped: "Sincronização interrompida: credenciais removidas.",
     syncFailedBecause: "Última sincronização falhou: {cause}",
     empty: "Nenhuma conexão ainda.",
+    heldOut:
+      "{account} já está na casa pela conexão de {person} e ficou fora, para não contar duas vezes.",
+    separateAccounts: "São outras contas, adicionar mesmo assim",
     addDialog: {
       title: "Adicionar conexão",
       description:
@@ -538,7 +571,7 @@ const ptBR = {
     replaceItemDialog: {
       title: "Trocar o Item ID de {institution}",
       description:
-        "Use quando a conexão foi refeita no Meu Pluggy e ganhou outro Item ID. As contas, as transações e o que você marcou continuam aqui.",
+        "Use quando a conexão foi refeita no Meu Pluggy e ganhou outro Item ID. As contas que o Feudo reconhecer mantêm as transações e o que você marcou.",
       newAccountsGoTo: "Se vierem contas novas, elas entram em {household}.",
       newAccountsUnassigned: "Se vierem contas novas, elas ficam sem casa até você movê-las.",
       itemIdLabel: "Novo Item ID",
@@ -546,6 +579,15 @@ const ptBR = {
       submitting: "Trocando…",
       cancel: "Cancelar",
       replaced: "Item ID trocado.",
+      closed: "O Feudo encerrou {list}.",
+      arrived: "O Feudo criou {list}, sem as marcações de reserva e de conta conjunta.",
+      counts: {
+        account: "{count} conta",
+        accounts: "{count} contas",
+        investment: "{count} investimento",
+        investments: "{count} investimentos",
+        and: " e ",
+      },
     },
     moveDialog: {
       title: "Mover {account} para outra casa",
@@ -576,6 +618,16 @@ const ptBR = {
     malformedItemId: "O Item ID tem o formato 8-4-4-4-12, só com números e letras de A a F.",
     itemNotFound: "Nenhuma conexão com esse Item ID foi encontrada na sua conta do Meu Pluggy.",
     alreadyConnected: "Essa conexão já está no Feudo.",
+    currentItem: "Esse já é o Item ID desta conexão.",
+    onAnotherConnection:
+      "Esse Item ID está na conexão {institution}. Para manter o histórico e as escolhas daqui, exclua aquela conexão e use Trocar Item ID aqui com o mesmo Item ID.",
+    sameConnection:
+      "Essas contas já estão no Feudo pela conexão {institution}. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões, e nada se perde.",
+    similarConnection:
+      "Essas contas parecem as da conexão {institution}. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões.",
+    credentialsSavedBut: "Suas credenciais foram salvas.",
+    alreadyInHousehold:
+      "Essa conta já está nessa casa pela conexão de {person}. Movê-la contaria o dinheiro duas vezes.",
     stillLoading:
       "O Meu Pluggy ainda está lendo os dados desse Item ID. Tente de novo em alguns minutos.",
     differentAccounts:

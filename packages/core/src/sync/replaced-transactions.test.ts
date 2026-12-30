@@ -81,6 +81,43 @@ describe("findReplacedTransactions", () => {
     expect(findReplacedTransactions([gone(), gone({ id: "twin" })], [fresh()])).toEqual([]);
   });
 
+  describe("identical purchases recreated together", () => {
+    const olds = [gone({ id: "gone-b" }), gone({ id: "gone-a" })];
+    const news = [fresh({ id: "fresh-b" }), fresh({ id: "fresh-a" })];
+
+    it("pairs as many as there are in a stable order", () => {
+      expect(findReplacedTransactions(olds, news)).toEqual([
+        { removedId: "gone-a", replacementId: "fresh-a" },
+        { removedId: "gone-b", replacementId: "fresh-b" },
+      ]);
+    });
+
+    it("lets the two sides fall on different days", () => {
+      const later = news.map((each) => ({ ...each, date: "2026-09-10" }));
+
+      expect(findReplacedTransactions(olds, later)).toHaveLength(2);
+    });
+
+    it.each([
+      ["one more live row", olds, [...news, fresh({ id: "fresh-c" })]],
+      ["one more removed row", [...olds, gone({ id: "gone-c" })], news],
+      ["live rows on two days", olds, [news[0], fresh({ id: "other", date: "2026-09-09" })]],
+      ["removed rows on two days", [olds[0], gone({ id: "other", date: "2026-09-09" })], news],
+      [
+        "another removed row claiming one of them",
+        [...olds, gone({ id: "wider", description: "PADARIA" })],
+        news,
+      ],
+    ])("pairs nothing with %s", (_, removed, live) => {
+      expect(
+        findReplacedTransactions(
+          removed.flatMap((each) => each ?? []),
+          live.flatMap((each) => each ?? []),
+        ),
+      ).toEqual([]);
+    });
+  });
+
   it("counts a claim even from a removed row that has other candidates", () => {
     const narrow = gone({ id: "narrow", description: "PADARIA FIXTURE CENTRO" });
     const broad = gone({ id: "broad" });

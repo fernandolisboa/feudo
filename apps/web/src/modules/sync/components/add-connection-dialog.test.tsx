@@ -177,7 +177,9 @@ describe("AddConnectionDialog Item ID error", () => {
 
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(itemId().getAttribute("aria-invalid")).toBe("true");
-    expect(itemId().getAttribute("aria-describedby")).toBe(alert.id);
+    expect(itemId().getAttribute("aria-describedby")).toBe(
+      `${alert.id} add-connection-item-id-help`,
+    );
     await waitFor(() => {
       expect(document.activeElement).toBe(itemId());
     });
@@ -189,6 +191,42 @@ describe("AddConnectionDialog Item ID error", () => {
     await submitRefused();
 
     expect(itemId().getAttribute("aria-invalid")).toBeNull();
-    expect(itemId().getAttribute("aria-describedby")).toBeNull();
+    expect(itemId().getAttribute("aria-describedby")).toBe("add-connection-item-id-help");
+  });
+});
+
+describe("AddConnectionDialog accounts that look alike", () => {
+  const separate = () => screen.queryByRole("checkbox", { name: t.connections.separateAccounts });
+
+  it("asks to confirm, keeps the tick, and forgets it when the Item ID changes", async () => {
+    addMock.mockResolvedValue({
+      status: "error",
+      message: "Parecem as mesmas.",
+      field: "providerItemId",
+      similarItemId: ITEM_ID,
+    });
+    render(<AddConnectionDialog householdId="house-a" />);
+    await openDialog();
+    expect(separate()).toBeNull();
+    fireEvent.change(itemId(), { target: { value: ITEM_ID } });
+    fireEvent.click(screen.getByRole("checkbox", { name: t.consent.checkbox }));
+    fireEvent.click(screen.getByRole("button", { name: t.connections.addDialog.submit }));
+
+    const box = await screen.findByRole("checkbox", { name: t.connections.separateAccounts });
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole("button", { name: t.connections.addDialog.submit }));
+
+    await waitFor(() => {
+      expect(addMock).toHaveBeenCalledTimes(2);
+    });
+    expect((addMock.mock.calls[1]?.[1] as FormData).get("confirmedSeparate")).toBe("on");
+    await waitFor(() => {
+      expect(separate()?.getAttribute("aria-checked")).toBe("true");
+    });
+
+    fireEvent.change(itemId(), { target: { value: `${ITEM_ID.slice(0, -1)}6` } });
+    expect(separate()).toBeNull();
+    fireEvent.change(itemId(), { target: { value: ITEM_ID } });
+    expect(separate()?.getAttribute("aria-checked")).toBe("false");
   });
 });

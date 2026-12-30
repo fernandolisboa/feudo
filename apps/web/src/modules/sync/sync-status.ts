@@ -3,6 +3,7 @@ export const CONNECTION_SYNC_FAILURES = [
   "credentials_unreadable",
   "invalid_credentials",
   "reauthorization_required",
+  "item_not_found",
   "provider_unavailable",
   "listing_too_long",
   "timed_out",

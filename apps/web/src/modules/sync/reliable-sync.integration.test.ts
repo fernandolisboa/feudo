@@ -785,7 +785,7 @@ describe("an expired authorization", () => {
     });
   });
 
-  it("reports an item the provider no longer answers for as unavailable", async () => {
+  it("reports an item the provider no longer finds as such", async () => {
     await withTwoUsers(async ({ db, userA }) => {
       const connectionId = await seeded(db, userA, []);
       const state = bank({ itemMissing: true });
@@ -793,7 +793,7 @@ describe("an expired authorization", () => {
       await run(db, state);
 
       expect(state.calls).toEqual([]);
-      expect((await connectionRow(db, connectionId)).lastSyncError).toBe("provider_unavailable");
+      expect((await connectionRow(db, connectionId)).lastSyncError).toBe("item_not_found");
     });
   });
 

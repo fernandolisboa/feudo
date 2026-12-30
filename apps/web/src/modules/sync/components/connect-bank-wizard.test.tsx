@@ -275,3 +275,24 @@ describe("ConnectBankWizard Item ID error", () => {
     });
   });
 });
+
+describe("ConnectBankWizard saved credentials", () => {
+  it("shows a focused status with the way to the accounts", async () => {
+    connectMock.mockResolvedValue({ status: "success", message: "Credenciais salvas." });
+    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    await acceptConsent();
+    openForm();
+    typeCredentials();
+
+    fireEvent.click(screen.getByRole("button", { name: t.form.submit }));
+
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toBe("Credenciais salvas.");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(status);
+    });
+    expect(screen.getByRole("link", { name: t.form.accountsLink }).getAttribute("href")).toBe(
+      "/financas/contas",
+    );
+  });
+});
