@@ -331,7 +331,7 @@ export { restrictArcaSummary } from "./arca-summary/restrict";
 
 export type { ReplaceableTransaction, ReplacedTransaction } from "./sync/replaced-transactions";
 export {
-  findReplacedTransactions,
+  findReplacementsToCarry,
   MAX_REPLACEMENT_DATE_GAP_DAYS,
 } from "./sync/replaced-transactions";
 

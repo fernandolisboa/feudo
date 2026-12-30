@@ -116,6 +116,7 @@ export type MoveAccountResult = "ok" | "not_found";
 export type ComparableAccount = {
   account: StoredReconnectedAccount;
   institutionName: string;
+  connectedByUserId: string;
   connectedByName: string;
 };
 
@@ -131,11 +132,12 @@ export type AccountToMove = {
   currency: string;
 };
 
-// The accounts of the types and currencies given, each with its live rows from
-// `since` on. The caller's condition is what scopes the read.
+// Each account with its live rows from `since` on. The scope is its own
+// parameter because `where(undefined)` would read every tenant's accounts.
 async function readStoredAccounts(
   db: Database,
-  scoped: SQL | undefined,
+  scoped: SQL,
+  filters: readonly (SQL | undefined)[],
   since: string,
   keyOf: (account: typeof bankAccount.$inferSelect) => string,
 ): Promise<ComparableAccount[]> {
@@ -143,12 +145,13 @@ async function readStoredAccounts(
     .select({
       stored: bankAccount,
       institutionName: bankConnection.institutionName,
+      connectedByUserId: bankConnection.userId,
       connectedByName: user.name,
     })
     .from(bankAccount)
     .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
     .innerJoin(user, eq(user.id, bankConnection.userId))
-    .where(scoped)
+    .where(and(scoped, ...filters))
     .orderBy(asc(bankAccount.createdAt), asc(bankAccount.providerAccountId));
   if (accounts.length === 0) {
     return [];
@@ -175,8 +178,9 @@ async function readStoredAccounts(
       ),
     )
     .orderBy(asc(bankTransaction.date), asc(bankTransaction.providerTransactionId));
-  return accounts.map(({ stored, institutionName, connectedByName }) => ({
+  return accounts.map(({ stored, institutionName, connectedByUserId, connectedByName }) => ({
     institutionName,
+    connectedByUserId,
     connectedByName,
     account: {
       key: keyOf(stored),
@@ -978,6 +982,7 @@ export function createSyncUserRepository(scope: UserScope) {
       const accounts = await readStoredAccounts(
         db,
         eq(bankAccount.connectionId, connectionId),
+        [],
         since,
         (account) => account.providerAccountId,
       );
@@ -1001,11 +1006,11 @@ export function createSyncUserRepository(scope: UserScope) {
     ): Promise<ComparableAccount[]> {
       return readStoredAccounts(
         db,
-        and(
-          eq(bankConnection.userId, scope.userId),
+        eq(bankConnection.userId, scope.userId),
+        [
           likeAccounts(comparison.like),
           comparison.accountId ? eq(bankAccount.id, comparison.accountId) : undefined,
-        ),
+        ],
         comparison.since,
         (account) => account.id,
       );
@@ -1028,19 +1033,51 @@ export function createSyncUserRepository(scope: UserScope) {
       return row?.defaultHouseholdId ?? null;
     },
 
-    // Locks the connection of an account the user owns, in the order a sync does.
+    async findAccountHouseholdId(db: Database, accountId: string): Promise<string | null> {
+      const [row] = await db
+        .select({ householdId: bankAccount.householdId })
+        .from(bankAccount)
+        .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+        .where(and(eq(bankAccount.id, accountId), eq(bankConnection.userId, scope.userId)));
+      return row?.householdId ?? null;
+    },
+
+    // Before the connection row: member_departure_trigger reaches the accounts
+    // and the connection only after the member row, so a departure waits here
+    // instead of deadlocking. A household pending deletion counts too, since its
+    // purge ends the membership.
+    async lockMemberships(db: Database, householdIds: readonly string[]): Promise<void> {
+      await db
+        .select({ id: member.id })
+        .from(member)
+        .where(
+          and(eq(member.userId, scope.userId), inArray(member.organizationId, [...householdIds])),
+        )
+        .orderBy(asc(member.organizationId))
+        .for("key share");
+    },
+
+    // The account is read after the lock is held: a query that waited for the
+    // lock returns the other tables' rows as they were before the wait.
     async lockAccountToMove(db: Database, accountId: string): Promise<AccountToMove | undefined> {
+      const [connection] = await db
+        .select({ id: bankConnection.id })
+        .from(bankAccount)
+        .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+        .where(and(eq(bankAccount.id, accountId), eq(bankConnection.userId, scope.userId)))
+        .for("update", { of: bankConnection });
+      if (!connection) {
+        return undefined;
+      }
       const [row] = await db
         .select({
-          connectionId: bankConnection.id,
+          connectionId: bankAccount.connectionId,
           householdId: bankAccount.householdId,
           type: bankAccount.type,
           currency: bankAccount.currency,
         })
         .from(bankAccount)
-        .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
-        .where(and(eq(bankAccount.id, accountId), eq(bankConnection.userId, scope.userId)))
-        .for("update", { of: bankConnection });
+        .where(and(eq(bankAccount.id, accountId), eq(bankAccount.connectionId, connection.id)));
       return row;
     },
 
@@ -1409,8 +1446,10 @@ export type HouseholdAccount = {
 export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: UserScope) {
   return {
     // Whoever adds or moves an account here waits for the other to commit
-    // before comparing. Only inside a transaction.
+    // before comparing. Only inside a transaction. The timeout keeps waiters
+    // from filling the pool behind a stuck holder.
     async lockAccounts(db: Database): Promise<void> {
+      await db.execute(sql`SET LOCAL lock_timeout = '5s'`);
       await db.execute(
         sql`select pg_advisory_xact_lock(hashtextextended(${`household-accounts:${scope.householdId}`}, 0))`,
       );
@@ -1422,11 +1461,11 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
     ): Promise<ComparableAccount[]> {
       return readStoredAccounts(
         db,
-        and(
-          eq(bankAccount.householdId, scope.householdId),
+        eq(bankAccount.householdId, scope.householdId),
+        [
           ne(bankAccount.connectionId, comparison.excludingConnectionId),
           likeAccounts(comparison.like),
-        ),
+        ],
         comparison.since,
         (account) => account.id,
       );

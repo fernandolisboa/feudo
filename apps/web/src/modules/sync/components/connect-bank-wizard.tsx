@@ -15,7 +15,11 @@ import { ROUTES } from "@/lib/routes";
 import { acceptConsentAction, connectProviderAction, type AcceptConsentState } from "../actions";
 import type { SyncFormState } from "../form-state";
 import { MEU_PLUGGY_URL, PLUGGY_DASHBOARD_URL, t } from "../strings";
-import { INSTITUTION_NAME_MAX_LENGTH, type ConnectProviderFormInput } from "../validation";
+import {
+  INSTITUTION_NAME_MAX_LENGTH,
+  normalizeProviderItemId,
+  type ConnectProviderFormInput,
+} from "../validation";
 import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentCheckbox } from "./consent-checkbox";
 import { ConsentTopics } from "./consent-topics";
@@ -142,7 +146,8 @@ function CredentialsStep({
   );
   const [confirmedSeparate, setConfirmedSeparate] = useState(false);
   const similar =
-    state.status === "error" && state.similarItemId === values.providerItemId.trim().toLowerCase();
+    state.status === "error" &&
+    state.similarItemId === normalizeProviderItemId(values.providerItemId);
   const savedRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     savedRef.current?.focus();

@@ -1,7 +1,11 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { findReplacedTransactions, type ReplaceableTransaction } from "./replaced-transactions";
+import {
+  findReplacedTransactions,
+  findReplacementsToCarry,
+  type ReplaceableTransaction,
+} from "./replaced-transactions";
 
 const instant = (day: number) => new Date(Date.UTC(2026, 8, day, 6));
 
@@ -98,6 +102,67 @@ describe("findReplacedTransactions properties", () => {
           const gone = removed.find((row) => row.id === pair.removedId);
           const later = live.find((row) => row.id === pair.replacementId);
           expect(gone && later && findReplacedTransactions([gone], [later])).toEqual([pair]);
+        }
+      }),
+    );
+  });
+});
+
+describe("findReplacementsToCarry properties", () => {
+  it("carries each of k identical rows once, however their replacements are spread over runs", () => {
+    fc.assert(
+      fc.property(
+        rowArbitrary,
+        fc.array(fc.integer({ min: 2, max: 6 }), { minLength: 1, maxLength: 6 }),
+        (base, arrivals) => {
+          const seenOn = (day: number) => ({ firstSeenAt: instant(day), lastSeenAt: instant(day) });
+          const olds = arrivals.map((_, index) => ({
+            ...base,
+            ...seenOn(1),
+            id: `old${String(index)}`,
+          }));
+          const news = arrivals.map((day, index) => ({
+            ...base,
+            ...seenOn(day),
+            id: `new${String(index)}`,
+          }));
+          const carried = [2, 3, 4, 5, 6, 7].flatMap((day) =>
+            findReplacementsToCarry(
+              olds,
+              news.filter((row) => row.firstSeenAt <= instant(day)),
+              {
+                removed: new Set(day === 2 ? olds.map((row) => row.id) : []),
+                arrived: new Set(
+                  news
+                    .filter((row) => row.firstSeenAt.getTime() === instant(day).getTime())
+                    .map((row) => row.id),
+                ),
+              },
+            ),
+          );
+          expect(new Set(carried.map((pair) => pair.removedId)).size).toBe(arrivals.length);
+          expect(new Set(carried.map((pair) => pair.replacementId)).size).toBe(arrivals.length);
+          expect(carried).toHaveLength(arrivals.length);
+        },
+      ),
+    );
+  });
+
+  it("never returns a row that was already paired before the run", () => {
+    fc.assert(
+      fc.property(rows("r"), rows("l"), fc.integer({ min: 1, max: 4 }), (removed, live, day) => {
+        const arrived = live.filter((row) => row.firstSeenAt.getTime() === instant(day).getTime());
+        const before = findReplacedTransactions(
+          removed,
+          live.filter((row) => !arrived.includes(row)),
+        );
+        const pairs = findReplacementsToCarry(removed, live, {
+          removed: new Set(),
+          arrived: new Set(arrived.map((row) => row.id)),
+        });
+        for (const pair of pairs) {
+          expect(before.map((each) => each.removedId)).not.toContain(pair.removedId);
+          expect(before.map((each) => each.replacementId)).not.toContain(pair.replacementId);
         }
       }),
     );

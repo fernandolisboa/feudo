@@ -70,7 +70,8 @@ through Better Auth's limiter: at most `AUTH_ATTEMPTS_PER_WINDOW` (5) attempts p
 `AUTH_ATTEMPT_WINDOW_MS` (15 minutes), counted in `provider_auth_attempt` before any request leaves
 for Pluggy; the sixth returns `rate_limited`. The connection, its accounts and the sync stamp are
 written in one transaction: a failure after the provider answered leaves no connection row, and a
-concurrent submit of the same Item ID is reported as already connected.
+concurrent submit of the same Item ID is reported as already connected (the wizard: credentials
+saved).
 
 ## The same account twice (ADR-0005, 2026-12-30)
 
@@ -84,8 +85,15 @@ concurrent submit of the same Item ID is reported as already connected.
 
 An account new to a connection that its destination household already holds (by transactions) is
 stored with `household_id` null; the success message of adding or swapping says which one and whose
-connection has it. The daily sync does the same, silently. Writes serialize on the owner's `user`
-row and on `pg_advisory_xact_lock` of `household-accounts:<household id>`.
+connection has it. The daily sync does the same, silently. When the household's copy is closed, the
+live account still stays out: that copy's owner deletes their connection, then "Mover" brings the
+live one in. An account that only looks like another person's (an investment, or fewer than three
+matching rows) enters the household and counts; the same message says so.
+
+Writes serialize on the owner's `user` row and on `pg_advisory_xact_lock` of
+`household-accounts:<household id>`. The wait for the second is capped at 5s (`lock_timeout`): adding,
+swapping and moving then return `failed`, and a sync records `failed` for that connection, with
+nothing written.
 
 ## Removal
 
@@ -221,7 +229,8 @@ The daily and the manual sync do the same for each connection:
    (`findReplacedTransactions`, ADR-0005, 2026-12-29) have their category, internal-transfer mark,
    deferral, link dismissals and link carried over, when the pair is unique and one side is new in
    this run. Ambiguity carries nothing and a member chooses again, except that k removed rows and
-   exactly k live ones that nothing tells apart are paired in a stable order.
+   exactly k live ones that nothing tells apart are paired in a stable order, all of them in the run
+   that completes the group.
 
 An international purchase arrives in its original currency; when Pluggy sends
 `amountInAccountCurrency`, that is what is stored, in the account's currency.
