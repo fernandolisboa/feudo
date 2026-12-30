@@ -306,7 +306,7 @@ const en = {
     sameConnection:
       "These accounts are already in Feudo through the {institution} connection. If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections: what Feudo recognizes keeps its categories and marks.",
     similarConnection:
-      "These accounts look like the ones in the {institution} connection. If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections.",
+      "These accounts look like the ones in the {institution} connection. If it was made again in Meu Pluggy, use Replace Item ID on it, under Your connections. If they are other accounts, tick the option below.",
     credentialsSavedBut: "Your credentials were saved.",
     alreadyInHousehold:
       "This account is already in that household through {person}'s connection. Moving it would count it twice.",
@@ -646,7 +646,7 @@ const ptBR = {
     sameConnection:
       "Essas contas já estão no Feudo pela conexão {institution}. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões: o que o Feudo reconhecer mantém categorias e marcações.",
     similarConnection:
-      "Essas contas parecem as da conexão {institution}. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões.",
+      "Essas contas parecem as da conexão {institution}. Se ela foi refeita no Meu Pluggy, use Trocar Item ID nela, em Suas conexões. Se forem outras contas, marque a opção abaixo.",
     credentialsSavedBut: "Suas credenciais foram salvas.",
     alreadyInHousehold:
       "Essa conta já está nessa casa pela conexão de {person}. Movê-la contaria o dinheiro duas vezes.",

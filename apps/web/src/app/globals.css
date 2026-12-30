@@ -683,6 +683,11 @@ html:has(.app-shell[data-shell="dock"]) .toast-viewport {
   bottom: 96px;
 }
 
+/* Keyboard focus never lands under the message. */
+html:has(.toast-viewport > *) {
+  scroll-padding-bottom: 180px;
+}
+
 @media (min-width: 768px) {
   .toast-viewport {
     bottom: 16px;
