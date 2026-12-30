@@ -5,7 +5,7 @@ import { interpolate } from "@/lib/interpolate";
 
 import { t } from "./strings";
 
-// Also written in SQL: bank_account_give_back_held_out (migration 0047).
+// Also written in SQL: bank_account_give_back_held_out (migration 0048).
 export const STALE_AFTER_MS = 48 * 60 * 60 * 1000;
 
 export type Freshness = {

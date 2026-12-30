@@ -47,6 +47,7 @@ export type RecordOnlyView = { count: number; startLabel: string; all: boolean }
 export type CategoryFilterOption = { id: ProductCategoryId; label: string };
 
 export type TransactionsPageProps = {
+  householdId: string;
   month: YearMonth;
   monthLabel: string;
   previousMonth: YearMonth;
@@ -310,6 +311,7 @@ async function buildTransactionsPageProps(
     : null;
 
   return {
+    householdId: session.householdId,
     month,
     monthLabel: formatYearMonth(month),
     previousMonth: shiftYearMonth(month, -1),

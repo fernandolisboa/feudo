@@ -7,10 +7,11 @@ import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
 import { ROUTES } from "@/lib/routes";
 import { sanitizeNextPath, sanitizeNextPathFromFormData, withNextPath } from "./next-redirect";
+import { refuseOtherViewer } from "./other-viewer";
 import { getCurrentSession } from "./session";
 import { t } from "./strings";
 import { confirmedSignInPath, expiredConfirmationPath } from "./verification-link-url";
-import { recordCurrentTermsAcceptance } from "./terms";
+import { recordCurrentTermsAcceptance, TERMS_NOT_ACCEPTED } from "./terms";
 import {
   confirmEmail,
   requestMagicLink,
@@ -275,16 +276,28 @@ export async function acceptTermsAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (formData.get("termsAccepted") === null) {
-    return { status: "error", message: t.errors.termsRequired };
-  }
   const nextPath = sanitizeNextPathFromFormData(formData);
   const session = await getCurrentSession();
   if (!session) {
     redirect(withNextPath("/entrar", nextPath));
   }
+  const refusal = refuseOtherViewer(formData.get("viewerId"), session);
+  if (refusal) {
+    return refusal;
+  }
+  if (formData.get("termsAccepted") === null) {
+    return { status: "error", message: t.errors.termsRequired };
+  }
+  let name: string | undefined;
+  if (session.termsVersion === TERMS_NOT_ACCEPTED) {
+    const parsed = signUpFormSchema.shape.name.safeParse(formData.get("name"));
+    if (!parsed.success) {
+      return { status: "error", message: t.errors.invalidInput };
+    }
+    name = parsed.data;
+  }
   try {
-    await recordCurrentTermsAcceptance(getDb(), session, new Date());
+    await recordCurrentTermsAcceptance(getDb(), session, new Date(), name);
   } catch {
     return { status: "error", message: t.acceptTerms.failed };
   }

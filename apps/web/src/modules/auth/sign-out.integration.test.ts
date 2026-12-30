@@ -26,7 +26,7 @@ vi.mock("next/headers", () => ({
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 
 import { getAuth } from "./auth";
-import { findLastFakeSentEmail } from "./email/fake-email-repository";
+import { waitForLastFakeSentEmail } from "./test/wait-for-last-fake-sent-email";
 import { signOutAction } from "./actions";
 import { signOut, signUp } from "./service";
 import { t } from "./strings";
@@ -54,7 +54,7 @@ describe("signOut", () => {
       const password = "correct-horse";
 
       await signUp({ name: "Sign Out Case", email, password, termsAccepted: true }, new Headers());
-      const token = extractTokenFromEmail((await findLastFakeSentEmail(db, email))?.text ?? "");
+      const token = extractTokenFromEmail((await waitForLastFakeSentEmail(db, email)).text);
       await getAuth().api.verifyEmail({ query: { token } });
 
       const { headers: signInHeaders } = await getAuth().api.signInEmail({

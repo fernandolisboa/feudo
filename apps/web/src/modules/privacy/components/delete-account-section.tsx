@@ -21,6 +21,7 @@ import type { DeleteAccountSectionProps } from "../page-props";
 import { t } from "../strings";
 
 export function DeleteAccountSection({
+  viewerId,
   restorableUntil,
   households,
   othersAreTold,
@@ -40,6 +41,7 @@ export function DeleteAccountSection({
         </DialogTrigger>
         <DialogContent>
           <DeleteAccountBody
+            viewerId={viewerId}
             restorableUntil={restorableUntil}
             households={households}
             othersAreTold={othersAreTold}
@@ -53,12 +55,14 @@ export function DeleteAccountSection({
 }
 
 function DeleteAccountBody({
+  viewerId,
   restorableUntil,
   households,
   othersAreTold,
   onOpenChange,
   holdWhile,
 }: {
+  viewerId: string;
   restorableUntil: string;
   households: DeleteAccountSectionProps["households"];
   othersAreTold: boolean;
@@ -123,7 +127,7 @@ function DeleteAccountBody({
           onClick={() => {
             run(async () => {
               await clearOfflineCopies();
-              return requestAccountDeletionAction();
+              return requestAccountDeletionAction(viewerId);
             });
           }}
         >

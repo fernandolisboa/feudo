@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const requireHouseholdSessionMock = vi.hoisted(() => vi.fn());
@@ -12,8 +12,10 @@ const getOfflineNoticePropsMock = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/households", () => ({
   requireHouseholdSession: requireHouseholdSessionMock,
   getHouseholdSwitcherProps: getHouseholdSwitcherPropsMock,
-  HouseholdChangeWatcher: ({ householdId }: { householdId: string }) => (
-    <div data-testid="watched-household">{householdId}</div>
+  HouseholdChangeWatcher: ({ householdId, userId }: { householdId: string; userId: string }) => (
+    <div data-testid="watched-household">
+      {userId}:{householdId}
+    </div>
   ),
   HouseholdSwitcherSelect: () => <div data-testid="household-switcher" />,
   DeletedHouseholdsSlot: ({ currentName }: { currentName: string }) => (
@@ -115,6 +117,23 @@ describe("AppLayout", () => {
     }
   });
 
+  it("starts the page over when another person signs in to the same household", async () => {
+    getHouseholdSwitcherPropsMock.mockResolvedValue(null);
+    const { rerender } = render(await AppLayout({ children: <input aria-label="Senha" /> }));
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "typed by Ada" } });
+
+    requireHouseholdSessionMock.mockResolvedValue({
+      userId: "user-2",
+      name: "Bia",
+      email: "bia@example.com",
+      householdId: "household-a",
+      theme: "caderno",
+    });
+    rerender(await AppLayout({ children: <input aria-label="Senha" /> }));
+
+    expect(screen.getByLabelText<HTMLInputElement>("Senha").value).toBe("");
+  });
+
   it("clears a failed page when the active household changes, even though the URL stays the same", async () => {
     getHouseholdSwitcherPropsMock.mockResolvedValue(null);
     let failing = true;
@@ -153,7 +172,7 @@ describe("AppLayout", () => {
 
     render(await AppLayout({ children: null }));
 
-    expect(screen.getByTestId("watched-household").textContent).toBe("household-a");
+    expect(screen.getByTestId("watched-household").textContent).toBe("user-1:household-a");
   });
 
   it("names the current household to the deleted-household notices, above the page's error state", async () => {

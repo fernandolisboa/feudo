@@ -54,11 +54,11 @@ describe("GET /api/household (integration)", () => {
       const before = await GET();
       expect(before.status).toBe(200);
       expect(before.headers.get("cache-control")).toBe("no-store");
-      expect(await before.json()).toEqual({ householdId: null });
+      expect(await before.json()).toEqual({ householdId: null, userId });
 
       const householdId = await seedHousehold(db, "Casa Azul");
       await joinHousehold(db, userId, householdId, "owner");
-      expect(await (await GET()).json()).toEqual({ householdId });
+      expect(await (await GET()).json()).toEqual({ householdId, userId });
 
       const otherId = await seedHousehold(db, "Casa Verde");
       await joinHousehold(db, userId, otherId, "owner");
@@ -67,7 +67,7 @@ describe("GET /api/household (integration)", () => {
         .set({ deletionRequestedAt: new Date() })
         .where(eq(organization.id, householdId));
 
-      expect(await (await GET()).json()).toEqual({ householdId: otherId });
+      expect(await (await GET()).json()).toEqual({ householdId: otherId, userId });
     });
   });
 });

@@ -9,6 +9,8 @@ import { extractTokenFromEmail } from "./test/extract-token-from-email";
 import { getDb } from "@/platform/db/client";
 import { signUp } from "./service";
 import { t } from "./strings";
+import { TERMS_VERSION } from "./terms";
+import { waitForLastFakeSentEmail } from "./test/wait-for-last-fake-sent-email";
 
 process.env.BETTER_AUTH_SECRET ??= "integration-test-secret-integration-test-secret";
 process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
@@ -25,10 +27,7 @@ afterEach(() => {
 const TIMING_FLOOR_LOWER_BOUND_MS = 450;
 
 async function lastEmailTextFor(email: string): Promise<string> {
-  const sentEmail = await findLastFakeSentEmail(getDb(), email);
-  if (!sentEmail) {
-    throw new Error(`no email was sent to ${email}`);
-  }
+  const sentEmail = await waitForLastFakeSentEmail(getDb(), email);
   return sentEmail.text;
 }
 
@@ -288,6 +287,57 @@ describe("timing floor on the raw Better Auth handler", () => {
       expect(unknownResponse.ok).toBe(true);
       expect(unknownElapsed).toBeGreaterThanOrEqual(TIMING_FLOOR_LOWER_BOUND_MS);
       expect(Math.abs(knownElapsed - unknownElapsed)).toBeLessThan(TIMING_ELAPSED_TOLERANCE_MS);
+
+      await sleep(SLOW_SEND_MS);
+      expect(sendSettled).toBe(true);
+    });
+  });
+
+  it.each([
+    [
+      "/send-verification-email",
+      "unconfirmed",
+      (email: string) => ({ email, callbackURL: "/entrar" }),
+    ],
+    [
+      "/sign-up/email",
+      "existing",
+      (email: string) => ({
+        name: "Timing Floor User",
+        email,
+        password: "correct-horse",
+        termsVersion: TERMS_VERSION,
+        callbackURL: "/entrar",
+      }),
+    ],
+  ])("keeps %s from waiting on the provider for an %s sign-up", async (path, kind, body) => {
+    await withTestDb(async () => {
+      const knownEmail = `timing-slow-${kind}@example.com`;
+      await signUp(
+        {
+          name: "Timing Floor User",
+          email: knownEmail,
+          password: "correct-horse",
+          termsAccepted: true,
+        },
+        new Headers(),
+      );
+      await waitForLastFakeSentEmail(getDb(), knownEmail);
+      let sendSettled = false;
+      const sendMock = vi.spyOn(fakeEmailSender, "send").mockImplementation(async () => {
+        await sleep(SLOW_SEND_MS);
+        sendSettled = true;
+      });
+
+      const start = Date.now();
+      const response = await callAuthHandler(path, body(knownEmail));
+      const elapsed = Date.now() - start;
+
+      expect(response.ok).toBe(true);
+      expect(elapsed).toBeGreaterThanOrEqual(TIMING_FLOOR_LOWER_BOUND_MS);
+      expect(elapsed).toBeLessThan(SLOW_SEND_MS);
+      expect(sendMock).toHaveBeenCalled();
+      expect(sendSettled).toBe(false);
 
       await sleep(SLOW_SEND_MS);
       expect(sendSettled).toBe(true);

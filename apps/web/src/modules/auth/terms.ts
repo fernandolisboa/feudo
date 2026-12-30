@@ -11,6 +11,7 @@ import type { CurrentSession } from "./session";
 // and again whenever either changes (ADR-0008).
 export const TERMS_VERSION = "2026-12-28.4";
 export const TERMS_EFFECTIVE_DATE = "2026-12-28";
+export const TERMS_NOT_ACCEPTED = "";
 
 export const TERMS_ROUTE = "/termos";
 export const PRIVACY_POLICY_ROUTE = ROUTES.privacyPolicy;
@@ -26,9 +27,10 @@ export async function recordCurrentTermsAcceptance(
   db: DatabaseOrTransaction,
   session: Pick<CurrentSession, "userId">,
   now: Date,
+  name?: string,
 ): Promise<void> {
   await db
     .update(user)
-    .set({ termsVersion: TERMS_VERSION, termsAcceptedAt: now })
+    .set({ termsVersion: TERMS_VERSION, termsAcceptedAt: now, name })
     .where(and(eq(user.id, session.userId), ne(user.termsVersion, TERMS_VERSION)));
 }

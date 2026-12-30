@@ -16,9 +16,9 @@ import { HouseholdChangeWatcher } from "./household-change-watcher";
 const fetchMock = vi.fn<typeof fetch>();
 const INTERVAL_MS = 2_000;
 
-function answer(householdId: unknown, status = 200): void {
+function answer(householdId: unknown, status = 200, userId = "user-a"): void {
   fetchMock.mockImplementation(() =>
-    Promise.resolve(new Response(JSON.stringify({ householdId }), { status })),
+    Promise.resolve(new Response(JSON.stringify({ householdId, userId }), { status })),
   );
 }
 
@@ -41,12 +41,12 @@ async function wait(ms = INTERVAL_MS): Promise<void> {
 }
 
 function renderWatcher(householdId = "household-a") {
-  const view = render(<HouseholdChangeWatcher householdId={householdId} />);
+  const view = render(<HouseholdChangeWatcher householdId={householdId} userId="user-a" />);
   async function show(id: string, pathname = navigation.pathname, query = navigation.query) {
     navigation.pathname = pathname;
     navigation.query = query;
     await act(async () => {
-      view.rerender(<HouseholdChangeWatcher householdId={id} />);
+      view.rerender(<HouseholdChangeWatcher householdId={id} userId="user-a" />);
       await vi.advanceTimersByTimeAsync(0);
     });
   }
@@ -152,6 +152,27 @@ describe("HouseholdChangeWatcher", () => {
     expect(navigation.refresh).not.toHaveBeenCalled();
   });
 
+  it("refreshes when another person signed in to the same household", async () => {
+    answer("household-a", 200, "user-b");
+    renderWatcher();
+
+    await becomeVisible();
+
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes once when the person signed out elsewhere", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(new Response(null, { status: 401 })));
+    renderWatcher();
+
+    await becomeVisible();
+    await wait();
+    await becomeVisible();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
   it("asks at most once every 2 seconds", async () => {
     answer("household-a");
     const watcher = renderWatcher();
@@ -218,7 +239,7 @@ describe("HouseholdChangeWatcher", () => {
     await becomeVisible();
     await watcher.show("household-a", "/transacoes");
     await act(async () => {
-      respond(new Response(JSON.stringify({ householdId: "household-a" })));
+      respond(new Response(JSON.stringify({ householdId: "household-a", userId: "user-a" })));
       await vi.advanceTimersByTimeAsync(0);
     });
 
@@ -261,7 +282,7 @@ describe("HouseholdChangeWatcher", () => {
     [
       "the answer is not ok",
       () => {
-        answer("household-b", 401);
+        answer("household-b", 500);
       },
     ],
     [

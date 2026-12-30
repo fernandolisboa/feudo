@@ -102,6 +102,7 @@ export function AccountsSection({
         <SectionHeader title={t.connections.sectionTitle} />
         <ConnectionsPanel
           householdId={householdId}
+          viewerId={viewerUserId}
           connections={connections}
           ownedAccounts={ownedAccounts}
           ownHouseholds={ownHouseholds}

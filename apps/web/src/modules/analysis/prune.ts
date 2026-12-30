@@ -6,6 +6,7 @@ import {
   deleteCategorySuggestionRunsOlderThan,
 } from "./category-suggestions-repository";
 import { deleteAttemptsOlderThan, USER_WINDOW_MS } from "./key-verification-attempts";
+import { deleteAccountFailuresOlderThan } from "./repository";
 
 export type DailyPruneStep = { deleted: number } | { error: string };
 
@@ -14,9 +15,10 @@ export type DailyPruneStep = { deleted: number } | { error: string };
 // still, since it holds nothing a household ever reads back (ADR-0014).
 const SUGGESTION_RETENTION_MS = 240 * 24 * 60 * 60_000;
 const RUN_RETENTION_MS = 30 * 24 * 60 * 60_000;
+const ACCOUNT_FAILURE_RETENTION_MS = 24 * 60 * 60_000;
 
-// Cross-household sweep for ai_key_verification_attempt, category_suggestion_run
-// and category_ai_suggestion (ADR-0008): reserve() already drops a
+// Cross-household sweep for ai_key_verification_attempt, category_suggestion_run,
+// category_ai_suggestion and refused household_analysis rows (ADR-0008): reserve() already drops a
 // household's own key-verification rows past their cutoff whenever that
 // household attempts again, but neither category-suggestions table has an
 // opportunistic sweep of its own, so this step is the only one that ever
@@ -36,7 +38,11 @@ export async function runDailyPruneStep(
       db,
       new Date(now.getTime() - SUGGESTION_RETENTION_MS),
     );
-    return { deleted: attempts + runs + suggestions };
+    const refused = await deleteAccountFailuresOlderThan(
+      db,
+      new Date(now.getTime() - ACCOUNT_FAILURE_RETENTION_MS),
+    );
+    return { deleted: attempts + runs + suggestions + refused };
   } catch (error) {
     return { error: errorName(error) };
   }

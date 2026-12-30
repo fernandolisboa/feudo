@@ -52,6 +52,7 @@ export type GuidedItemView = {
 };
 
 export type GuidedCategorizationProps = {
+  householdId: string;
   sinceLabel: string;
   hasAccounts: boolean;
   items: GuidedItemView[];
@@ -169,6 +170,7 @@ export async function getGuidedCategorizationProps(
   );
 
   const props: GuidedCategorizationProps = {
+    householdId: session.householdId,
     sinceLabel,
     hasAccounts,
     aiPendingCount: aiPendingGroups.reduce((sum, group) => sum + group.transactionIds.length, 0),

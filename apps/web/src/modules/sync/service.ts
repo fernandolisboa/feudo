@@ -612,6 +612,7 @@ async function establishConnection(
       if (refusal && input.confirmation !== "leaveOut") {
         return refusal;
       }
+      await repository.lockMemberships(tx, [input.household.householdId]);
       const connectionId = await repository.createConnection(tx, {
         provider: PROVIDER_KIND,
         providerItemId: input.providerItemId,
@@ -1126,11 +1127,20 @@ export async function moveAccount(
         return { status: "already_in_household", personName: holder.connectedByName };
       }
       const status = await repository.moveAccount(tx, input.accountId, destination);
+      // What another household said on its transactions has one value for all of
+      // them (ADR-0005), so the destination's copy only fills the gaps.
+      const fromElsewhere = leaving !== null && leaving !== destination.householdId;
       const household = createHouseholdAccountsRepository(destination, userScope(session));
-      // The preferred one last, so its choices are the ones that stay.
-      for (const each of [...repeated].reverse()) {
+      if (takesPlace && fromElsewhere) {
+        for (const each of repeated) {
+          await household.dropOutdatedReserveMark(tx, input.accountId, each.id);
+        }
+      }
+      // The preferred one's choices are the ones that stay: it goes first when
+      // the others only fill gaps, and last when each replaces the one before.
+      for (const each of fromElsewhere ? repeated : [...repeated].reverse()) {
         if (takesPlace) {
-          await household.holdOut(tx, each.id, input.accountId, true);
+          await household.holdOut(tx, each.id, input.accountId, !fromElsewhere);
         } else {
           await household.declareSeparate(tx, input.accountId, each.id);
           await household.takeBackReserveMark(tx, input.accountId, each.id);

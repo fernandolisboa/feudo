@@ -26,9 +26,12 @@ beforeEach(() => {
     scopes: ["arca.income", "arca.names", "offline_access"],
     oauthQuery: "signed",
   });
-  auth.getCurrentSession
-    .mockReset()
-    .mockResolvedValue({ householdId: "h-1", name: "Bia", email: "bia@example.com" });
+  auth.getCurrentSession.mockReset().mockResolvedValue({
+    userId: "user-1",
+    householdId: "h-1",
+    name: "Bia",
+    email: "bia@example.com",
+  });
   auth.redirectIfTermsOutdated.mockReset();
   listHouseholdsMock.mockReset().mockResolvedValue([{ id: "h-1", name: "Casa" }]);
 });
@@ -83,6 +86,7 @@ describe("getArcaConsentPage", () => {
         ],
         householdId: "h-1",
         householdName: "Casa",
+        viewerId: "user-1",
         severalHouseholds: true,
       },
     });

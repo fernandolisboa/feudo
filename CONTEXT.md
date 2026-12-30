@@ -18,7 +18,7 @@ _Avoid_: account (reserved for bank accounts), customer
 The link between a user and a household, carrying the user's role in it.
 
 **Terms acceptance**:
-A user's recorded acceptance of the terms of use and the privacy policy, which share one version and are accepted together: at sign-up, and again before using Feudo whenever a newer version is published. A user who has not accepted the current version can still delete their account, and export their data when they have an active household, without accepting it (ADR-0008).
+A user's recorded acceptance of the terms of use and the privacy policy, which share one version and are accepted together: at sign-up, and again before using Feudo whenever a newer version is published. It is also cleared, and asked again, when a password reset or magic link, not the sign-up's password, confirms the e-mail. A user who has not accepted the current version can still delete their account, and export their data when they have an active household, without accepting it (ADR-0008).
 _Avoid_: consent (that is the bank-connection consent), agreement
 
 **Data export**:

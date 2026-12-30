@@ -29,6 +29,27 @@ describe("renderEmail", () => {
     expect(result.html).toBe("<p>Household $&#39; Corp</p>");
   });
 
+  it("never expands a placeholder written inside a value", () => {
+    const result = renderEmail(
+      { subject: "{first} {second}", text: "{first} {second}", html: "<p>{first} {second}</p>" },
+      { first: "{second} {url}", second: "{first}", url: "https://feudo.filx.app" },
+    );
+
+    expect(result.subject).toBe("{second} {url} {first}");
+    expect(result.text).toBe("{second} {url} {first}");
+    expect(result.html).toBe("<p>{second} {url} {first}</p>");
+  });
+
+  it("leaves a placeholder with no replacement as written", () => {
+    const result = renderEmail(
+      { subject: "{other}", text: "{other} {name}", html: "<p>{other}</p>" },
+      { name: "Ada" },
+    );
+
+    expect(result.text).toBe("{other} Ada");
+    expect(result.html).toBe("<p>{other}</p>");
+  });
+
   it("leaves the copy untouched when no replacement key appears in it", () => {
     const result = renderEmail(
       { subject: "Subject", text: "No placeholders here", html: "<p>No placeholders here</p>" },

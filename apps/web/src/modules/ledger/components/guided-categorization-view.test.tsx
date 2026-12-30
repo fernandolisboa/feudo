@@ -54,6 +54,7 @@ const ONLY_THIS_AMOUNT = interpolate(t.rules.onlyThisAmount, "{amount}", "R$ 9.0
 
 function props(overrides: Partial<GuidedCategorizationProps>): GuidedCategorizationProps {
   return {
+    householdId: "household-1",
     sinceLabel: "abril de 2026",
     hasAccounts: true,
     aiPendingCount: 0,
@@ -204,6 +205,7 @@ describe("GuidedCategorizationView", () => {
     const form = container.querySelector("form");
     if (!form) throw new Error("form missing");
     const data = new FormData(form);
+    expect(data.get("householdId")).toBe("household-1");
     const parsed = categorizeTransactionFormSchema.safeParse({
       transactionId: data.get("transactionId"),
       subcategory: data.get("subcategory"),
@@ -223,6 +225,7 @@ describe("GuidedCategorizationView", () => {
     expect([...data.keys()].sort()).toEqual([
       "createRule",
       "direction",
+      "householdId",
       "onlyThisAmount",
       "pattern",
       "subcategory",

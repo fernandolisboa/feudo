@@ -66,7 +66,7 @@ async function member(db: Database, email = "person@example.com"): Promise<Heade
 }
 
 function consentBody(
-  started: { oauthQuery: string; householdId: string },
+  started: { oauthQuery: string; householdId: string; userId: string },
   scope: string = ALL_SCOPES,
 ) {
   return {
@@ -74,6 +74,7 @@ function consentBody(
     scope,
     oauth_query: started.oauthQuery,
     household_id: started.householdId,
+    user_id: started.userId,
   };
 }
 
@@ -201,6 +202,7 @@ describe("authorizing a connected app (integration)", () => {
       for (const attempt of [
         { ...body, scope: undefined },
         { ...body, household_id: undefined },
+        { ...body, user_id: undefined },
         { ...body, claims: "{}" },
         { ...body, oauth_query: tampered.toString() },
         { ...body, oauth_query: undefined },
@@ -255,6 +257,27 @@ describe("authorizing a connected app (integration)", () => {
       expect((await postConsent(headers, body)).status).toBe(403);
 
       expect(await resolveAppAccess(db, tokens.access_token, new Date())).not.toBeNull();
+    });
+  });
+
+  it("refuses with viewer_changed when the person signed in is not the one displayed", async () => {
+    await withTestDb(async (db) => {
+      const headers = await signUpVerifiedUser(db, {
+        name: "Ana",
+        email: "viewer-changed@example.com",
+        password: "correct-horse",
+      });
+      await createHousehold(headers, "Casa");
+      const started = await startConsent(headers);
+
+      const response = await postConsent(headers, {
+        ...consentBody(started),
+        user_id: "another-person",
+      });
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ code: "viewer_changed" });
+      expect(await db.select().from(oauthConsent)).toHaveLength(0);
     });
   });
 
@@ -663,6 +686,7 @@ describe("the authorization page helpers (integration)", () => {
           accept: true,
           scopes: ["arca.balances", "offline_access"],
           householdId: "another",
+          viewerId: started.userId,
         },
         caller,
       );
@@ -674,6 +698,7 @@ describe("the authorization page helpers (integration)", () => {
           accept: true,
           scopes: ["arca.balances"],
           householdId: started.householdId,
+          viewerId: started.userId,
         },
         caller,
       );
@@ -693,6 +718,7 @@ describe("the authorization page helpers (integration)", () => {
             accept: true,
             scopes: ["arca.balances"],
             householdId: started.householdId,
+            viewerId: started.userId,
           },
           new Headers({ origin: AUTH_ORIGIN }),
         ),
@@ -705,6 +731,7 @@ describe("the authorization page helpers (integration)", () => {
             accept: true,
             scopes: ["arca.balances", "offline_access"],
             householdId: started.householdId,
+            viewerId: started.userId,
           },
           caller,
         ),
@@ -720,6 +747,7 @@ describe("the authorization page helpers (integration)", () => {
             accept: true,
             scopes: ["arca.balances", "offline_access"],
             householdId: started.householdId,
+            viewerId: started.userId,
           },
           caller,
         ),

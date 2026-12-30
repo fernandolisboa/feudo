@@ -48,6 +48,7 @@ export { SignOutMenuItem } from "./components/sign-out-menu-item";
 export { SwitchAccountButton } from "./components/switch-account-button";
 export { SignUpForm } from "./components/sign-up-form";
 export { SignedInAs } from "./components/signed-in-as";
+export { refuseOtherViewer } from "./other-viewer";
 export { sessionHasPasswordSignIn } from "./password-sign-in";
 export { findLastFakeSentEmail } from "./email/fake-email-repository";
 export { isFakeEmailProvider, readAuthBaseUrl } from "./env";
@@ -65,6 +66,7 @@ export {
   PRIVACY_POLICY_ROUTE,
   TERMS_ACCEPTANCE_ROUTE,
   TERMS_EFFECTIVE_DATE,
+  TERMS_NOT_ACCEPTED,
   TERMS_ROUTE,
   TERMS_VERSION,
 } from "./terms";

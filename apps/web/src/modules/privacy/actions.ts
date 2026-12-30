@@ -16,7 +16,9 @@ import {
   getEmailSender,
   getPendingAccountDeletion,
   readAuthBaseUrl,
+  refuseOtherViewer,
   signOutAction,
+  t as authT,
   TERMS_ACCEPTANCE_ROUTE,
 } from "@/modules/auth";
 
@@ -25,10 +27,14 @@ import { ROUTES } from "@/lib/routes";
 import { cancelAccountDeletion, requestAccountDeletion } from "./service";
 import { t } from "./strings";
 
-export async function requestAccountDeletionAction(): Promise<ActionState> {
+export async function requestAccountDeletionAction(viewerId: string): Promise<ActionState> {
   const session = await getCurrentSession();
   if (!session) {
     return { status: "error", message: t.errors.unauthenticated };
+  }
+  const refusal = refuseOtherViewer(viewerId, session);
+  if (refusal) {
+    return refusal;
   }
   const outcome = await requestAccountDeletion(session, getDb(), {
     emailSender: getEmailSender(),
@@ -71,6 +77,7 @@ const appConnectionDecisionSchema = z.object({
   accept: z.boolean(),
   scopes: z.array(z.string().max(64)).max(8),
   householdId: z.string().min(1).max(128),
+  viewerId: z.string().min(1).max(128),
 });
 
 export async function decideAppConnectionAction(input: unknown): Promise<ActionState> {
@@ -79,19 +86,22 @@ export async function decideAppConnectionAction(input: unknown): Promise<ActionS
   if (!parsed.success) {
     return { status: "error", message: copy.failed };
   }
-  const { accept, scopes, oauthQuery, householdId } = parsed.data;
+  const { accept, scopes, oauthQuery, householdId, viewerId } = parsed.data;
   if (accept && !ARCA_DATA_SCOPES.some((scope) => scopes.includes(scope))) {
     return { status: "error", message: copy.noData };
   }
 
   const outcome = await decideAuthorization(
-    { oauthQuery, householdId, accept, scopes },
+    { oauthQuery, householdId, viewerId, accept, scopes },
     await headers(),
   );
 
   switch (outcome.status) {
     case "redirect":
       redirect(outcome.url);
+    case "viewer_changed":
+      revalidatePath(ROUTES.authorizeApp);
+      return { status: "error", message: authT.errors.otherViewer };
     case "household_changed":
       revalidatePath(ROUTES.authorizeApp);
       return { status: "error", message: copy.householdChanged };

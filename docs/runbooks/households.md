@@ -214,6 +214,8 @@ and "the last member leaving requests the household's deletion"):
   wrong row), that stray row is cancelled and the outcome is `not_found` rather than a false `ok`.
   `delivery_failed_at` is re-read after the call and reported as `failed` if the resend's own send
   attempt failed too.
+- **Cancel** (`cancelInvitation`) first finds the invitation in the session's household
+  (`not_found` otherwise), since Better Auth accepts a cancel from a manager of any household.
 - **Cancel** (`cancelInvitation`) and **list** (`listPendingInvitations`,
   `listMyPendingInvitations`) read and write the plugin's own `invitation` table; every call is
   scoped by the session's household (`session.householdId`) or, for `listMyPendingInvitations`
@@ -275,7 +277,9 @@ and "the last member leaving requests the household's deletion"):
   (2026-12-30) remove, change role, transfer ownership, cancel and resend invite receive the
   household id the screen was rendered for and compare it with the session's. When
   they differ (switched in another tab, deleted, or the person removed from it), nothing happens and
-  the answer is `householdChanged`. The id never sets the scope.
+  the answer is `householdChanged`. The id never sets the scope. Leaving also receives the user id
+  the screen was rendered for, as do account deletion and authorizing a connected app, and refuses
+  when another person is signed in (ADR-0001).
 - **Deletion notice** (2026-12-30): while a household is pending deletion, its members other than
   the owner see a notice on `/comecar` and Configurações > Privacidade
   (`getHouseholdDeletionNotices`), with the owner's name and the last day to restore it in the
@@ -290,8 +294,9 @@ and "the last member leaving requests the household's deletion"):
   `GET /api/household` when the page becomes visible and on navigation, including a change of
   month, filter or page (at most once every 2 s, short so
   that a second change is not left showing another household's data; one asked sooner, or during a request, is
-  postponed and runs only if the page is then visible; never offline). Only a different household id
-  refreshes the page, once per answered id until an answer matches the page again. The route
+  postponed and runs only if the page is then visible; never offline). The answer carries the
+  household id and the viewer's own user id; a different pair, or a 401 (signed out in another tab),
+  refreshes the page, once per answered state until an answer matches the page again. The route
   takes no input, answers 401 without a session and is never cached.
 - **Restore** (`restoreHouseholdAction`, 2026-12-29): after a successful restore the household
   becomes the active one (`switchHousehold`). A failed switch does not undo the restore.
@@ -304,9 +309,9 @@ and "the last member leaving requests the household's deletion"):
 ## Expired and cancelled invitations
 
 `households.pruneExpiredInvitations` (`invitation-prune.ts`, module-private) deletes every
-`invitation` row that is `status = 'canceled'` or `status = 'pending'` with `expires_at` in the
-past (ADR-0008); accepted and rejected rows are left alone. `households.runDailyPruneStep`, in
-the same file and exported from the barrel, wraps it in a try/catch and runs as the second step of
+`invitation` row that is `status = 'canceled'`, or whose `expires_at` is in the past whatever its
+status, accepted and rejected ones included (ADR-0008). `households.runDailyPruneStep`, in the same
+file and exported from the barrel, wraps it in a try/catch and runs as the second step of
 the shared housekeeping cron,
 `GET /api/cron/daily` (`apps/web/src/app/api/cron/daily/route.ts`), next to `market-data`'s
 `runDailyRefreshStep` and `auth`'s `runDailyPruneStep` — see "Cron jobs" in `docs/runbooks/auth.md`.

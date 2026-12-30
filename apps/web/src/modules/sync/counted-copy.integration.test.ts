@@ -39,6 +39,7 @@ import {
   type Items,
   type ReadAt,
 } from "./test/listed-items";
+import { seedAccount, seedSyncedConnection } from "./test/seed-synced-connection";
 import { joinHousehold, seedUser, withTwoUsers, type SeededUser } from "./test/with-two-users";
 import type { TwoUsers } from "./test/with-two-users";
 
@@ -1216,6 +1217,385 @@ describe("the trigger picks among the copies left out as the rule does", () => {
       await deleteConnection(await connectionOf(db, ana), ana.session, db);
 
       expect(await countedAmong(db, household, [OTHER, THIRD])).toBe(expected);
+    });
+  });
+});
+
+const connectionsGo: [string, (couple: Couple) => Promise<unknown>][] = [
+  [
+    "is deleted",
+    async ({ db, ana }) => deleteConnection(await connectionOf(db, ana), ana.session, db),
+  ],
+  [
+    "moves away",
+    async ({ db, ana, householdB }) =>
+      moveAccount({ accountId: await idOf(db, FIRST), householdId: householdB }, ana.session, db),
+  ],
+];
+
+describe("where a reserve mark came from", () => {
+  async function thirdCopyOfAGoneOne(couple: Couple, goes: (couple: Couple) => Promise<unknown>) {
+    const { db, ana, bia, caio, household, householdB } = couple;
+    await joinHousehold(db, ana.id, householdB, "member");
+    const items: Items = { [FIRST]: [busy], [OTHER]: [busy], [THIRD]: [busy] };
+    await connect(db, items, ana, FIRST);
+    await connect(db, items, bia, OTHER);
+    await connect(db, items, caio, THIRD);
+    await choose(db, ana, household, FIRST);
+    await goes(couple);
+    expect(await countedAmong(db, household, [OTHER, THIRD])).toBe(OTHER);
+    await syncAll(db, items, { [OTHER]: daysAgo(5) });
+    expect(await countedAmong(db, household, [OTHER, THIRD])).toBe(THIRD);
+  }
+
+  it.each(connectionsGo)(
+    "is the copy that took its place when the first one %s",
+    async (_, goes) => {
+      await withCouple(async (couple) => {
+        const { db, bia, household } = couple;
+        await thirdCopyOfAGoneOne(couple, goes);
+
+        await countHeldAccount(await idOf(db, OTHER), bia.session, db);
+
+        expect((await choicesOf(db, household, OTHER)).reserve).toBe(true);
+        expect((await choicesOf(db, household, THIRD)).reserve).toBe(false);
+      });
+    },
+  );
+
+  it("leaves one mark when the one that moved away comes back as another account", async () => {
+    await withCouple(async (couple) => {
+      const { db, ana, bia, household, householdB } = couple;
+      await joinHousehold(db, ana.id, householdB, "member");
+      const items: Items = { [FIRST]: [busy], [OTHER]: [busy] };
+      await connect(db, items, ana, FIRST);
+      await connect(db, items, bia, OTHER);
+      await choose(db, ana, household, FIRST);
+      const accountId = await idOf(db, FIRST);
+      await moveAccount({ accountId, householdId: householdB }, ana.session, db);
+
+      expect(
+        await moveAccount(
+          { accountId, householdId: household, confirmation: "move" },
+          ana.session,
+          db,
+        ),
+      ).toEqual({ status: "ok" });
+
+      await bothCounted(db, household);
+      expect((await choicesOf(db, household, OTHER)).reserve).toBe(true);
+      expect((await choicesOf(db, household, FIRST)).reserve).toBe(false);
+    });
+  });
+
+  it.each([
+    [
+      "their connection is deleted",
+      async ({ db, bia }: Couple) => deleteConnection(await connectionOf(db, bia), bia.session, db),
+    ],
+    ["their user is deleted", ({ db, bia }: Couple) => db.delete(user).where(eq(user.id, bia.id))],
+  ])("names no deleted account after %s with no copy to take its place", async (_, goes) => {
+    await withCouple(async (couple) => {
+      const { db, ana, bia, caio, household } = couple;
+      const items: Items = { [FIRST]: [busy], [OTHER]: [busy], [THIRD]: [busy] };
+      await connect(db, items, bia, FIRST);
+      await connect(db, items, ana, OTHER);
+      await connect(db, items, caio, THIRD);
+      await choose(db, bia, household, FIRST);
+      items[FIRST] = [];
+      await syncAll(db, items);
+      await syncAll(db, items, { [OTHER]: daysAgo(5) });
+      expect(await countedAmong(db, household, [FIRST, OTHER, THIRD])).toBe(THIRD);
+      const goneId = await idOf(db, FIRST);
+
+      await goes(couple);
+
+      const marks = await db.select().from(reserveMark);
+      expect(marks.map((mark) => mark.carriedFromAccountId)).not.toContain(goneId);
+      await countHeldAccount(await idOf(db, OTHER), ana.session, db);
+      expect((await choicesOf(db, household, THIRD)).reserve).toBe(true);
+      expect((await choicesOf(db, household, OTHER)).reserve).toBe(false);
+    });
+  });
+});
+
+describe("an account another household chose on, moved onto a copy here", () => {
+  it("keeps what that household said, there and back", async () => {
+    await withCouple(async ({ db, ana, household, householdB }) => {
+      await joinHousehold(db, ana.id, householdB, "member");
+      const anaInB = inHouseholdOf(ana, householdB);
+      const items: Items = { [FIRST]: [busy], [OTHER]: [busy] };
+      await connect(db, items, ana, FIRST);
+      await connect(db, items, anaInB, OTHER);
+      await say(db, household, FIRST, { ...ONE_SAYS, isReserve: true });
+      await say(db, householdB, OTHER, OTHER_SAYS);
+      const [first, , third] = await rowIds(db, await idOf(db, FIRST));
+      const [, , otherThird, otherFourth] = await rowIds(db, await idOf(db, OTHER));
+      const link = { kind: "offset" as const, linkedByUserId: ana.id };
+      await db.insert(transactionLink).values([
+        { ...link, debitTransactionId: third ?? "", creditTransactionId: first ?? "" },
+        { ...link, debitTransactionId: otherThird ?? "", creditTransactionId: otherFourth ?? "" },
+      ]);
+      await syncAll(db, items, { [FIRST]: daysAgo(5) });
+      const accountId = await idOf(db, OTHER);
+      const saidInB = async () => ({
+        ...(await saidOn(db, OTHER)),
+        links: (await db.select().from(transactionLink))
+          .filter((row) => row.debitTransactionId === otherThird)
+          .map((row) => row.creditTransactionId),
+      });
+      const kept = {
+        subcategory: OTHER_SAYS.subcategory,
+        isInternalTransfer: OTHER_SAYS.isInternalTransfer,
+        links: [otherFourth],
+      };
+      expect(await moveAccount({ accountId, householdId: household }, ana.session, db)).toEqual({
+        status: "ok",
+      });
+
+      expect(await countedAmong(db, household, [FIRST, OTHER])).toBe(OTHER);
+      expect(await saidInB()).toMatchObject(kept);
+      expect((await choicesOf(db, household, OTHER)).reserve).toBe(true);
+
+      await moveAccount({ accountId, householdId: householdB }, ana.session, db);
+
+      expect(await saidInB()).toMatchObject(kept);
+    });
+  });
+});
+
+describe("links when only the copy that goes was counting", () => {
+  async function linkedOnBoth(couple: Couple, onCounted: boolean) {
+    const { db, ana, bia } = couple;
+    const items: Items = { [FIRST]: [busy], [OTHER]: [busy] };
+    await connect(db, items, ana, FIRST);
+    await connect(db, items, bia, OTHER);
+    const [first, second] = await rowIds(db, await idOf(db, FIRST));
+    const [mine, counterpart, third] = await rowIds(db, await idOf(db, OTHER));
+    await db.insert(transactionLink).values({
+      debitTransactionId: mine ?? "",
+      creditTransactionId: third ?? "",
+      kind: "offset",
+    });
+    if (onCounted) {
+      await db.insert(transactionLink).values({
+        debitTransactionId: first ?? "",
+        creditTransactionId: second ?? "",
+        kind: "offset",
+      });
+    }
+    await deleteConnection(await connectionOf(db, ana), ana.session, db);
+    const links = await db.select().from(transactionLink);
+    return {
+      links: links.map((row) => [row.debitTransactionId, row.creditTransactionId]),
+      replaced: [mine, third],
+      carried: [mine, counterpart],
+    };
+  }
+
+  it("replaces an older link with the one made on the counted copy", async () => {
+    await withCouple(async (couple) => {
+      const { links, carried } = await linkedOnBoth(couple, true);
+
+      expect(links).toEqual([carried]);
+    });
+  });
+
+  it("keeps a link with nothing to take its place", async () => {
+    await withCouple(async (couple) => {
+      const { links, replaced } = await linkedOnBoth(couple, false);
+
+      expect(links).toEqual([replaced]);
+    });
+  });
+});
+
+describe("a change of roles while the household's accounts are written", () => {
+  type Write = (couple: Couple, items: Items, owner: SeededUser) => Promise<unknown>;
+  const writes: [string, Write, object][] = [
+    ["a sync", ({ db }, items) => syncAll(db, items), { synced: 1, failed: 0 }],
+    ["a new connection", ({ db }, items, owner) => add(db, items, owner, OTHER), { status: "ok" }],
+    [
+      "an answer about accounts",
+      async ({ db }, _, owner) => {
+        const accountId = await idOf(db, FIRST);
+        return askAgainAboutAccounts({ accountId, otherAccountId: accountId }, owner.session, db);
+      },
+      { status: "not_found" },
+    ],
+  ];
+
+  it.each(writes)("does not deadlock with %s", async (_, write, expected) => {
+    await withCouple(async (couple) => {
+      const { db, ana, bia, household } = couple;
+      const rows = await db
+        .select({ id: member.id, userId: member.userId })
+        .from(member)
+        .where(eq(member.organizationId, household))
+        .orderBy(asc(member.id));
+      const [lowest] = rows;
+      const later = rows.findLast((row) => [ana.id, bia.id].includes(row.userId));
+      const owner = later?.userId === ana.id ? ana : bia;
+      if (!lowest || lowest.userId === owner.id) {
+        throw new Error("the writer's member row must not be the first one");
+      }
+      const items: Items = { [FIRST]: [busy], [OTHER]: [other] };
+      await connect(db, items, owner, FIRST);
+
+      let writing: Promise<unknown> | undefined;
+      await db.transaction(async (changing) => {
+        await changing.select().from(member).where(eq(member.id, lowest.id)).for("update");
+        writing = write(couple, items, owner);
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await changing
+          .select()
+          .from(member)
+          .where(eq(member.organizationId, household))
+          .orderBy(asc(member.id))
+          .for("update");
+      });
+
+      expect(await writing).toMatchObject(expected);
+    });
+  });
+});
+
+// Seeded with fixed ids: which copy becomes the origin depends on them, and the
+// connections go in the order of their Item IDs.
+describe("a person with several marked copies is erased", () => {
+  type Copy = {
+    id: string;
+    itemId: string;
+    owner: SeededUser;
+    countedAs: string | null;
+    origin: string | null;
+  };
+
+  async function seedCopies({ db, bia, household }: Couple, copies: Copy[]) {
+    for (const { id, itemId, owner, countedAs } of copies) {
+      const seeded = await seedSyncedConnection(db, owner, {
+        household: { householdId: household },
+        itemId,
+        accounts: [seedAccount({ providerAccountId: id, providerItemId: itemId })],
+      });
+      await db
+        .update(bankAccount)
+        .set({
+          id,
+          ...(countedAs
+            ? { householdId: null, heldOutHouseholdId: household, sameAsAccountId: countedAs }
+            : {}),
+        })
+        .where(eq(bankAccount.id, seeded.accountIdsByProvider.get(id) ?? ""));
+    }
+    for (const { id, origin } of copies) {
+      await db.insert(reserveMark).values({
+        householdId: household,
+        accountId: id,
+        isReserve: true,
+        carriedFromAccountId: origin,
+        updatedByUserId: bia.id,
+      });
+    }
+  }
+
+  const onlyThePartnersLeft = [
+    { accountId: "partner", isReserve: true, carriedFromAccountId: null },
+  ];
+
+  it("purges their connections with marks carried among their own copies", async () => {
+    await withCouple(async (couple) => {
+      const { db, ana, bia } = couple;
+      const own = { owner: bia };
+      await seedCopies(couple, [
+        { ...own, id: "b-counted", itemId: "item-1", countedAs: null, origin: "c-origin" },
+        { ...own, id: "c-origin", itemId: "item-0", countedAs: "b-counted", origin: null },
+        { ...own, id: "a-last", itemId: "item-2", countedAs: "b-counted", origin: "c-origin" },
+        { owner: ana, id: "partner", itemId: "item-3", countedAs: "b-counted", origin: "a-last" },
+      ]);
+
+      await db.transaction(async (tx) => {
+        await tx.delete(member).where(eq(member.userId, bia.id));
+        await tx.delete(bankConnection).where(eq(bankConnection.userId, bia.id));
+        await tx.delete(user).where(eq(user.id, bia.id));
+      });
+
+      expect(await db.select().from(reserveMark)).toMatchObject(onlyThePartnersLeft);
+    });
+  });
+
+  it("deletes their user with marks they authored on copies carried from another", async () => {
+    await withCouple(async (couple) => {
+      const { db, ana, bia } = couple;
+      const own = { owner: bia };
+      await seedCopies(couple, [
+        { ...own, id: "b-counted", itemId: "item-0", countedAs: null, origin: "c-origin" },
+        { ...own, id: "c-origin", itemId: "item-1", countedAs: "b-counted", origin: null },
+        { owner: ana, id: "partner", itemId: "item-2", countedAs: "b-counted", origin: "c-origin" },
+      ]);
+
+      await db.delete(user).where(eq(user.id, bia.id));
+
+      expect(await db.select().from(reserveMark)).toMatchObject(onlyThePartnersLeft);
+    });
+  });
+});
+
+describe("an account moved back with choices the household has since changed", () => {
+  it("takes the choices of the copy that counted over those of the others", async () => {
+    await withCouple(async ({ db, ana, bia, caio, household, householdB }) => {
+      await joinHousehold(db, ana.id, householdB, "member");
+      const items: Items = { [FIRST]: [busy], [OTHER]: [busy], [THIRD]: [busy] };
+      await connect(db, items, inHouseholdOf(ana, householdB), FIRST);
+      await connect(db, items, bia, OTHER);
+      await connect(db, items, caio, THIRD);
+      await syncAll(db, items, { [OTHER]: daysAgo(5), [THIRD]: daysAgo(6) });
+      for (const itemId of [OTHER, THIRD]) {
+        await db
+          .update(bankAccount)
+          .set({ householdId: household, heldOutHouseholdId: null, sameAsAccountId: null })
+          .where(eq(bankAccount.id, await idOf(db, itemId)));
+      }
+      await say(db, household, OTHER, ONE_SAYS);
+      await say(db, household, THIRD, OTHER_SAYS);
+
+      expect(
+        await moveAccount(
+          { accountId: await idOf(db, FIRST), householdId: household },
+          ana.session,
+          db,
+        ),
+      ).toEqual({ status: "ok" });
+
+      expect(await countedAmong(db, household, [OTHER, THIRD, FIRST])).toBe(FIRST);
+      expect(await saidOn(db, FIRST)).toMatchObject({
+        subcategory: ONE_SAYS.subcategory,
+        isInternalTransfer: ONE_SAYS.isInternalTransfer,
+      });
+    });
+  });
+
+  it("is not in the reserve when the household took it out meanwhile", async () => {
+    await withCouple(async ({ db, ana, bia, household, householdB }) => {
+      await joinHousehold(db, ana.id, householdB, "member");
+      const items: Items = { [FIRST]: [busy], [OTHER]: [busy] };
+      await connect(db, items, ana, FIRST);
+      await connect(db, items, bia, OTHER);
+      await choose(db, ana, household, FIRST);
+      const accountId = await idOf(db, FIRST);
+      await moveAccount({ accountId, householdId: householdB }, ana.session, db);
+      await db
+        .update(reserveMark)
+        .set({ isReserve: false, carriedFromAccountId: null })
+        .where(eq(reserveMark.accountId, await idOf(db, OTHER)));
+      await syncAll(db, items, { [OTHER]: daysAgo(5) });
+
+      expect(await moveAccount({ accountId, householdId: household }, ana.session, db)).toEqual({
+        status: "ok",
+      });
+
+      expect(await countedAmong(db, household, [FIRST, OTHER])).toBe(FIRST);
+      expect((await choicesOf(db, household, FIRST)).reserve).toBe(false);
     });
   });
 });

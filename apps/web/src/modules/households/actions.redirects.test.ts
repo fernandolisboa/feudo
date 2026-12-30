@@ -18,6 +18,7 @@ vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/modules/auth", () => ({
   getCurrentSession: () => Promise.resolve({ userId: "user-1", householdId: "household-other" }),
   redirectIfTermsOutdated: mocks.redirectIfTermsOutdated,
+  refuseOtherViewer: () => null,
 }));
 vi.mock("./require-household-session", () => ({
   requireHouseholdSession: () => Promise.resolve({ userId: "user-1", householdId: "household-a" }),
@@ -102,7 +103,11 @@ describe.each([
     requestHouseholdDeletionAction,
     mocks.requestHouseholdDeletion,
   ],
-  ["leaveHouseholdAction", leaveHouseholdAction, mocks.leaveHousehold],
+  [
+    "leaveHouseholdAction",
+    (householdId: string) => leaveHouseholdAction(householdId, "user-1"),
+    mocks.leaveHousehold,
+  ],
 ])("%s", (_, action, write) => {
   it("refreshes the shared layout, whose switcher and notices changed, before going home", async () => {
     await action("household-a");

@@ -59,10 +59,12 @@ function countLine(count: number, one: string, many: string): string {
 // own form (form={deferFormId}) so Enter in a field still saves: the first
 // submit button of the categorize form is its default button.
 function GuidedItem({
+  householdId,
   item,
   groups,
   onDeferHere,
 }: {
+  householdId: string;
   item: GuidedItemView;
   groups: SubcategoryOptionGroup[];
   onDeferHere: () => void;
@@ -124,6 +126,7 @@ function GuidedItem({
         onSubmit={submitKeepingFields(formAction)}
         className="flex flex-col gap-4"
       >
+        <input type="hidden" name="householdId" value={householdId} />
         <input type="hidden" name="transactionId" value={item.id} />
         <input type="hidden" name="direction" value={item.type} />
 
@@ -248,6 +251,7 @@ function GuidedItem({
 }
 
 export function GuidedCategorizationView({
+  householdId,
   sinceLabel,
   hasAccounts,
   items,
@@ -304,6 +308,7 @@ export function GuidedCategorizationView({
           {current ? (
             <GuidedItem
               key={`${current.id}:${current.suggestion?.value ?? ""}`}
+              householdId={householdId}
               item={current}
               groups={categoryGroups}
               onDeferHere={() => {

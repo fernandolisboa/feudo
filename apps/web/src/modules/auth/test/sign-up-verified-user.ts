@@ -1,7 +1,7 @@
 import type { Database } from "@/platform/db/client";
-import { findLastFakeSentEmail } from "../email/fake-email-repository";
 import { getAuth } from "../auth";
 import { signUp } from "../service";
+import { waitForLastFakeSentEmail } from "./wait-for-last-fake-sent-email";
 
 export type SignUpVerifiedUserInput = { name: string; email: string; password: string };
 
@@ -30,10 +30,7 @@ export async function signUpVerifiedUser(
     throw new Error(`sign-up failed: ${outcome.status}`);
   }
 
-  const sentEmail = await findLastFakeSentEmail(db, input.email);
-  if (!sentEmail) {
-    throw new Error("no verification email was sent");
-  }
+  const sentEmail = await waitForLastFakeSentEmail(db, input.email);
   const token = extractVerificationToken(sentEmail.text);
   await getAuth().api.verifyEmail({ query: { token } });
 

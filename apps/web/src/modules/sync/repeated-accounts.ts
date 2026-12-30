@@ -351,6 +351,7 @@ async function answering<Outcome>(
 ): Promise<Outcome | SimpleOutcome<"not_found" | "failed">> {
   try {
     return await db.transaction(async (tx) => {
+      await createSyncUserRepository(userScope(session)).lockMemberships(tx, [session.householdId]);
       const destination = await lockMembershipScope(tx, session.userId, session.householdId);
       if (!destination) {
         return { status: "not_found" as const };
@@ -460,6 +461,9 @@ export async function countHeldAccount(
   try {
     return await db.transaction(async (tx): Promise<CountHeldAccountOutcome> => {
       const found = await repository.findHeldOut(tx, accountId);
+      if (found) {
+        await repository.lockMemberships(tx, [found.householdId]);
+      }
       const destination = found
         ? await lockMembershipScope(tx, session.userId, found.householdId)
         : null;

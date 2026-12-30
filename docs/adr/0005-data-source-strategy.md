@@ -188,3 +188,18 @@ The second amendment decided who leaves when a copy joins, and little about what
 - A category, an internal-transfer mark or a link a member cleared on the counted copy can return with the other one, if it was made there before: clearing deletes the row, so nothing says it was cleared.
 - "São contas diferentes" is about two accounts, not about their copies. With a third copy of one of them the household can be asked again, or one of the two left out again when the third takes a place; its row undoes it. When two of three copies are undone one after the other, the second keeps a reserve mark it had from the first, and Reserva shows both.
 - Undoing a wrong match leaves the categories and the joint label on both: they are about transactions that look the same, and change no balance.
+
+## Amendment 2026-12-30 (fourth): choices across households, mark origins and lock order
+
+This refines the table of the third amendment (migration `0048` and `sync`).
+
+- **Moving an account from another household.** A category, an internal-transfer mark and the joint label hold one value per transaction or account, with no household. When a moved account, coming from another household, takes the place of a copy in the destination, its own stay and the destination copy's only fill gaps (the row "it takes the place" above applies as written only to an account that comes from no household or from the destination itself), so what the source household chose is there if the account returns (ADR-0001). The destination's own reserve mark for the place is still carried, and wins over an older one the moved account still has there.
+- **Links.** When only the copy that goes was counting, its link also replaces one the other copy had on the same transactions. A link with nothing to take its place stays.
+- **Origin of a reserve mark.** When a copy takes the place of an account that is deleted or leaves, marks naming that account (`carried_from_account_id`) name the copy that took its place, whose own becomes empty; the mark of an account that only left names it too, so only one of the two stays if it returns and is counted as another. No deleted account id is kept.
+- **Lock order.** A write takes every member row of the households it reaches in one statement ordered by household and member id, before locking its owner's row alone, so it cannot deadlock with a change of roles that locks them in that order.
+
+**Accepted.**
+
+- A transaction of the moved account that holds another household's own subcategory looks uncategorized in the destination, although the destination's copy had a category there.
+- An account moved from a household where it was labelled individual takes the destination copy's joint label, and keeps it when it returns.
+- When the moved account leaves again, the copy it replaced takes its place back and receives its transaction choices, which may be the other household's, replacing the ones that copy had.

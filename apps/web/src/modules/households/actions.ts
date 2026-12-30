@@ -8,7 +8,7 @@ import { ROUTES } from "@/lib/routes";
 import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
 import { errorName } from "@/lib/error-name";
-import { getCurrentSession, redirectIfTermsOutdated } from "@/modules/auth";
+import { getCurrentSession, redirectIfTermsOutdated, refuseOtherViewer } from "@/modules/auth";
 
 import {
   acceptInvitation,
@@ -157,7 +157,12 @@ export async function cancelInvitationAction(
   if (refusal) {
     return refusal;
   }
-  const outcome = await cancelInvitation(parsed.data.invitationId, session, requestHeaders);
+  const outcome = await cancelInvitation(
+    parsed.data.invitationId,
+    session,
+    getDb(),
+    requestHeaders,
+  );
 
   switch (outcome.status) {
     case "ok":
@@ -313,10 +318,13 @@ export async function updateMemberRoleAction(
   }
 }
 
-export async function leaveHouseholdAction(householdId: string): Promise<ActionState> {
+export async function leaveHouseholdAction(
+  householdId: string,
+  viewerId: string,
+): Promise<ActionState> {
   const requestHeaders = await headers();
   const session = await requireHouseholdSession();
-  const refusal = refuseStaleScreen(householdId, session);
+  const refusal = refuseOtherViewer(viewerId, session) ?? refuseStaleScreen(householdId, session);
   if (refusal) {
     return refusal;
   }

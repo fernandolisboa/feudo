@@ -26,6 +26,7 @@ afterEach(() => {
 });
 
 const props = {
+  viewerId: "user-1",
   restorableUntil: "10/10/2026",
   households: [
     {
@@ -65,6 +66,7 @@ describe("DeleteAccountSection", () => {
 
     expect(await within(dialog).findByText("falhou")).toBeTruthy();
     expect(requestAccountDeletionActionMock).toHaveBeenCalledTimes(1);
+    expect(requestAccountDeletionActionMock).toHaveBeenCalledWith("user-1");
   });
 
   it("clears this browser's offline copies before asking for the deletion (ADR-0007)", async () => {

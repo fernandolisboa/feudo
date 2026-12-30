@@ -85,9 +85,11 @@ function runAttempt(state: ActionState, { kind, formData }: Attempt): Promise<Ac
 const SECTION_LABEL_CLASS = "text-muted-foreground text-[11px] tracking-wide uppercase";
 
 export function CategorizeTransactionDialog({
+  householdId,
   transaction,
   groups,
 }: {
+  householdId: string;
   transaction: CategorizableRow;
   groups: SubcategoryOptionGroup[];
 }) {
@@ -113,6 +115,7 @@ export function CategorizeTransactionDialog({
       </DialogTrigger>
       <DialogContent>
         <CategorizeContent
+          householdId={householdId}
           transaction={transaction}
           groups={groups}
           onOpenChange={setOpen}
@@ -125,11 +128,13 @@ export function CategorizeTransactionDialog({
 
 // Mounted only while the dialog is open, so every opening starts clean.
 function CategorizeContent({
+  householdId,
   transaction,
   groups,
   onOpenChange,
   holdWhile,
 }: {
+  householdId: string;
   transaction: CategorizableRow;
   groups: SubcategoryOptionGroup[];
   onOpenChange: (open: boolean) => void;
@@ -209,6 +214,7 @@ function CategorizeContent({
       {header(t.categorize.title)}
 
       <form id={formId} onSubmit={submit("categorize")} className="flex flex-col gap-4">
+        <input type="hidden" name="householdId" value={householdId} />
         <input type="hidden" name="transactionId" value={transaction.id} />
         <input type="hidden" name="direction" value={transaction.type} />
 

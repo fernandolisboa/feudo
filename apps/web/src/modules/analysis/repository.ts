@@ -71,6 +71,10 @@ export type OnDemandReservation =
   | { status: "reserved"; id: string; used: number }
   | { status: "quota_exhausted" | "in_progress" | "key_cooldown" };
 
+// Nothing reads a failed reading's input, so the household's figures do not
+// stay in it (ADR-0008).
+const NO_INPUT = {};
+
 // Every method is bound to the household taken from the session or from the
 // job's own enumeration (ADR-0001): none accepts a household id.
 export function createAnalysisRepository(scope: HouseholdScope) {
@@ -129,7 +133,12 @@ export function createAnalysisRepository(scope: HouseholdScope) {
   async function abandonStale(db: DatabaseOrTransaction, staleBefore: Date): Promise<void> {
     await db
       .update(householdAnalysis)
-      .set({ status: "failed", failureReason: "abandoned", completedAt: new Date() })
+      .set({
+        status: "failed",
+        failureReason: "abandoned",
+        input: NO_INPUT,
+        completedAt: new Date(),
+      })
       .where(
         and(
           inHousehold,
@@ -290,7 +299,9 @@ export function createAnalysisRepository(scope: HouseholdScope) {
       await db
         .update(householdAnalysis)
         .set({ status: "succeeded", completedAt: new Date(), ...result })
-        .where(and(inHousehold, eq(householdAnalysis.id, id)));
+        .where(
+          and(inHousehold, eq(householdAnalysis.id, id), eq(householdAnalysis.status, "running")),
+        );
     },
 
     async fail(
@@ -300,10 +311,31 @@ export function createAnalysisRepository(scope: HouseholdScope) {
     ): Promise<void> {
       await db
         .update(householdAnalysis)
-        .set({ status: "failed", completedAt: new Date(), ...result })
-        .where(and(inHousehold, eq(householdAnalysis.id, id)));
+        .set({ status: "failed", input: NO_INPUT, completedAt: new Date(), ...result })
+        .where(
+          and(inHousehold, eq(householdAnalysis.id, id), eq(householdAnalysis.status, "running")),
+        );
     },
   };
+}
+
+// Job-only, across households: the refusals of a household's own key only
+// count for an hour.
+export async function deleteAccountFailuresOlderThan(
+  db: DatabaseOrTransaction,
+  olderThan: Date,
+): Promise<number> {
+  const deleted = await db
+    .delete(householdAnalysis)
+    .where(
+      and(
+        eq(householdAnalysis.status, "failed"),
+        inArray(householdAnalysis.failureReason, [...ACCOUNT_FAILURES]),
+        lt(householdAnalysis.createdAt, olderThan),
+      ),
+    )
+    .returning({ id: householdAnalysis.id });
+  return deleted.length;
 }
 
 // Job-only enumeration (ADR-0001, amended 2026-10-01): the monthly cron is

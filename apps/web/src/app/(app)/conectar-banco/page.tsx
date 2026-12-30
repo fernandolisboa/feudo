@@ -12,8 +12,9 @@ export default async function ConnectBankPage() {
     <div className="max-w-2xl">
       <ConnectBankErrorBoundary>
         <ConnectBankWizard
-          key={session.householdId}
+          key={`${session.userId}:${session.householdId}`}
           householdId={session.householdId}
+          viewerId={session.userId}
           guideHref={MEU_PLUGGY_GUIDE_HREF}
         />
       </ConnectBankErrorBoundary>

@@ -47,9 +47,11 @@ const initialConsentState: AcceptConsentState = initialActionState;
 
 function ConsentStep({
   householdId,
+  viewerId,
   onAccepted,
 }: {
   householdId: string;
+  viewerId: string;
   onAccepted: (consentId: string) => void;
 }) {
   const [state, formAction, isPending] = useActionState(acceptConsentAction, initialConsentState);
@@ -63,6 +65,7 @@ function ConsentStep({
   return (
     <form action={formAction}>
       <input type="hidden" name="householdId" value={householdId} />
+      <input type="hidden" name="viewerId" value={viewerId} />
       <PageHeader overline={t.consent.overline} title={t.consent.title} />
       <div className="flex flex-col gap-4">
         <ConsentTopics headingLevel="h2" />
@@ -127,6 +130,7 @@ function GuideStep({ onBack, onContinue }: { onBack: () => void; onContinue: () 
 
 function CredentialsStep({
   householdId,
+  viewerId,
   consentId,
   guideHref,
   values,
@@ -134,6 +138,7 @@ function CredentialsStep({
   onBack,
 }: {
   householdId: string;
+  viewerId: string;
   consentId: string;
   guideHref: string;
   values: ConnectionFormValues;
@@ -182,6 +187,7 @@ function CredentialsStep({
   return (
     <form action={formAction}>
       <input type="hidden" name="householdId" value={householdId} />
+      <input type="hidden" name="viewerId" value={viewerId} />
       <input type="hidden" name="consentId" value={consentId} />
       <PageHeader overline={t.form.overline} title={t.form.title} />
       <div className="flex flex-col gap-4">
@@ -259,9 +265,11 @@ function CredentialsStep({
 
 export function ConnectBankWizard({
   householdId,
+  viewerId,
   guideHref,
 }: {
   householdId: string;
+  viewerId: string;
   guideHref: string;
 }) {
   const [step, setStep] = useState<Step>({ kind: "consent" });
@@ -293,6 +301,7 @@ export function ConnectBankWizard({
         return (
           <ConsentStep
             householdId={householdId}
+            viewerId={viewerId}
             onAccepted={(consentId) => {
               setStep({ kind: "guide", consentId });
             }}
@@ -313,6 +322,7 @@ export function ConnectBankWizard({
         return (
           <CredentialsStep
             householdId={householdId}
+            viewerId={viewerId}
             consentId={step.consentId}
             guideHref={guideHref}
             values={formValues}

@@ -1210,7 +1210,9 @@ export function createSyncUserRepository(scope: UserScope) {
 
     // Before the connection row: member_departure_trigger reaches the accounts
     // and the connection only after the member row, so a departure waits here
-    // instead of deadlocking. A household pending deletion counts too, since its
+    // instead of deadlocking. Every member row of the households the user is in,
+    // in one id order and before any of them is locked alone, the order a change
+    // of roles takes them in. A household pending deletion counts too, since its
     // purge ends the membership.
     async lockMemberships(db: Database, householdIds: readonly string[]): Promise<void> {
       if (householdIds.length === 0) {
@@ -1220,9 +1222,18 @@ export function createSyncUserRepository(scope: UserScope) {
         .select({ id: member.id })
         .from(member)
         .where(
-          and(eq(member.userId, scope.userId), inArray(member.organizationId, [...householdIds])),
+          and(
+            inArray(member.organizationId, [...householdIds]),
+            inArray(
+              member.organizationId,
+              db
+                .select({ id: member.organizationId })
+                .from(member)
+                .where(eq(member.userId, scope.userId)),
+            ),
+          ),
         )
-        .orderBy(asc(member.organizationId))
+        .orderBy(asc(member.organizationId), asc(member.id))
         .for("key share");
     },
 
@@ -1797,6 +1808,16 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
             copies.length > 0 &&
             [counted, ...copies].some((copy) => copy.connectionId === connectionId),
         );
+    },
+
+    async dropOutdatedReserveMark(
+      db: Database,
+      returningId: string,
+      countedId: string,
+    ): Promise<void> {
+      await db.execute(
+        sql`select bank_account_drop_outdated_reserve_mark(${returningId}, ${countedId}, ${scope.householdId})`,
+      );
     },
 
     async takeBackReserveMark(db: Database, heldId: string, countedId: string): Promise<void> {

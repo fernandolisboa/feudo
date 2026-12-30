@@ -105,6 +105,7 @@ function recordOnlyLine({ count, startLabel }: NonNullable<TransactionsPageProps
 }
 
 export function TransactionsView({
+  householdId,
   month,
   monthLabel,
   previousMonth,
@@ -240,7 +241,11 @@ export function TransactionsView({
         ) : null
       ) : (
         <>
-          <TransactionsTable transactions={transactions} groups={categoryGroups} />
+          <TransactionsTable
+            householdId={householdId}
+            transactions={transactions}
+            groups={categoryGroups}
+          />
           {total > SMALLEST_PAGE_SIZE ? (
             <PageNav
               label={t.pagination.label}

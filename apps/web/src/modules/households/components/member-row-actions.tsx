@@ -168,6 +168,7 @@ export function MemberRowActions({
       />
       <LeaveHouseholdDialog
         household={household}
+        viewerId={currentUserId}
         open={openDialog === "leave"}
         onOpenChange={(open) => {
           setOpenDialog(open ? "leave" : null);

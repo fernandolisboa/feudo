@@ -1,4 +1,5 @@
 import { t } from "../strings";
+import { isPlainName } from "./invitation-name";
 import { renderEmail, type EmailCopy } from "./render";
 
 export type InvitationEmail = EmailCopy;
@@ -10,6 +11,13 @@ function describeRolePtBR(role: string): string {
   return role;
 }
 
+function invitationCopy(namesInviter: boolean, namesHousehold: boolean): EmailCopy {
+  if (namesInviter) {
+    return namesHousehold ? t.invitationEmail : t.invitationEmailWithoutHousehold;
+  }
+  return namesHousehold ? t.invitationEmailWithoutInviter : t.invitationEmailWithoutNames;
+}
+
 export function buildInvitationEmail(params: {
   url: string;
   householdName: string;
@@ -17,11 +25,14 @@ export function buildInvitationEmail(params: {
   role: string;
   expiresIn: string;
 }): InvitationEmail {
-  return renderEmail(t.invitationEmail, {
-    url: params.url,
-    householdName: params.householdName,
-    inviterName: params.inviterName,
-    role: describeRolePtBR(params.role),
-    expiresIn: params.expiresIn,
-  });
+  return renderEmail(
+    invitationCopy(isPlainName(params.inviterName), isPlainName(params.householdName)),
+    {
+      url: params.url,
+      householdName: params.householdName,
+      inviterName: params.inviterName,
+      role: describeRolePtBR(params.role),
+      expiresIn: params.expiresIn,
+    },
+  );
 }

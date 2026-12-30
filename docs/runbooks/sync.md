@@ -98,7 +98,10 @@ account it is a copy of.
 
 What the household chose (reserve and joint marks, manual categories, internal-transfer marks,
 deferrals, links and link dismissals) is copied to the copy that counts from then on, by
-`bank_account_carry_choices` (migration `0047`). The originals stay on the copy that left.
+`bank_account_carry_choices` (migration `0048`). The originals stay on the copy that left. An account
+moved in from another household only has its gaps filled: its own categories, internal-transfer
+marks and links stay, since they hold one value across households, while the reserve mark the
+destination already has on the copy it replaces wins over an older one of its own.
 
 A pair that only looks the same counts twice until a member answers (`mergeRepeatedAccounts`,
 `separateAccounts`). Contas lists the "different" answers with "Perguntar de novo"
@@ -109,16 +112,18 @@ institution. `reserve_mark.carried_from_account_id` says which copy put it there
 that account clears it, and then it stays.
 
 A copy left out also returns when the counted one is deleted, moves or its owner leaves: the
-triggers of migrations `0046` and `0047` do it in the same transaction. To see who is out and why:
+triggers of migration `0046` do it in the same transaction, through the functions migration `0048`
+now holds. To see who is out and why:
 
 ```sql
 select id, held_out_household_id, same_as_account_id, closed_at
 from bank_account where held_out_household_id is not null;
 ```
 
-Writes serialize on the owner's `user` row, on `pg_advisory_xact_lock` of
-`household-accounts:<household id>` and then on the household's `member` rows (`for key share`),
-before any account row. A write of one connection may change the household of another person's copy,
+Writes lock, in this order: the owner's `user` row (adding a connection only); every `member` row of
+the households the write reaches, in household and member id order (`for key share`); the connection
+row; `pg_advisory_xact_lock` of `household-accounts:<household id>`; and only then account rows.
+A write of one connection may change the household of another person's copy,
 never what was read from their bank. Deleting a connection takes the same locks; deleting a user
 cascades without them, and a deadlock there fails one of the two, to be retried. The wait is capped
 at 5s (`lock_timeout`): adding, swapping, moving and deleting then return `failed`, and a sync

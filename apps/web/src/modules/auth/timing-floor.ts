@@ -6,6 +6,8 @@ const TIMING_FLOOR_MS = 500;
 // takes, so a caller timing the response could still tell them apart.
 const TIMING_FLOOR_PATHS: ReadonlySet<string> = new Set([
   "/request-password-reset",
+  "/send-verification-email",
+  "/sign-up/email",
   "/sign-in/magic-link",
 ]);
 

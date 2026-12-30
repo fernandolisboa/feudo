@@ -57,7 +57,13 @@ function openDialog() {
 
 describe("CategorizeTransactionDialog", () => {
   it("opens and shows the subcategory options grouped by category", async () => {
-    render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+    render(
+      <CategorizeTransactionDialog
+        householdId="household-1"
+        transaction={transaction}
+        groups={groups}
+      />,
+    );
 
     openDialog();
     expect(await screen.findByRole("dialog")).not.toBeNull();
@@ -71,7 +77,13 @@ describe("CategorizeTransactionDialog", () => {
   });
 
   it("reveals the pattern input prefilled with the suggested pattern once 'criar regra' is checked", async () => {
-    render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+    render(
+      <CategorizeTransactionDialog
+        householdId="household-1"
+        transaction={transaction}
+        groups={groups}
+      />,
+    );
 
     openDialog();
     await screen.findByRole("dialog");
@@ -85,7 +97,13 @@ describe("CategorizeTransactionDialog", () => {
   });
 
   it("offers to bind the rule to the transaction's amount, unticked, once the rule is asked for", async () => {
-    render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+    render(
+      <CategorizeTransactionDialog
+        householdId="household-1"
+        transaction={transaction}
+        groups={groups}
+      />,
+    );
 
     openDialog();
     const dialog = await screen.findByRole("dialog");
@@ -109,6 +127,7 @@ describe("CategorizeTransactionDialog", () => {
   it("does not offer the amount for a transaction of zero", async () => {
     render(
       <CategorizeTransactionDialog
+        householdId="household-1"
         transaction={{ ...transaction, ruleAmountLabel: null }}
         groups={groups}
       />,
@@ -123,7 +142,13 @@ describe("CategorizeTransactionDialog", () => {
   });
 
   it("offers to mark a transaction that is not an internal transfer as one, with no automatic-detection link", async () => {
-    render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+    render(
+      <CategorizeTransactionDialog
+        householdId="household-1"
+        transaction={transaction}
+        groups={groups}
+      />,
+    );
     openDialog();
 
     expect(await screen.findByRole("button", { name: t.categorize.transfer.mark })).not.toBeNull();
@@ -136,6 +161,7 @@ describe("CategorizeTransactionDialog", () => {
   it("offers to unmark an internal transfer and to go back to automatic detection once it carries a mark", async () => {
     render(
       <CategorizeTransactionDialog
+        householdId="household-1"
         transaction={{ ...transaction, isInternalTransfer: true, hasTransferMark: true }}
         groups={groups}
       />,
@@ -154,6 +180,7 @@ describe("CategorizeTransactionDialog", () => {
   it("shows the category reset and the transfer's own back-to-detection action distinctly when both a manual choice and a mark exist", async () => {
     render(
       <CategorizeTransactionDialog
+        householdId="household-1"
         transaction={{
           ...transaction,
           isManual: true,
@@ -178,6 +205,7 @@ describe("CategorizeTransactionDialog", () => {
   it("offers to unmark a detected pair even without a mark of its own, but not the automatic-detection link", async () => {
     render(
       <CategorizeTransactionDialog
+        householdId="household-1"
         transaction={{ ...transaction, isInternalTransfer: true, hasTransferMark: false }}
         groups={groups}
       />,
@@ -195,6 +223,7 @@ describe("CategorizeTransactionDialog", () => {
   it("shows the linked counterpart and offers to undo the link, only when one is linked", async () => {
     render(
       <CategorizeTransactionDialog
+        householdId="household-1"
         transaction={{
           ...transaction,
           link: {
@@ -216,7 +245,13 @@ describe("CategorizeTransactionDialog", () => {
   });
 
   it("shows no linked-counterpart section for a transaction with no link", async () => {
-    render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+    render(
+      <CategorizeTransactionDialog
+        householdId="household-1"
+        transaction={transaction}
+        groups={groups}
+      />,
+    );
     openDialog();
 
     await screen.findByRole("dialog");
@@ -226,6 +261,7 @@ describe("CategorizeTransactionDialog", () => {
   it("offers only to undo the link on an offset-linked row, with no category form", async () => {
     render(
       <CategorizeTransactionDialog
+        householdId="household-1"
         transaction={{
           ...transaction,
           isManual: true,
@@ -268,6 +304,7 @@ describe("CategorizeTransactionDialog", () => {
     actions.undoLinkAction.mockResolvedValue({ status: "success", message: "ok" });
     render(
       <CategorizeTransactionDialog
+        householdId="household-1"
         transaction={{
           ...transaction,
           link: {
@@ -295,6 +332,7 @@ describe("CategorizeTransactionDialog", () => {
   it("keeps the internal-transfer section for a funding-linked row", async () => {
     render(
       <CategorizeTransactionDialog
+        householdId="household-1"
         transaction={{
           ...transaction,
           link: {
@@ -315,7 +353,13 @@ describe("CategorizeTransactionDialog", () => {
   });
 
   it("keeps the internal-transfer section for an unlinked row", async () => {
-    render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+    render(
+      <CategorizeTransactionDialog
+        householdId="household-1"
+        transaction={transaction}
+        groups={groups}
+      />,
+    );
     openDialog();
 
     expect(await screen.findByText(t.categorize.transfer.sectionLabel)).not.toBeNull();
@@ -325,6 +369,7 @@ describe("CategorizeTransactionDialog", () => {
   it("leaves the rule unticked and its text empty and required when there is no proposal", async () => {
     render(
       <CategorizeTransactionDialog
+        householdId="household-1"
         transaction={{ ...transaction, suggestedPattern: "" }}
         groups={groups}
       />,
@@ -345,7 +390,13 @@ describe("CategorizeTransactionDialog", () => {
 
 describe("CategorizeTransactionDialog's button", () => {
   it("says Categorizar on a row with no category", () => {
-    render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+    render(
+      <CategorizeTransactionDialog
+        householdId="household-1"
+        transaction={transaction}
+        groups={groups}
+      />,
+    );
 
     expect(
       screen.getByRole("button", { name: "Categorizar PIX ENVIADO CONDOMINIO" }).textContent,
@@ -355,6 +406,7 @@ describe("CategorizeTransactionDialog's button", () => {
   it("says Alterar on a row that already has one", () => {
     render(
       <CategorizeTransactionDialog
+        householdId="household-1"
         transaction={{ ...transaction, isCategorized: true }}
         groups={groups}
       />,
@@ -370,6 +422,7 @@ describe("CategorizeTransactionDialog's button", () => {
 it("does not call a row categorized just because the dialog prefills a choice", () => {
   render(
     <CategorizeTransactionDialog
+      householdId="household-1"
       transaction={{ ...transaction, subcategoryValue: "product:housing.condo" }}
       groups={groups}
     />,
@@ -396,7 +449,13 @@ function submittedData(call: number): FormData {
 
 async function failOnce() {
   actions.categorizeTransactionAction.mockResolvedValue(FAILURE);
-  render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+  render(
+    <CategorizeTransactionDialog
+      householdId="household-1"
+      transaction={transaction}
+      groups={groups}
+    />,
+  );
   openDialog();
   await screen.findByRole("dialog");
   await chooseCategory("Mercado");
@@ -424,6 +483,7 @@ describe("CategorizeTransactionDialog after an error", () => {
       expect(actions.categorizeTransactionAction).toHaveBeenCalledTimes(2);
     });
     const retry = submittedData(1);
+    expect(retry.get("householdId")).toBe("household-1");
     expect(retry.get("createRule")).toBe("on");
     expect(retry.get("onlyThisAmount")).toBe("on");
     expect(retry.get("pattern")).toBe("CONDOMINIO EXEMPLO");
@@ -466,7 +526,9 @@ describe("CategorizeTransactionDialog's layout", () => {
   const full: CategorizableRow = { ...transaction, isManual: true, hasTransferMark: true };
 
   it("ends in the footer, after the category form and the secondary actions", async () => {
-    render(<CategorizeTransactionDialog transaction={full} groups={groups} />);
+    render(
+      <CategorizeTransactionDialog householdId="household-1" transaction={full} groups={groups} />,
+    );
     openDialog();
     const dialog = await screen.findByRole("dialog");
 
@@ -479,7 +541,9 @@ describe("CategorizeTransactionDialog's layout", () => {
 
   it("saves the category when Enter submits from the pattern field", async () => {
     actions.categorizeTransactionAction.mockResolvedValue(FAILURE);
-    render(<CategorizeTransactionDialog transaction={full} groups={groups} />);
+    render(
+      <CategorizeTransactionDialog householdId="household-1" transaction={full} groups={groups} />,
+    );
     openDialog();
     await screen.findByRole("dialog");
     await chooseCategory("Mercado");
@@ -504,7 +568,9 @@ describe("CategorizeTransactionDialog's layout", () => {
         finish = resolve;
       }),
     );
-    render(<CategorizeTransactionDialog transaction={full} groups={groups} />);
+    render(
+      <CategorizeTransactionDialog householdId="household-1" transaction={full} groups={groups} />,
+    );
     openDialog();
     await screen.findByRole("dialog");
 
@@ -529,7 +595,9 @@ describe("CategorizeTransactionDialog's layout", () => {
 
   it("closes once an action succeeds", async () => {
     actions.clearTransferMarkAction.mockResolvedValue({ status: "success", message: "ok" });
-    render(<CategorizeTransactionDialog transaction={full} groups={groups} />);
+    render(
+      <CategorizeTransactionDialog householdId="household-1" transaction={full} groups={groups} />,
+    );
     openDialog();
     await screen.findByRole("dialog");
 
@@ -561,7 +629,13 @@ describe("CategorizeTransactionDialog while an action is pending", () => {
         finish = resolve;
       }),
     );
-    render(<CategorizeTransactionDialog transaction={transaction} groups={groups} />);
+    render(
+      <CategorizeTransactionDialog
+        householdId="household-1"
+        transaction={transaction}
+        groups={groups}
+      />,
+    );
     openDialog();
     await screen.findByRole("dialog");
     fireEvent.click(screen.getByRole("button", { name: t.categorize.transfer.mark }));

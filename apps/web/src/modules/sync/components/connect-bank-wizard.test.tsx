@@ -74,7 +74,11 @@ function expectStandardHeader(step: number, title: string) {
 describe("ConnectBankWizard", () => {
   it("links the credentials step to the guide it is given, in a new tab", async () => {
     const { container } = render(
-      <ConnectBankWizard householdId="house-a" guideHref="/como-usar#meu-pluggy" />,
+      <ConnectBankWizard
+        viewerId="user-1"
+        householdId="house-a"
+        guideHref="/como-usar#meu-pluggy"
+      />,
     );
 
     await act(() => {
@@ -89,7 +93,7 @@ describe("ConnectBankWizard", () => {
   });
 
   it("heads each step with the standard page header", async () => {
-    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    render(<ConnectBankWizard viewerId="user-1" householdId="house-a" guideHref="/como-usar" />);
     expectStandardHeader(1, t.consent.title);
 
     await acceptConsent();
@@ -100,7 +104,7 @@ describe("ConnectBankWizard", () => {
   });
 
   it("shows the consent in topics, each under its own heading", () => {
-    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    render(<ConnectBankWizard viewerId="user-1" householdId="house-a" guideHref="/como-usar" />);
 
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "O que o Feudo lê",
@@ -123,7 +127,7 @@ describe("ConnectBankWizard", () => {
 
   it("stores as consent text exactly what the screen shows, headings included", () => {
     const { container } = render(
-      <ConnectBankWizard householdId="house-a" guideHref="/como-usar" />,
+      <ConnectBankWizard viewerId="user-1" householdId="house-a" guideHref="/como-usar" />,
     );
 
     const shown = [...container.querySelectorAll("h2, h2 ~ p, h2 ~ ul > li")]
@@ -140,7 +144,7 @@ describe("ConnectBankWizard", () => {
       consentId: "",
       message: "Não deu.",
     } as never);
-    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    render(<ConnectBankWizard viewerId="user-1" householdId="house-a" guideHref="/como-usar" />);
     const checkbox = screen.getByRole("checkbox");
     fireEvent.click(checkbox);
     fireEvent.click(screen.getByRole("button", { name: t.consent.continue }));
@@ -156,7 +160,7 @@ describe("ConnectBankWizard", () => {
   });
 
   it("moves focus and the scroll to each new step, not on first render", async () => {
-    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    render(<ConnectBankWizard viewerId="user-1" householdId="house-a" guideHref="/como-usar" />);
     expect(document.activeElement).toBe(document.body);
     expect(scrollMock).not.toHaveBeenCalled();
 
@@ -180,7 +184,7 @@ describe("ConnectBankWizard", () => {
 
   it("keeps what was typed after an error", async () => {
     connectMock.mockResolvedValue({ status: "error", message: "Não deu." });
-    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    render(<ConnectBankWizard viewerId="user-1" householdId="house-a" guideHref="/como-usar" />);
     await acceptConsent();
     openForm();
     typeCredentials();
@@ -201,7 +205,7 @@ describe("ConnectBankWizard", () => {
 
   it("keeps the four fields when the request itself fails", async () => {
     connectMock.mockRejectedValue(new TypeError("Failed to fetch"));
-    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    render(<ConnectBankWizard viewerId="user-1" householdId="house-a" guideHref="/como-usar" />);
     await acceptConsent();
     openForm();
     typeCredentials();
@@ -213,7 +217,7 @@ describe("ConnectBankWizard", () => {
   });
 
   it("keeps what was typed across Back to the guide and to the consent", async () => {
-    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    render(<ConnectBankWizard viewerId="user-1" householdId="house-a" guideHref="/como-usar" />);
     await acceptConsent();
     openForm();
     typeCredentials();
@@ -236,7 +240,7 @@ describe("ConnectBankWizard household", () => {
 
   it("sends the household on screen with the consent and with the credentials", async () => {
     connectMock.mockResolvedValue({ status: "error", message: "Não deu." });
-    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    render(<ConnectBankWizard viewerId="user-1" householdId="house-a" guideHref="/como-usar" />);
 
     await acceptConsent();
     openForm();
@@ -248,6 +252,11 @@ describe("ConnectBankWizard household", () => {
 
     expect(sentHousehold(acceptMock as unknown as typeof connectMock)).toBe("house-a");
     expect(sentHousehold(connectMock)).toBe("house-a");
+    for (const mock of [acceptMock as unknown as typeof connectMock, connectMock]) {
+      expect((mock.mock.calls[0] as unknown as [unknown, FormData])[1].get("viewerId")).toBe(
+        "user-1",
+      );
+    }
   });
 });
 
@@ -258,7 +267,7 @@ describe("ConnectBankWizard Item ID error", () => {
       message: "Não deu.",
       field: "providerItemId",
     });
-    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    render(<ConnectBankWizard viewerId="user-1" householdId="house-a" guideHref="/como-usar" />);
     await acceptConsent();
     openForm();
     typeCredentials();
@@ -279,7 +288,7 @@ describe("ConnectBankWizard Item ID error", () => {
 describe("ConnectBankWizard saved credentials", () => {
   it("shows a focused status with the way to the accounts", async () => {
     connectMock.mockResolvedValue({ status: "success", message: "Credenciais salvas." });
-    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    render(<ConnectBankWizard viewerId="user-1" householdId="house-a" guideHref="/como-usar" />);
     await acceptConsent();
     openForm();
     typeCredentials();
@@ -313,7 +322,7 @@ describe("ConnectBankWizard repeated accounts", () => {
       field: "providerItemId",
       confirmable: { itemId: ITEM_ID, confirmation: "leaveOut" },
     });
-    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    render(<ConnectBankWizard viewerId="user-1" householdId="house-a" guideHref="/como-usar" />);
     await acceptConsent();
     openForm();
     typeCredentials();

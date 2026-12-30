@@ -31,6 +31,7 @@ function expectEveryTarget(container: HTMLElement, targets: string[]): void {
 }
 
 const transactionsProps: TransactionsPageProps = {
+  householdId: "household-1",
   month: "2026-09",
   monthLabel: "setembro de 2026",
   previousMonth: "2026-08",

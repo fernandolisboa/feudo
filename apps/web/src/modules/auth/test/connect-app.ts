@@ -190,7 +190,7 @@ export async function joinHousehold(session: Headers, householdId: string): Prom
 export async function startConsent(
   session: Headers,
   overrides: Record<string, string | undefined> = {},
-): Promise<{ pkce: Pkce; oauthQuery: string; householdId: string }> {
+): Promise<{ pkce: Pkce; oauthQuery: string; householdId: string; userId: string }> {
   const pkce = createPkce();
   const page = await authorize(authorizeQuery(pkce, overrides), session);
   if (page.pathname !== "/autorizar") {
@@ -200,6 +200,7 @@ export async function startConsent(
     pkce,
     oauthQuery: page.searchParams.toString(),
     householdId: await activeHouseholdOf(session),
+    userId: await userIdOf(session),
   };
 }
 
@@ -207,12 +208,13 @@ export async function issueCode(
   session: Headers,
   scope = ALL_SCOPES,
 ): Promise<{ code: string; pkce: Pkce }> {
-  const { pkce, oauthQuery, householdId } = await startConsent(session);
+  const { pkce, oauthQuery, householdId, userId } = await startConsent(session);
   const response = await postConsent(session, {
     accept: true,
     scope,
     oauth_query: oauthQuery,
     household_id: householdId,
+    user_id: userId,
   });
   const payload = z.object({ url: z.string() }).parse(await response.json());
   const code = new URL(payload.url).searchParams.get("code");

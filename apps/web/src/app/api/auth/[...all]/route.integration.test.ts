@@ -5,6 +5,7 @@ import { withTestDb } from "@/platform/db/test/harness";
 import type { Database } from "@/platform/db/client";
 import { user } from "@/modules/auth/schema.ts";
 import { findLastFakeSentEmail, getAuth } from "@/modules/auth";
+import { waitForLastFakeSentEmail } from "@/modules/auth/test/wait-for-last-fake-sent-email";
 import { TERMS_VERSION } from "@/modules/auth/test";
 import { extractTokenFromEmail } from "@/modules/auth/test/extract-token-from-email";
 
@@ -67,10 +68,7 @@ async function signUpVerifyAndSignIn(db: Database, email: string): Promise<strin
     throw new Error("sign-up failed while preparing an authenticated session");
   }
 
-  const sentEmail = await findLastFakeSentEmail(db, email);
-  if (!sentEmail) {
-    throw new Error(`no email was sent to ${email}`);
-  }
+  const sentEmail = await waitForLastFakeSentEmail(db, email);
   const token = extractTokenFromEmail(sentEmail.text);
   await getAuth().api.verifyEmail({ query: { token } });
 
