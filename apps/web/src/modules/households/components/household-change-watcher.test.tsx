@@ -42,6 +42,7 @@ async function wait(ms = INTERVAL_MS): Promise<void> {
 function renderWatcher(householdId = "household-a") {
   const view = render(<HouseholdChangeWatcher householdId={householdId} />);
   return {
+    unmount: view.unmount,
     async show(id: string, pathname = navigation.pathname) {
       navigation.pathname = pathname;
       await act(async () => {
@@ -131,6 +132,68 @@ describe("HouseholdChangeWatcher", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("asks when the window ends for a change within it, with no further event", async () => {
+    answer("household-a");
+    const watcher = renderWatcher();
+    await becomeVisible();
+    answer("household-b");
+
+    await watcher.show("household-a", "/transacoes");
+    await watcher.show("household-a", "/contas");
+    expect(vi.getTimerCount()).toBe(1);
+    await wait(INTERVAL_MS - 1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await wait(1);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops the postponed check if the page is hidden when its time comes", async () => {
+    answer("household-a");
+    const watcher = renderWatcher();
+    await becomeVisible();
+    await watcher.show("household-a", "/transacoes");
+
+    setVisibility("hidden");
+    await wait();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the postponed check on unmount", async () => {
+    answer("household-a");
+    const watcher = renderWatcher();
+    await becomeVisible();
+    await watcher.show("household-a", "/transacoes");
+
+    watcher.unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("postpones a check made while a request is in flight", async () => {
+    let respond: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          respond = resolve;
+        }),
+    );
+    const watcher = renderWatcher();
+    await becomeVisible();
+    await watcher.show("household-a", "/transacoes");
+    await act(async () => {
+      respond(new Response(JSON.stringify({ householdId: "household-a" })));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    await wait();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps one request in flight at a time", async () => {
     fetchMock.mockReturnValue(new Promise(() => undefined));
     renderWatcher();
@@ -199,6 +262,20 @@ describe("HouseholdChangeWatcher", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes again for an answer seen before, once the rendered household was confirmed", async () => {
+    renderWatcher();
+    await becomeVisible();
+
+    answer("household-a");
+    await wait();
+    await becomeVisible();
+    answer("household-b");
+    await wait();
+    await becomeVisible();
+
+    expect(navigation.refresh).toHaveBeenCalledTimes(2);
   });
 
   it("compares with the household it was rendered for after a refresh", async () => {

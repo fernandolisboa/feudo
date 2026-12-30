@@ -32,29 +32,51 @@ export function HouseholdChangeWatcher({ householdId }: { householdId: string })
   const lastAskedAt = useRef(-Infinity);
   const asking = useRef(false);
   const lastPathname = useRef(pathname);
+  const postponed = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const check = useCallback(async () => {
-    if (
-      isBrowserOffline() ||
-      asking.current ||
-      Date.now() - lastAskedAt.current < MIN_INTERVAL_MS
-    ) {
-      return;
-    }
-    asking.current = true;
-    lastAskedAt.current = Date.now();
-    const answered = await askCurrentHousehold();
-    asking.current = false;
-    if (
-      answered === undefined ||
-      answered === renderedId.current ||
-      answered === refreshedFor.current
-    ) {
-      return;
-    }
-    refreshedFor.current = answered;
-    router.refresh();
-  }, [router]);
+  const check = useCallback(
+    async function checkNow() {
+      if (isBrowserOffline()) {
+        return;
+      }
+      const remaining = lastAskedAt.current + MIN_INTERVAL_MS - Date.now();
+      if (asking.current || remaining > 0) {
+        // A request can outlast the window, and a zero delay would then spin.
+        postponed.current ??= setTimeout(
+          () => {
+            postponed.current = undefined;
+            if (document.visibilityState === "visible") {
+              void checkNow();
+            }
+          },
+          remaining > 0 ? remaining : MIN_INTERVAL_MS,
+        );
+        return;
+      }
+      asking.current = true;
+      lastAskedAt.current = Date.now();
+      const answered = await askCurrentHousehold();
+      asking.current = false;
+      if (answered === renderedId.current) {
+        refreshedFor.current = undefined;
+        return;
+      }
+      if (answered === undefined || answered === refreshedFor.current) {
+        return;
+      }
+      refreshedFor.current = answered;
+      router.refresh();
+    },
+    [router],
+  );
+
+  useEffect(
+    () => () => {
+      clearTimeout(postponed.current);
+      postponed.current = undefined;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (renderedId.current !== householdId) {

@@ -282,13 +282,15 @@ and "the last member leaving requests the household's deletion"):
   household's time zone. On every other screen of the signed-in shell, whoever has another household
   active, owner or member, sees a shorter notice naming both and linking to Privacidade
   (`DeletedHouseholdsSlot`). It is dismissed per device in `localStorage`, under the viewer's
-  membership id and the purge date; a stored dismissal whose date has passed is deleted at the next
-  one. Both reads take only the session's user; there is no email, and a failed read of the shell
+  membership id and the purge date; a stored dismissal two days past that date is deleted at the
+  next one (the purge job runs daily, so a notice can outlive its date). Both reads take only the session's user; there is no email, and a failed read of the shell
   notice logs the error's name and renders nothing.
 - **Household on screen** (2026-12-30): in-app navigation does not render the shared layout again,
   so deleting or leaving a household revalidates it, and `HouseholdChangeWatcher` asks
-  `GET /api/household` when the page becomes visible and on navigation (at most once every 30 s,
-  never offline). Only a different household id refreshes the page, once per answered id. The route
+  `GET /api/household` when the page becomes visible and on navigation (at most once every 30 s;
+  one asked sooner, or during a request, is postponed and runs only if the page is then visible;
+  never offline). Only a different household id refreshes the page, once per answered id until an
+  answer matches the page again. The route
   takes no input, answers 401 without a session and is never cached.
 - **Restore** (`restoreHouseholdAction`, 2026-12-29): after a successful restore the household
   becomes the active one (`switchHousehold`). A failed switch does not undo the restore.

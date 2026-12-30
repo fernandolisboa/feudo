@@ -17,6 +17,7 @@ export type DeletedHouseholdNotice = { key: string; householdName: string };
 
 const DISMISSED_PREFIX = "feudo:household-deletion-dismissed:";
 const DISMISS_ATTRIBUTE = "data-household-notice-dismiss";
+const FORGET_AFTER_PURGE_MS = 2 * 24 * 60 * 60 * 1000;
 
 function isStoredAsDismissed(key: string): boolean {
   try {
@@ -26,12 +27,13 @@ function isStoredAsDismissed(key: string): boolean {
   }
 }
 
-// A key ends with its purge time; past it, there is no notice left to hide.
+// A key ends with its purge time. The purge job runs once a day, so the notice
+// can outlive that time by up to a day; two days leaves room for a late run.
 function forgetPurgedDismissals(): void {
   const purged = Object.keys(window.localStorage).filter(
     (name) =>
       name.startsWith(DISMISSED_PREFIX) &&
-      Number(name.slice(name.lastIndexOf(":") + 1)) < Date.now(),
+      Number(name.slice(name.lastIndexOf(":") + 1)) < Date.now() - FORGET_AFTER_PURGE_MS,
   );
   for (const name of purged) {
     window.localStorage.removeItem(name);

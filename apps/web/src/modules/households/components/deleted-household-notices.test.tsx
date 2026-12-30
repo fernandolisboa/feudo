@@ -87,8 +87,15 @@ describe("DeletedHouseholdNotices", () => {
     expect(dismissButtons()).toHaveLength(1);
   });
 
-  it("forgets dismissals of deletions already purged when storing a new one", () => {
+  it("forgets dismissals two days past their purge time when storing a new one", () => {
     const prefix = "feudo:household-deletion-dismissed:";
+    const day = 86_400_000;
+    const awaitingPurge = `${prefix}membership-8:${String(Date.now() - day)}`;
+    window.localStorage.setItem(awaitingPurge, "1");
+    window.localStorage.setItem(
+      `${prefix}membership-9:${String(Date.now() - 2 * day - 1000)}`,
+      "1",
+    );
     window.localStorage.setItem(`${prefix}membership-9:1000`, "1");
     window.localStorage.setItem(`${prefix}membership-9:${String(PURGE_AT)}`, "1");
     window.localStorage.setItem("feudo:unrelated:1000", "1");
@@ -96,7 +103,10 @@ describe("DeletedHouseholdNotices", () => {
 
     fireEvent.click(dismissButtons()[0] as HTMLElement);
 
-    expect(window.localStorage.getItem(`${prefix}membership-9:1000`)).toBeNull();
+    expect(
+      Object.keys(window.localStorage).filter((key) => key.includes(":membership-9:")),
+    ).toEqual([`${prefix}membership-9:${String(PURGE_AT)}`]);
+    expect(window.localStorage.getItem(awaitingPurge)).toBe("1");
     expect(window.localStorage.getItem(`${prefix}membership-9:${String(PURGE_AT)}`)).toBe("1");
     expect(window.localStorage.getItem("feudo:unrelated:1000")).toBe("1");
     expect(window.localStorage.getItem(prefix + notice.key)).toBe("1");
