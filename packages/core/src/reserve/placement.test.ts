@@ -201,6 +201,7 @@ describe("rankReservePlacements", () => {
       institutionId: "inter",
       headroomCentavos: 25_000_000 - 1_025_075 - 400_000 - 200_000,
       holderKnown: true,
+      headroomIsMinimum: false,
       limitCertainlyReached: false,
     });
     expect(byId(ranked, "tesouro").guarantee).toEqual({ kind: "sovereign" });
@@ -255,11 +256,17 @@ describe("rankReservePlacements", () => {
     liquidityMark: "daily",
     holderDocumentHash: null,
   });
-  const fgc = (headroomCentavos: number, holderKnown: boolean, limitCertainlyReached = false) => ({
+  const fgc = (
+    headroomCentavos: number,
+    holderKnown: boolean,
+    limitCertainlyReached = false,
+    headroomIsMinimum = true,
+  ) => ({
     kind: "fgc",
     institutionId: "itau",
     headroomCentavos,
     holderKnown,
+    headroomIsMinimum,
     limitCertainlyReached,
   });
   const guaranteesOf = (positions: ReservePositionInput[]) => {
@@ -310,7 +317,7 @@ describe("rankReservePlacements", () => {
       balanceCentavos: 25_000_000,
       holderDocumentHash: HOLDER,
     };
-    expect(guaranteesOf([known]).get("a")).toEqual(fgc(0, true, true));
+    expect(guaranteesOf([known]).get("a")).toEqual(fgc(0, true, true, false));
   });
 
   it("shares one FGCoop limit across the cooperative system's positions", () => {
@@ -329,8 +336,31 @@ describe("rankReservePlacements", () => {
       institutionId: "sicoob",
       headroomCentavos: 5_000_000,
       holderKnown: true,
+      headroomIsMinimum: false,
       limitCertainlyReached: false,
     });
+  });
+
+  it("calls a known holder's headroom a minimum only when unknown money was subtracted", () => {
+    const known = { ...anonymous, id: "a", holderDocumentHash: HOLDER };
+    const empty = { ...anonymous, balanceCentavos: 0 };
+    expect(guaranteesOf([known, empty]).get("a")).toEqual(fgc(15_000_000, true, false, false));
+    expect(guaranteesOf([known, empty]).get("anon-1")).toEqual(fgc(15_000_000, false));
+    expect(guaranteesOf([known, anonymous]).get("a")).toEqual(fgc(5_000_000, true));
+  });
+
+  it("never covers, suggests or counts a LIG against its issuer's limit", () => {
+    const lig = { ...anonymous, id: "lig", productType: "LIG", holderDocumentHash: HOLDER };
+    const cdb = { ...anonymous, id: "a", holderDocumentHash: HOLDER };
+    const result = rankReservePlacements([lig, cdb], RATES, TODAY);
+    const evaluation = byId(result.excluded, "lig");
+
+    expect(evaluation.exclusions).toEqual(["not_covered"]);
+    expect(evaluation.guarantee).toEqual({ kind: "none" });
+    expect(evaluation.tax).toEqual({ kind: "exempt" });
+    expect(evaluation.yield).not.toBeNull();
+    expect(reservePositionAdvice(evaluation, false)).toBeNull();
+    expect(byId(result.ranked, "a").guarantee).toEqual(fgc(15_000_000, true, false, false));
   });
 
   it("breaks yield ties by headroom, Tesouro Selic first, then by name", () => {

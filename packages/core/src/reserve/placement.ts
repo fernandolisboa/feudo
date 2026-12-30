@@ -44,6 +44,7 @@ export type PositionGuarantee =
       institutionId: string;
       headroomCentavos: number;
       holderKnown: boolean;
+      headroomIsMinimum: boolean;
       limitCertainlyReached: boolean;
     }
   | { kind: "sovereign" }
@@ -185,13 +186,15 @@ function headroomOf(
   holder: string | null,
   bucket: GuaranteeBucket,
   use: BucketUse | undefined,
-): { headroomCentavos: number; limitCertainlyReached: boolean } {
+): { headroomCentavos: number; headroomIsMinimum: boolean; limitCertainlyReached: boolean } {
   const ownCentavos =
     holder === null
       ? Math.max(0, ...(use?.byHolder.values() ?? []))
       : (use?.byHolder.get(holder) ?? 0);
+  const unknownCentavos = use?.unknownCentavos ?? 0;
   return {
-    headroomCentavos: Math.max(0, bucket.limitCentavos - ownCentavos - (use?.unknownCentavos ?? 0)),
+    headroomCentavos: Math.max(0, bucket.limitCentavos - ownCentavos - unknownCentavos),
+    headroomIsMinimum: holder === null || unknownCentavos > 0,
     limitCertainlyReached: holder !== null && ownCentavos >= bucket.limitCentavos,
   };
 }
@@ -226,7 +229,7 @@ function evaluate(
       break;
     case "fund": {
       const holder = position.holderDocumentHash;
-      const { headroomCentavos, limitCertainlyReached } = headroomOf(
+      const { headroomCentavos, headroomIsMinimum, limitCertainlyReached } = headroomOf(
         holder,
         resolution.bucket,
         buckets.get(resolution.bucket.key),
@@ -236,6 +239,7 @@ function evaluate(
         institutionId: resolution.institution.id,
         headroomCentavos,
         holderKnown: holder !== null,
+        headroomIsMinimum,
         limitCertainlyReached,
       };
       if (headroomCentavos <= 0 && position.currency === HOUSEHOLD_CURRENCY) {

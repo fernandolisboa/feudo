@@ -342,16 +342,18 @@ describe("what a replaced item leaves behind", () => {
     await withTwoUsers(async ({ db, userA }) => {
       const connectionId = await seeded(db, userA, OLD_ITEM, {
         transactions: [
-          row("o-a", "old-acc", "2026-09-15", "AAA"),
-          row("o-b", "old-acc", "2026-09-15", "BBB"),
+          ...oldRows,
+          row("o-a", "old-acc", "2026-09-12", "AAA"),
+          row("o-b", "old-acc", "2026-09-12", "BBB"),
         ],
       });
       const state = bank({
         [NEW_ITEM]: {
           accountId: "new-acc",
           posted: [
-            row("n-a", "new-acc", "2026-09-15", "CCC"),
-            row("n-b", "new-acc", "2026-09-15", "DDD"),
+            ...newRows,
+            row("n-a", "new-acc", "2026-09-12", "CCC"),
+            row("n-b", "new-acc", "2026-09-12", "DDD"),
           ],
         },
       });
@@ -359,7 +361,8 @@ describe("what a replaced item leaves behind", () => {
 
       await syncThenReadWide(db, state, connectionId);
 
-      expect((await stored(db, connectionId)).rows).toHaveLength(2);
+      const { rows } = await stored(db, connectionId);
+      expect(rows.filter((each) => each.date === "2026-09-12")).toHaveLength(2);
     });
   });
 

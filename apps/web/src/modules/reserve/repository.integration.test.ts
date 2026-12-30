@@ -339,7 +339,12 @@ describe("reserve mark repository isolation (integration)", () => {
 
       const evidence = await createReserveMarkRepository(scopeA).listHolderEvidence(db);
 
-      const own = { connectionId: seeded.connectionId, userId: userA.id, holderDocumentHash: "a" };
+      const own = {
+        connectionId: seeded.connectionId,
+        userId: userA.id,
+        holderDocumentHash: "a",
+        isCompany: false,
+      };
       expect(evidence).toEqual([own, own]);
     });
   });

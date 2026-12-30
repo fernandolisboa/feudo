@@ -11,6 +11,7 @@ import { Announcements } from "@/ui/toast";
 import type { AccountsSectionProps } from "../page-props";
 import { AccountsTable } from "./accounts-table";
 import { ConnectionsPanel } from "./connections-panel";
+import { RepeatedAccountNotices } from "./repeated-account-notices";
 import { ManualSyncControl } from "./manual-sync-control";
 import { SyncNotices } from "./sync-notices";
 import { t } from "../strings";
@@ -35,6 +36,7 @@ export function AccountsSection({
   now,
   analysisStart,
   manualSyncQuota,
+  repeatedPairs,
 }: AccountsSectionProps) {
   const householdAccounts = [...domesticAccounts, ...foreignAccounts];
   return (
@@ -55,6 +57,7 @@ export function AccountsSection({
       <section>
         {householdAccounts.length > 0 ? (
           <>
+            <RepeatedAccountNotices householdId={householdId} pairs={repeatedPairs} />
             <SyncNotices accounts={householdAccounts} now={now} />
             <ManualSyncControl
               householdId={householdId}

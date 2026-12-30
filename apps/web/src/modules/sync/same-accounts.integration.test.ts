@@ -2,12 +2,10 @@ import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
 import { member } from "@/modules/auth/schema";
-import { silentNotifier } from "@/modules/notifications/test/fake-push-sender";
-import { encryptSecret, PROVIDER_CREDENTIALS_PURPOSE } from "@/platform/crypto";
 
-import type { DataProvider, NormalizedAccount } from "./provider/provider";
+import { countHeldAccount } from "./repeated-accounts";
 import { createSyncUserRepository } from "./repository";
-import { bankAccount, bankConnection } from "./schema";
+import { bankAccount, bankConnection, separateAccountPair } from "./schema";
 import {
   addConnection,
   connectProvider,
@@ -17,158 +15,31 @@ import {
   syncAllConnections,
   type SyncDeps,
 } from "./service";
-import { seedAccount, seedTransaction } from "./test/seed-synced-connection";
-import { joinHousehold, seedHousehold, withTwoUsers, type SeededUser } from "./test/with-two-users";
+import {
+  accountIn,
+  add,
+  depsOf,
+  FIRST,
+  householdsByAccount,
+  inHouseholdOf,
+  item,
+  OTHER,
+  REMADE,
+  saveCredentials,
+  syncAll,
+  type Items,
+} from "./test/listed-items";
+import {
+  joinHousehold,
+  seedHousehold,
+  seedUser,
+  withTwoUsers,
+  type SeededUser,
+} from "./test/with-two-users";
 
 import type { Database } from "@/platform/db/client";
 
-const ENCRYPTION_KEY = "integration-test-encryption-key-with-32-chars";
-
-type Listed = {
-  name: string;
-  rows?: number;
-  amounts?: number;
-  balance?: number;
-  type?: string;
-  dueDate?: string;
-};
-type Items = Record<string, Listed[]>;
-
-const item = (digit: number) => `00000000-0000-4000-8000-${String(digit).padStart(12, "0")}`;
-const FIRST = item(1);
-const REMADE = item(2);
-const OTHER = item(3);
-
-const today = new Date();
-const daysAgo = (days: number) =>
-  new Date(today.getTime() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
-const accountIdOf = (itemId: string, listed: Listed) => `${itemId}:${listed.name}`;
-
-function accountsOf(itemId: string, listed: Listed[]): NormalizedAccount[] {
-  return listed.map((each) =>
-    seedAccount({
-      providerItemId: itemId,
-      providerAccountId: accountIdOf(itemId, each),
-      name: each.name,
-      type: each.type === "investment" ? "investment" : "checking",
-      balanceCentavos: each.balance ?? 0,
-      dueDate: each.dueDate ?? null,
-    }),
-  );
-}
-
-function rowsOf(itemId: string, listed: Listed) {
-  return Array.from({ length: listed.rows ?? 0 }, (_, index) =>
-    seedTransaction({
-      providerAccountId: accountIdOf(itemId, listed),
-      providerTransactionId: `${accountIdOf(itemId, listed)}:${String(index)}`,
-      date: daysAgo(10 - index),
-      amountCentavos: -((listed.amounts ?? 100) + index),
-      description: `COMPRA ${String(index)}`,
-    }),
-  );
-}
-
-function providerOf(items: Items, updating: ReadonlySet<string>): DataProvider {
-  const rows = () =>
-    Object.entries(items).flatMap(([itemId, listed]) =>
-      listed.flatMap((each) => rowsOf(itemId, each)),
-    );
-  return {
-    name: "fake",
-    authenticate: () =>
-      Promise.resolve({
-        status: "ok",
-        client: {
-          describeConnection: (itemId) =>
-            Promise.resolve(
-              items[itemId]
-                ? {
-                    status: "ok",
-                    connection: {
-                      providerItemId: itemId,
-                      institutionName: "MeuPluggy",
-                      institutionProviderId: "999",
-                      lastUpdatedAt: null,
-                      needsReauthorization: false,
-                      isUpdating: updating.has(itemId),
-                    },
-                  }
-                : { status: "not_found" },
-            ),
-          listAccounts: (itemId) =>
-            Promise.resolve(accountsOf(itemId, items[itemId] ?? []).filter(isLedger)),
-          listInvestmentPositions: (itemId) =>
-            Promise.resolve(accountsOf(itemId, items[itemId] ?? []).filter((a) => !isLedger(a))),
-          listTransactionsSince: ({ providerAccountId }, since) =>
-            Promise.resolve(
-              rows().filter(
-                (row) => row.providerAccountId === providerAccountId && row.date >= since,
-              ),
-            ),
-          listTransactionsCreatedSince: () => Promise.resolve([]),
-          findTransactions: () => Promise.resolve([]),
-        },
-      }),
-  };
-}
-
-const isLedger = (account: NormalizedAccount) => account.type !== "investment";
-
-const depsOf = (items: Items, updating: ReadonlySet<string> = new Set()): SyncDeps => ({
-  provider: providerOf(items, updating),
-  encryptionKey: ENCRYPTION_KEY,
-  notifier: silentNotifier,
-});
-
-async function saveCredentials(db: Database, user: SeededUser) {
-  await createSyncUserRepository(user.scope).saveCredential(db, {
-    provider: "pluggy",
-    ciphertext: encryptSecret(
-      JSON.stringify({ clientId: "id", clientSecret: "secret" }),
-      ENCRYPTION_KEY,
-      PROVIDER_CREDENTIALS_PURPOSE,
-      user.id,
-    ),
-    validatedAt: today,
-  });
-}
-
-async function add(
-  db: Database,
-  items: Items,
-  user: SeededUser,
-  providerItemId: string,
-  extra: { institutionName?: string; confirmedSeparate?: true } = {},
-) {
-  await saveCredentials(db, user);
-  return addConnection({ providerItemId, ...extra }, user.session, db, depsOf(items));
-}
-
-const inHouseholdOf = (user: SeededUser, householdId: string): SeededUser => ({
-  ...user,
-  session: { ...user.session, householdId },
-});
-
-async function householdsByAccount(db: Database): Promise<Record<string, string | null>> {
-  const rows = await db.select().from(bankAccount);
-  return Object.fromEntries(rows.map((row) => [row.providerAccountId, row.householdId]));
-}
-
-async function accountIn(db: Database, itemId: string, name: string) {
-  const [row] = await db
-    .select()
-    .from(bankAccount)
-    .where(eq(bankAccount.providerAccountId, `${itemId}:${name}`));
-  if (!row) {
-    throw new Error(`no account ${name}`);
-  }
-  return row;
-}
-
-const syncAll = (db: Database, items: Items) =>
-  syncAllConnections(db, depsOf(items), { deadline: new Date(Date.now() + 120_000) });
+const checking = { name: "Conta corrente", rows: 4 };
 
 // Both submits pass the first look for the Item ID before either writes.
 function submittedTogether(deps: SyncDeps): SyncDeps {
@@ -247,22 +118,64 @@ const lockHousehold = (householdId: string) => (tx: Transaction) =>
 
 const connectionCount = async (db: Database) => (await db.select().from(bankConnection)).length;
 
-const checking = { name: "Conta corrente", rows: 4 };
-
 describe("adding a connection with accounts the user already has", () => {
   const items: Items = { [FIRST]: [checking], [REMADE]: [checking] };
 
-  it("refuses a remade connection by its transactions, confirmed or not", async () => {
+  it("asks about a remade connection by its transactions, naming what is repeated", async () => {
     await withTwoUsers(async ({ db, userA }) => {
       await add(db, items, userA, FIRST, { institutionName: "Itaú" });
 
-      for (const extra of [{}, { confirmedSeparate: true as const }]) {
-        expect(await add(db, items, userA, REMADE, extra)).toEqual({
-          status: "same_connection",
-          institutionName: "Itaú",
-        });
-      }
+      expect(await add(db, items, userA, REMADE)).toEqual({
+        status: "same_connection",
+        institutionName: "Itaú",
+        accountNames: ["Conta corrente"],
+      });
       expect(await connectionCount(db)).toBe(1);
+    });
+  });
+
+  it("adds what is new when confirmed, leaving out only the repeated one", async () => {
+    const cdb = { name: "CDB", type: "investment", balance: 100 };
+    const items: Items = { [FIRST]: [checking], [OTHER]: [checking, cdb] };
+
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await add(db, items, userA, FIRST, { institutionName: "Itaú" });
+
+      expect((await add(db, items, userA, OTHER)).status).toBe("same_connection");
+      expect(await add(db, items, userA, OTHER, { confirmation: "leaveOut" })).toMatchObject({
+        status: "ok",
+        heldOut: [
+          {
+            accountName: "Conta corrente",
+            institutionName: "Itaú",
+            isOwn: true,
+            holderClosed: false,
+          },
+        ],
+        lookAlikes: [],
+      });
+      expect(await householdsByAccount(db)).toEqual({
+        [`${FIRST}:Conta corrente`]: householdA,
+        [`${OTHER}:Conta corrente`]: null,
+        [`${OTHER}:CDB`]: householdA,
+      });
+    });
+  });
+
+  it("lets in another account that got the same deposit on the same days", async () => {
+    const paid = (balance: number) => ({ name: "Conta", rows: 6, sameAmount: 50_000, balance });
+    const items: Items = {
+      [FIRST]: [{ ...paid(100), holder: "a" }],
+      [OTHER]: [{ ...paid(900), holder: "b" }],
+    };
+
+    await withTwoUsers(async ({ db, userA, householdA }) => {
+      await add(db, items, userA, FIRST);
+
+      const outcome = await add(db, items, userA, OTHER, { confirmation: "separate" });
+
+      expect(outcome).toMatchObject({ status: "ok", heldOut: [], lookAlikes: [] });
+      expect(Object.values(await householdsByAccount(db))).toEqual([householdA, householdA]);
     });
   });
 
@@ -276,9 +189,10 @@ describe("adding a connection with accounts the user already has", () => {
       expect(await add(db, items, userA, REMADE)).toEqual({
         status: "similar_connection",
         institutionName: "Itaú",
+        accountNames: ["Conta corrente"],
       });
       expect(await connectionCount(db)).toBe(1);
-      expect((await add(db, items, userA, REMADE, { confirmedSeparate: true })).status).toBe("ok");
+      expect((await add(db, items, userA, REMADE, { confirmation: "separate" })).status).toBe("ok");
     });
   });
 
@@ -482,36 +396,43 @@ describe("an account another member already brought to the household", () => {
       expect(outcome).toEqual({
         status: "ok",
         closed: { accounts: 0, investments: 1 },
-        arrived: { accounts: 1, investments: 0 },
-        heldOut: [{ accountName: "Conta corrente", personName: "Ana", holderClosed: false }],
+        arrived: { accounts: 0, investments: 0 },
+        heldOut: [
+          {
+            accountName: "Conta corrente",
+            institutionName: "MeuPluggy",
+            personName: "Ana",
+            isOwn: false,
+            holderClosed: false,
+          },
+        ],
         lookAlikes: [],
       });
       expect((await householdsByAccount(db))[`${REMADE}:Conta corrente`]).toBeNull();
     });
   });
 
-  it("cannot be moved into the household that already has it", async () => {
+  it("asks before moving into the household that already has it, and moves when confirmed", async () => {
     await withTwoUsers(async ({ db, userA, userB, householdA, householdB }) => {
       await joinHousehold(db, userB.id, householdA);
       await add(db, items, userA, FIRST);
       await add(db, items, inHouseholdOf(userB, householdA), OTHER);
-      const [held] = await db
-        .select()
-        .from(bankAccount)
-        .where(eq(bankAccount.providerAccountId, `${OTHER}:Conta corrente`));
-      const move = (householdId: string) =>
-        moveAccount({ accountId: held?.id ?? "", householdId }, userB.session, db);
+      const { id: accountId } = await accountIn(db, OTHER, "Conta corrente");
+      const move = (householdId: string, confirmation?: "move") =>
+        moveAccount({ accountId, householdId, confirmation }, userB.session, db);
+      const refused = { status: "already_in_household", personName: "Ana", holderClosed: false };
 
-      expect(await move(householdA)).toEqual({
-        status: "already_in_household",
-        personName: "Ana",
-        holderClosed: false,
-      });
+      expect(await move(householdA)).toEqual(refused);
       expect(await move(householdB)).toEqual({ status: "ok" });
-      expect(await move(householdA)).toEqual({
-        status: "already_in_household",
-        personName: "Ana",
-        holderClosed: false,
+      expect(await move(householdA)).toEqual(refused);
+      expect(await move(householdA, "move")).toEqual({ status: "ok" });
+
+      await syncAll(db, items);
+
+      expect(await accountIn(db, OTHER, "Conta corrente")).toMatchObject({
+        householdId: householdA,
+        heldOutHouseholdId: null,
+        sameAsAccountId: null,
       });
     });
   });
@@ -532,8 +453,7 @@ describe("an account another member already brought to the household", () => {
         heldOut: [{ accountName: "Conta corrente", personName: "Ana", holderClosed: true }],
       });
       const { id: accountId } = await accountIn(db, OTHER, "Conta corrente");
-      const move = () => moveAccount({ accountId, householdId: householdA }, userB.session, db);
-      expect(await move()).toEqual({
+      expect(await moveAccount({ accountId, householdId: householdA }, userB.session, db)).toEqual({
         status: "already_in_household",
         personName: "Ana",
         holderClosed: true,
@@ -541,7 +461,7 @@ describe("an account another member already brought to the household", () => {
 
       await deleteConnection(first.connectionId, userA.session, db);
 
-      expect(await move()).toEqual({ status: "ok" });
+      expect((await accountIn(db, OTHER, "Conta corrente")).householdId).toBe(householdA);
     });
   });
 });
@@ -614,7 +534,7 @@ describe("an account that only looks like one another member connected", () => {
       const items: Items = { [FIRST]: [joint], [OTHER]: [joint] };
       await add(db, items, userA, FIRST);
 
-      expect(await add(db, items, userA, OTHER, { confirmedSeparate: true })).toMatchObject({
+      expect(await add(db, items, userA, OTHER, { confirmation: "separate" })).toMatchObject({
         status: "ok",
         lookAlikes: [],
       });
@@ -626,6 +546,148 @@ describe("an account that only looks like one another member connected", () => {
       await add(db, items, userB, FIRST);
 
       expect(await add(db, items, userA, OTHER)).toMatchObject({ status: "ok", lookAlikes: [] });
+    });
+  });
+});
+
+describe("a move of the counted copy while another one is being held out for it", () => {
+  it("waits, and then brings the other one back", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA, householdB }) => {
+      await joinHousehold(db, userB.id, householdA);
+      await joinHousehold(db, userA.id, householdB);
+      const joint = { name: "Conjunta", balance: 700 };
+      const items: Items = { [FIRST]: [joint], [OTHER]: [joint] };
+      await add(db, items, userA, FIRST);
+      await add(db, items, inHouseholdOf(userB, householdA), OTHER);
+      const { id: accountId } = await accountIn(db, FIRST, "Conjunta");
+      const { id: copyId } = await accountIn(db, OTHER, "Conjunta");
+
+      const outcome = await whileHolding(
+        db,
+        async (tx) => {
+          await lockHousehold(householdA)(tx);
+          await tx
+            .update(bankAccount)
+            .set({ householdId: null, heldOutHouseholdId: householdA, sameAsAccountId: accountId })
+            .where(eq(bankAccount.id, copyId));
+        },
+        async (release) => {
+          const move = moveAccount({ accountId, householdId: householdB }, userA.session, db);
+          await waitForBlocked(db, 1);
+          release();
+          return move;
+        },
+      );
+
+      expect(outcome).toEqual({ status: "ok" });
+      expect(await accountIn(db, OTHER, "Conjunta")).toMatchObject({
+        householdId: householdA,
+        heldOutHouseholdId: null,
+      });
+    });
+  });
+});
+
+describe("copies held out of one household while something else changes one of them", () => {
+  const joint = { name: "Conjunta", rows: 4 };
+  const items: Items = { [FIRST]: [joint], [OTHER]: [joint], [REMADE]: [joint] };
+
+  async function withThreeCopies(
+    run: (three: {
+      db: Database;
+      ana: SeededUser;
+      caio: SeededUser;
+      householdB: string;
+      connectionId: string;
+      idOf: (itemId: string) => Promise<string>;
+    }) => Promise<void>,
+  ): Promise<void> {
+    await withTwoUsers(async ({ db, userA: ana, userB, householdA, householdB }) => {
+      await joinHousehold(db, userB.id, householdA);
+      const bia = inHouseholdOf(userB, householdA);
+      const caio = await seedUser(db, "Caio", householdA, "member");
+      const counted = await add(db, items, ana, FIRST);
+      if (counted.status !== "ok") {
+        throw new Error(counted.status);
+      }
+      await add(db, items, bia, OTHER);
+      await add(db, items, caio, REMADE);
+      await run({
+        db,
+        ana,
+        caio,
+        householdB,
+        connectionId: counted.connectionId,
+        idOf: async (itemId) => (await accountIn(db, itemId, "Conjunta")).id,
+      });
+    });
+  }
+
+  it("brings back the next copy when the first one's owner has just moved it", async () => {
+    await withThreeCopies(async ({ db, ana, householdB, connectionId, idOf }) => {
+      const movingId = await idOf(OTHER);
+
+      await whileHolding(
+        db,
+        (tx) =>
+          tx
+            .update(bankAccount)
+            .set({ householdId: householdB, heldOutHouseholdId: null, sameAsAccountId: null })
+            .where(eq(bankAccount.id, movingId)),
+        async (release) => {
+          const deletion = deleteConnection(connectionId, ana.session, db);
+          await waitForBlocked(db, 1);
+          release();
+          return deletion;
+        },
+      );
+
+      expect((await accountIn(db, OTHER, "Conjunta")).householdId).toBe(householdB);
+      expect(await accountIn(db, REMADE, "Conjunta")).toMatchObject({
+        householdId: ana.session.householdId,
+        heldOutHouseholdId: null,
+      });
+    });
+  });
+
+  it("records an answer against the copy that became the counted one meanwhile", async () => {
+    await withThreeCopies(async ({ db, ana, caio, idOf }) => {
+      const { householdId } = ana.session;
+      const [firstId, otherId, remadeId] = [
+        await idOf(FIRST),
+        await idOf(OTHER),
+        await idOf(REMADE),
+      ];
+      // Bia's copy is counted and Ana's becomes a copy of it, Caio's with it.
+      await db
+        .update(bankAccount)
+        .set({ householdId, heldOutHouseholdId: null, sameAsAccountId: null })
+        .where(eq(bankAccount.id, otherId));
+
+      const outcome = await whileHolding(
+        db,
+        async (tx) => {
+          await lockHousehold(householdId)(tx);
+          await tx
+            .update(bankAccount)
+            .set({ householdId: null, heldOutHouseholdId: householdId, sameAsAccountId: otherId })
+            .where(eq(bankAccount.id, firstId));
+        },
+        async (release) => {
+          const answer = countHeldAccount(remadeId, caio.session, db);
+          await waitForBlocked(db, 1);
+          release();
+          return answer;
+        },
+      );
+
+      expect(outcome).toMatchObject({ status: "ok" });
+      const separate = (await db.select().from(separateAccountPair)).map((pair) =>
+        [pair.firstAccountId, pair.secondAccountId].toSorted(),
+      );
+      expect(separate).toHaveLength(2);
+      expect(separate).toContainEqual([remadeId, otherId].toSorted());
+      expect(separate).toContainEqual([remadeId, firstId].toSorted());
     });
   });
 });

@@ -28,7 +28,7 @@ import { INSTITUTION_NAME_MAX_LENGTH, normalizeProviderItemId } from "../validat
 import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentStep } from "./consent-step";
 import { ItemIdField } from "./item-id-field";
-import { SeparateAccountsCheckbox } from "./separate-accounts-checkbox";
+import { ConfirmationCheckbox } from "./confirmation-checkbox";
 
 const addConnection = catchRejectedRequest(addConnectionAction);
 
@@ -69,9 +69,12 @@ function AddConnectionForm({
   // failed one.
   const [providerItemId, setProviderItemId] = useState("");
   const [institutionName, setInstitutionName] = useState("");
-  const [confirmedSeparate, setConfirmedSeparate] = useState(false);
-  const similar =
-    state.status === "error" && state.similarItemId === normalizeProviderItemId(providerItemId);
+  const [isConfirmed, setIsConfirmed] = useState(false);
+  const confirmable =
+    state.status === "error" &&
+    state.confirmable?.itemId === normalizeProviderItemId(providerItemId)
+      ? state.confirmable
+      : null;
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -93,13 +96,17 @@ function AddConnectionForm({
         value={providerItemId}
         onChange={(value) => {
           setProviderItemId(value);
-          setConfirmedSeparate(false);
+          setIsConfirmed(false);
         }}
         error={state.status === "error" && state.field ? state : null}
       />
 
-      {similar ? (
-        <SeparateAccountsCheckbox checked={confirmedSeparate} onChange={setConfirmedSeparate} />
+      {confirmable ? (
+        <ConfirmationCheckbox
+          confirmation={confirmable.confirmation}
+          checked={isConfirmed}
+          onChange={setIsConfirmed}
+        />
       ) : null}
 
       <div className="flex flex-col gap-1.5">

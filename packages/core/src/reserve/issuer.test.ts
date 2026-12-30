@@ -24,6 +24,7 @@ describe("resolvePositionIssuer", () => {
       source: "household",
       isAssumed: false,
       automaticInstitutionId: "btg",
+      automaticIsAssumed: false,
     });
   });
 
@@ -33,6 +34,7 @@ describe("resolvePositionIssuer", () => {
       source: "household",
       isAssumed: false,
       automaticInstitutionId: "btg",
+      automaticIsAssumed: false,
     });
   });
 
@@ -42,6 +44,7 @@ describe("resolvePositionIssuer", () => {
       source: "issuer",
       isAssumed: false,
       automaticInstitutionId: "btg",
+      automaticIsAssumed: false,
     });
   });
 
@@ -56,6 +59,7 @@ describe("resolvePositionIssuer", () => {
       source: "issuer",
       isAssumed: false,
       automaticInstitutionId: null,
+      automaticIsAssumed: false,
     });
   });
 
@@ -65,15 +69,17 @@ describe("resolvePositionIssuer", () => {
       source: "label",
       isAssumed: true,
       automaticInstitutionId: "xp",
+      automaticIsAssumed: true,
     });
   });
 
-  it("assumes nothing when the label names no institution", () => {
+  it("only has the label to go by when it names no institution either", () => {
     expect(resolvePositionIssuer({ ...CDB, connectionLabel: "MeuPluggy" })).toEqual({
       institutionId: null,
       source: "label",
-      isAssumed: false,
+      isAssumed: true,
       automaticInstitutionId: null,
+      automaticIsAssumed: true,
     });
   });
 
@@ -83,6 +89,37 @@ describe("resolvePositionIssuer", () => {
       source: "label",
       isAssumed: false,
       automaticInstitutionId: "xp",
+      automaticIsAssumed: false,
     });
   });
+
+  it("remembers that the automatic issuer was assumed after the household picks another", () => {
+    const picked = resolvePositionIssuer({
+      ...CDB,
+      pick: { kind: "institution", institutionId: "inter" },
+    });
+    expect(picked).toMatchObject({ isAssumed: false, automaticIsAssumed: true });
+  });
+
+  it("takes a LIG's issuer from the provider, though no fund covers it", () => {
+    expect(resolvePositionIssuer({ ...BTG, productType: "LIG" })).toMatchObject({
+      institutionId: "btg",
+      source: "issuer",
+    });
+  });
+
+  it.each(["00000000000000", "00.000.000/0000-00", "", "  ", "-"])(
+    "reads the issuer CNPJ %j as none at all",
+    (issuerCnpj) => {
+      expect(resolvePositionIssuer({ ...CDB, issuerCnpj })).toMatchObject({
+        institutionId: "xp",
+        source: "label",
+        isAssumed: true,
+      });
+      expect(resolvePositionIssuer({ ...BTG, issuerCnpj })).toMatchObject({
+        institutionId: "btg",
+        source: "issuer",
+      });
+    },
+  );
 });

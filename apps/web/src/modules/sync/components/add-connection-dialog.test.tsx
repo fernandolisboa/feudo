@@ -196,14 +196,15 @@ describe("AddConnectionDialog Item ID error", () => {
 });
 
 describe("AddConnectionDialog accounts that look alike", () => {
-  const separate = () => screen.queryByRole("checkbox", { name: t.connections.separateAccounts });
+  const separate = () =>
+    screen.queryByRole("checkbox", { name: t.connections.confirmations.separate });
 
   it("asks to confirm, keeps the tick, and forgets it when the Item ID changes", async () => {
     addMock.mockResolvedValue({
       status: "error",
       message: "Parecem as mesmas.",
       field: "providerItemId",
-      similarItemId: ITEM_ID,
+      confirmable: { itemId: ITEM_ID, confirmation: "separate" },
     });
     render(<AddConnectionDialog householdId="house-a" />);
     await openDialog();
@@ -212,14 +213,14 @@ describe("AddConnectionDialog accounts that look alike", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: t.consent.checkbox }));
     fireEvent.click(screen.getByRole("button", { name: t.connections.addDialog.submit }));
 
-    const box = await screen.findByRole("checkbox", { name: t.connections.separateAccounts });
+    const box = await screen.findByRole("checkbox", { name: t.connections.confirmations.separate });
     fireEvent.click(box);
     fireEvent.click(screen.getByRole("button", { name: t.connections.addDialog.submit }));
 
     await waitFor(() => {
       expect(addMock).toHaveBeenCalledTimes(2);
     });
-    expect((addMock.mock.calls[1]?.[1] as FormData).get("confirmedSeparate")).toBe("on");
+    expect((addMock.mock.calls[1]?.[1] as FormData).get("confirmation")).toBe("separate");
     await waitFor(() => {
       expect(separate()?.getAttribute("aria-checked")).toBe("true");
     });

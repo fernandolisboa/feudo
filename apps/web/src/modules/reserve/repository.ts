@@ -343,6 +343,7 @@ export function createReserveMarkRepository(scope: HouseholdScope) {
           connectionId: bankAccount.connectionId,
           userId: bankConnection.userId,
           holderDocumentHash: bankAccount.holderDocumentHash,
+          isCompany: bankAccount.holderIsCompany,
         })
         .from(bankAccount)
         .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const recordFinancialDataAccessMock = vi.hoisted(() => vi.fn());
 const listAccountsMock = vi.hoisted(() => vi.fn());
 const getManualSyncQuotaMock = vi.hoisted(() => vi.fn());
+const listRepeatedPairsMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
 vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: recordFinancialDataAccessMock }));
@@ -21,6 +22,7 @@ vi.mock("./repository", () => ({
     getCredential: vi.fn().mockResolvedValue(undefined),
   }),
 }));
+vi.mock("./repeated-accounts", () => ({ listRepeatedPairs: listRepeatedPairsMock }));
 vi.mock("./service", () => ({ getManualSyncQuota: getManualSyncQuotaMock }));
 
 import { getAccountsSectionProps } from "./page-props";
@@ -39,6 +41,7 @@ beforeEach(() => {
   recordFinancialDataAccessMock.mockReset().mockResolvedValue(undefined);
   listAccountsMock.mockReset().mockResolvedValue([]);
   getManualSyncQuotaMock.mockReset().mockResolvedValue({ remaining: 1 });
+  listRepeatedPairsMock.mockReset().mockResolvedValue([]);
 });
 
 describe("getAccountsSectionProps recording order (ADR-0008)", () => {
@@ -54,19 +57,26 @@ describe("getAccountsSectionProps recording order (ADR-0008)", () => {
       order.push("quota");
       return { remaining: 1 };
     });
+    listRepeatedPairsMock.mockImplementation(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      order.push("repeated");
+      return [];
+    });
     recordFinancialDataAccessMock.mockImplementation(() => {
       order.push("record");
     });
 
     await getAccountsSectionProps(SESSION);
 
-    expect(order).toEqual(["accounts", "quota", "record"]);
+    expect(order).toEqual(["accounts", "quota", "repeated", "record"]);
     expect(recordFinancialDataAccessMock).toHaveBeenCalledWith(SESSION, "overview");
   });
 
   it.each([
     ["the accounts", listAccountsMock],
     ["the quota", getManualSyncQuotaMock],
+    ["the repeated accounts", listRepeatedPairsMock],
   ])("never records access when reading %s fails", async (_name, read) => {
     read.mockRejectedValue(new Error("read failed"));
 

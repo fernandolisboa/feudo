@@ -1,6 +1,18 @@
 import type { ActionState } from "@/lib/action-state";
 
+import type { Confirmation } from "./validation";
+
 export type SyncFormState =
   | Exclude<ActionState, { status: "error" }>
-  // similarItemId: the Item ID the member can add anyway, by confirming.
-  | { status: "error"; message: string; field?: "providerItemId"; similarItemId?: string };
+  | {
+      status: "error";
+      message: string;
+      field?: "providerItemId";
+      // The Item ID the member can add anyway, by confirming.
+      confirmable?: { itemId: string; confirmation: Confirmation };
+    };
+
+export type MoveFormState =
+  | Exclude<ActionState, { status: "error" }>
+  // repeatedIn: the household the member can move it to anyway, by confirming.
+  | { status: "error"; message: string; repeatedIn?: string };

@@ -18,6 +18,7 @@ import {
   type HouseholdAccount,
   type OwnedAccount,
 } from "./repository";
+import { listRepeatedPairs, type RepeatedPair } from "./repeated-accounts";
 import { userScope } from "./scope";
 import { getManualSyncQuota, type ManualSyncQuota } from "./service";
 
@@ -35,6 +36,7 @@ export type AccountsSectionProps = {
   now: Date;
   analysisStart: string | null;
   manualSyncQuota: ManualSyncQuota;
+  repeatedPairs: RepeatedPair[];
 };
 
 // Everything Finanças > Contas renders, so the page stays a composition of this
@@ -57,7 +59,10 @@ export async function getAccountsSectionProps(
 
   const now = new Date();
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
-  const manualSyncQuota = await getManualSyncQuota(householdScope(session), db, { now, timeZone });
+  const [manualSyncQuota, repeatedPairs] = await Promise.all([
+    getManualSyncQuota(householdScope(session), db, { now, timeZone }),
+    listRepeatedPairs(householdScope(session), session, db, now),
+  ]);
 
   await recordFinancialDataAccess(session, "overview");
 
@@ -79,5 +84,6 @@ export async function getAccountsSectionProps(
     now,
     analysisStart: settings?.analysisStart ?? null,
     manualSyncQuota,
+    repeatedPairs,
   };
 }

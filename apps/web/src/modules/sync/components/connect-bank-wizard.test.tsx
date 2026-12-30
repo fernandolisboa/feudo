@@ -299,7 +299,8 @@ describe("ConnectBankWizard saved credentials", () => {
 
 describe("ConnectBankWizard look-alike accounts", () => {
   const ITEM_ID = "11111111-2222-4333-8444-555555555555";
-  const separate = () => screen.queryByRole("checkbox", { name: t.connections.separateAccounts });
+  const separate = () =>
+    screen.queryByRole("checkbox", { name: t.connections.confirmations.separate });
   const itemId = () => screen.getByLabelText<HTMLInputElement>(t.form.itemIdLabel);
   const submit = () => {
     fireEvent.click(screen.getByRole("button", { name: t.form.submit }));
@@ -310,7 +311,7 @@ describe("ConnectBankWizard look-alike accounts", () => {
       status: "error",
       message: "Parecem as mesmas.",
       field: "providerItemId",
-      similarItemId: ITEM_ID,
+      confirmable: { itemId: ITEM_ID, confirmation: "separate" },
     });
     render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
     await acceptConsent();
@@ -328,10 +329,8 @@ describe("ConnectBankWizard look-alike accounts", () => {
     await waitFor(() => {
       expect(connectMock).toHaveBeenCalledTimes(2);
     });
-    const sent = connectMock.mock.calls.map((call) =>
-      (call[1] as FormData).get("confirmedSeparate"),
-    );
-    expect(sent).toEqual([null, "on"]);
+    const sent = connectMock.mock.calls.map((call) => (call[1] as FormData).get("confirmation"));
+    expect(sent).toEqual([null, "separate"]);
 
     fireEvent.change(itemId(), { target: { value: `${ITEM_ID.slice(0, -1)}6` } });
     expect(separate()).toBeNull();

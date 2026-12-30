@@ -24,6 +24,7 @@ function row(
     amountCentavos,
     currency: "BRL",
     date,
+    occurredAt: null,
     description,
     ...overrides,
   };
@@ -672,5 +673,61 @@ describe("matching accounts", () => {
     );
 
     expect(pairsOf(result)).toEqual([["kept", "kept"]]);
+  });
+
+  it("refuses another bank that receives the same deposit every month", () => {
+    const monthly = (description: string) =>
+      ["01", "02", "03", "04"].map((month) => row(`2026-${month}-05`, 50_000, description));
+
+    for (const overrides of [{}, { name: "Conta digital" }, { balanceCentavos: 1 }]) {
+      expect(
+        matchReconnectedItem(
+          [stored("old", monthly("PIX RECEBIDO"))],
+          [account("new", monthly("PIX RECEBIDO"), overrides)],
+          WINDOW_START,
+        ),
+      ).toEqual({ status: "different_accounts" });
+    }
+    expect(
+      matchReconnectedItem(
+        [stored("old", monthly("TED"))],
+        [account("new", monthly("PIX"))],
+        WINDOW_START,
+      ),
+    ).toEqual({ status: "different_accounts" });
+  });
+
+  it.each([
+    ["one row and the same money", 500, [500], "ok"],
+    ["one row and no money", 0, [500], "different_accounts"],
+    ["two rows of one amount", 500, [500, 500], "different_accounts"],
+    ["two amounts and no money", 0, [500, 700], "ok"],
+  ] as const)("tells a quiet account by %s", (_case, balanceCentavos, amounts, status) => {
+    const rows = amounts.map((amount, index) =>
+      row(`2026-01-0${String(index + 1)}`, amount, "PIX RECEBIDO"),
+    );
+
+    expect(
+      matchReconnectedItem(
+        [stored("old", rows, { balanceCentavos })],
+        [account("new", renamed(rows), { balanceCentavos })],
+        WINDOW_START,
+      ).status,
+    ).toBe(status);
+  });
+
+  it("refuses an account whose new item lists much the stored one never had", () => {
+    const rows = history();
+    const extra = ["06", "07", "08", "09", "11"].map((day) =>
+      row(`2026-01-${day}`, Number(day), "UBER"),
+    );
+
+    expect(
+      matchReconnectedItem(
+        [stored("old", rows)],
+        [account("new", [...renamed(rows), ...extra])],
+        WINDOW_START,
+      ),
+    ).toEqual({ status: "different_accounts" });
   });
 });

@@ -9,12 +9,23 @@ const rowArbitrary = fc.record({
   amountCentavos: fc.integer({ min: 1, max: 4 }),
   currency: fc.constant("BRL"),
   date: fc.integer({ min: 1, max: 20 }).map((day) => `2026-01-${String(day).padStart(2, "0")}`),
+  occurredAt: fc.constant(null),
   description: fc.constantFrom("PADARIA", "MERCADO", "PIX JOAO", ""),
 });
 
-const accountsArbitrary = (minRows: number) =>
+// Three amounts no other row has, since one amount repeated proves nothing.
+const distinctive = [5, 6, 7].map((amountCentavos) => ({
+  type: "debit" as const,
+  amountCentavos,
+  currency: "BRL",
+  date: "2026-01-10",
+  occurredAt: null,
+  description: "LIVRARIA",
+}));
+
+const accountsArbitrary = (always: typeof distinctive) =>
   fc
-    .array(fc.array(rowArbitrary, { minLength: minRows, maxLength: 10 }), {
+    .array(fc.array(rowArbitrary, { maxLength: 10 }), {
       minLength: 1,
       maxLength: 3,
     })
@@ -30,7 +41,7 @@ const accountsArbitrary = (minRows: number) =>
         dueDate: null,
         acquisitionDate: null,
         closed: false,
-        transactions: list.map((each, row) => ({
+        transactions: [...always, ...list].map((each, row) => ({
           ...each,
           key: `${String(index)}-${String(row)}`,
         })),
@@ -53,13 +64,13 @@ describe("findSameAccounts properties", () => {
   it("finds every account of a remade item, under new ids and any order", () => {
     fc.assert(
       fc.property(
-        accountsArbitrary(3).chain((accounts) =>
+        accountsArbitrary(distinctive).chain((accounts) =>
           fc.tuple(fc.constant(accounts), shuffled(accounts), remade(accounts)),
         ),
         ([, stored, incoming]) => {
           const pairs = findSameAccounts(stored, incoming);
 
-          expect(pairs.map((pair) => pair.evidence)).toEqual(stored.map(() => "rows"));
+          expect(pairs.map((pair) => pair.evidence)).toEqual(stored.map(() => "proven"));
           expect(new Set(pairs.map((pair) => pair.storedKey)).size).toBe(stored.length);
           expect(new Set(pairs.map((pair) => pair.incomingKey)).size).toBe(stored.length);
         },
@@ -67,9 +78,9 @@ describe("findSameAccounts properties", () => {
     );
   });
 
-  it("never says rows of accounts whose amounts never meet", () => {
+  it("never says proven of accounts whose amounts never meet", () => {
     fc.assert(
-      fc.property(accountsArbitrary(0), accountsArbitrary(0), (stored, other) => {
+      fc.property(accountsArbitrary([]), accountsArbitrary([]), (stored, other) => {
         const incoming = other.map((account) => ({
           ...account,
           transactions: account.transactions.map((row) => ({
@@ -79,16 +90,34 @@ describe("findSameAccounts properties", () => {
           })),
         }));
 
-        expect(findSameAccounts(stored, incoming).some((pair) => pair.evidence === "rows")).toBe(
+        expect(findSameAccounts(stored, incoming).some((pair) => pair.evidence === "proven")).toBe(
           false,
         );
       }),
     );
   });
 
+  it("never says proven of accounts that only share one repeated amount", () => {
+    fc.assert(
+      fc.property(accountsArbitrary([]), accountsArbitrary([]), (stored, other) => {
+        const oneAmount = (account: StoredReconnectedAccount) => ({
+          ...account,
+          transactions: account.transactions.map((row) => ({ ...row, amountCentavos: 50000 })),
+        });
+        const incoming = other.map((account) => ({ ...account, key: `new-${account.key}` }));
+
+        expect(
+          findSameAccounts(stored.map(oneAmount), incoming.map(oneAmount)).some(
+            (pair) => pair.evidence === "proven",
+          ),
+        ).toBe(false);
+      }),
+    );
+  });
+
   it("is no evidence at all between same-named empty accounts with no balance", () => {
     fc.assert(
-      fc.property(accountsArbitrary(0), accountsArbitrary(0), (stored, incoming) => {
+      fc.property(accountsArbitrary([]), accountsArbitrary([]), (stored, incoming) => {
         const empty = (account: StoredReconnectedAccount) => ({ ...account, transactions: [] });
 
         expect(findSameAccounts(stored.map(empty), incoming.map(empty))).toEqual([]);

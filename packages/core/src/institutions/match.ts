@@ -169,6 +169,11 @@ function byCooperativeBrand(
   );
 }
 
+export function issuerCnpjOrNull(cnpj: string | null): string | null {
+  const digits = cnpj?.replace(/\D/g, "") ?? "";
+  return digits === "" || digits === NO_CNPJ ? null : cnpj;
+}
+
 // The issuer the provider names on an investment. A CNPJ identifies a legal
 // entity, so one that matches nobody is never overridden by a name, except a
 // cooperative system's. All zeros

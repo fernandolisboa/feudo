@@ -168,9 +168,36 @@ function assumedIssuerName({ isAssumed, institutionId }: PositionIssuer): string
   return isAssumed ? nameOf(institutionId) : null;
 }
 
+function assumedLabel(institution: string): string {
+  return interpolate(t.ranking.assumedIssuerLabel, "{institution}", institution);
+}
+
+// The connection's label may name a broker, so it is never shown as the bank
+// once the household or the provider points somewhere outside the list.
 function institutionLabel(row: ReservePositionRow, issuer: PositionIssuer): string {
-  const unlisted = hasUnlistedIssuer(issuer) ? row.issuerName : null;
-  return nameOf(issuer.institutionId) ?? unlisted ?? row.connectionLabel;
+  const name = nameOf(issuer.institutionId);
+  if (name !== null) return name;
+  if (issuer.source !== "label") return row.issuerName ?? t.ranking.otherInstitution;
+  if (issuer.isAssumed) {
+    return interpolate(t.ranking.connectionLabel, "{connection}", row.connectionLabel);
+  }
+  return row.connectionLabel;
+}
+
+function caveatedInstitutionLabel(row: ReservePositionRow, issuer: PositionIssuer): string {
+  const assumed = assumedIssuerName(issuer);
+  return assumed === null ? institutionLabel(row, issuer) : assumedLabel(assumed);
+}
+
+function excludedInstitutionLabel(
+  row: ReservePositionRow,
+  issuer: PositionIssuer,
+  { exclusions }: PlacementEvaluation,
+): string {
+  // The limit reason already says which issuer was assumed.
+  return exclusions.includes("fgc_limit_reached")
+    ? institutionLabel(row, issuer)
+    : caveatedInstitutionLabel(row, issuer);
 }
 
 function assuming(label: string, institution: string | null): string {
@@ -179,21 +206,27 @@ function assuming(label: string, institution: string | null): string {
     : `${label}, ${interpolate(t.ranking.assumedIssuer, "{institution}", institution)}`;
 }
 
+type FundGuarantee = Extract<PositionGuarantee, { kind: "fgc" | "fgcoop" }>;
+
+function minimumReason({ kind, holderKnown }: FundGuarantee): string {
+  return holderKnown ? t.ranking.othersUnknown[kind] : t.ranking.holderUnknown;
+}
+
 function guaranteeLabel(guarantee: PositionGuarantee, assumed: string | null): string {
   switch (guarantee.kind) {
     case "fgc":
     case "fgcoop": {
-      const template = guarantee.holderKnown
-        ? t.ranking[guarantee.kind]
-        : t.ranking.atLeast[guarantee.kind];
+      const template = guarantee.headroomIsMinimum
+        ? t.ranking.atLeast[guarantee.kind]
+        : t.ranking[guarantee.kind];
       const covered = assuming(
         interpolate(template, "{amount}", money(guarantee.headroomCentavos)),
         assumed,
       );
-      if (guarantee.holderKnown) {
+      if (!guarantee.headroomIsMinimum) {
         return covered;
       }
-      return `${covered}${assumed === null ? "," : ";"} ${t.ranking.holderUnknown}`;
+      return `${covered}${assumed === null ? "," : ";"} ${minimumReason(guarantee)}`;
     }
     case "sovereign":
       return t.ranking.sovereign;
@@ -202,33 +235,49 @@ function guaranteeLabel(guarantee: PositionGuarantee, assumed: string | null): s
   }
 }
 
-function limitReachedLabel(guarantee: PositionGuarantee, assumed: string | null): string {
-  const fund = guarantee.kind === "fgcoop" ? "fgcoop" : "fgc";
-  const certain =
-    (guarantee.kind === "fgc" || guarantee.kind === "fgcoop") && guarantee.limitCertainlyReached;
-  const reason = certain ? t.ranking.limitReached[fund] : t.ranking.limitMayBeReached[fund];
-  return assuming(reason, assumed);
+function limitReason(guarantee: PositionGuarantee): string {
+  switch (guarantee.kind) {
+    case "fgc":
+    case "fgcoop":
+      if (guarantee.limitCertainlyReached) return t.ranking.limitReached[guarantee.kind];
+      return guarantee.holderKnown
+        ? t.ranking.limitMayBeReachedByOthers[guarantee.kind]
+        : t.ranking.limitMayBeReached[guarantee.kind];
+    case "sovereign":
+    case "none":
+      return "";
+  }
 }
 
 function reasonLabel(
   reason: ExclusionReason,
   issuer: PositionIssuer,
-  guarantee: PositionGuarantee,
+  { guarantee, product }: PlacementEvaluation,
 ): string {
   if (reason === "fgc_limit_reached") {
-    return limitReachedLabel(guarantee, assumedIssuerName(issuer));
+    return assuming(limitReason(guarantee), assumedIssuerName(issuer));
   }
-  if (reason === "institution_unknown" && hasUnlistedIssuer(issuer)) {
-    return t.ranking.reasons.issuer_unlisted;
+  if (reason === "institution_unknown") {
+    if (hasUnlistedIssuer(issuer)) return t.ranking.reasons.issuer_unlisted;
+    if (issuer.source === "household") {
+      return RESERVE_PRODUCTS[product].guarantee === "deposit"
+        ? t.ranking.reasons.institution_outside_list
+        : t.ranking.reasons.issuer_outside_list;
+    }
   }
   return t.ranking.reasons[reason];
 }
 
-function reasonsLabel(
-  issuer: PositionIssuer,
-  { exclusions, guarantee }: PlacementEvaluation,
-): string {
-  return exclusions.map((reason) => reasonLabel(reason, issuer, guarantee)).join("; ");
+function reasonsLabel(issuer: PositionIssuer, evaluation: PlacementEvaluation): string {
+  return evaluation.exclusions.map((reason) => reasonLabel(reason, issuer, evaluation)).join("; ");
+}
+
+function automaticInstitutionName({
+  automaticInstitutionId,
+  automaticIsAssumed,
+}: PositionIssuer): string | null {
+  const name = nameOf(automaticInstitutionId);
+  return name !== null && automaticIsAssumed ? assumedLabel(name) : name;
 }
 
 function markEdit(
@@ -243,7 +292,7 @@ function markEdit(
     institutionChoice: row.institutionId ?? "auto",
     asksLiquidity: product.liquidity === "household",
     asksInstitution: product.guarantee === "deposit" || product.guarantee === "issued",
-    automaticInstitutionName: nameOf(issuer.automaticInstitutionId),
+    automaticInstitutionName: automaticInstitutionName(issuer),
   };
 }
 
@@ -327,7 +376,7 @@ export function buildPlacementViews(
       {
         accountId: row.accountId,
         name: row.name,
-        institutionLabel: institutionLabel(row, issuer),
+        institutionLabel: caveatedInstitutionLabel(row, issuer),
         balanceLabel: money(row.balanceCentavos, row.currency),
         liquidityLabel: liquidityLabel(evaluation.liquidity),
         liquidityUnknown: evaluation.liquidity === "unknown",
@@ -365,7 +414,7 @@ export function buildPlacementViews(
               {
                 accountId: entry.row.accountId,
                 name: entry.row.name,
-                institutionLabel: institutionLabel(entry.row, entry.issuer),
+                institutionLabel: excludedInstitutionLabel(entry.row, entry.issuer, evaluation),
                 reasonsLabel: reasonsLabel(entry.issuer, evaluation),
               },
             ]

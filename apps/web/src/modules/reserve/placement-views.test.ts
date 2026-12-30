@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { HolderEvidence, ReserveMarketRates } from "@feudo/core";
 
+import { reserveAnalysisFacts } from "./analysis-facts";
+import type { ReservePageProps } from "./page-props";
+
 import {
   buildCoverageTile,
   buildCoverageView,
@@ -94,7 +97,7 @@ describe("buildPlacementViews", () => {
       {
         accountId: "lci",
         name: "LCI 92% CDI",
-        institutionLabel: "Inter",
+        institutionLabel: "Inter (emissor presumido)",
         reasonsLabel: t.ranking.reasons.liquidity_unknown,
       },
     ]);
@@ -140,7 +143,7 @@ describe("buildPlacementViews", () => {
       institutionChoice: "auto",
       asksLiquidity: true,
       asksInstitution: true,
-      automaticInstitutionName: "Inter",
+      automaticInstitutionName: "Inter (emissor presumido)",
     });
     expect(positions[2]?.edit).toMatchObject({
       asksLiquidity: false,
@@ -304,11 +307,11 @@ describe("the issuer of a bank-issued instrument", () => {
 
   it("is the household's pick, then the provider's issuer, then the connection label", () => {
     expect(institutionOf({ ...btg, institutionId: "inter" })).toBe("Inter");
-    expect(institutionOf({ ...btg, institutionId: "unlisted" })).toBe("XP Investimentos");
+    expect(institutionOf({ ...btg, institutionId: "unlisted" })).toBe("BANCO BTG PACTUAL S.A.");
     expect(institutionOf(btg)).toBe("BTG Pactual");
-    expect(institutionOf(brokered)).toBe("XP");
+    expect(institutionOf(brokered)).toBe("XP (emissor presumido)");
     expect(viewsOf({ ...btg, institutionId: "unlisted" }).ranking.excluded[0]?.reasonsLabel).toBe(
-      t.ranking.reasons.institution_unknown,
+      "emissor fora da lista do Feudo, cobertura não conferida",
     );
   });
 
@@ -372,7 +375,9 @@ describe("a position whose holder is unknown", () => {
   });
 
   it("is the holder of the only accounts the same user connected", () => {
-    const evidence = [{ connectionId: "bank", userId: "user", holderDocumentHash: "holder" }];
+    const evidence = [
+      { connectionId: "bank", userId: "user", holderDocumentHash: "holder", isCompany: false },
+    ];
     expect(guaranteeOf(anonymous, evidence)).toBe("FGC: ainda cabem R$\u00a0239.749,25");
   });
 
@@ -396,5 +401,162 @@ describe("a position whose holder is unknown", () => {
     expect(ranking.excluded[0]?.reasonsLabel).toBe(
       "limite do FGC atingido para este titular, supondo emissão de Inter",
     );
+  });
+});
+
+describe("a headroom that is only a minimum for a known holder", () => {
+  const known = { ...CDB, issuerCnpj: "30306294000145" };
+  const unknown = {
+    ...known,
+    accountId: "anon",
+    connectionId: "other",
+    connectionUserId: "other",
+    holderDocumentHash: null,
+  };
+  const rowOf = (rows: ReservePositionRow[]) => {
+    const { ranking } = buildPlacementViews(rows, RATES, TODAY, []);
+    return [...ranking.top, ...ranking.excluded].find((entry) => entry.accountId === "cdb");
+  };
+
+  it("says at least, and why", () => {
+    expect(rowOf([known, unknown])).toMatchObject({
+      guaranteeLabel:
+        "FGC: ainda cabem pelo menos R$\u00a0229.498,50, há aplicação sem titular informado no mesmo banco",
+    });
+  });
+
+  it("says both why and that the issuer is assumed", () => {
+    expect(
+      rowOf([
+        { ...known, issuerCnpj: null },
+        { ...unknown, issuerCnpj: null },
+      ]),
+    ).toMatchObject({
+      guaranteeLabel:
+        "FGC: ainda cabem pelo menos R$\u00a0229.498,50, supondo emissão de Inter; há aplicação sem titular informado no mesmo banco",
+    });
+  });
+
+  it("names the cooperative under FGCoop", () => {
+    expect(
+      rowOf([
+        { ...known, institutionId: "sicoob" },
+        { ...unknown, institutionId: "sicoob" },
+      ]),
+    ).toMatchObject({
+      guaranteeLabel:
+        "FGCoop: ainda cabem pelo menos R$\u00a0229.498,50, há aplicação sem titular informado na mesma cooperativa",
+    });
+  });
+
+  it("says the limit may be reached because of the other position", () => {
+    expect(rowOf([known, { ...unknown, balanceCentavos: 30_000_000 }])).toMatchObject({
+      reasonsLabel:
+        "o limite do FGC pode estar atingido: há aplicação sem titular informado no mesmo banco",
+    });
+  });
+
+  it("reaches the AI facts as a minimum", () => {
+    const { positions, ranking } = buildPlacementViews([known, unknown], RATES, TODAY, []);
+    const facts = reserveAnalysisFacts({
+      hasAccounts: true,
+      multiple: 6,
+      tiles: null,
+      awaitingSinceLabel: null,
+      positions,
+      ranking,
+    } as unknown as ReservePageProps);
+
+    expect(facts.find((fact) => fact.key === "reserve.ranking.1")?.value).toContain(
+      "FGC: ainda cabem pelo menos R$\u00a0229.498,50",
+    );
+  });
+});
+
+describe("a LIG", () => {
+  const { positions, ranking } = buildPlacementViews(
+    [{ ...LCI, accountId: "lig", productType: "LIG", liquidity: "daily", isReserve: false }],
+    RATES,
+    TODAY,
+    [],
+  );
+
+  it("is left out as not covered, keeping its tax and yield", () => {
+    expect(ranking.top).toEqual([]);
+    expect(ranking.excluded[0]?.reasonsLabel).toBe(t.ranking.reasons.not_covered);
+    expect(positions[0]).toMatchObject({
+      institutionLabel: "Inter (emissor presumido)",
+      taxLabel: t.tax.exempt,
+      realYieldLabel: "8% a.a.",
+      advice: null,
+    });
+    expect(positions[0]?.edit.asksInstitution).toBe(false);
+  });
+});
+
+describe("an issuer the household picked as outside the list", () => {
+  const picked = { ...CDB, institutionId: "unlisted", connectionLabel: "XP Investimentos" };
+  const viewsOf = (position: ReservePositionRow) => {
+    const { positions, ranking } = buildPlacementViews([position], RATES, TODAY, []);
+    return [positions[0]?.institutionLabel, ranking.excluded[0]?.reasonsLabel];
+  };
+
+  it("never names the broker as the bank, nor asks for the same choice again", () => {
+    expect(viewsOf(picked)).toEqual([
+      "Outra instituição",
+      "emissor fora da lista do Feudo, cobertura não conferida",
+    ]);
+    expect(viewsOf({ ...picked, connectionLabel: "MeuPluggy" })[1]).toBe(
+      "emissor fora da lista do Feudo, cobertura não conferida",
+    );
+    expect(viewsOf({ ...picked, issuerName: "Banco Desconhecido S.A." })[0]).toBe(
+      "Banco Desconhecido S.A.",
+    );
+  });
+
+  it("speaks of the institution for a deposit", () => {
+    expect(viewsOf({ ...picked, type: "checking", productType: null, liquidity: null })).toEqual([
+      "Outra instituição",
+      "instituição fora da lista do Feudo, cobertura não conferida",
+    ]);
+  });
+});
+
+describe("a bank shown from the connection label alone", () => {
+  const brokered = { ...CDB, connectionLabel: "XP Investimentos" };
+  const excludedOf = (position: ReservePositionRow) =>
+    buildPlacementViews([position], RATES, TODAY, []).ranking.excluded[0];
+
+  it("is said to be assumed on a left-out row", () => {
+    expect(excludedOf({ ...brokered, liquidity: null })?.institutionLabel).toBe(
+      "XP (emissor presumido)",
+    );
+  });
+
+  it("is not said twice when the reason already says it", () => {
+    expect(excludedOf({ ...brokered, balanceCentavos: 30_000_000 })).toMatchObject({
+      institutionLabel: "XP",
+      reasonsLabel: "limite do FGC atingido para este titular, supondo emissão de XP",
+    });
+  });
+
+  it("is named as the connection when it matches no institution", () => {
+    expect(excludedOf({ ...brokered, connectionLabel: "MeuPluggy" })).toMatchObject({
+      institutionLabel: "MeuPluggy (conexão)",
+      reasonsLabel: t.ranking.reasons.institution_unknown,
+    });
+  });
+
+  it("is what an all-zero CNPJ with no name leaves", () => {
+    expect(
+      excludedOf({ ...brokered, issuerCnpj: "00000000000000", liquidity: null })?.institutionLabel,
+    ).toBe("XP (emissor presumido)");
+  });
+
+  it("is not used for a CNPJ outside the list that came without a name", () => {
+    expect(excludedOf({ ...brokered, issuerCnpj: "11222333000181" })).toMatchObject({
+      institutionLabel: "Outra instituição",
+      reasonsLabel: t.ranking.reasons.issuer_unlisted,
+    });
   });
 });

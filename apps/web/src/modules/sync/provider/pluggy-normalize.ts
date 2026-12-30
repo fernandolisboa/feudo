@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 import { decimalToCentavos, InvalidPercentStringError, parsePercentToRatePpm } from "@feudo/core";
 
-import type { DocumentHasher } from "../document-hash";
+import { isCompanyDocument, type DocumentHasher } from "../document-hash";
 import type {
   AccountType,
   NormalizedAccount,
@@ -123,6 +123,7 @@ export function normalizeAccount(
       balanceCentavos: decimalToCentavos(account.balance),
       currency: currencyOf(account.currencyCode),
       holderDocumentHash: hashOrNull(hasher, account.taxNumber),
+      holderIsCompany: isCompanyDocument(account.taxNumber),
       ratePpm: null,
       spreadPpm: null,
       rateType: null,
@@ -221,6 +222,7 @@ export function normalizeInvestment(investment: PluggyInvestment): NormalizedAcc
       balanceCentavos: decimalToCentavos(investment.balance),
       currency: currencyOf(investment.currencyCode),
       holderDocumentHash: null,
+      holderIsCompany: false,
       ...ratesOf(investment, rateType),
       rateType,
       dueDate: isoDateOnly(investment.dueDate),

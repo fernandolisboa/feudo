@@ -1,18 +1,20 @@
 import {
-  agrees,
   compare,
-  ENOUGH_ROWS_ALONE,
-  holderCompatible,
   holdsTransactions,
-  ruledOutByRows,
+  incomingAgrees,
   sameAttributes,
+  closeMoney,
+  sameMoney,
   sameKind,
+  sharesARow,
+  sharesDistinctiveRows,
+  storedAgrees,
   type Candidate,
   type ReconnectedAccount,
   type StoredReconnectedAccount,
 } from "./account-evidence";
 
-export type SameAccountEvidence = "rows" | "attributes";
+export type SameAccountEvidence = "proven" | "possible";
 
 export type SameAccountPair = {
   storedKey: string;
@@ -20,36 +22,34 @@ export type SameAccountPair = {
   evidence: SameAccountEvidence;
 };
 
-// The holder is left out: a joint account can come back under either one.
-function sharesRows(candidate: Candidate): boolean {
+const rowsAgree = (candidate: Candidate) => storedAgrees(candidate) && incomingAgrees(candidate);
+
+// The holder is left out of both: each person's copy of a joint account carries
+// that person's document.
+function isProven(candidate: Candidate): boolean {
   return (
-    holdsTransactions(candidate.stored) &&
-    candidate.transactions.length >= ENOUGH_ROWS_ALONE &&
-    agrees(candidate)
+    holdsTransactions(candidate.stored) && rowsAgree(candidate) && sharesDistinctiveRows(candidate)
   );
 }
 
-const sameBalance = ({ stored, incoming }: Candidate) =>
-  stored.balanceCentavos !== 0 && stored.balanceCentavos === incoming.balanceCentavos;
-
-function looksAlike(candidate: Candidate): boolean {
-  const { stored, transactions } = candidate;
-  const datedInvestment =
-    stored.type === "investment" && (stored.dueDate !== null || stored.acquisitionDate !== null);
-  return (
-    !stored.closed &&
-    holderCompatible(candidate) &&
-    sameAttributes(candidate) &&
-    !ruledOutByRows(candidate) &&
-    (sameBalance(candidate) || datedInvestment || transactions.length > 0)
-  );
+function isPossible(candidate: Candidate): boolean {
+  const { stored, plausible } = candidate;
+  if (stored.closed || !rowsAgree(candidate)) {
+    return false;
+  }
+  const sameInvestment =
+    stored.type === "investment" &&
+    (stored.dueDate !== null || stored.acquisitionDate !== null || closeMoney(candidate));
+  return sameAttributes(candidate)
+    ? sameMoney(candidate) || sameInvestment || plausible.length > 0
+    : sameMoney(candidate) && sharesARow(candidate);
 }
 
 function byStrength(a: Candidate, b: Candidate): number {
   return (
     Number(a.stored.closed) - Number(b.stored.closed) ||
-    b.transactions.length - a.transactions.length ||
-    Number(sameBalance(b)) - Number(sameBalance(a)) ||
+    b.plausible.length - a.plausible.length ||
+    Number(sameMoney(b)) - Number(sameMoney(a)) ||
     Number(sameAttributes(b)) - Number(sameAttributes(a)) ||
     a.missing.length - b.missing.length
   );
@@ -59,17 +59,22 @@ function byStrength(a: Candidate, b: Candidate): number {
 export function findSameAccounts(
   stored: readonly StoredReconnectedAccount[],
   incoming: readonly ReconnectedAccount[],
+  knownApart: (storedKey: string, incomingKey: string) => boolean = () => false,
 ): SameAccountPair[] {
   const candidates = stored
-    .flatMap((old) => incoming.map((fresh) => compare(old, fresh)))
+    .flatMap((old) =>
+      incoming
+        .filter((fresh) => !knownApart(old.key, fresh.key))
+        .map((fresh) => compare(old, fresh)),
+    )
     .filter(sameKind)
     .sort(byStrength);
   const takenStored = new Set<string>();
   const takenIncoming = new Set<string>();
   const pairs: SameAccountPair[] = [];
   const passes: [SameAccountEvidence, (candidate: Candidate) => boolean][] = [
-    ["rows", sharesRows],
-    ["attributes", looksAlike],
+    ["proven", isProven],
+    ["possible", isPossible],
   ];
   for (const [evidence, holds] of passes) {
     for (const candidate of candidates.filter(holds)) {

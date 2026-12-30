@@ -1,10 +1,12 @@
 import { formatShortDateTime } from "@/lib/format-date";
-import { interpolate } from "@/lib/interpolate";
+import { interpolate, interpolateAll } from "@/lib/interpolate";
 
 import type { HouseholdSummary } from "@/modules/households";
 
-import type { ConnectionSummary, OwnedAccount } from "../repository";
+import { copyKind } from "../copy-kind";
+import type { ConnectionSummary, HeldOutAccount, OwnedAccount } from "../repository";
 import { AddConnectionDialog } from "./add-connection-dialog";
+import { CountHeldAccountButton } from "./count-held-account-button";
 import { DeleteConnectionDialog } from "./delete-connection-dialog";
 import { MoveAccountDialog } from "./move-account-dialog";
 import { RemoveCredentialsDialog } from "./remove-credentials-dialog";
@@ -114,6 +116,15 @@ function accountsCountText(count: number): string {
     : interpolate(t.connections.accountsCount, "{count}", String(count));
 }
 
+function heldOutText({ householdName, sameAs }: HeldOutAccount): string {
+  const { accountHeldOut } = t.connections;
+  return interpolateAll(sameAs ? accountHeldOut[copyKind(sameAs)] : accountHeldOut.unknown, {
+    household: householdName,
+    person: sameAs?.personName ?? "",
+    institution: sameAs?.institutionName ?? "",
+  });
+}
+
 function ConnectionAccounts({
   accounts,
   ownHouseholds,
@@ -128,7 +139,8 @@ function ConnectionAccounts({
     <ul className="mt-1 flex flex-col">
       {accounts.map((account) => {
         const destinations = ownHouseholds.filter(
-          (household) => household.id !== account.householdId,
+          (household) =>
+            household.id !== account.householdId && household.id !== account.heldOut?.householdId,
         );
         return (
           <li key={account.id} className="flex flex-wrap items-center gap-x-2 text-xs">
@@ -142,8 +154,13 @@ function ConnectionAccounts({
                 )}
               </span>
             ) : (
-              <span className="text-warning">{t.connections.accountUnassigned}</span>
+              <span className="text-warning">
+                {account.heldOut ? heldOutText(account.heldOut) : t.connections.accountUnassigned}
+              </span>
             )}
+            {account.heldOut ? (
+              <CountHeldAccountButton accountId={account.id} accountName={account.name} />
+            ) : null}
             {destinations.length > 0 ? (
               <MoveAccountDialog
                 accountId={account.id}

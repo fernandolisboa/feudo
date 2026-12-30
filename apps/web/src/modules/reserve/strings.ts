@@ -105,6 +105,13 @@ const en = {
     },
     assumedIssuer: "assuming {institution} issued it",
     holderUnknown: "holder not informed",
+    othersUnknown: {
+      fgc: "an investment at the same bank has no holder informed",
+      fgcoop: "an investment at the same cooperative has no holder informed",
+    },
+    assumedIssuerLabel: "{institution} (assumed issuer)",
+    connectionLabel: "{connection} (connection)",
+    otherInstitution: "Another institution",
     limitReached: {
       fgc: "FGC limit reached for this holder",
       fgcoop: "FGCoop limit reached for this holder",
@@ -112,6 +119,11 @@ const en = {
     limitMayBeReached: {
       fgc: "FGC limit may be reached: holder not informed",
       fgcoop: "FGCoop limit may be reached: holder not informed",
+    },
+    limitMayBeReachedByOthers: {
+      fgc: "FGC limit may be reached: an investment at the same bank has no holder informed",
+      fgcoop:
+        "FGCoop limit may be reached: an investment at the same cooperative has no holder informed",
     },
     sovereign: "Tesouro Nacional",
     empty: "No account or investment passes the filter yet.",
@@ -130,6 +142,8 @@ const en = {
       payment_institution_balance: "balance at a payment institution, no FGC",
       institution_unknown: "institution not identified: pick it in Adjust",
       issuer_unlisted: "issuer not in Feudo's list: pick it in Adjust",
+      issuer_outside_list: "issuer not in Feudo's list, coverage not checked",
+      institution_outside_list: "institution not in Feudo's list, coverage not checked",
       rate_unknown: "rate unknown",
       market_data_unavailable: "Central Bank indicators unavailable",
     },
@@ -182,6 +196,7 @@ const en = {
     lc: "LC",
     lci: "LCI",
     lca: "LCA",
+    lcd: "LCD",
     lig: "LIG",
     tesouro_selic: "Tesouro Selic",
     other_treasury: "Other Tesouro bond",
@@ -315,6 +330,13 @@ const ptBR = {
     },
     assumedIssuer: "supondo emissão de {institution}",
     holderUnknown: "titular não informado",
+    othersUnknown: {
+      fgc: "há aplicação sem titular informado no mesmo banco",
+      fgcoop: "há aplicação sem titular informado na mesma cooperativa",
+    },
+    assumedIssuerLabel: "{institution} (emissor presumido)",
+    connectionLabel: "{connection} (conexão)",
+    otherInstitution: "Outra instituição",
     limitReached: {
       fgc: "limite do FGC atingido para este titular",
       fgcoop: "limite do FGCoop atingido para este titular",
@@ -322,6 +344,11 @@ const ptBR = {
     limitMayBeReached: {
       fgc: "o limite do FGC pode estar atingido: titular não informado",
       fgcoop: "o limite do FGCoop pode estar atingido: titular não informado",
+    },
+    limitMayBeReachedByOthers: {
+      fgc: "o limite do FGC pode estar atingido: há aplicação sem titular informado no mesmo banco",
+      fgcoop:
+        "o limite do FGCoop pode estar atingido: há aplicação sem titular informado na mesma cooperativa",
     },
     sovereign: "Tesouro Nacional",
     empty: "Nenhuma conta ou investimento passa pelo filtro ainda.",
@@ -340,6 +367,8 @@ const ptBR = {
       payment_institution_balance: "saldo em instituição de pagamento, sem FGC",
       institution_unknown: "instituição não identificada: escolha em Ajustar",
       issuer_unlisted: "emissor fora da lista do Feudo: escolha em Ajustar",
+      issuer_outside_list: "emissor fora da lista do Feudo, cobertura não conferida",
+      institution_outside_list: "instituição fora da lista do Feudo, cobertura não conferida",
       rate_unknown: "taxa desconhecida",
       market_data_unavailable: "indicadores do Banco Central indisponíveis",
     },
@@ -392,6 +421,7 @@ const ptBR = {
     lc: "LC",
     lci: "LCI",
     lca: "LCA",
+    lcd: "LCD",
     lig: "LIG",
     tesouro_selic: "Tesouro Selic",
     other_treasury: "Outro título do Tesouro",

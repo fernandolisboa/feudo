@@ -4,8 +4,13 @@ import { resolveHolderHash, type HolderEvidence } from "./holder";
 
 const POSITION = { holderDocumentHash: null, connectionId: "broker", connectionUserId: "user-1" };
 
-function evidence(connectionId: string, userId: string, hash: string | null): HolderEvidence {
-  return { connectionId, userId, holderDocumentHash: hash };
+function evidence(
+  connectionId: string,
+  userId: string,
+  hash: string | null,
+  isCompany = false,
+): HolderEvidence {
+  return { connectionId, userId, holderDocumentHash: hash, isCompany };
 }
 
 describe("resolveHolderHash", () => {
@@ -38,6 +43,15 @@ describe("resolveHolderHash", () => {
     ).toBe("a");
   });
 
+  it("passes over a company the same user also connected", () => {
+    expect(
+      resolveHolderHash(POSITION, [
+        evidence("company-bank", "user-1", "cnpj", true),
+        evidence("bank", "user-1", "a"),
+      ]),
+    ).toBe("a");
+  });
+
   it.each([
     ["no evidence at all", []],
     [
@@ -49,6 +63,12 @@ describe("resolveHolderHash", () => {
       [evidence("bank", "user-1", "a"), evidence("other-bank", "user-1", "b")],
     ],
     ["only another user's hash", [evidence("bank", "user-2", "b")]],
+    ["only a company's hash on the connection", [evidence("broker", "user-1", "cnpj", true)]],
+    ["only a company's hash elsewhere", [evidence("bank", "user-1", "cnpj", true)]],
+    [
+      "a person's and a company's account on the connection",
+      [evidence("broker", "user-1", "a"), evidence("broker", "user-1", "cnpj", true)],
+    ],
   ])("is unknown with %s", (_case, rows) => {
     expect(resolveHolderHash(POSITION, rows)).toBeNull();
   });

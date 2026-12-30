@@ -19,6 +19,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import {
   MAX_REPLACEMENT_DATE_GAP_DAYS,
@@ -40,6 +41,7 @@ import {
   manualSyncTrigger,
   providerAuthAttempt,
   providerCredential,
+  separateAccountPair,
 } from "./schema";
 
 import type { DatabaseOrTransaction } from "@/platform/db/client";
@@ -109,12 +111,22 @@ export type OwnedAccount = {
   type: AccountType;
   householdId: string | null;
   householdName: string | null;
+  heldOut: HeldOutAccount | null;
+};
+
+export type HeldOutAccount = {
+  householdId: string;
+  householdName: string;
+  sameAs: { institutionName: string; personName: string; isOwn: boolean; closed: boolean } | null;
 };
 
 export type MoveAccountResult = "ok" | "not_found";
 
 export type ComparableAccount = {
   account: StoredReconnectedAccount;
+  providerAccountId: string;
+  connectionId: string;
+  sameAsAccountId: string | null;
   institutionName: string;
   connectedByUserId: string;
   connectedByName: string;
@@ -164,6 +176,7 @@ async function readStoredAccounts(
       amountCentavos: bankTransaction.amountCentavos,
       currency: bankTransaction.currency,
       date: bankTransaction.date,
+      occurredAt: bankTransaction.occurredAt,
       description: bankTransaction.description,
     })
     .from(bankTransaction)
@@ -182,6 +195,9 @@ async function readStoredAccounts(
     institutionName,
     connectedByUserId,
     connectedByName,
+    providerAccountId: stored.providerAccountId,
+    connectionId: stored.connectionId,
+    sameAsAccountId: stored.sameAsAccountId,
     account: {
       key: keyOf(stored),
       type: stored.type,
@@ -523,7 +539,7 @@ export function createSyncUserRepository(scope: UserScope) {
       db: Database,
       connectionId: string,
       accounts: NormalizedAccount[],
-      options: { syncedAt: Date; unassigned?: ReadonlySet<string> },
+      options: { syncedAt: Date },
     ): Promise<number> {
       await requireOwnedConnection(db, connectionId);
       // One statement cannot touch the same conflict target twice, and a
@@ -551,9 +567,7 @@ export function createSyncUserRepository(scope: UserScope) {
           .values(
             unique.map((account) => ({
               connectionId,
-              householdId: options.unassigned?.has(account.providerAccountId)
-                ? null
-                : (assigned?.householdId ?? null),
+              householdId: assigned?.householdId ?? null,
               providerAccountId: account.providerAccountId,
               type: account.type,
               productType: account.productType,
@@ -561,6 +575,7 @@ export function createSyncUserRepository(scope: UserScope) {
               balanceCentavos: account.balanceCentavos,
               currency: account.currency,
               holderDocumentHash: account.holderDocumentHash,
+              holderIsCompany: account.holderIsCompany,
               ratePpm: account.ratePpm,
               spreadPpm: account.spreadPpm,
               rateType: account.rateType,
@@ -580,6 +595,7 @@ export function createSyncUserRepository(scope: UserScope) {
               balanceCentavos: sql`excluded.balance_centavos`,
               currency: sql`excluded.currency`,
               holderDocumentHash: sql`excluded.holder_document_hash`,
+              holderIsCompany: sql`excluded.holder_is_company`,
               ratePpm: sql`excluded.rate_ppm`,
               spreadPpm: sql`excluded.spread_ppm`,
               rateType: sql`excluded.rate_type`,
@@ -888,7 +904,11 @@ export function createSyncUserRepository(scope: UserScope) {
     },
 
     async listOwnedAccounts(db: Database): Promise<OwnedAccount[]> {
-      return db
+      const heldOutHousehold = alias(organization, "held_out_household");
+      const counted = alias(bankAccount, "counted_account");
+      const countedConnection = alias(bankConnection, "counted_connection");
+      const countedOwner = alias(user, "counted_owner");
+      const rows = await db
         .select({
           id: bankAccount.id,
           connectionId: bankAccount.connectionId,
@@ -896,12 +916,102 @@ export function createSyncUserRepository(scope: UserScope) {
           type: bankAccount.type,
           householdId: bankAccount.householdId,
           householdName: organization.name,
+          heldOutHouseholdId: heldOutHousehold.id,
+          heldOutHouseholdName: heldOutHousehold.name,
+          countedClosedAt: counted.closedAt,
+          countedInstitutionName: countedConnection.institutionName,
+          countedPersonId: countedOwner.id,
+          countedPersonName: countedOwner.name,
         })
         .from(bankAccount)
         .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
         .leftJoin(organization, eq(organization.id, bankAccount.householdId))
+        .leftJoin(heldOutHousehold, eq(heldOutHousehold.id, bankAccount.heldOutHouseholdId))
+        .leftJoin(counted, eq(counted.id, bankAccount.sameAsAccountId))
+        // Another person's only while it is in the household this one is out of.
+        .leftJoin(
+          countedConnection,
+          and(
+            eq(countedConnection.id, counted.connectionId),
+            or(
+              eq(countedConnection.userId, scope.userId),
+              eq(counted.householdId, bankAccount.heldOutHouseholdId),
+            ),
+          ),
+        )
+        .leftJoin(countedOwner, eq(countedOwner.id, countedConnection.userId))
         .where(eq(bankConnection.userId, scope.userId))
         .orderBy(bankAccount.type, bankAccount.name);
+      return rows.map((row) => ({
+        id: row.id,
+        connectionId: row.connectionId,
+        name: row.name,
+        type: row.type,
+        householdId: row.householdId,
+        householdName: row.householdName,
+        heldOut:
+          row.heldOutHouseholdId === null || row.heldOutHouseholdName === null
+            ? null
+            : {
+                householdId: row.heldOutHouseholdId,
+                householdName: row.heldOutHouseholdName,
+                sameAs:
+                  row.countedInstitutionName !== null && row.countedPersonName !== null
+                    ? {
+                        institutionName: row.countedInstitutionName,
+                        personName: row.countedPersonName,
+                        isOwn: row.countedPersonId === scope.userId,
+                        closed: row.countedClosedAt !== null,
+                      }
+                    : null,
+              },
+      }));
+    },
+
+    // Locks the connection, the order a sync takes the two rows in.
+    // The caller holds the membership lock that built the scope.
+    async returnHeldOut(
+      db: Database,
+      accountId: string,
+      destination: HouseholdScope,
+    ): Promise<string | null> {
+      const [returned] = await db
+        .update(bankAccount)
+        .set({
+          householdId: destination.householdId,
+          heldOutHouseholdId: null,
+          sameAsAccountId: null,
+        })
+        .where(
+          and(
+            eq(bankAccount.id, accountId),
+            eq(bankAccount.heldOutHouseholdId, destination.householdId),
+            inArray(
+              bankAccount.connectionId,
+              db
+                .select({ id: bankConnection.id })
+                .from(bankConnection)
+                .where(eq(bankConnection.userId, scope.userId)),
+            ),
+          ),
+        )
+        .returning({ name: bankAccount.name });
+      return returned?.name ?? null;
+    },
+
+    async findHeldOut(
+      db: Database,
+      accountId: string,
+    ): Promise<{ householdId: string; sameAsAccountId: string | null } | undefined> {
+      const [held] = await db
+        .select({
+          householdId: bankAccount.heldOutHouseholdId,
+          sameAsAccountId: bankAccount.sameAsAccountId,
+        })
+        .from(bankAccount)
+        .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+        .where(and(eq(bankAccount.id, accountId), eq(bankConnection.userId, scope.userId)));
+      return held?.householdId ? { ...held, householdId: held.householdId } : undefined;
     },
 
     // The destination arrives as a scope, and households.lockMembershipScope
@@ -936,7 +1046,11 @@ export function createSyncUserRepository(scope: UserScope) {
       }
       await db
         .update(bankAccount)
-        .set({ householdId: destination.householdId })
+        .set({
+          householdId: destination.householdId,
+          heldOutHouseholdId: null,
+          sameAsAccountId: null,
+        })
         .where(and(eq(bankAccount.id, accountId), eq(bankAccount.connectionId, connection.id)));
       return "ok";
     },
@@ -957,8 +1071,11 @@ export function createSyncUserRepository(scope: UserScope) {
         .select({ defaultHouseholdId: bankConnection.defaultHouseholdId })
         .from(bankConnection)
         .where(owned);
-      if (current?.defaultHouseholdId) {
-        await lockMembershipScope(db, scope.userId, current.defaultHouseholdId);
+      if (current) {
+        await this.lockMemberships(db, [
+          ...(current.defaultHouseholdId ? [current.defaultHouseholdId] : []),
+          ...(await this.listAccountHouseholdIds(db, connectionId)),
+        ]);
       }
       const [locked] = await db
         .select({ providerItemId: bankConnection.providerItemId })
@@ -1016,13 +1133,40 @@ export function createSyncUserRepository(scope: UserScope) {
       );
     },
 
-    async listProviderAccountIds(db: Database, connectionId: string): Promise<Set<string>> {
+    async listAccountIdsByProvider(
+      db: Database,
+      connectionId: string,
+    ): Promise<Map<string, string>> {
       await requireOwnedConnection(db, connectionId);
       const rows = await db
-        .select({ providerAccountId: bankAccount.providerAccountId })
+        .select({ id: bankAccount.id, providerAccountId: bankAccount.providerAccountId })
         .from(bankAccount)
         .where(eq(bankAccount.connectionId, connectionId));
-      return new Set(rows.map((row) => row.providerAccountId));
+      return new Map(rows.map((row) => [row.providerAccountId, row.id]));
+    },
+
+    // Every household whose comparison a write of the connection can reach.
+    async listHouseholdIdsToCompare(db: Database, connectionId: string): Promise<string[]> {
+      await requireOwnedConnection(db, connectionId);
+      const accounts = await db
+        .select({ assigned: bankAccount.householdId, heldOut: bankAccount.heldOutHouseholdId })
+        .from(bankAccount)
+        .where(eq(bankAccount.connectionId, connectionId));
+      const ids = [
+        await this.findDefaultHouseholdId(db, connectionId),
+        ...accounts.flatMap((account) => [account.assigned, account.heldOut]),
+      ];
+      return [...new Set(ids.flatMap((id) => (id === null ? [] : [id])))].sort();
+    },
+
+    async listAccountHouseholdIds(db: Database, connectionId: string): Promise<string[]> {
+      await requireOwnedConnection(db, connectionId);
+      const rows = await db
+        .selectDistinct({ householdId: bankAccount.householdId })
+        .from(bankAccount)
+        .where(eq(bankAccount.connectionId, connectionId))
+        .orderBy(asc(bankAccount.householdId));
+      return rows.flatMap((row) => (row.householdId === null ? [] : [row.householdId]));
     },
 
     async findDefaultHouseholdId(db: Database, connectionId: string): Promise<string | null> {
@@ -1047,6 +1191,9 @@ export function createSyncUserRepository(scope: UserScope) {
     // instead of deadlocking. A household pending deletion counts too, since its
     // purge ends the membership.
     async lockMemberships(db: Database, householdIds: readonly string[]): Promise<void> {
+      if (householdIds.length === 0) {
+        return;
+      }
       await db
         .select({ id: member.id })
         .from(member)
@@ -1415,6 +1562,9 @@ export function createManualSyncQuotaRepository(scope: HouseholdScope) {
 
 export type AccountLabel = "individual" | "shared";
 
+const pairOf = (accountId: string, otherId: string): [string, string] =>
+  accountId < otherId ? [accountId, otherId] : [otherId, accountId];
+
 export type HouseholdAccount = {
   id: string;
   connectionId: string;
@@ -1455,20 +1605,172 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
       );
     },
 
+    // Oldest first.
     async listAccountsToCompare(
       db: Database,
-      comparison: AccountComparison & { excludingConnectionId: string },
+      comparison: {
+        since: string;
+        like?: AccountComparison["like"];
+        excludingConnectionId?: string;
+        accountIds?: readonly string[];
+      },
     ): Promise<ComparableAccount[]> {
       return readStoredAccounts(
         db,
         eq(bankAccount.householdId, scope.householdId),
         [
-          ne(bankAccount.connectionId, comparison.excludingConnectionId),
-          likeAccounts(comparison.like),
+          comparison.excludingConnectionId
+            ? ne(bankAccount.connectionId, comparison.excludingConnectionId)
+            : undefined,
+          comparison.like ? likeAccounts(comparison.like) : undefined,
+          comparison.accountIds ? inArray(bankAccount.id, [...comparison.accountIds]) : undefined,
         ],
         comparison.since,
         (account) => account.id,
       );
+    },
+
+    async listAccountIdsOldestFirst(
+      db: Database,
+      accountIds: readonly string[],
+    ): Promise<string[]> {
+      const rows = await db
+        .select({ id: bankAccount.id })
+        .from(bankAccount)
+        .where(
+          and(
+            inArray(bankAccount.id, [...accountIds]),
+            eq(bankAccount.householdId, scope.householdId),
+          ),
+        )
+        .orderBy(asc(bankAccount.createdAt), asc(bankAccount.providerAccountId));
+      return rows.map((row) => row.id);
+    },
+
+    // Open accounts of a kind another connection also brought here. For one
+    // connection: its open ones, and the others' it is to be compared with.
+    async listComparableAccountIds(db: Database, connectionId?: string): Promise<string[]> {
+      const other = alias(bankAccount, "other_account");
+      const rows = await db
+        .select({ id: bankAccount.id })
+        .from(bankAccount)
+        .where(
+          and(
+            eq(bankAccount.householdId, scope.householdId),
+            connectionId
+              ? or(isNull(bankAccount.closedAt), ne(bankAccount.connectionId, connectionId))
+              : isNull(bankAccount.closedAt),
+            exists(
+              db
+                .select({ id: other.id })
+                .from(other)
+                .where(
+                  and(
+                    eq(other.householdId, scope.householdId),
+                    connectionId
+                      ? or(
+                          and(eq(other.connectionId, connectionId), isNull(other.closedAt)),
+                          eq(bankAccount.connectionId, connectionId),
+                        )
+                      : isNull(other.closedAt),
+                    ne(other.connectionId, bankAccount.connectionId),
+                    eq(other.type, bankAccount.type),
+                    eq(other.currency, bankAccount.currency),
+                  ),
+                ),
+            ),
+          ),
+        );
+      return rows.map((row) => row.id);
+    },
+
+    // Locks the connection of an account of this household, whoever owns it, in
+    // the order its own sync does. False when the account is not here.
+    async lockConnectionOfAccount(db: Database, accountId: string): Promise<boolean> {
+      const here = and(
+        eq(bankAccount.id, accountId),
+        eq(bankAccount.householdId, scope.householdId),
+      );
+      const [owner] = await db
+        .select({ userId: bankConnection.userId, connectionId: bankConnection.id })
+        .from(bankAccount)
+        .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+        .where(here);
+      if (!owner || !(await lockMembershipScope(db, owner.userId, scope.householdId))) {
+        return false;
+      }
+      await db
+        .select({ id: bankConnection.id })
+        .from(bankConnection)
+        .where(eq(bankConnection.id, owner.connectionId))
+        .for("update");
+      return true;
+    },
+
+    async holdOut(db: Database, accountId: string, sameAsAccountId: string): Promise<boolean> {
+      const held = await db
+        .update(bankAccount)
+        .set({ householdId: null, heldOutHouseholdId: scope.householdId, sameAsAccountId })
+        .where(and(eq(bankAccount.id, accountId), eq(bankAccount.householdId, scope.householdId)))
+        .returning({ id: bankAccount.id });
+      return held.length > 0;
+    },
+
+    async listOtherCopies(
+      db: Database,
+      accountId: string,
+      sameAsAccountId: string,
+    ): Promise<string[]> {
+      const rows = await db
+        .select({ id: bankAccount.id })
+        .from(bankAccount)
+        .where(
+          and(
+            eq(bankAccount.heldOutHouseholdId, scope.householdId),
+            eq(bankAccount.sameAsAccountId, sameAsAccountId),
+            ne(bankAccount.id, accountId),
+          ),
+        );
+      return rows.map((row) => row.id);
+    },
+
+    async listSeparatePairs(
+      db: Database,
+    ): Promise<(accountId: string, otherId: string) => boolean> {
+      const rows = await db
+        .select({
+          first: separateAccountPair.firstAccountId,
+          second: separateAccountPair.secondAccountId,
+        })
+        .from(separateAccountPair)
+        .where(eq(separateAccountPair.householdId, scope.householdId));
+      const known = new Set(rows.map((row) => `${row.first} ${row.second}`));
+      return (accountId, otherId) => known.has(pairOf(accountId, otherId).join(" "));
+    },
+
+    // Only accounts in this household or held out of it.
+    async declareSeparate(db: Database, accountId: string, otherId: string): Promise<boolean> {
+      const [firstAccountId, secondAccountId] = pairOf(accountId, otherId);
+      const here = await db
+        .select({ id: bankAccount.id })
+        .from(bankAccount)
+        .where(
+          and(
+            inArray(bankAccount.id, [firstAccountId, secondAccountId]),
+            or(
+              eq(bankAccount.householdId, scope.householdId),
+              eq(bankAccount.heldOutHouseholdId, scope.householdId),
+            ),
+          ),
+        );
+      if (here.length !== 2) {
+        return false;
+      }
+      await db
+        .insert(separateAccountPair)
+        .values({ householdId: scope.householdId, firstAccountId, secondAccountId })
+        .onConflictDoNothing();
+      return true;
     },
 
     async list(db: Database): Promise<HouseholdAccount[]> {
