@@ -55,6 +55,74 @@ function couldReplace(later: ReplaceableTransaction, gone: ReplaceableTransactio
   );
 }
 
+function identityOf(row: ReplaceableTransaction): string {
+  return JSON.stringify([
+    row.accountId,
+    row.type,
+    row.amountCentavos,
+    row.currency,
+    row.date,
+    foldDescription(row.description),
+    row.counterpartDocumentHash,
+  ]);
+}
+
+const byId = (a: ReplaceableTransaction, b: ReplaceableTransaction) => (a.id < b.id ? -1 : 1);
+
+type Claim = { gone: ReplaceableTransaction; candidates: ReplaceableTransaction[] };
+
+// k removed rows that nothing tells apart, claiming the same k live ones that
+// nothing tells apart either and that nobody else claims: whichever takes which,
+// the household holds the same.
+function pairInterchangeable(
+  claims: readonly Claim[],
+  claimCounts: ReadonlyMap<string, number>,
+): ReplacedTransaction[] {
+  const olds = claims.map((claim) => claim.gone).sort(byId);
+  const news = [...(claims[0]?.candidates ?? [])].sort(byId);
+  const listed = new Set(news.map((row) => row.id));
+  const interchangeable =
+    news.length === olds.length &&
+    new Set(news.map(identityOf)).size === 1 &&
+    news.every((row) => claimCounts.get(row.id) === olds.length) &&
+    claims.every(
+      ({ candidates }) =>
+        candidates.length === news.length && candidates.every((row) => listed.has(row.id)),
+    );
+  return interchangeable
+    ? olds.flatMap((gone, index) => {
+        const later = news[index];
+        return later ? [{ removedId: gone.id, replacementId: later.id }] : [];
+      })
+    : [];
+}
+
+function replacementGroups(
+  removed: readonly ReplaceableTransaction[],
+  live: readonly ReplaceableTransaction[],
+  settled: ReadonlySet<string> = new Set(),
+): ReplacedTransaction[][] {
+  const claims = removed
+    .filter((gone) => !settled.has(gone.id))
+    .filter((gone) => !removed.some((later) => later.id !== gone.id && couldReplace(later, gone)))
+    .map((gone) => ({
+      gone,
+      candidates: live.filter((later) => !settled.has(later.id) && couldReplace(later, gone)),
+    }));
+  const claimCounts = new Map<string, number>();
+  for (const { candidates } of claims) {
+    for (const candidate of candidates) {
+      claimCounts.set(candidate.id, (claimCounts.get(candidate.id) ?? 0) + 1);
+    }
+  }
+  const groups = new Map<string, Claim[]>();
+  for (const claim of claims) {
+    const key = identityOf(claim.gone);
+    groups.set(key, [...(groups.get(key) ?? []), claim]);
+  }
+  return [...groups.values()].map((group) => pairInterchangeable(group, claimCounts));
+}
+
 // Which live row is each removed one under a new id. Any ambiguity, on either
 // side, is no pair. A removed row that another removed row already replaced is
 // out: in a chain A, B, C only B speaks for the transaction.
@@ -62,19 +130,34 @@ export function findReplacedTransactions(
   removed: readonly ReplaceableTransaction[],
   live: readonly ReplaceableTransaction[],
 ): ReplacedTransaction[] {
-  const claims = removed
-    .filter((gone) => !removed.some((later) => later.id !== gone.id && couldReplace(later, gone)))
-    .map((gone) => ({ gone, candidates: live.filter((later) => couldReplace(later, gone)) }));
-  const claimCounts = new Map<string, number>();
-  for (const { candidates } of claims) {
-    for (const candidate of candidates) {
-      claimCounts.set(candidate.id, (claimCounts.get(candidate.id) ?? 0) + 1);
-    }
+  return replacementGroups(removed, live).flat();
+}
+
+export type ReplacementRun = { removed: ReadonlySet<string>; arrived: ReadonlySet<string> };
+
+// A group counts whole when any of its pairs is new: identical rows replaced
+// over several runs only pair up when the last one arrives. A pair an earlier
+// run made is out, so a choice cleared on its replacement since stays cleared.
+export function findReplacementsToCarry(
+  removed: readonly ReplaceableTransaction[],
+  live: readonly ReplaceableTransaction[],
+  run: ReplacementRun,
+): ReplacedTransaction[] {
+  const madeBefore = findReplacedTransactions(
+    removed.filter((row) => !run.removed.has(row.id)),
+    [
+      ...live.filter((row) => !run.arrived.has(row.id)),
+      ...removed.filter((row) => run.removed.has(row.id)),
+    ],
+  );
+  const settled = new Set(madeBefore.flatMap((pair) => [pair.removedId, pair.replacementId]));
+  // Removed again in this run, it is what the next row replaces.
+  for (const id of run.removed) {
+    settled.delete(id);
   }
-  return claims.flatMap(({ gone, candidates }) => {
-    const [candidate, ...others] = candidates;
-    return candidate && others.length === 0 && claimCounts.get(candidate.id) === 1
-      ? [{ removedId: gone.id, replacementId: candidate.id }]
-      : [];
-  });
+  return replacementGroups(removed, live, settled)
+    .filter((group) =>
+      group.some((pair) => run.removed.has(pair.removedId) || run.arrived.has(pair.replacementId)),
+    )
+    .flat();
 }

@@ -17,6 +17,7 @@ import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
+import { useAnnouncedAction } from "@/ui/toast";
 
 import { replaceConnectionItemAction } from "../actions";
 import type { SyncFormState } from "../form-state";
@@ -38,7 +39,20 @@ export function ReplaceItemDialog(props: ReplaceItemDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>
+      <DialogTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={interpolate(
+              t.connections.replaceItemActionFor,
+              "{institution}",
+              props.institutionName,
+            )}
+          />
+        }
+      >
         {t.connections.replaceItemAction}
       </DialogTrigger>
       <DialogContent>
@@ -60,8 +74,9 @@ function ReplaceItemForm({
   onClose: (open: boolean) => void;
   holdWhile: (isPending: boolean) => void;
 }) {
+  const announcedReplace = useAnnouncedAction(replaceConnectionItem);
   const [state, formAction, isPending] = useActionState<SyncFormState, FormData>(
-    replaceConnectionItem,
+    announcedReplace,
     initialActionState,
   );
   useHoldDialog(holdWhile, isPending);

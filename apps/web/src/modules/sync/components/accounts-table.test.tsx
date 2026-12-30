@@ -241,11 +241,17 @@ describe("AccountsTable joint accounts", () => {
     await choose("Marcar como conjunta");
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await screen.findByRole("alert");
+    // "Cancelar" is ignored until the effect releasing the hold has run, which can be after the
+    // error is on screen. That effect also re-enables the X.
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Fechar" })).toHaveProperty("disabled", false);
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     await waitFor(() => {
-      expect(screen.queryByText("Não deu.")).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
     });
+    expect(screen.queryByText("Não deu.")).toBeNull();
 
     await choose("Marcar como conjunta");
     expect(screen.queryByText("Não deu.")).toBeNull();

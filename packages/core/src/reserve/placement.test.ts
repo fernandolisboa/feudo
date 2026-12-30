@@ -200,6 +200,8 @@ describe("rankReservePlacements", () => {
       kind: "fgc",
       institutionId: "inter",
       headroomCentavos: 25_000_000 - 1_025_075 - 400_000 - 200_000,
+      holderKnown: true,
+      limitCertainlyReached: false,
     });
     expect(byId(ranked, "tesouro").guarantee).toEqual({ kind: "sovereign" });
   });
@@ -243,22 +245,72 @@ describe("rankReservePlacements", () => {
     expect(result.ranked.map((entry) => entry.position.id)).toEqual(["other"]);
   });
 
-  it("does not pool positions without a holder document", () => {
-    const anonymous = position({
-      id: "anon-1",
-      productType: "CDB",
-      balanceCentavos: 20_000_000,
-      rateType: "fixed_annual",
-      ratePpm: 140_000,
-      institutionId: "itau",
-      liquidityMark: "daily",
-      holderDocumentHash: null,
-    });
-    const result = rankReservePlacements([anonymous, { ...anonymous, id: "anon-2" }], RATES, TODAY);
-    expect(result.ranked.map((entry) => entry.guarantee)).toEqual([
-      { kind: "fgc", institutionId: "itau", headroomCentavos: 5_000_000 },
-      { kind: "fgc", institutionId: "itau", headroomCentavos: 5_000_000 },
+  const anonymous = position({
+    id: "anon-1",
+    productType: "CDB",
+    balanceCentavos: 10_000_000,
+    rateType: "fixed_annual",
+    ratePpm: 140_000,
+    institutionId: "itau",
+    liquidityMark: "daily",
+    holderDocumentHash: null,
+  });
+  const fgc = (headroomCentavos: number, holderKnown: boolean, limitCertainlyReached = false) => ({
+    kind: "fgc",
+    institutionId: "itau",
+    headroomCentavos,
+    holderKnown,
+    limitCertainlyReached,
+  });
+  const guaranteesOf = (positions: ReservePositionInput[]) => {
+    const result = rankReservePlacements(positions, RATES, TODAY);
+    return new Map(
+      [...result.ranked, ...result.excluded].map((entry) => [entry.position.id, entry.guarantee]),
+    );
+  };
+
+  it("counts an unknown holder's position against every other unknown one", () => {
+    const guarantees = guaranteesOf([anonymous, { ...anonymous, id: "anon-2" }]);
+    expect(guarantees.get("anon-1")).toEqual(fgc(5_000_000, false));
+    expect(guarantees.get("anon-2")).toEqual(fgc(5_000_000, false));
+  });
+
+  it("counts unknown positions against every known holder", () => {
+    const known = { ...anonymous, id: "a", balanceCentavos: 6_000_000, holderDocumentHash: HOLDER };
+    const other = {
+      ...anonymous,
+      id: "b",
+      balanceCentavos: 1_000_000,
+      holderDocumentHash: OTHER_HOLDER,
+    };
+    const guarantees = guaranteesOf([anonymous, known, other]);
+    expect(guarantees.get("a")).toEqual(fgc(25_000_000 - 6_000_000 - 10_000_000, true));
+    expect(guarantees.get("b")).toEqual(fgc(25_000_000 - 1_000_000 - 10_000_000, true));
+    expect(guarantees.get("anon-1")).toEqual(fgc(25_000_000 - 10_000_000 - 6_000_000, false));
+  });
+
+  it("says the limit is only possibly reached when unknown positions are what exhaust it", () => {
+    const known = { ...anonymous, id: "a", balanceCentavos: 1_000_000, holderDocumentHash: HOLDER };
+    const big = { ...anonymous, balanceCentavos: 30_000_000 };
+    const result = rankReservePlacements([known, big], RATES, TODAY);
+    expect(result.excluded.map((entry) => [entry.position.id, entry.guarantee])).toEqual([
+      ["a", fgc(0, true)],
+      ["anon-1", fgc(0, false)],
     ]);
+    expect(result.excluded.map((entry) => entry.exclusions)).toEqual([
+      ["fgc_limit_reached"],
+      ["fgc_limit_reached"],
+    ]);
+  });
+
+  it("says the limit is reached when the holder's own positions exhaust it", () => {
+    const known = {
+      ...anonymous,
+      id: "a",
+      balanceCentavos: 25_000_000,
+      holderDocumentHash: HOLDER,
+    };
+    expect(guaranteesOf([known]).get("a")).toEqual(fgc(0, true, true));
   });
 
   it("shares one FGCoop limit across the cooperative system's positions", () => {
@@ -276,6 +328,8 @@ describe("rankReservePlacements", () => {
       kind: "fgcoop",
       institutionId: "sicoob",
       headroomCentavos: 5_000_000,
+      holderKnown: true,
+      limitCertainlyReached: false,
     });
   });
 

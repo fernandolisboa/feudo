@@ -309,6 +309,41 @@ describe("reserve mark repository isolation (integration)", () => {
     });
   });
 
+  it("gives holder evidence from this household's accounts only, cards and closed ones included", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdB }) => {
+      const scopeA = householdScope(userA.session);
+      await joinHousehold(db, userA.id, householdB, "member");
+      const seeded = await seedSyncedConnection(db, userA, {
+        household: scopeA,
+        accounts: [
+          seedAccount({ providerAccountId: "card", type: "credit_card", holderDocumentHash: "a" }),
+          seedAccount({ providerAccountId: "closed", holderDocumentHash: "a" }),
+          seedAccount({ providerAccountId: "elsewhere", holderDocumentHash: "elsewhere" }),
+          seedAccount({ providerAccountId: "unassigned", holderDocumentHash: "unassigned" }),
+        ],
+      });
+      const idOf = (providerId: string) => seeded.accountIdsByProvider.get(providerId) ?? "";
+      await moveSeededAccount(db, userA, idOf("elsewhere"), householdB);
+      await db
+        .update(bankAccount)
+        .set({ householdId: null })
+        .where(eq(bankAccount.id, idOf("unassigned")));
+      await db
+        .update(bankAccount)
+        .set({ closedAt: new Date() })
+        .where(eq(bankAccount.id, idOf("closed")));
+      await seedSyncedConnection(db, userB, {
+        household: householdScope(userB.session),
+        accounts: [seedAccount({ holderDocumentHash: "b" })],
+      });
+
+      const evidence = await createReserveMarkRepository(scopeA).listHolderEvidence(db);
+
+      const own = { connectionId: seeded.connectionId, userId: userA.id, holderDocumentHash: "a" };
+      expect(evidence).toEqual([own, own]);
+    });
+  });
+
   it("refuses to mark another household's account, writing nothing", async () => {
     await withTwoUsers(async ({ db, userA, userB }) => {
       const scopeA = householdScope(userA.session);

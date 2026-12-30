@@ -5,7 +5,13 @@ import { bankAccount, bankConnection } from "@/modules/sync/schema";
 
 import { reserveMark, reserveTargetNotice, reserveTargetRecord } from "./schema";
 
-import type { LiquidityMark, RateType, ReserveAccountType, YearMonth } from "@feudo/core";
+import type {
+  HolderEvidence,
+  LiquidityMark,
+  RateType,
+  ReserveAccountType,
+  YearMonth,
+} from "@feudo/core";
 import { householdIsNotPendingDeletion, type HouseholdScope } from "@/modules/households";
 import type { Database, DatabaseOrTransaction } from "@/platform/db/client";
 import { hasSqlState } from "@/platform/db/sql-state";
@@ -258,7 +264,11 @@ export type ReservePositionRow = {
   spreadPpm: number | null;
   acquisitionDate: string | null;
   holderDocumentHash: string | null;
+  connectionId: string;
+  connectionUserId: string;
   connectionLabel: string;
+  issuerName: string | null;
+  issuerCnpj: string | null;
   isReserve: boolean;
   liquidity: LiquidityMark | null;
   institutionId: string | null;
@@ -292,7 +302,11 @@ export function createReserveMarkRepository(scope: HouseholdScope) {
           spreadPpm: bankAccount.spreadPpm,
           acquisitionDate: bankAccount.acquisitionDate,
           holderDocumentHash: bankAccount.holderDocumentHash,
+          connectionId: bankAccount.connectionId,
+          connectionUserId: bankConnection.userId,
           connectionLabel: bankConnection.institutionName,
+          issuerName: bankAccount.issuerName,
+          issuerCnpj: bankAccount.issuerCnpj,
           isReserve: reserveMark.isReserve,
           liquidity: reserveMark.liquidity,
           institutionId: reserveMark.institutionId,
@@ -319,6 +333,20 @@ export function createReserveMarkRepository(scope: HouseholdScope) {
           ? [{ ...row, type: row.type, isReserve: row.isReserve ?? false }]
           : [],
       );
+    },
+
+    // Who holds what, from every account of this household, cards and closed
+    // ones included. Server-side only: neither hashes nor user ids leave it.
+    async listHolderEvidence(db: DatabaseOrTransaction): Promise<HolderEvidence[]> {
+      return db
+        .select({
+          connectionId: bankAccount.connectionId,
+          userId: bankConnection.userId,
+          holderDocumentHash: bankAccount.holderDocumentHash,
+        })
+        .from(bankAccount)
+        .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+        .where(eq(bankAccount.householdId, scope.householdId));
     },
 
     // The write repeats the tenancy predicate (INSERT ... SELECT, columns in

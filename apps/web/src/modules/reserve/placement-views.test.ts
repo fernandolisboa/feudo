@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ReserveMarketRates } from "@feudo/core";
+import type { HolderEvidence, ReserveMarketRates } from "@feudo/core";
 
 import {
   buildCoverageTile,
@@ -7,7 +7,6 @@ import {
   buildCurrentReserveTile,
   buildPlacementViews,
   indicatorsLabel,
-  resolveInstitutionId,
   TOP_PLACEMENTS,
 } from "./placement-views";
 import type { ReservePositionRow } from "./repository";
@@ -33,7 +32,11 @@ function row(overrides: Partial<ReservePositionRow> & { accountId: string }): Re
     spreadPpm: null,
     acquisitionDate: null,
     holderDocumentHash: "holder",
+    connectionId: "connection",
+    connectionUserId: "user",
     connectionLabel: "Banco Inter",
+    issuerName: null,
+    issuerCnpj: null,
     isReserve: false,
     liquidity: null,
     institutionId: null,
@@ -68,23 +71,8 @@ const TESOURO = row({
   connectionLabel: "MeuPluggy",
 });
 
-describe("resolveInstitutionId", () => {
-  it("uses the household's pick over the connection label", () => {
-    expect(resolveInstitutionId(row({ accountId: "a", institutionId: "btg" }))).toBe("btg");
-  });
-
-  it("falls back to the connection label", () => {
-    expect(resolveInstitutionId(row({ accountId: "a" }))).toBe("inter");
-    expect(resolveInstitutionId(row({ accountId: "a", connectionLabel: "MeuPluggy" }))).toBeNull();
-  });
-
-  it("treats an unlisted issuer as unknown, even when the label matches", () => {
-    expect(resolveInstitutionId(row({ accountId: "a", institutionId: "unlisted" }))).toBeNull();
-  });
-});
-
 describe("buildPlacementViews", () => {
-  const { positions, ranking } = buildPlacementViews([CDB, LCI, TESOURO], RATES, TODAY);
+  const { positions, ranking } = buildPlacementViews([CDB, LCI, TESOURO], RATES, TODAY, []);
 
   it("ranks with places, yields after tax and FGC headroom", () => {
     expect(ranking.top.map((entry) => [entry.placeLabel, entry.name])).toEqual([
@@ -96,7 +84,7 @@ describe("buildPlacementViews", () => {
       realYieldLabel: "8% a.a.",
       netYieldLabel: "13,6% a.a. depois do IR",
       taxLabel: "17,5%",
-      guaranteeLabel: "FGC: ainda cabem R$\u00a0238.749,25",
+      guaranteeLabel: "FGC: ainda cabem R$\u00a0238.749,25, supondo emissão de Inter",
     });
     expect(ranking.top[1]?.guaranteeLabel).toBe(t.ranking.sovereign);
   });
@@ -122,7 +110,7 @@ describe("buildPlacementViews", () => {
         liquidity: "daily",
       }),
     );
-    const views = buildPlacementViews(many, RATES, TODAY);
+    const views = buildPlacementViews(many, RATES, TODAY, []);
     expect(views.ranking.top).toHaveLength(TOP_PLACEMENTS);
     expect(views.ranking.alsoRanked.map((entry) => entry.placeLabel)).toEqual(["4º", "5º"]);
   });
@@ -163,15 +151,15 @@ describe("buildPlacementViews", () => {
 
   it("adds a CDI position's fixed spread to its yield", () => {
     const yieldOf = (spreadPpm: number | null) =>
-      buildPlacementViews([{ ...CDB, ratePpm: 1_000_000, spreadPpm }], RATES, TODAY).ranking.top[0]
-        ?.netYieldLabel;
+      buildPlacementViews([{ ...CDB, ratePpm: 1_000_000, spreadPpm }], RATES, TODAY, []).ranking
+        .top[0]?.netYieldLabel;
 
     expect(yieldOf(null)).toBe("12,3% a.a. depois do IR");
     expect(yieldOf(50_000)).toBe("17% a.a. depois do IR");
   });
 
   it("labels the worst bracket when the acquisition date is unknown", () => {
-    const views = buildPlacementViews([{ ...CDB, acquisitionDate: null }], RATES, TODAY);
+    const views = buildPlacementViews([{ ...CDB, acquisitionDate: null }], RATES, TODAY, []);
     expect(views.positions[0]?.taxLabel).toBe("22,5%, data de aplicação desconhecida");
   });
 });
@@ -204,6 +192,7 @@ describe("FGCoop over the limit", () => {
       [{ ...CDB, accountId: "big", institutionId: "sicoob", balanceCentavos: 30_000_000 }],
       RATES,
       TODAY,
+      [],
     );
     expect(ranking.excluded[0]?.reasonsLabel).toContain("limite do FGCoop atingido");
   });
@@ -269,6 +258,7 @@ describe("reserve accounts in foreign currency", () => {
       [row({ accountId: "usd", type: "checking", currency: "USD", isReserve: true })],
       RATES,
       TODAY,
+      [],
     );
 
     expect(views.positions[0]?.advice).toEqual({
@@ -293,6 +283,118 @@ describe("reserve accounts in foreign currency", () => {
     });
     expect(buildCurrentReserveTile(nothing, { counted: 0, marked: 0 }).meta).toBe(
       t.tiles.currentReserveMeta,
+    );
+  });
+});
+
+describe("the issuer of a bank-issued instrument", () => {
+  const brokered = { ...CDB, connectionLabel: "XP Investimentos" };
+  const fromProvider = (issuerName: string | null, issuerCnpj: string | null) => ({
+    ...brokered,
+    issuerName,
+    issuerCnpj,
+  });
+  const btg = fromProvider("BANCO BTG PACTUAL S.A.", "30306294000145");
+  const unlisted = fromProvider("Banco Desconhecido S.A.", "11222333000181");
+  const viewsOf = (position: ReservePositionRow) =>
+    buildPlacementViews([position], RATES, TODAY, []);
+
+  const institutionOf = (position: ReservePositionRow) =>
+    viewsOf(position).positions[0]?.institutionLabel;
+
+  it("is the household's pick, then the provider's issuer, then the connection label", () => {
+    expect(institutionOf({ ...btg, institutionId: "inter" })).toBe("Inter");
+    expect(institutionOf({ ...btg, institutionId: "unlisted" })).toBe("XP Investimentos");
+    expect(institutionOf(btg)).toBe("BTG Pactual");
+    expect(institutionOf(brokered)).toBe("XP");
+    expect(viewsOf({ ...btg, institutionId: "unlisted" }).ranking.excluded[0]?.reasonsLabel).toBe(
+      t.ranking.reasons.institution_unknown,
+    );
+  });
+
+  it("is never the broker's when the provider names an issuer outside the list", () => {
+    const views = viewsOf(unlisted);
+    expect(views.ranking.excluded).toEqual([
+      {
+        accountId: "cdb",
+        name: "CDB 110% CDI",
+        institutionLabel: "Banco Desconhecido S.A.",
+        reasonsLabel: t.ranking.reasons.issuer_unlisted,
+      },
+    ]);
+    expect(views.positions[0]?.institutionLabel).toBe("Banco Desconhecido S.A.");
+    expect(views.positions[0]?.edit.automaticInstitutionName).toBeNull();
+  });
+
+  it("leaves a deposit to the connection label, whatever issuer arrives", () => {
+    expect(institutionOf({ ...btg, type: "checking", productType: null })).toBe("XP");
+  });
+
+  it("is said to be assumed only when it comes from the connection label", () => {
+    const guaranteeOf = (position: ReservePositionRow) =>
+      viewsOf(position).ranking.top[0]?.guaranteeLabel;
+
+    expect(guaranteeOf(brokered)).toBe(
+      "FGC: ainda cabem R$\u00a0239.749,25, supondo emissão de XP",
+    );
+    expect(guaranteeOf(btg)).toBe("FGC: ainda cabem R$\u00a0239.749,25");
+    expect(guaranteeOf({ ...brokered, institutionId: "btg" })).toBe(
+      "FGC: ainda cabem R$\u00a0239.749,25",
+    );
+    expect(guaranteeOf({ ...brokered, type: "savings", productType: null, liquidity: null })).toBe(
+      "FGC: ainda cabem R$\u00a0239.749,25",
+    );
+  });
+
+  it("shows the provider's issuer as what Adjust would pick on its own", () => {
+    expect(viewsOf({ ...btg, institutionId: "inter" }).positions[0]?.edit).toMatchObject({
+      institutionChoice: "inter",
+      automaticInstitutionName: "BTG Pactual",
+    });
+  });
+});
+
+describe("a position whose holder is unknown", () => {
+  const anonymous = { ...CDB, holderDocumentHash: null, issuerCnpj: "30306294000145" };
+  const guaranteeOf = (position: ReservePositionRow, evidence: HolderEvidence[] = []) =>
+    buildPlacementViews([position], RATES, TODAY, evidence).ranking.top[0]?.guaranteeLabel;
+
+  it("says at least this much still fits", () => {
+    expect(guaranteeOf(anonymous)).toBe(
+      "FGC: ainda cabem pelo menos R$\u00a0239.749,25, titular não informado",
+    );
+  });
+
+  it("says both that the holder is unknown and that the issuer is assumed", () => {
+    expect(guaranteeOf({ ...anonymous, issuerCnpj: null })).toBe(
+      "FGC: ainda cabem pelo menos R$\u00a0239.749,25, supondo emissão de Inter; titular não informado",
+    );
+  });
+
+  it("is the holder of the only accounts the same user connected", () => {
+    const evidence = [{ connectionId: "bank", userId: "user", holderDocumentHash: "holder" }];
+    expect(guaranteeOf(anonymous, evidence)).toBe("FGC: ainda cabem R$\u00a0239.749,25");
+  });
+
+  it("only says the limit may be reached", () => {
+    const { ranking } = buildPlacementViews(
+      [{ ...anonymous, balanceCentavos: 30_000_000 }],
+      RATES,
+      TODAY,
+      [],
+    );
+    expect(ranking.excluded[0]?.reasonsLabel).toBe(t.ranking.limitMayBeReached.fgc);
+  });
+
+  it("says the limit is reached for a known holder, and which issuer was assumed", () => {
+    const { ranking } = buildPlacementViews(
+      [{ ...CDB, balanceCentavos: 30_000_000 }],
+      RATES,
+      TODAY,
+      [],
+    );
+    expect(ranking.excluded[0]?.reasonsLabel).toBe(
+      "limite do FGC atingido para este titular, supondo emissão de Inter",
     );
   });
 });

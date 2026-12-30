@@ -117,6 +117,9 @@ describe("ArcaConnectionSection", () => {
         name: t.arcaConnection.dialog.cancel,
       }).disabled,
     ).toBe(true);
+    expect(within(dialog).getByRole<HTMLButtonElement>("button", { name: "Fechar" }).disabled).toBe(
+      true,
+    );
     fireEvent.keyDown(dialog, { key: "Escape" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
     expect(screen.queryByRole("dialog")).not.toBeNull();

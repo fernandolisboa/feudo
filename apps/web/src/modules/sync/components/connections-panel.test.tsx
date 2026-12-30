@@ -114,7 +114,7 @@ describe("ConnectionsPanel deletion", () => {
   it("says what deleting a connection loses and what connecting again brings back", async () => {
     renderPanel([{ id: "house-a", name: "Casa A" }]);
 
-    fireEvent.click(screen.getByRole("button", { name: t.connections.deleteAction }));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir conexão com Itaú" }));
     const dialog = await screen.findByRole("dialog");
     const description = document.getElementById(dialog.getAttribute("aria-describedby") ?? "");
     const paragraphs = [...(description?.querySelectorAll("p") ?? [])];
@@ -138,7 +138,7 @@ describe("ConnectionsPanel Item ID replacement", () => {
   it("names the connection's default household, not the active one", async () => {
     renderPanel([{ id: "house-a", name: "Casa A" }]);
 
-    fireEvent.click(screen.getByRole("button", { name: t.connections.replaceItemAction }));
+    fireEvent.click(screen.getByRole("button", { name: /^Trocar Item ID / }));
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("Se vierem contas novas, elas entram em Casa B.");
@@ -157,8 +157,42 @@ describe("ConnectionsPanel Item ID replacement", () => {
       />,
     );
 
-    expect(screen.queryByRole("button", { name: t.connections.replaceItemAction }) !== null).toBe(
+    expect(screen.queryByRole("button", { name: /^Trocar Item ID / }) !== null).toBe(
       hasCredentials,
     );
+  });
+});
+
+describe("ConnectionsPanel rows", () => {
+  it("names each row button after its connection, starting with the visible text", () => {
+    renderPanel([{ id: "house-a", name: "Casa A" }]);
+
+    for (const [name, visible] of [
+      ["Renomear Itaú", t.connections.renameAction],
+      ["Trocar Item ID de Itaú", t.connections.replaceItemAction],
+      ["Excluir conexão com Itaú", t.connections.deleteAction],
+    ] as const) {
+      expect(screen.getByRole("button", { name }).textContent).toBe(visible);
+    }
+  });
+
+  it.each([
+    [0, "0 contas"],
+    [1, "1 conta"],
+    [2, "2 contas"],
+  ])("counts %i accounts", (accountsCount, text) => {
+    render(
+      <ConnectionsPanel
+        householdId="house-a"
+        connections={[{ ...connection, accountsCount }]}
+        ownedAccounts={[]}
+        ownHouseholds={[]}
+        hasCredentials={false}
+        credentialsSavedAt={null}
+        timeZone="America/Sao_Paulo"
+      />,
+    );
+
+    expect(screen.getByText(new RegExp(`^${text} · `))).toBeDefined();
   });
 });

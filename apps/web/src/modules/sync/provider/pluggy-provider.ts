@@ -243,7 +243,7 @@ class PluggyClient implements ProviderClient {
     );
     return investments
       .filter((investment) => investment.status !== "TOTAL_WITHDRAWAL")
-      .map((investment) => normalizeInvestment(investment, this.hasher));
+      .map((investment) => normalizeInvestment(investment));
   }
 
   async listTransactionsSince(

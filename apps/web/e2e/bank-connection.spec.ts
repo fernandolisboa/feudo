@@ -91,6 +91,14 @@ test("consent, wizard, synced accounts, relabel, Item ID swap and credential rem
   await expect(page.getByText("Banco E2E Renomeado").first()).toBeVisible();
 
   const headline = await page.getByRole("heading", { level: 1 }).innerText();
+  await page.getByRole("button", { name: "Adicionar conexão" }).click();
+  await page.getByLabel("Item ID da conexão").fill(FAKE_ITEM_BANCO_RECONNECTED);
+  await page.getByRole("checkbox", { name: "Li e autorizo o Feudo" }).check();
+  await page.getByRole("button", { name: "Adicionar e sincronizar" }).click();
+  await expect(page.getByRole("dialog")).toContainText("use Trocar Item ID nela");
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
   await page.getByRole("button", { name: "Trocar Item ID" }).click();
   await page.getByLabel("Novo Item ID").fill(FAKE_ITEM_BANCO_RECONNECTED);
   await page.getByRole("checkbox", { name: "Li e autorizo o Feudo" }).check();

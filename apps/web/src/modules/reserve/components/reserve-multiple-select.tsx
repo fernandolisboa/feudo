@@ -6,6 +6,7 @@ import { MAX_RESERVE_MULTIPLE, MIN_RESERVE_MULTIPLE } from "@feudo/core";
 
 import { Label } from "@/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
+import { useClearAnnouncement } from "@/ui/toast";
 import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
 import { useActionInTransition } from "@/lib/use-action-in-transition";
@@ -31,6 +32,7 @@ export function ReserveMultipleSelect({
   const { errorMessage, isPending, run } = useActionInTransition(t.errors.failed);
 
   const triggerId = useId();
+  const updateMultiple = useClearAnnouncement(updateReserveMultipleAction);
 
   function handleValueChange(value: string | null) {
     if (value === null || Number(value) === multiple) {
@@ -39,7 +41,7 @@ export function ReserveMultipleSelect({
     const formData = new FormData();
     formData.set("householdId", householdId);
     formData.set("reserveMultiple", value);
-    run(() => updateReserveMultipleAction(initialActionState, formData));
+    run(() => updateMultiple(initialActionState, formData));
   }
 
   return (

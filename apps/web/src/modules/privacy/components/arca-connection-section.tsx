@@ -40,8 +40,6 @@ export function ArcaConnectionSection({
   const copy = t.arcaConnection;
   const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
   const [disconnectedMessage, setDisconnectedMessage] = useState<string | null>(null);
-  const { errorMessage, isPending, run, clearError } = useActionInTransition(copy.failed);
-  useHoldDialog(holdWhile, isPending);
 
   const framed = (content: ReactNode) =>
     compact ? (
@@ -90,64 +88,85 @@ export function ArcaConnectionSection({
           </div>
         ))}
       </dl>
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          clearError();
-          onOpenChange(next);
-        }}
-      >
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogTrigger render={<Button type="button" variant="outline" />}>
           {copy.disconnect}
         </DialogTrigger>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{interpolate(copy.dialog.title, "{app}", appName)}</DialogTitle>
-            <DialogDescription>
-              {copy.dialog.description.replaceAll("{app}", appName)}
-            </DialogDescription>
-          </DialogHeader>
-
-          {errorMessage ? (
-            <Alert variant="destructive">
-              <AlertDescription>{errorMessage}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPending}
-              onClick={() => {
-                clearError();
-                setOpen(false);
-              }}
-            >
-              {copy.dialog.cancel}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={isPending}
-              focusableWhenDisabled
-              className="data-disabled:opacity-50"
-              onClick={() => {
-                run(async () => {
-                  const result = await disconnectAppAction();
-                  if (result.status === "success") {
-                    setOpen(false);
-                    setDisconnectedMessage(interpolate(result.message, "{app}", appName));
-                  }
-                  return result;
-                });
-              }}
-            >
-              {copy.dialog.confirm}
-            </Button>
-          </DialogFooter>
+          <DisconnectBody
+            appName={appName}
+            onOpenChange={setOpen}
+            holdWhile={holdWhile}
+            onDisconnected={setDisconnectedMessage}
+          />
         </DialogContent>
       </Dialog>
     </div>,
+  );
+}
+
+function DisconnectBody({
+  appName,
+  onOpenChange,
+  holdWhile,
+  onDisconnected,
+}: {
+  appName: string;
+  onOpenChange: (open: boolean) => void;
+  holdWhile: (isPending: boolean) => void;
+  onDisconnected: (message: string) => void;
+}) {
+  const copy = t.arcaConnection;
+  const { errorMessage, isPending, run } = useActionInTransition(copy.failed);
+
+  useHoldDialog(holdWhile, isPending);
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{interpolate(copy.dialog.title, "{app}", appName)}</DialogTitle>
+        <DialogDescription>
+          {copy.dialog.description.replaceAll("{app}", appName)}
+        </DialogDescription>
+      </DialogHeader>
+
+      {errorMessage ? (
+        <Alert variant="destructive">
+          <AlertDescription>{errorMessage}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isPending}
+          onClick={() => {
+            onOpenChange(false);
+          }}
+        >
+          {copy.dialog.cancel}
+        </Button>
+        <Button
+          type="button"
+          variant="destructive"
+          disabled={isPending}
+          focusableWhenDisabled
+          className="data-disabled:opacity-50"
+          onClick={() => {
+            run(async () => {
+              const result = await disconnectAppAction();
+              if (result.status === "success") {
+                onOpenChange(false);
+                onDisconnected(interpolate(result.message, "{app}", appName));
+              }
+              return result;
+            });
+          }}
+        >
+          {copy.dialog.confirm}
+        </Button>
+      </DialogFooter>
+    </>
   );
 }

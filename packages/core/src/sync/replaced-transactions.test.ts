@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { findReplacedTransactions, type ReplaceableTransaction } from "./replaced-transactions";
+import {
+  findReplacedTransactions,
+  findReplacementsToCarry,
+  type ReplaceableTransaction,
+} from "./replaced-transactions";
 
 const EARLIER = new Date("2026-09-10T06:00:00.000Z");
 const LATER = new Date("2026-09-11T06:00:00.000Z");
@@ -81,6 +85,43 @@ describe("findReplacedTransactions", () => {
     expect(findReplacedTransactions([gone(), gone({ id: "twin" })], [fresh()])).toEqual([]);
   });
 
+  describe("identical purchases recreated together", () => {
+    const olds = [gone({ id: "gone-b" }), gone({ id: "gone-a" })];
+    const news = [fresh({ id: "fresh-b" }), fresh({ id: "fresh-a" })];
+
+    it("pairs as many as there are in a stable order", () => {
+      expect(findReplacedTransactions(olds, news)).toEqual([
+        { removedId: "gone-a", replacementId: "fresh-a" },
+        { removedId: "gone-b", replacementId: "fresh-b" },
+      ]);
+    });
+
+    it("lets the two sides fall on different days", () => {
+      const later = news.map((each) => ({ ...each, date: "2026-09-10" }));
+
+      expect(findReplacedTransactions(olds, later)).toHaveLength(2);
+    });
+
+    it.each([
+      ["one more live row", olds, [...news, fresh({ id: "fresh-c" })]],
+      ["one more removed row", [...olds, gone({ id: "gone-c" })], news],
+      ["live rows on two days", olds, [news[0], fresh({ id: "other", date: "2026-09-09" })]],
+      ["removed rows on two days", [olds[0], gone({ id: "other", date: "2026-09-09" })], news],
+      [
+        "another removed row claiming one of them",
+        [...olds, gone({ id: "wider", description: "PADARIA" })],
+        news,
+      ],
+    ])("pairs nothing with %s", (_, removed, live) => {
+      expect(
+        findReplacedTransactions(
+          removed.flatMap((each) => each ?? []),
+          live.flatMap((each) => each ?? []),
+        ),
+      ).toEqual([]);
+    });
+  });
+
   it("counts a claim even from a removed row that has other candidates", () => {
     const narrow = gone({ id: "narrow", description: "PADARIA FIXTURE CENTRO" });
     const broad = gone({ id: "broad" });
@@ -111,5 +152,87 @@ describe("findReplacedTransactions", () => {
     expect(
       findReplacedTransactions([writtenLate], [fresh({ firstSeenAt: later, lastSeenAt: later })]),
     ).toEqual(PAIR);
+  });
+});
+
+describe("findReplacementsToCarry", () => {
+  const NEXT = new Date("2026-09-12T06:00:00.000Z");
+  const ids = (...list: string[]) => new Set(list);
+  const none = ids();
+  const next = (overrides: Partial<ReplaceableTransaction> = {}) =>
+    fresh({ firstSeenAt: NEXT, lastSeenAt: NEXT, ...overrides });
+
+  it("returns a pair only in the run that made it", () => {
+    expect(
+      findReplacementsToCarry([gone()], [fresh()], { removed: none, arrived: ids("fresh") }),
+    ).toEqual(PAIR);
+    expect(
+      findReplacementsToCarry([gone()], [fresh()], { removed: ids("gone"), arrived: none }),
+    ).toEqual(PAIR);
+    expect(findReplacementsToCarry([gone()], [fresh()], { removed: none, arrived: none })).toEqual(
+      [],
+    );
+  });
+
+  it("returns every pair of identical rows once the last replacement arrives", () => {
+    const olds = [gone({ id: "gone-a" }), gone({ id: "gone-b" })];
+    const first = fresh({ id: "fresh-a" });
+    const second = next({ id: "fresh-b" });
+
+    expect(
+      findReplacementsToCarry(olds, [first], {
+        removed: ids("gone-a", "gone-b"),
+        arrived: ids("fresh-a"),
+      }),
+    ).toEqual([]);
+    expect(
+      findReplacementsToCarry(olds, [first, second], { removed: none, arrived: ids("fresh-b") }),
+    ).toEqual([
+      { removedId: "gone-a", replacementId: "fresh-a" },
+      { removedId: "gone-b", replacementId: "fresh-b" },
+    ]);
+  });
+
+  it("leaves a pair an earlier run made out of the group that forms later", () => {
+    const olds = [gone({ id: "gone-b" }), gone({ id: "gone-a" })];
+    const settled = fresh({ id: "fresh-b" });
+
+    expect(
+      findReplacementsToCarry(olds, [settled, next({ id: "fresh-a" })], {
+        removed: ids("gone-a"),
+        arrived: ids("fresh-a"),
+      }),
+    ).toEqual([{ removedId: "gone-a", replacementId: "fresh-a" }]);
+  });
+
+  it("carries on from a replacement that is itself removed in this run", () => {
+    const second = gone({ id: "b", firstSeenAt: LATER, lastSeenAt: LATER });
+
+    expect(
+      findReplacementsToCarry([gone({ id: "a" }), second], [next({ id: "c" })], {
+        removed: ids("b"),
+        arrived: ids("c"),
+      }),
+    ).toEqual([{ removedId: "b", replacementId: "c" }]);
+  });
+
+  it("does not hand an older link of a chain to a later row", () => {
+    const first = gone({ id: "a" });
+    const second = gone({ id: "b", firstSeenAt: LATER, lastSeenAt: LATER });
+
+    expect(
+      findReplacementsToCarry(
+        [first, second],
+        [
+          fresh({ id: "c", firstSeenAt: NEXT, lastSeenAt: NEXT }),
+          fresh({
+            id: "d",
+            firstSeenAt: new Date("2026-09-13T06:00:00.000Z"),
+            lastSeenAt: new Date("2026-09-13T06:00:00.000Z"),
+          }),
+        ],
+        { removed: none, arrived: ids("d") },
+      ),
+    ).toEqual([]);
   });
 });

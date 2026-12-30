@@ -312,7 +312,7 @@ describe("connectProvider (integration)", () => {
         { ...deps, provider: brokenProvider },
       );
 
-      expect(outcome).toEqual({ status: "failed" });
+      expect(outcome).toEqual({ status: "failed", credentialsSaved: true });
       expect(await db.select().from(bankConnection)).toEqual([]);
 
       const duplicatesOnly = withListAccounts(async (itemId) => {
@@ -351,10 +351,10 @@ describe("connectProvider (integration)", () => {
           db,
           deps,
         ),
-      ).toEqual({ status: "item_not_found" });
+      ).toEqual({ status: "item_not_found", credentialsSaved: true });
 
       expect((await connectBanco(db, userA)).status).toBe("ok");
-      expect((await connectBanco(db, userA)).status).toBe("already_connected");
+      expect((await connectBanco(db, userA)).status).toBe("credentials_saved");
     });
   });
 
@@ -529,7 +529,7 @@ describe("connectProvider (integration)", () => {
         { ...deps, provider: alwaysTooLong },
       );
 
-      expect(outcome).toEqual({ status: "provider_unavailable" });
+      expect(outcome).toEqual({ status: "provider_unavailable", credentialsSaved: true });
       expect(await db.select().from(bankConnection)).toEqual([]);
     });
   });
@@ -557,7 +557,7 @@ describe("addConnection, removeCredentials, deleteConnection, relabelAccount (in
         deps,
       );
 
-      expect(outcome).toMatchObject({ status: "ok", accountsCount: 1 });
+      expect(outcome).toMatchObject({ status: "ok", accountsCount: 2 });
       const connections = await createSyncUserRepository(userA.scope).listConnections(db);
       expect(connections.map((connection) => connection.institutionName)).toEqual([
         "Banco Fixture",

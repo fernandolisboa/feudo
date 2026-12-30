@@ -78,6 +78,8 @@ export async function getSyncExportData(session: CurrentSession) {
           rateType: bankAccount.rateType,
           dueDate: bankAccount.dueDate,
           acquisitionDate: bankAccount.acquisitionDate,
+          issuerName: bankAccount.issuerName,
+          issuerCnpj: bankAccount.issuerCnpj,
           syncedAt: bankAccount.syncedAt,
           closedAt: bankAccount.closedAt,
           createdAt: bankAccount.createdAt,

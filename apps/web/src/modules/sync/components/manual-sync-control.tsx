@@ -6,6 +6,7 @@ import { RefreshCw } from "lucide-react";
 import { Button } from "@/ui/button";
 import { initialActionState } from "@/lib/action-state";
 import { interpolateAll } from "@/lib/interpolate";
+import { useClearAnnouncement } from "@/ui/toast";
 
 import { syncNowAction } from "../actions";
 import { t } from "../strings";
@@ -29,7 +30,8 @@ export function ManualSyncControl({
   limit: number;
   hasFailures: boolean;
 }) {
-  const [state, formAction, isPending] = useActionState(syncNowAction, initialActionState);
+  const syncNow = useClearAnnouncement(syncNowAction);
+  const [state, formAction, isPending] = useActionState(syncNow, initialActionState);
   const idleLabel = hasFailures ? t.manualSync.retry : t.manualSync.action;
 
   return (

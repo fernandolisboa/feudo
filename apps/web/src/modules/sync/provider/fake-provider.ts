@@ -61,9 +61,7 @@ class FakeClient implements ProviderClient {
   listInvestmentPositions(providerItemId: string): Promise<NormalizedAccount[]> {
     this.ensureNotAborted("investments");
     const investments = FAKE_INVESTMENTS[providerItemId] ?? [];
-    return Promise.resolve(
-      investments.map((investment) => normalizeInvestment(investment, this.hasher)),
-    );
+    return Promise.resolve(investments.map((investment) => normalizeInvestment(investment)));
   }
 
   listTransactionsSince(

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "@/lib/utils";
+import { DialogCloseHoldContext } from "@/lib/use-dialog-held-while-pending";
 
 import { Button } from "@/ui/button";
 import { XIcon } from "lucide-react";
@@ -44,6 +45,7 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
 }) {
+  const [closeHeld, setCloseHeld] = React.useState(false);
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -56,10 +58,11 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
+        <DialogCloseHoldContext value={setCloseHeld}>{children}</DialogCloseHoldContext>
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
+            disabled={closeHeld}
             render={<Button variant="ghost" className="absolute top-2 right-2" size="icon-sm" />}
           >
             <XIcon />

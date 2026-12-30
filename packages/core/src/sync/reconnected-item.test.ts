@@ -450,6 +450,21 @@ describe("identical investments", () => {
     ]);
   });
 
+  it("still pairs an unchanged balance unique on both sides when the numbers differ", () => {
+    const checking = history();
+
+    const result = matchReconnectedItem(
+      [stored("old", checking), ...held()],
+      [account("new", renamed(checking)), account("new-big", [], { ...cdb, balanceCentavos: 900 })],
+      WINDOW_START,
+    );
+
+    expect(pairsOf(result)).toEqual([
+      ["old", "new"],
+      ["old-big", "new-big"],
+    ]);
+  });
+
   it("leaves them apart when the numbers differ", () => {
     const checking = history();
 

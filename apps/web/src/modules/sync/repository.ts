@@ -12,6 +12,7 @@ import {
   isNull,
   lt,
   lte,
+  ne,
   or,
   notExists,
   notInArray,
@@ -22,6 +23,7 @@ import {
 import {
   MAX_REPLACEMENT_DATE_GAP_DAYS,
   shiftIsoDate,
+  type ReconnectedAccount,
   type ReconnectedAccountMatch,
   type ReplaceableTransaction,
   type StoredReconnectedAccount,
@@ -110,6 +112,98 @@ export type OwnedAccount = {
 };
 
 export type MoveAccountResult = "ok" | "not_found";
+
+export type ComparableAccount = {
+  account: StoredReconnectedAccount;
+  institutionName: string;
+  connectedByUserId: string;
+  connectedByName: string;
+};
+
+export type AccountComparison = {
+  like: readonly Pick<ReconnectedAccount, "type" | "currency">[];
+  since: string;
+};
+
+export type AccountToMove = {
+  connectionId: string;
+  householdId: string | null;
+  type: AccountType;
+  currency: string;
+};
+
+// Each account with its live rows from `since` on. The scope is its own
+// parameter because `where(undefined)` would read every tenant's accounts.
+async function readStoredAccounts(
+  db: Database,
+  scoped: SQL,
+  filters: readonly (SQL | undefined)[],
+  since: string,
+  keyOf: (account: typeof bankAccount.$inferSelect) => string,
+): Promise<ComparableAccount[]> {
+  const accounts = await db
+    .select({
+      stored: bankAccount,
+      institutionName: bankConnection.institutionName,
+      connectedByUserId: bankConnection.userId,
+      connectedByName: user.name,
+    })
+    .from(bankAccount)
+    .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+    .innerJoin(user, eq(user.id, bankConnection.userId))
+    .where(and(scoped, ...filters))
+    .orderBy(asc(bankAccount.createdAt), asc(bankAccount.providerAccountId));
+  if (accounts.length === 0) {
+    return [];
+  }
+  const rows = await db
+    .select({
+      accountId: bankTransaction.accountId,
+      key: bankTransaction.providerTransactionId,
+      type: bankTransaction.type,
+      amountCentavos: bankTransaction.amountCentavos,
+      currency: bankTransaction.currency,
+      date: bankTransaction.date,
+      description: bankTransaction.description,
+    })
+    .from(bankTransaction)
+    .where(
+      and(
+        inArray(
+          bankTransaction.accountId,
+          accounts.map(({ stored }) => stored.id),
+        ),
+        isNull(bankTransaction.removedAt),
+        gte(bankTransaction.date, since),
+      ),
+    )
+    .orderBy(asc(bankTransaction.date), asc(bankTransaction.providerTransactionId));
+  return accounts.map(({ stored, institutionName, connectedByUserId, connectedByName }) => ({
+    institutionName,
+    connectedByUserId,
+    connectedByName,
+    account: {
+      key: keyOf(stored),
+      type: stored.type,
+      productType: stored.productType,
+      name: stored.name,
+      currency: stored.currency,
+      balanceCentavos: stored.balanceCentavos,
+      holderDocumentHash: stored.holderDocumentHash,
+      dueDate: stored.dueDate,
+      acquisitionDate: stored.acquisitionDate,
+      closed: stored.closedAt !== null,
+      transactions: rows.filter((row) => row.accountId === stored.id),
+    },
+  }));
+}
+
+function likeAccounts(like: AccountComparison["like"]): SQL | undefined {
+  return and(
+    inArray(bankAccount.type, [...new Set(like.map((account) => account.type))]),
+    inArray(bankAccount.currency, [...new Set(like.map((account) => account.currency))]),
+  );
+}
 
 // A write that Postgres accepted but returned nothing for, or a consent
 // handed in that the scope cannot see: both mean a caller broke an
@@ -429,7 +523,7 @@ export function createSyncUserRepository(scope: UserScope) {
       db: Database,
       connectionId: string,
       accounts: NormalizedAccount[],
-      options: { syncedAt: Date },
+      options: { syncedAt: Date; unassigned?: ReadonlySet<string> },
     ): Promise<number> {
       await requireOwnedConnection(db, connectionId);
       // One statement cannot touch the same conflict target twice, and a
@@ -457,7 +551,9 @@ export function createSyncUserRepository(scope: UserScope) {
           .values(
             unique.map((account) => ({
               connectionId,
-              householdId: assigned?.householdId ?? null,
+              householdId: options.unassigned?.has(account.providerAccountId)
+                ? null
+                : (assigned?.householdId ?? null),
               providerAccountId: account.providerAccountId,
               type: account.type,
               productType: account.productType,
@@ -470,6 +566,8 @@ export function createSyncUserRepository(scope: UserScope) {
               rateType: account.rateType,
               dueDate: account.dueDate,
               acquisitionDate: account.acquisitionDate,
+              issuerName: account.issuerName,
+              issuerCnpj: account.issuerCnpj,
               syncedAt: options.syncedAt,
             })),
           )
@@ -487,6 +585,8 @@ export function createSyncUserRepository(scope: UserScope) {
               rateType: sql`excluded.rate_type`,
               dueDate: sql`excluded.due_date`,
               acquisitionDate: sql`excluded.acquisition_date`,
+              issuerName: sql`excluded.issuer_name`,
+              issuerCnpj: sql`excluded.issuer_cnpj`,
               syncedAt: sql`excluded.synced_at`,
               closedAt: sql`null`,
             },
@@ -879,44 +979,106 @@ export function createSyncUserRepository(scope: UserScope) {
       since: string,
     ): Promise<StoredReconnectedAccount[]> {
       await requireOwnedConnection(db, connectionId);
-      const accounts = await db
-        .select()
-        .from(bankAccount)
-        .where(eq(bankAccount.connectionId, connectionId))
-        .orderBy(asc(bankAccount.createdAt), asc(bankAccount.providerAccountId));
+      const accounts = await readStoredAccounts(
+        db,
+        eq(bankAccount.connectionId, connectionId),
+        [],
+        since,
+        (account) => account.providerAccountId,
+      );
+      return accounts.map(({ account }) => account);
+    },
+
+    // Two connections made at once must not both find nothing to clash with.
+    // Only inside a transaction.
+    async lockOwner(db: Database): Promise<void> {
+      await db
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, scope.userId))
+        .for("no key update");
+    },
+
+    // The user's own accounts, whatever household they are in.
+    async listAccountsToCompare(
+      db: Database,
+      comparison: AccountComparison & { accountId?: string },
+    ): Promise<ComparableAccount[]> {
+      return readStoredAccounts(
+        db,
+        eq(bankConnection.userId, scope.userId),
+        [
+          likeAccounts(comparison.like),
+          comparison.accountId ? eq(bankAccount.id, comparison.accountId) : undefined,
+        ],
+        comparison.since,
+        (account) => account.id,
+      );
+    },
+
+    async listProviderAccountIds(db: Database, connectionId: string): Promise<Set<string>> {
+      await requireOwnedConnection(db, connectionId);
       const rows = await db
-        .select({
-          accountId: bankTransaction.accountId,
-          key: bankTransaction.providerTransactionId,
-          type: bankTransaction.type,
-          amountCentavos: bankTransaction.amountCentavos,
-          currency: bankTransaction.currency,
-          date: bankTransaction.date,
-          description: bankTransaction.description,
-        })
-        .from(bankTransaction)
-        .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
+        .select({ providerAccountId: bankAccount.providerAccountId })
+        .from(bankAccount)
+        .where(eq(bankAccount.connectionId, connectionId));
+      return new Set(rows.map((row) => row.providerAccountId));
+    },
+
+    async findDefaultHouseholdId(db: Database, connectionId: string): Promise<string | null> {
+      const [row] = await db
+        .select({ defaultHouseholdId: bankConnection.defaultHouseholdId })
+        .from(bankConnection)
+        .where(and(eq(bankConnection.id, connectionId), eq(bankConnection.userId, scope.userId)));
+      return row?.defaultHouseholdId ?? null;
+    },
+
+    async findAccountHouseholdId(db: Database, accountId: string): Promise<string | null> {
+      const [row] = await db
+        .select({ householdId: bankAccount.householdId })
+        .from(bankAccount)
+        .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+        .where(and(eq(bankAccount.id, accountId), eq(bankConnection.userId, scope.userId)));
+      return row?.householdId ?? null;
+    },
+
+    // Before the connection row: member_departure_trigger reaches the accounts
+    // and the connection only after the member row, so a departure waits here
+    // instead of deadlocking. A household pending deletion counts too, since its
+    // purge ends the membership.
+    async lockMemberships(db: Database, householdIds: readonly string[]): Promise<void> {
+      await db
+        .select({ id: member.id })
+        .from(member)
         .where(
-          and(
-            eq(bankAccount.connectionId, connectionId),
-            isNull(bankTransaction.removedAt),
-            gte(bankTransaction.date, since),
-          ),
+          and(eq(member.userId, scope.userId), inArray(member.organizationId, [...householdIds])),
         )
-        .orderBy(asc(bankTransaction.date), asc(bankTransaction.providerTransactionId));
-      return accounts.map((account) => ({
-        key: account.providerAccountId,
-        type: account.type,
-        productType: account.productType,
-        name: account.name,
-        currency: account.currency,
-        balanceCentavos: account.balanceCentavos,
-        holderDocumentHash: account.holderDocumentHash,
-        dueDate: account.dueDate,
-        acquisitionDate: account.acquisitionDate,
-        closed: account.closedAt !== null,
-        transactions: rows.filter((row) => row.accountId === account.id),
-      }));
+        .orderBy(asc(member.organizationId))
+        .for("key share");
+    },
+
+    // The account is read after the lock is held: a query that waited for the
+    // lock returns the other tables' rows as they were before the wait.
+    async lockAccountToMove(db: Database, accountId: string): Promise<AccountToMove | undefined> {
+      const [connection] = await db
+        .select({ id: bankConnection.id })
+        .from(bankAccount)
+        .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+        .where(and(eq(bankAccount.id, accountId), eq(bankConnection.userId, scope.userId)))
+        .for("update", { of: bankConnection });
+      if (!connection) {
+        return undefined;
+      }
+      const [row] = await db
+        .select({
+          connectionId: bankAccount.connectionId,
+          householdId: bankAccount.householdId,
+          type: bankAccount.type,
+          currency: bankAccount.currency,
+        })
+        .from(bankAccount)
+        .where(and(eq(bankAccount.id, accountId), eq(bankAccount.connectionId, connection.id)));
+      return row;
     },
 
     // The new item's consent replaces the old one, which then backs nothing and
@@ -1283,6 +1445,32 @@ export type HouseholdAccount = {
 // session at construction; no method takes a tenant id.
 export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: UserScope) {
   return {
+    // Whoever adds or moves an account here waits for the other to commit
+    // before comparing. Only inside a transaction. The timeout keeps waiters
+    // from filling the pool behind a stuck holder.
+    async lockAccounts(db: Database): Promise<void> {
+      await db.execute(sql`SET LOCAL lock_timeout = '5s'`);
+      await db.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`household-accounts:${scope.householdId}`}, 0))`,
+      );
+    },
+
+    async listAccountsToCompare(
+      db: Database,
+      comparison: AccountComparison & { excludingConnectionId: string },
+    ): Promise<ComparableAccount[]> {
+      return readStoredAccounts(
+        db,
+        eq(bankAccount.householdId, scope.householdId),
+        [
+          ne(bankAccount.connectionId, comparison.excludingConnectionId),
+          likeAccounts(comparison.like),
+        ],
+        comparison.since,
+        (account) => account.id,
+      );
+    },
+
     async list(db: Database): Promise<HouseholdAccount[]> {
       return db
         .select({

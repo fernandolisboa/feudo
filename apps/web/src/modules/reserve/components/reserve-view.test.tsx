@@ -4,13 +4,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-const { updateReserveMultipleAction } = vi.hoisted(() => ({
+const { updateReserveMultipleAction, updateReserveMarkAction } = vi.hoisted(() => ({
   updateReserveMultipleAction: vi.fn(),
+  updateReserveMarkAction: vi.fn(),
 }));
 vi.mock("../actions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../actions")>()),
   updateReserveMultipleAction,
+  updateReserveMarkAction,
 }));
+
+import { interpolate } from "@/lib/interpolate";
 
 import type { ReservePageProps } from "../page-props";
 import { t } from "../strings";
@@ -175,7 +179,10 @@ describe("ReserveView", () => {
       />,
     );
 
-    const notice = screen.getByRole("status");
+    const notice = screen
+      .getByText(/A meta da reserva mudou/)
+      .closest<HTMLElement>("[role=status]");
+    if (!notice) throw new Error("no notice panel");
     expect(within(notice).getByText(/A meta da reserva mudou/)).not.toBeNull();
     expect(within(notice).getByRole("button", { name: t.notice.action })).not.toBeNull();
   });
@@ -183,7 +190,7 @@ describe("ReserveView", () => {
   it("does not show the notice panel when there is nothing undismissed", () => {
     render(<ReserveView {...buildProps({ notice: null })} />);
 
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("shows coverage in reais, share and months with a progress bar", () => {
@@ -359,5 +366,74 @@ describe("ReserveView", () => {
     render(<ReserveView {...buildProps()} />);
 
     expect(screen.queryByText("marque o que faz parte da reserva")).toBeNull();
+  });
+});
+
+describe("ReserveView success messages", () => {
+  const position: ReservePageProps["positions"][number] = {
+    accountId: "account-1",
+    name: "Poupança",
+    institutionLabel: "Banco Exemplo",
+    balanceLabel: "R$ 100,00",
+    liquidityLabel: "Diária",
+    liquidityUnknown: false,
+    taxLabel: "Isento",
+    realYieldLabel: "1,0% a.a.",
+    isReserve: false,
+    advice: null,
+    edit: {
+      isReserve: false,
+      liquidity: "daily",
+      institutionChoice: "auto",
+      asksLiquidity: false,
+      asksInstitution: false,
+      automaticInstitutionName: null,
+    },
+  };
+
+  async function adjust() {
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: interpolate(t.positions.adjustFor, "{account}", "Poupança"),
+      }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: t.markDialog.submit }));
+  }
+
+  it("says the reserve was updated after Ajustar closes", async () => {
+    updateReserveMarkAction.mockResolvedValue({ status: "success", message: t.markSaved });
+    render(<ReserveView {...buildProps({ positions: [position] })} />);
+
+    await adjust();
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("status").textContent).toContain(t.markSaved);
+    });
+  });
+
+  it("clears that message when the next action starts", async () => {
+    updateReserveMarkAction.mockResolvedValue({ status: "success", message: t.markSaved });
+    updateReserveMultipleAction.mockResolvedValue({ status: "error", message: t.errors.failed });
+    render(<ReserveView {...buildProps({ positions: [position] })} />);
+    await adjust();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("status").textContent).toContain(t.markSaved);
+    });
+
+    fireEvent.click(screen.getByRole("combobox", { name: t.multipleSelect.label }));
+    const option = await screen.findByRole("option", {
+      name: interpolate(t.multipleSelect.option, "{multiple}", "7"),
+    });
+    fireEvent.pointerDown(option, { pointerType: "mouse" });
+    fireEvent.mouseDown(option);
+    fireEvent.pointerUp(option, { pointerType: "mouse" });
+    fireEvent.mouseUp(option);
+    fireEvent.click(option);
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("");
+    });
   });
 });

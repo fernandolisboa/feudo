@@ -18,7 +18,7 @@ import {
   normalizeItem,
   normalizeTransaction,
 } from "./pluggy-normalize";
-import { pluggyTransactionSchema } from "./pluggy-schemas";
+import { pluggyInvestmentSchema, pluggyTransactionSchema } from "./pluggy-schemas";
 import type { PluggyInvestment } from "./pluggy-schemas";
 
 const hasher = createDocumentHasher("unit-test-document-hash-key-with-32-chars!!");
@@ -94,6 +94,8 @@ describe("normalizeAccount", () => {
       rateType: null,
       dueDate: null,
       acquisitionDate: null,
+      issuerName: null,
+      issuerCnpj: null,
     });
     expect(JSON.stringify(normalized)).not.toContain("123456789");
   });
@@ -135,7 +137,7 @@ describe("normalizeAccount", () => {
 
 describe("normalizeInvestment", () => {
   it("maps a CDB quoted as a percentage of CDI, with its dates as ISO dates", () => {
-    expect(normalizeInvestment(requireAt(bancoInvestments, 0), hasher)).toEqual({
+    expect(normalizeInvestment(requireAt(bancoInvestments, 0))).toEqual({
       providerAccountId: "b1000000-0000-4000-8000-000000000001",
       providerItemId: FAKE_ITEM_BANCO_FIXTURE,
       type: "investment",
@@ -143,22 +145,24 @@ describe("normalizeInvestment", () => {
       name: "CDB Fixture 110% CDI",
       balanceCentavos: 1025075,
       currency: "BRL",
-      holderDocumentHash: hasher(FAKE_HOLDER_DOCUMENT),
+      holderDocumentHash: null,
       ratePpm: 1_100_000,
       spreadPpm: null,
       rateType: "percentage_of_cdi",
       dueDate: "2028-01-15",
       acquisitionDate: "2025-02-01",
+      issuerName: null,
+      issuerCnpj: null,
     });
   });
 
   it("keeps an unknown acquisition date null rather than inventing one", () => {
-    expect(normalizeInvestment(requireAt(bancoInvestments, 1), hasher).acquisitionDate).toBeNull();
+    expect(normalizeInvestment(requireAt(bancoInvestments, 1)).acquisitionDate).toBeNull();
   });
 
   it("classifies Tesouro Selic's SELIC index as other, resolved by product type later", () => {
     const treasury = requireAt(FAKE_INVESTMENTS[FAKE_ITEM_CORRETORA_FIXTURE] ?? [], 0);
-    expect(normalizeInvestment(treasury, hasher)).toMatchObject({
+    expect(normalizeInvestment(treasury)).toMatchObject({
       productType: "TREASURY",
       rateType: "other",
       ratePpm: 1_000_000,
@@ -172,7 +176,7 @@ describe("normalizeInvestment", () => {
       rateType: "PRE",
       fixedAnnualRate: 12.5,
     };
-    expect(normalizeInvestment(prefixed, hasher)).toMatchObject({
+    expect(normalizeInvestment(prefixed)).toMatchObject({
       rateType: "fixed_annual",
       ratePpm: 125_000,
     });
@@ -185,7 +189,7 @@ describe("normalizeInvestment", () => {
       rateType: null,
       fixedAnnualRate: 10,
     };
-    expect(normalizeInvestment(prefixed, hasher)).toMatchObject({
+    expect(normalizeInvestment(prefixed)).toMatchObject({
       rateType: "fixed_annual",
       ratePpm: 100_000,
     });
@@ -204,14 +208,14 @@ describe("normalizeInvestment", () => {
     "reads %s as a share of CDI with its fixed spread",
     (_name, rate, fixed, ratePpm, spreadPpm) => {
       expect(
-        normalizeInvestment(fixedIncome({ rate, rateType: "CDI", fixedAnnualRate: fixed }), hasher),
+        normalizeInvestment(fixedIncome({ rate, rateType: "CDI", fixedAnnualRate: fixed })),
       ).toMatchObject({ rateType: "percentage_of_cdi", ratePpm, spreadPpm });
     },
   );
 
   it("leaves a CDI position with no percentage unknown, spread included", () => {
     expect(
-      normalizeInvestment(fixedIncome({ rate: null, rateType: "CDI", fixedAnnualRate: 5 }), hasher),
+      normalizeInvestment(fixedIncome({ rate: null, rateType: "CDI", fixedAnnualRate: 5 })),
     ).toMatchObject({ rateType: "percentage_of_cdi", ratePpm: null, spreadPpm: null });
   });
 
@@ -220,7 +224,7 @@ describe("normalizeInvestment", () => {
     ["IPCA + 6,2% with no percentage", null, 6.2, 62_000],
   ])("reads %s from the fixed annual part", (_name, rate, fixed, ratePpm) => {
     expect(
-      normalizeInvestment(fixedIncome({ rate, rateType: "IPCA", fixedAnnualRate: fixed }), hasher),
+      normalizeInvestment(fixedIncome({ rate, rateType: "IPCA", fixedAnnualRate: fixed })),
     ).toMatchObject({ rateType: "inflation_linked", ratePpm, spreadPpm: null });
   });
 
@@ -230,7 +234,7 @@ describe("normalizeInvestment", () => {
     ["a fixed part in exponential notation", 100, 1e-7],
   ])("does not guess an IPCA rate from %s", (_name, rate, fixed) => {
     expect(
-      normalizeInvestment(fixedIncome({ rate, rateType: "IPCA", fixedAnnualRate: fixed }), hasher),
+      normalizeInvestment(fixedIncome({ rate, rateType: "IPCA", fixedAnnualRate: fixed })),
     ).toMatchObject({ rateType: "inflation_linked", ratePpm: null, spreadPpm: null });
   });
 
@@ -249,13 +253,38 @@ describe("normalizeInvestment", () => {
       dueDate: null,
       purchaseDate: null,
     };
-    expect(normalizeInvestment(fund, hasher)).toMatchObject({
+    expect(normalizeInvestment(fund)).toMatchObject({
       productType: "MUTUAL_FUND",
       rateType: null,
       ratePpm: null,
       spreadPpm: null,
       currency: "BRL",
     });
+  });
+});
+
+describe("normalizeInvestment issuer", () => {
+  const withIssuer = (issuer: unknown, issuerCNPJ: unknown) =>
+    normalizeInvestment(
+      pluggyInvestmentSchema.parse({ ...requireAt(bancoInvestments, 0), issuer, issuerCNPJ }),
+    );
+
+  it("keeps the issuer's name and the digits of its CNPJ", () => {
+    expect(withIssuer(" BANCO BTG PACTUAL S.A. ", "30.306.294/0001-45")).toMatchObject({
+      issuerName: "BANCO BTG PACTUAL S.A.",
+      issuerCnpj: "30306294000145",
+    });
+  });
+
+  it.each([
+    ["absent", undefined, undefined],
+    ["null", null, null],
+    ["blank", "   ", ""],
+    ["of the wrong kind", { name: "x" }, 30306294000145],
+    ["not a CNPJ", "\u0000", "30306294"],
+    ["a CNPJ with letters", "", "30306294000145x"],
+  ])("is null, without failing the sync, when %s", (_case, issuer, cnpj) => {
+    expect(withIssuer(issuer, cnpj)).toMatchObject({ issuerName: null, issuerCnpj: null });
   });
 });
 
@@ -495,6 +524,6 @@ describe("normalizeTransaction in another currency than the account's", () => {
 describe("rate indexes", () => {
   it.each(["IGPM", "IGP-M"])("does not treat %s as inflation-linked like IPCA", (rateType) => {
     const fixture = requireAt(bancoInvestments, 0);
-    expect(normalizeInvestment({ ...fixture, rateType }, hasher).rateType).toBe("other");
+    expect(normalizeInvestment({ ...fixture, rateType }).rateType).toBe("other");
   });
 });
