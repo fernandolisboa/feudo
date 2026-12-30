@@ -455,7 +455,7 @@ describe("accounts already connected", () => {
 
       expect(await add()).toEqual({
         status: "success",
-        message: `Conexão adicionada. ${said} Se preferir, use Mover, também em Suas conexões, para levar a sua a outra casa de que você participa.`,
+        message: `Conexão adicionada. ${said} Se preferir, use Mover, também em Suas conexões, para levar a sua conta para outra casa de que você participa.`,
       });
     });
 

@@ -558,7 +558,7 @@ const ptBR = {
     looksAlike:
       "{account} parece ser a conta que {person} já conectou. Se for a mesma, está contando duas vezes: você ou {person} pode excluir a própria conexão, em Suas conexões, o que apaga daqui as contas e o histórico que ela trouxe.",
     looksAlikeMove:
-      "Se preferir, use Mover, também em Suas conexões, para levar a sua a outra casa de que você participa.",
+      "Se preferir, use Mover, também em Suas conexões, para levar a sua conta para outra casa de que você participa.",
     separateAccounts: "São outras contas, adicionar mesmo assim",
     addDialog: {
       title: "Adicionar conexão",
