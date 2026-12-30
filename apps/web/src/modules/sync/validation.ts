@@ -4,7 +4,9 @@ import { calendarDateSchema } from "@/lib/calendar-date";
 
 export const ACCOUNT_LABELS = ["individual", "shared"] as const;
 
-const providerItemIdSchema = z.string().trim().toLowerCase().pipe(z.uuid());
+export const normalizeProviderItemId = (value: string) => value.trim().toLowerCase();
+
+const providerItemIdSchema = z.string().transform(normalizeProviderItemId).pipe(z.uuid());
 const idSchema = z.string().trim().min(1).max(64);
 
 export const INSTITUTION_NAME_MAX_LENGTH = 80;

@@ -23,7 +23,7 @@ import { initialActionState } from "@/lib/action-state";
 import { addConnectionAction } from "../actions";
 import type { SyncFormState } from "../form-state";
 import { t } from "../strings";
-import { INSTITUTION_NAME_MAX_LENGTH } from "../validation";
+import { INSTITUTION_NAME_MAX_LENGTH, normalizeProviderItemId } from "../validation";
 import { useAnnouncedAction } from "./announcements";
 import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentStep } from "./consent-step";
@@ -71,7 +71,7 @@ function AddConnectionForm({
   const [institutionName, setInstitutionName] = useState("");
   const [confirmedSeparate, setConfirmedSeparate] = useState(false);
   const similar =
-    state.status === "error" && state.similarItemId === providerItemId.trim().toLowerCase();
+    state.status === "error" && state.similarItemId === normalizeProviderItemId(providerItemId);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">

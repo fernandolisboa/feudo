@@ -296,3 +296,46 @@ describe("ConnectBankWizard saved credentials", () => {
     );
   });
 });
+
+describe("ConnectBankWizard look-alike accounts", () => {
+  const ITEM_ID = "11111111-2222-4333-8444-555555555555";
+  const separate = () => screen.queryByRole("checkbox", { name: t.connections.separateAccounts });
+  const itemId = () => screen.getByLabelText<HTMLInputElement>(t.form.itemIdLabel);
+  const submit = () => {
+    fireEvent.click(screen.getByRole("button", { name: t.form.submit }));
+  };
+
+  it("sends the confirmation once ticked, and asks again for another Item ID", async () => {
+    connectMock.mockResolvedValue({
+      status: "error",
+      message: "Parecem as mesmas.",
+      field: "providerItemId",
+      similarItemId: ITEM_ID,
+    });
+    render(<ConnectBankWizard householdId="house-a" guideHref="/como-usar" />);
+    await acceptConsent();
+    openForm();
+    typeCredentials();
+    fireEvent.change(itemId(), { target: { value: ` ${ITEM_ID.toUpperCase()} ` } });
+    expect(separate()).toBeNull();
+    submit();
+
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: "São outras contas, adicionar mesmo assim" }),
+    );
+    submit();
+
+    await waitFor(() => {
+      expect(connectMock).toHaveBeenCalledTimes(2);
+    });
+    const sent = connectMock.mock.calls.map((call) =>
+      (call[1] as FormData).get("confirmedSeparate"),
+    );
+    expect(sent).toEqual([null, "on"]);
+
+    fireEvent.change(itemId(), { target: { value: `${ITEM_ID.slice(0, -1)}6` } });
+    expect(separate()).toBeNull();
+    fireEvent.change(itemId(), { target: { value: ITEM_ID } });
+    expect(separate()?.getAttribute("aria-checked")).toBe("false");
+  });
+});

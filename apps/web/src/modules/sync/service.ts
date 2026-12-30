@@ -11,7 +11,7 @@ import {
 import { carryTransactionAnnotations } from "@/modules/ledger";
 import { createNotifierFromEnv, type Notifier } from "@/modules/notifications";
 import {
-  findReplacedTransactions,
+  findReplacementsToCarry,
   findSameAccounts,
   localDateOf,
   matchReconnectedItem,
@@ -426,8 +426,7 @@ async function reconcileTransactions(
 }
 
 // The provider replaces a changed transaction under a new id, and what members
-// chose on the old row would stay behind with it. Only a pair this run made is
-// carried, so a choice cleared on the replacement afterwards stays cleared.
+// chose on the old row would stay behind with it.
 async function carryToReplacements(
   repository: SyncUserRepository,
   db: DatabaseOrTransaction,
@@ -440,15 +439,14 @@ async function carryToReplacements(
     connection.id,
     removedSince,
   );
-  const removedNow = new Set(
-    removed.filter((row) => row.removedAt?.getTime() === now.getTime()).map((row) => row.id),
-  );
-  const arrivedNow = new Set(
-    live.filter((row) => row.firstSeenAt.getTime() === now.getTime()).map((row) => row.id),
-  );
-  const pairs = findReplacedTransactions(removed, live).filter(
-    (pair) => removedNow.has(pair.removedId) || arrivedNow.has(pair.replacementId),
-  );
+  const pairs = findReplacementsToCarry(removed, live, {
+    removed: new Set(
+      removed.filter((row) => row.removedAt?.getTime() === now.getTime()).map((row) => row.id),
+    ),
+    arrived: new Set(
+      live.filter((row) => row.firstSeenAt.getTime() === now.getTime()).map((row) => row.id),
+    ),
+  });
   await carryTransactionAnnotations(db, { userId: connection.userId }, pairs);
 }
 
