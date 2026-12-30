@@ -39,7 +39,13 @@ export type ReservePositionInput = {
 export type PositionLiquidity = LiquidityMark | "unknown";
 
 export type PositionGuarantee =
-  | { kind: "fgc" | "fgcoop"; institutionId: string; headroomCentavos: number }
+  | {
+      kind: "fgc" | "fgcoop";
+      institutionId: string;
+      headroomCentavos: number;
+      holderKnown: boolean;
+      limitCertainlyReached: boolean;
+    }
   | { kind: "sovereign" }
   | { kind: "none" };
 
@@ -142,42 +148,57 @@ function resolveGuarantee(
   }
 }
 
-// One CPF's credits against one conglomerate (or cooperative) share one limit
-// (ADR-0009). A position without a holder document cannot be grouped with
-// anyone else's, so it is a group of its own.
-function holderKey(position: ReservePositionInput, bucket: GuaranteeBucket): string {
-  const holder = position.holderDocumentHash ?? `position:${position.id}`;
-  return `${holder}|${bucket.key}`;
-}
-
 type ResolvedPosition = {
   position: ReservePositionInput;
   productId: ReserveProductId;
   resolution: GuaranteeResolution;
 };
 
-function headroomByHolder(resolved: readonly ResolvedPosition[]): Map<string, number> {
-  const used = new Map<string, { usedCentavos: number; limitCentavos: number }>();
+type BucketUse = { byHolder: Map<string, number>; unknownCentavos: number };
+
+function useByBucket(resolved: readonly ResolvedPosition[]): Map<string, BucketUse> {
+  const buckets = new Map<string, BucketUse>();
   for (const { position, resolution } of resolved) {
     if (resolution.status !== "fund" || position.currency !== HOUSEHOLD_CURRENCY) {
       continue;
     }
-    const key = holderKey(position, resolution.bucket);
-    const entry = used.get(key) ?? {
-      usedCentavos: 0,
-      limitCentavos: resolution.bucket.limitCentavos,
+    const use = buckets.get(resolution.bucket.key) ?? {
+      byHolder: new Map<string, number>(),
+      unknownCentavos: 0,
     };
-    entry.usedCentavos += Math.max(0, position.balanceCentavos);
-    used.set(key, entry);
+    const balance = Math.max(0, position.balanceCentavos);
+    const holder = position.holderDocumentHash;
+    if (holder === null) {
+      use.unknownCentavos += balance;
+    } else {
+      use.byHolder.set(holder, (use.byHolder.get(holder) ?? 0) + balance);
+    }
+    buckets.set(resolution.bucket.key, use);
   }
-  return new Map(
-    [...used].map(([key, entry]) => [key, Math.max(0, entry.limitCentavos - entry.usedCentavos)]),
-  );
+  return buckets;
+}
+
+// One CPF's credits against one conglomerate (or cooperative) share one limit
+// (ADR-0009). A position whose holder is unknown may be anyone's, so it counts
+// against everyone: the headroom can be understated, never overstated.
+function headroomOf(
+  holder: string | null,
+  bucket: GuaranteeBucket,
+  use: BucketUse | undefined,
+): { headroomCentavos: number; limitCertainlyReached: boolean } {
+  const ownCentavos =
+    holder === null
+      ? Math.max(0, ...(use?.byHolder.values() ?? []))
+      : (use?.byHolder.get(holder) ?? 0);
+  return {
+    headroomCentavos: Math.max(0, bucket.limitCentavos - ownCentavos - (use?.unknownCentavos ?? 0)),
+    limitCertainlyReached: holder !== null && ownCentavos >= bucket.limitCentavos,
+  };
 }
 
 function evaluate(
   { position, productId, resolution }: ResolvedPosition,
-  headroom: ReadonlyMap<string, number>,
+  buckets: ReadonlyMap<string, BucketUse>,
   rates: ReserveMarketRates,
   today: string,
 ): PlacementEvaluation {
@@ -204,11 +225,18 @@ function evaluate(
       guarantee = { kind: "sovereign" };
       break;
     case "fund": {
-      const headroomCentavos = headroom.get(holderKey(position, resolution.bucket)) ?? 0;
+      const holder = position.holderDocumentHash;
+      const { headroomCentavos, limitCertainlyReached } = headroomOf(
+        holder,
+        resolution.bucket,
+        buckets.get(resolution.bucket.key),
+      );
       guarantee = {
         kind: resolution.bucket.kind,
         institutionId: resolution.institution.id,
         headroomCentavos,
+        holderKnown: holder !== null,
+        limitCertainlyReached,
       };
       if (headroomCentavos <= 0 && position.currency === HOUSEHOLD_CURRENCY) {
         exclusions.push("fgc_limit_reached");
@@ -290,8 +318,8 @@ export function rankReservePlacements(
       resolution: resolveGuarantee(RESERVE_PRODUCTS[productId], position.institutionId),
     };
   });
-  const headroom = headroomByHolder(resolved);
-  const evaluations = resolved.map((entry) => evaluate(entry, headroom, rates, today));
+  const buckets = useByBucket(resolved);
+  const evaluations = resolved.map((entry) => evaluate(entry, buckets, rates, today));
 
   const ranked = evaluations
     .filter((evaluation) => evaluation.exclusions.length === 0)
