@@ -92,3 +92,56 @@ export function matchInstitutionByLabel(
   }
   return onlyOne(institutions.filter((institution) => partOfName(labelWords, institution)));
 }
+
+const CNPJ_PATTERN = /^\d{14}$/;
+const NO_CNPJ = "0".repeat(14);
+const COUNTRY_WORD = "brasil";
+
+function cnpjBasesOf(institution: Institution): string[] {
+  const guarantee = institution.depositGuarantee;
+  const members = guarantee.fund === "FGC" ? guarantee.coveredMembers : [];
+  return [institution.accountHolder, ...members].map((member) => member.cnpjBase);
+}
+
+function legalNameKey(name: string): string {
+  return name
+    .normalize("NFD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function legalNamesOf(institution: Institution): string[] {
+  const guarantee = institution.depositGuarantee;
+  const members = guarantee.fund === "FGC" ? guarantee.coveredMembers : [];
+  return [institution.accountHolder, ...members].map((member) => legalNameKey(member.legalName));
+}
+
+// "Banco X do Brasil" must not read as Banco do Brasil, whose only significant
+// word is the country's.
+function withoutCountry(name: string): string {
+  const words = significantWords(name);
+  const others = words.filter((word) => word !== COUNTRY_WORD);
+  return (others.length > 0 ? others : words).join(" ");
+}
+
+// The issuer the provider names on an investment. A CNPJ identifies a legal
+// entity, so one that matches nobody is never overridden by a name. All zeros
+// is a filler, not Banco do Brasil, whose own CNPJ ends in 000191.
+export function matchInstitutionByIssuer(
+  issuer: { name: string | null; cnpj: string | null },
+  institutions: readonly Institution[] = INSTITUTIONS,
+): Institution["id"] | null {
+  const { name, cnpj } = issuer;
+  if (cnpj !== null && CNPJ_PATTERN.test(cnpj) && cnpj !== NO_CNPJ) {
+    const base = cnpj.slice(0, 8);
+    return onlyOne(institutions.filter((entry) => cnpjBasesOf(entry).includes(base)));
+  }
+  if (name === null) {
+    return null;
+  }
+  const key = legalNameKey(name);
+  const exact = institutions.filter((entry) => legalNamesOf(entry).includes(key));
+  return exact.length > 0
+    ? onlyOne(exact)
+    : matchInstitutionByLabel(withoutCountry(name), institutions);
+}

@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { INSTITUTIONS } from "./institutions";
-import { matchInstitutionByLabel } from "./match";
+import { matchInstitutionByIssuer, matchInstitutionByLabel } from "./match";
 
 describe("matchInstitutionByLabel", () => {
   it.each([
@@ -66,5 +66,37 @@ describe("matchInstitutionByLabel", () => {
         expect(id === null || ids.has(id)).toBe(true);
       }),
     );
+  });
+});
+
+describe("matchInstitutionByIssuer", () => {
+  it.each([
+    ["the account holder's CNPJ", { name: null, cnpj: "30306294000145" }, "btg"],
+    ["a covered member's CNPJ", { name: null, cnpj: "59285411000113" }, "btg"],
+    ["Banco do Brasil's all-zero base", { name: null, cnpj: "00000000000191" }, "banco-do-brasil"],
+    ["a CNPJ over a contradicting name", { name: "Banco Inter", cnpj: "30306294000145" }, "btg"],
+    ["the legal name, however written", { name: "banco btg pactual sa", cnpj: null }, "btg"],
+    ["a covered member's legal name", { name: "BANCO PAN S.A.", cnpj: null }, "btg"],
+    ["the label when it is not a legal name", { name: "Itaú", cnpj: null }, "itau"],
+    ["Banco do Brasil by name", { name: "Banco do Brasil", cnpj: null }, "banco-do-brasil"],
+    ["a name that says Brasil too", { name: "Santander Brasil", cnpj: null }, "santander"],
+    ["a junk all-zero CNPJ", { name: "Banco Inter", cnpj: "00000000000000" }, "inter"],
+  ])("resolves %s", (_case, issuer, expected) => {
+    expect(matchInstitutionByIssuer(issuer)).toBe(expected);
+  });
+
+  it.each([
+    [
+      "a CNPJ outside the list, whatever the name says",
+      { name: "Banco Inter", cnpj: "11222333000181" },
+    ],
+    ["a name outside the list", { name: "Banco Desconhecido S.A.", cnpj: null }],
+    [
+      "another bank that is also 'do Brasil'",
+      { name: "Banco Desconhecido do Brasil S.A.", cnpj: null },
+    ],
+    ["nothing", { name: null, cnpj: null }],
+  ])("does not identify %s", (_case, issuer) => {
+    expect(matchInstitutionByIssuer(issuer)).toBeNull();
   });
 });
