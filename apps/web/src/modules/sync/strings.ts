@@ -215,7 +215,9 @@ const en = {
     heldOutByClosed:
       "{account} is already in the household through {person}'s connection, but closed there. It stayed out, so its history does not count twice. For this one to take its place, {person} has to delete that connection, which deletes its accounts and history here; then use Move, under Your connections.",
     looksAlike:
-      "{account} looks like the account {person} already connected. If it is the same one, it counts twice: use Move, under Your connections, to take it to another household of yours.",
+      "{account} looks like the account {person} already connected. If it is the same one, it is counting twice: you or {person} can delete your own connection, under Your connections, which deletes the accounts and history it brought here.",
+    looksAlikeMove:
+      "If you prefer, use Move, also under Your connections, to take yours to another household you belong to.",
     separateAccounts: "These are other accounts, add them anyway",
     addDialog: {
       title: "Add a connection",
@@ -554,7 +556,9 @@ const ptBR = {
     heldOutByClosed:
       "{account} já está na casa pela conexão de {person}, mas lá está encerrada. Ela ficou fora, para o histórico não contar duas vezes. Para esta entrar no lugar, {person} precisa excluir aquela conexão, o que apaga daqui as contas e o histórico dela; depois, use Mover, em Suas conexões.",
     looksAlike:
-      "{account} parece ser a conta que {person} já conectou. Se for a mesma, ela conta duas vezes: use Mover, em Suas conexões, para levá-la a outra casa sua.",
+      "{account} parece ser a conta que {person} já conectou. Se for a mesma, está contando duas vezes: você ou {person} pode excluir a própria conexão, em Suas conexões, o que apaga daqui as contas e o histórico que ela trouxe.",
+    looksAlikeMove:
+      "Se preferir, use Mover, também em Suas conexões, para levar a sua a outra casa de que você participa.",
     separateAccounts: "São outras contas, adicionar mesmo assim",
     addDialog: {
       title: "Adicionar conexão",

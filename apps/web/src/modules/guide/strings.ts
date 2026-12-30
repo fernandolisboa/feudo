@@ -90,7 +90,7 @@ const en = {
         },
         {
           title: "Moving an account",
-          body: "In Your connections, Move takes an account to another household you belong to, with its balance and its transaction history. Categorization rules stay behind: the other household's rules apply there. Accounts the same connection lists later go to that household too. You cannot move an account into a household that already has it through another person's connection.",
+          body: "If you belong to another household, Move, in Your connections, takes an account there with its balance and its transaction history. Categorization rules stay behind: the other household's rules apply there. Accounts the same connection lists later go to that household too. You cannot move an account into a household that already has it through another person's connection.",
         },
         {
           title: "When someone leaves",
@@ -98,7 +98,7 @@ const en = {
         },
         {
           title: "Deleting the household",
-          body: "The owner can delete the household in Settings, under Privacy. It disappears for everyone at once, and for 7 days the owner can restore it there or on the create household screen. The other people see a notice with that deadline. Meanwhile each person can still move their own accounts to another household in Your connections; once the 7 days are over the household is erased, and the accounts still in it are left with no household, with their transactions, until their owner moves them.",
+          body: "The owner can delete the household in Settings, under Privacy. It disappears for everyone at once, and for 7 days the owner can restore it there or on the create household screen. The other people see a notice with that deadline. Meanwhile anyone who belongs to another household can still move their own accounts there in Your connections; once the 7 days are over the household is erased, and the accounts still in it are left with no household, with their transactions, until their owner moves them.",
         },
         {
           title: "Bank name",
@@ -383,7 +383,7 @@ const ptBR = {
         },
         {
           title: "Mover uma conta",
-          body: "Em Suas conexões, Mover leva a conta para outra casa da qual você participa, com o saldo e o histórico de transações. As regras de categorização não vão junto: lá valem as regras da outra casa. As contas que essa conexão trouxer depois também vão para essa casa. Não dá para mover uma conta para uma casa que já a tem pela conexão de outra pessoa.",
+          body: "Se você participa de outra casa, Mover, em Suas conexões, leva a conta para lá com o saldo e o histórico de transações. As regras de categorização não vão junto: na outra casa valem as regras dela. As contas que essa conexão trouxer depois também vão para essa casa. Não dá para mover uma conta para uma casa que já a tem pela conexão de outra pessoa.",
         },
         {
           title: "Quando alguém sai da casa",
@@ -391,7 +391,7 @@ const ptBR = {
         },
         {
           title: "Excluir a casa",
-          body: "O responsável pode excluir a casa em Configurações, na parte Privacidade. Ela some para todos na hora e, por 7 dias, o responsável pode restaurá-la ali mesmo ou na tela de criar casa. As outras pessoas veem um aviso com esse prazo. Enquanto isso, cada pessoa ainda pode mover as próprias contas para outra casa em Suas conexões; passados os 7 dias, a casa é apagada, e as contas que ficaram nela ficam sem casa, com as transações, até quem as conectou movê-las.",
+          body: "O responsável pode excluir a casa em Configurações, na parte Privacidade. Ela some para todos na hora e, por 7 dias, o responsável pode restaurá-la ali mesmo ou na tela de criar casa. As outras pessoas veem um aviso com esse prazo. Enquanto isso, quem participa de outra casa ainda pode mover as próprias contas para ela em Suas conexões; passados os 7 dias, a casa é apagada, e as contas que ficaram nela ficam sem casa, com as transações, até quem as conectou movê-las.",
         },
         {
           title: "Nome do banco",

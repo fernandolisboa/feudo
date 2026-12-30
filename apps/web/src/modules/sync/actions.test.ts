@@ -5,11 +5,13 @@ const connectProviderMock = vi.hoisted(() => vi.fn());
 const addConnectionMock = vi.hoisted(() => vi.fn());
 const replaceItemMock = vi.hoisted(() => vi.fn());
 const moveAccountMock = vi.hoisted(() => vi.fn());
+const listHouseholdsMock = vi.hoisted(() => vi.fn());
 const acceptConsentMock = vi.hoisted(() => vi.fn());
 const revalidatePathMock = vi.hoisted(() => vi.fn());
 const redirectMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
+vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers()) }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/modules/households", async (importOriginal) => {
@@ -17,6 +19,7 @@ vi.mock("@/modules/households", async (importOriginal) => {
   return {
     refuseStaleScreen,
     t,
+    listHouseholds: listHouseholdsMock,
     requireHouseholdSession: () =>
       Promise.resolve({ userId: "user-1", householdId: "household-1" }),
   };
@@ -61,6 +64,8 @@ beforeEach(() => {
   addConnectionMock.mockReset();
   replaceItemMock.mockReset();
   moveAccountMock.mockReset();
+  listHouseholdsMock.mockReset();
+  listHouseholdsMock.mockResolvedValue([{ id: "household-1", name: "Casa" }]);
   acceptConsentMock.mockReset();
   revalidatePathMock.mockClear();
   redirectMock.mockClear();
@@ -439,7 +444,20 @@ describe("accounts already connected", () => {
   describe("when one only looks like another person's", () => {
     const lookAlikes = [{ accountName: "Conjunta", personName: "Ana" }];
     const said =
-      "Conjunta parece ser a conta que Ana já conectou. Se for a mesma, ela conta duas vezes: use Mover, em Suas conexões, para levá-la a outra casa sua.";
+      "Conjunta parece ser a conta que Ana já conectou. Se for a mesma, está contando duas vezes: você ou Ana pode excluir a própria conexão, em Suas conexões, o que apaga daqui as contas e o histórico que ela trouxe.";
+
+    it("offers Mover only to who has another household to take it to", async () => {
+      addConnectionMock.mockResolvedValue({ status: "ok", heldOut: [], lookAlikes });
+      listHouseholdsMock.mockResolvedValue([
+        { id: "household-1", name: "Casa" },
+        { id: "household-2", name: "Outra casa" },
+      ]);
+
+      expect(await add()).toEqual({
+        status: "success",
+        message: `Conexão adicionada. ${said} Se preferir, use Mover, também em Suas conexões, para levar a sua a outra casa de que você participa.`,
+      });
+    });
 
     it("says so after adding a connection", async () => {
       addConnectionMock.mockResolvedValue({ status: "ok", heldOut: [], lookAlikes });

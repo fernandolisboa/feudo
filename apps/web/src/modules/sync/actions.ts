@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -8,7 +9,7 @@ import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
 import { errorName } from "@/lib/error-name";
 import { interpolate, interpolateAll } from "@/lib/interpolate";
-import { refuseStaleScreen, requireHouseholdSession } from "@/modules/households";
+import { listHouseholds, refuseStaleScreen, requireHouseholdSession } from "@/modules/households";
 
 import { InvalidDataProviderError, MissingSecretError } from "./env";
 import type { SyncFormState } from "./form-state";
@@ -63,17 +64,22 @@ function confirmedSeparateInput(formData: FormData): true | undefined {
   return formData.get("confirmedSeparate") === "on" ? true : undefined;
 }
 
-function withOverlap(message: string, { heldOut, lookAlikes }: HouseholdOverlap): string {
-  const { heldOut: held, heldOutByClosed, looksAlike } = t.connections;
+async function withOverlap(
+  message: string,
+  { heldOut, lookAlikes }: HouseholdOverlap,
+): Promise<string> {
+  const { heldOut: held, heldOutByClosed, looksAlike, looksAlikeMove } = t.connections;
   const said = [
     ...heldOut.map((each) => ({ ...each, sentence: each.holderClosed ? heldOutByClosed : held })),
     ...lookAlikes.map((each) => ({ ...each, sentence: looksAlike })),
   ];
+  const canMove = lookAlikes.length > 0 && (await listHouseholds(await headers())).length > 1;
   return [
     message,
     ...said.map(({ sentence, accountName, personName }) =>
       interpolateAll(sentence, { account: accountName, person: personName }),
     ),
+    ...(canMove ? [looksAlikeMove] : []),
   ].join(" ");
 }
 
@@ -95,9 +101,9 @@ function countedAccounts({ accounts, investments }: AccountCounts): string {
     .join(counts.and);
 }
 
-function replacedMessage(
+async function replacedMessage(
   outcome: { closed: AccountCounts; arrived: AccountCounts } & HouseholdOverlap,
-): string {
+): Promise<string> {
   const dialog = t.connections.replaceItemDialog;
   const parts = [
     { list: countedAccounts(outcome.closed), sentence: dialog.closed },
@@ -242,7 +248,7 @@ export async function connectProviderAction(
       }
       return {
         status: "success",
-        message: withOverlap(t.connections.addDialog.added, outcome),
+        message: await withOverlap(t.connections.addDialog.added, outcome),
       };
     case "credentials_saved":
       revalidateAccountPages();
@@ -303,7 +309,7 @@ export async function addConnectionAction(
       revalidateAccountPages();
       return {
         status: "success",
-        message: withOverlap(t.connections.addDialog.added, outcome),
+        message: await withOverlap(t.connections.addDialog.added, outcome),
       };
     case "no_credentials":
       return { status: "error", message: t.errors.noCredentials };
@@ -350,7 +356,7 @@ export async function replaceConnectionItemAction(
   switch (outcome.status) {
     case "ok":
       revalidatePath(ROUTES.home, "layout");
-      return { status: "success", message: replacedMessage(outcome) };
+      return { status: "success", message: await replacedMessage(outcome) };
     case "not_found":
       return { status: "error", message: t.errors.connectionNotFound };
     case "no_credentials":
