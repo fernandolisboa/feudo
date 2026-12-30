@@ -5,10 +5,11 @@ import { useEffect, useRef } from "react";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 
+import { t } from "../strings";
+
 export type ItemIdFieldProps = {
   id: string;
   label: string;
-  help?: string;
   value: string;
   onChange: (value: string) => void;
   // An object rather than the message: a second refusal with the same words is
@@ -16,11 +17,11 @@ export type ItemIdFieldProps = {
   error: { message: string } | null;
 };
 
-export function ItemIdField({ id, label, help, value, onChange, error }: ItemIdFieldProps) {
+export function ItemIdField({ id, label, value, onChange, error }: ItemIdFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = `${id}-error`;
   const helpId = `${id}-help`;
-  const describedBy = [error ? errorId : null, help ? helpId : null].filter(Boolean).join(" ");
+  const describedBy = [error ? errorId : null, helpId].filter(Boolean).join(" ");
 
   useEffect(() => {
     if (error) {
@@ -37,25 +38,22 @@ export function ItemIdField({ id, label, help, value, onChange, error }: ItemIdF
         name="providerItemId"
         autoComplete="off"
         spellCheck={false}
-        placeholder="00000000-0000-0000-0000-000000000000"
         required
         value={value}
         onChange={(event) => {
           onChange(event.target.value);
         }}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy || undefined}
+        aria-describedby={describedBy}
       />
       {error ? (
         <p id={errorId} role="alert" className="text-destructive text-xs">
           {error.message}
         </p>
       ) : null}
-      {help ? (
-        <p id={helpId} className="text-muted-foreground text-xs">
-          {help}
-        </p>
-      ) : null}
+      <p id={helpId} className="text-muted-foreground text-xs">
+        {t.form.itemIdHelp}
+      </p>
     </div>
   );
 }

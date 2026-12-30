@@ -18,18 +18,23 @@ const optionalInstitutionNameSchema = z.preprocess(
   z.string().trim().max(INSTITUTION_NAME_MAX_LENGTH).optional(),
 );
 
+// Ticked when the accounts only look like ones already connected.
+const confirmedSeparateSchema = z.boolean().optional();
+
 export const connectProviderFormSchema = z.object({
   consentId: idSchema,
   clientId: z.string().trim().min(1).max(200),
   clientSecret: z.string().trim().min(1).max(500),
   providerItemId: providerItemIdSchema,
   institutionName: optionalInstitutionNameSchema,
+  confirmedSeparate: confirmedSeparateSchema,
 });
 export type ConnectProviderFormInput = z.infer<typeof connectProviderFormSchema>;
 
 export const addConnectionFormSchema = z.object({
   providerItemId: providerItemIdSchema,
   institutionName: optionalInstitutionNameSchema,
+  confirmedSeparate: confirmedSeparateSchema,
 });
 export type AddConnectionFormInput = z.infer<typeof addConnectionFormSchema>;
 

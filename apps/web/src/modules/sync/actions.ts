@@ -7,7 +7,7 @@ import { ROUTES } from "@/lib/routes";
 import { getDb } from "@/platform/db/client";
 import type { ActionState } from "@/lib/action-state";
 import { errorName } from "@/lib/error-name";
-import { interpolate } from "@/lib/interpolate";
+import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { refuseStaleScreen, requireHouseholdSession } from "@/modules/households";
 
 import { InvalidDataProviderError, MissingSecretError } from "./env";
@@ -25,6 +25,8 @@ import {
   renameConnection,
   replaceConnectionItem,
   runHouseholdSyncNow,
+  type AccountCounts,
+  type HeldAccount,
   type HouseholdSyncOutcome,
   type SyncDeps,
 } from "./service";
@@ -57,6 +59,63 @@ function itemIdError(message: string): SyncFormState {
   return { status: "error", message, field: "providerItemId" };
 }
 
+function confirmedSeparateInput(formData: FormData): true | undefined {
+  return formData.get("confirmedSeparate") === "on" ? true : undefined;
+}
+
+function withHeldOut(message: string, heldOut: HeldAccount[]): string {
+  return [
+    message,
+    ...heldOut.map(({ accountName, personName }) =>
+      interpolateAll(t.connections.heldOut, { account: accountName, person: personName }),
+    ),
+  ].join(" ");
+}
+
+function countedAccounts({ accounts, investments }: AccountCounts): string {
+  const { counts } = t.connections.replaceItemDialog;
+  return [
+    accounts > 0
+      ? interpolate(accounts === 1 ? counts.account : counts.accounts, "{count}", String(accounts))
+      : null,
+    investments > 0
+      ? interpolate(
+          investments === 1 ? counts.investment : counts.investments,
+          "{count}",
+          String(investments),
+        )
+      : null,
+  ]
+    .filter((part) => part !== null)
+    .join(counts.and);
+}
+
+function replacedMessage(outcome: {
+  closed: AccountCounts;
+  arrived: AccountCounts;
+  heldOut: HeldAccount[];
+}): string {
+  const dialog = t.connections.replaceItemDialog;
+  const parts = [
+    { list: countedAccounts(outcome.closed), sentence: dialog.closed },
+    { list: countedAccounts(outcome.arrived), sentence: dialog.arrived },
+  ].flatMap(({ list, sentence }) => (list ? [interpolate(sentence, "{list}", list)] : []));
+  return withHeldOut([dialog.replaced, ...parts].join(" "), outcome.heldOut);
+}
+
+function similarState(institutionName: string, providerItemId: string): SyncFormState {
+  return {
+    status: "error",
+    message: interpolate(t.errors.similarConnection, "{institution}", institutionName),
+    field: "providerItemId",
+    similarItemId: providerItemId,
+  };
+}
+
+function sameConnectionState(institutionName: string): SyncFormState {
+  return itemIdError(interpolate(t.errors.sameConnection, "{institution}", institutionName));
+}
+
 function invalidFormState(issues: { path: PropertyKey[] }[]): SyncFormState {
   return issues.every((issue) => issue.path[0] === "providerItemId")
     ? itemIdError(t.errors.malformedItemId)
@@ -68,6 +127,7 @@ type ProviderRefusal =
   | "invalid_credentials"
   | "item_not_found"
   | "already_connected"
+  | "current_item"
   | "reauthorization_required"
   | "provider_unavailable"
   | "failed";
@@ -85,6 +145,8 @@ function providerRefusalState(
       return itemIdError(t.errors.itemNotFound);
     case "already_connected":
       return itemIdError(t.errors.alreadyConnected);
+    case "current_item":
+      return itemIdError(t.errors.currentItem);
     case "reauthorization_required":
       return itemIdError(reauthorizationMessage);
     case "provider_unavailable":
@@ -133,6 +195,12 @@ function isActionState(value: SyncDeps | ActionState): value is ActionState {
   return "status" in value;
 }
 
+function savedRefusal(state: SyncFormState): SyncFormState {
+  return state.status === "error"
+    ? { ...state, message: `${t.errors.credentialsSavedBut} ${state.message}` }
+    : state;
+}
+
 export async function connectProviderAction(
   _prevState: ActionState,
   formData: FormData,
@@ -143,6 +211,7 @@ export async function connectProviderAction(
     clientSecret: formData.get("clientSecret"),
     providerItemId: formData.get("providerItemId"),
     institutionName: institutionNameInput(formData),
+    confirmedSeparate: confirmedSeparateInput(formData),
   });
   if (!parsed.success) {
     return invalidFormState(parsed.error.issues);
@@ -162,17 +231,36 @@ export async function connectProviderAction(
   switch (outcome.status) {
     case "ok":
       revalidateAccountPages();
-      redirect(ROUTES.home);
+      if (outcome.heldOut.length === 0) {
+        redirect(ROUTES.home);
+      }
+      return {
+        status: "success",
+        message: withHeldOut(t.connections.addDialog.added, outcome.heldOut),
+      };
+    case "credentials_saved":
+      revalidateAccountPages();
+      return {
+        status: "success",
+        message: interpolate(t.form.credentialsSaved, "{institution}", outcome.institutionName),
+      };
     case "consent_required":
       return { status: "error", message: t.errors.consentRequired };
+    case "same_connection":
+      return savedRefusal(sameConnectionState(outcome.institutionName));
+    case "similar_connection":
+      return savedRefusal(similarState(outcome.institutionName, parsed.data.providerItemId));
     case "rate_limited":
     case "invalid_credentials":
-    case "item_not_found":
-    case "already_connected":
-    case "reauthorization_required":
-    case "provider_unavailable":
-    case "failed":
       return providerRefusalState(outcome.status);
+    case "item_not_found":
+    case "reauthorization_required":
+      return savedRefusal(providerRefusalState(outcome.status));
+    case "provider_unavailable":
+    case "failed": {
+      const state = providerRefusalState(outcome.status);
+      return "credentialsSaved" in outcome ? savedRefusal(state) : state;
+    }
   }
 }
 
@@ -183,6 +271,7 @@ export async function addConnectionAction(
   const parsed = addConnectionFormSchema.safeParse({
     providerItemId: formData.get("providerItemId"),
     institutionName: institutionNameInput(formData),
+    confirmedSeparate: confirmedSeparateInput(formData),
   });
   if (!parsed.success) {
     return invalidFormState(parsed.error.issues);
@@ -205,11 +294,18 @@ export async function addConnectionAction(
   switch (outcome.status) {
     case "ok":
       revalidateAccountPages();
-      return { status: "success", message: t.connections.addDialog.added };
+      return {
+        status: "success",
+        message: withHeldOut(t.connections.addDialog.added, outcome.heldOut),
+      };
     case "no_credentials":
       return { status: "error", message: t.errors.noCredentials };
     case "credentials_unreadable":
       return { status: "error", message: t.errors.credentialsUnreadable };
+    case "same_connection":
+      return sameConnectionState(outcome.institutionName);
+    case "similar_connection":
+      return similarState(outcome.institutionName, parsed.data.providerItemId);
     case "rate_limited":
     case "invalid_credentials":
     case "item_not_found":
@@ -246,7 +342,7 @@ export async function replaceConnectionItemAction(
   switch (outcome.status) {
     case "ok":
       revalidatePath(ROUTES.home, "layout");
-      return { status: "success", message: t.connections.replaceItemDialog.replaced };
+      return { status: "success", message: replacedMessage(outcome) };
     case "not_found":
       return { status: "error", message: t.errors.connectionNotFound };
     case "no_credentials":
@@ -257,10 +353,14 @@ export async function replaceConnectionItemAction(
       return itemIdError(t.errors.stillLoading);
     case "different_accounts":
       return itemIdError(t.errors.differentAccounts);
+    case "already_connected":
+      return itemIdError(
+        interpolate(t.errors.onAnotherConnection, "{institution}", outcome.institutionName),
+      );
     case "rate_limited":
     case "invalid_credentials":
     case "item_not_found":
-    case "already_connected":
+    case "current_item":
     case "reauthorization_required":
     case "provider_unavailable":
     case "failed":
@@ -385,6 +485,11 @@ export async function moveAccountAction(
       return { status: "error", message: t.errors.accountNotMovable };
     case "not_member":
       return { status: "error", message: t.errors.notAMember };
+    case "already_in_household":
+      return {
+        status: "error",
+        message: interpolate(t.errors.alreadyInHousehold, "{person}", outcome.personName),
+      };
     case "failed":
       return { status: "error", message: t.errors.moveFailed };
   }

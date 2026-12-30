@@ -10,6 +10,7 @@ import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 import { PageHeader } from "@/ui/page-header";
 import { initialActionState } from "@/lib/action-state";
+import { ROUTES } from "@/lib/routes";
 
 import { acceptConsentAction, connectProviderAction, type AcceptConsentState } from "../actions";
 import type { SyncFormState } from "../form-state";
@@ -19,11 +20,15 @@ import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentCheckbox } from "./consent-checkbox";
 import { ConsentTopics } from "./consent-topics";
 import { ItemIdField } from "./item-id-field";
+import { SeparateAccountsCheckbox } from "./separate-accounts-checkbox";
 
 type Step =
   { kind: "consent" } | { kind: "guide"; consentId: string } | { kind: "form"; consentId: string };
 
-type ConnectionFormValues = Record<keyof Omit<ConnectProviderFormInput, "consentId">, string>;
+type ConnectionFormValues = Record<
+  keyof Omit<ConnectProviderFormInput, "consentId" | "confirmedSeparate">,
+  string
+>;
 
 const EMPTY_FORM_VALUES: ConnectionFormValues = {
   clientId: "",
@@ -135,6 +140,13 @@ function CredentialsStep({
     connectProvider,
     initialActionState,
   );
+  const [confirmedSeparate, setConfirmedSeparate] = useState(false);
+  const similar =
+    state.status === "error" && state.similarItemId === values.providerItemId.trim().toLowerCase();
+  const savedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    savedRef.current?.focus();
+  }, [state]);
   // Controlled: React resets an uncontrolled form after its action, even a
   // failed one.
   const field = (name: keyof ConnectionFormValues) => ({
@@ -145,6 +157,20 @@ function CredentialsStep({
       onChange({ ...values, [name]: event.target.value });
     },
   });
+
+  if (state.status === "success") {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <PageHeader overline={t.form.overline} title={t.wizard.title} />
+        <Alert ref={savedRef} role="status" tabIndex={-1}>
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
+        <Button variant="outline" render={<Link href={ROUTES.accounts} />}>
+          {t.form.accountsLink}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <form action={formAction}>
@@ -187,13 +213,16 @@ function CredentialsStep({
         <ItemIdField
           id="providerItemId"
           label={t.form.itemIdLabel}
-          help={t.form.itemIdHelp}
           value={values.providerItemId}
           onChange={(providerItemId) => {
             onChange({ ...values, providerItemId });
+            setConfirmedSeparate(false);
           }}
           error={state.status === "error" && state.field ? state : null}
         />
+        {similar ? (
+          <SeparateAccountsCheckbox checked={confirmedSeparate} onChange={setConfirmedSeparate} />
+        ) : null}
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="institutionName">{t.form.institutionNameLabel}</Label>
           <Input

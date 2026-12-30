@@ -27,6 +27,7 @@ import { INSTITUTION_NAME_MAX_LENGTH } from "../validation";
 import { catchRejectedRequest } from "./catch-rejected-request";
 import { ConsentStep } from "./consent-step";
 import { ItemIdField } from "./item-id-field";
+import { SeparateAccountsCheckbox } from "./separate-accounts-checkbox";
 
 const addConnection = catchRejectedRequest(addConnectionAction);
 
@@ -66,6 +67,9 @@ function AddConnectionForm({
   // failed one.
   const [providerItemId, setProviderItemId] = useState("");
   const [institutionName, setInstitutionName] = useState("");
+  const [confirmedSeparate, setConfirmedSeparate] = useState(false);
+  const similar =
+    state.status === "error" && state.similarItemId === providerItemId.trim().toLowerCase();
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -85,9 +89,16 @@ function AddConnectionForm({
         id="add-connection-item-id"
         label={t.connections.addDialog.itemIdLabel}
         value={providerItemId}
-        onChange={setProviderItemId}
+        onChange={(value) => {
+          setProviderItemId(value);
+          setConfirmedSeparate(false);
+        }}
         error={state.status === "error" && state.field ? state : null}
       />
+
+      {similar ? (
+        <SeparateAccountsCheckbox checked={confirmedSeparate} onChange={setConfirmedSeparate} />
+      ) : null}
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="add-connection-institution-name">{t.form.institutionNameLabel}</Label>

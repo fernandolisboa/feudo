@@ -85,7 +85,7 @@ describe("syncNowAction", () => {
 
 describe("connectProviderAction", () => {
   it("revalidates the pages that show accounts before opening the first screen", async () => {
-    connectProviderMock.mockResolvedValue({ status: "ok" });
+    connectProviderMock.mockResolvedValue({ status: "ok", heldOut: [] });
     const formData = screenForm();
     formData.set("consentId", "consent-1");
     formData.set("clientId", "client-id");
@@ -119,7 +119,7 @@ describe("an authorization that expired", () => {
     connectProviderMock.mockResolvedValue({ status: "reauthorization_required" });
 
     expect(await connectProviderAction(initialActionState, form())).toEqual(
-      refused(t.errors.reauthorizationRequiredPasteHere),
+      refused(`${t.errors.credentialsSavedBut} ${t.errors.reauthorizationRequiredPasteHere}`),
     );
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
@@ -215,11 +215,18 @@ describe("an error about the Item ID", () => {
       ["item_not_found", t.errors.itemNotFound],
       ["already_connected", t.errors.alreadyConnected],
     ] as const) {
+      if (service === connectProviderMock && status === "already_connected") {
+        continue;
+      }
       service.mockResolvedValue({ status });
+      const saved =
+        service === connectProviderMock && status === "item_not_found"
+          ? `${t.errors.credentialsSavedBut} `
+          : "";
 
       expect(await action(initialActionState, screenForm(fields))).toEqual({
         status: "error",
-        message,
+        message: `${saved}${message}`,
         field: "providerItemId",
       });
     }
@@ -242,7 +249,8 @@ describe("replaceConnectionItemAction", () => {
   const run = (formData = form()) => replaceConnectionItemAction(initialActionState, formData);
 
   it("replaces the item and refreshes every screen showing its accounts", async () => {
-    replaceItemMock.mockResolvedValue({ status: "ok" });
+    const none = { accounts: 0, investments: 0 };
+    replaceItemMock.mockResolvedValue({ status: "ok", closed: none, arrived: none, heldOut: [] });
 
     expect(await run()).toEqual({
       status: "success",
@@ -274,7 +282,7 @@ describe("replaceConnectionItemAction", () => {
 
   it.each([
     ["item_not_found", t.errors.itemNotFound],
-    ["already_connected", t.errors.alreadyConnected],
+    ["current_item", t.errors.currentItem],
     ["reauthorization_required", t.errors.reauthorizationRequiredPasteHere],
     ["still_loading", t.errors.stillLoading],
     ["different_accounts", t.errors.differentAccounts],
@@ -297,5 +305,119 @@ describe("replaceConnectionItemAction", () => {
     replaceItemMock.mockResolvedValue({ status });
 
     expect(await run()).toEqual({ status: "error", message });
+  });
+});
+
+describe("accounts already connected", () => {
+  const itemId = "0d5c9f3e-1b7a-4c2e-9a10-3f6b2d8e4a51";
+  const form = (extra: Record<string, string> = {}) =>
+    screenForm({
+      consentId: "consent-1",
+      clientId: "client-id",
+      clientSecret: "client-secret",
+      providerItemId: itemId,
+      accepted: "on",
+      ...extra,
+    });
+  const add = (formData = form()) => addConnectionAction(initialActionState, formData);
+
+  it("names the connection that has them, with no way past it", async () => {
+    addConnectionMock.mockResolvedValue({ status: "same_connection", institutionName: "Itaú" });
+
+    expect(await add()).toEqual({
+      status: "error",
+      message: t.errors.sameConnection.replace("{institution}", "Itaú"),
+      field: "providerItemId",
+    });
+  });
+
+  it("offers to add accounts that only look like them, and passes the confirmation on", async () => {
+    addConnectionMock.mockResolvedValue({ status: "similar_connection", institutionName: "Itaú" });
+
+    expect(await add()).toEqual({
+      status: "error",
+      message: t.errors.similarConnection.replace("{institution}", "Itaú"),
+      field: "providerItemId",
+      similarItemId: itemId,
+    });
+    await add(form({ confirmedSeparate: "on" }));
+
+    expect(addConnectionMock.mock.lastCall?.[0]).toMatchObject({ confirmedSeparate: true });
+  });
+
+  it("says which account stayed out and through whose connection", async () => {
+    addConnectionMock.mockResolvedValue({
+      status: "ok",
+      heldOut: [
+        { accountName: "Conjunta", personName: "Ana" },
+        { accountName: "Cartão", personName: "Ana" },
+      ],
+    });
+
+    expect(await add()).toEqual({
+      status: "success",
+      message:
+        "Conexão adicionada. Conjunta já está na casa pela conexão de Ana e ficou fora, para não contar duas vezes. Cartão já está na casa pela conexão de Ana e ficou fora, para não contar duas vezes.",
+    });
+  });
+
+  it("stays on the wizard to say what stayed out", async () => {
+    connectProviderMock.mockResolvedValue({
+      status: "ok",
+      heldOut: [{ accountName: "Conjunta", personName: "Ana" }],
+    });
+
+    const state = await connectProviderAction(initialActionState, form());
+
+    expect(state.status).toBe("success");
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it("tells the wizard the credentials were saved for a connection already there", async () => {
+    connectProviderMock.mockResolvedValue({
+      status: "credentials_saved",
+      institutionName: "Itaú",
+    });
+
+    expect(await connectProviderAction(initialActionState, form())).toEqual({
+      status: "success",
+      message: "Credenciais salvas. A conexão Itaú volta a sincronizar.",
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith("/financas/contas");
+  });
+
+  it("counts what a swap closed and created, only the parts that are not zero", async () => {
+    replaceItemMock.mockResolvedValue({
+      status: "ok",
+      closed: { accounts: 0, investments: 2 },
+      arrived: { accounts: 1, investments: 1 },
+      heldOut: [],
+    });
+
+    expect(
+      await replaceConnectionItemAction(
+        initialActionState,
+        screenForm({ connectionId: "conn-1", providerItemId: itemId, accepted: "on" }),
+      ),
+    ).toEqual({
+      status: "success",
+      message:
+        "Item ID trocado. O Feudo encerrou 2 investimentos. O Feudo criou 1 conta e 1 investimento, sem as marcações de reserva e de conta conjunta.",
+    });
+  });
+
+  it("names the other connection that holds the new Item ID", async () => {
+    replaceItemMock.mockResolvedValue({ status: "already_connected", institutionName: "Itaú" });
+
+    expect(
+      await replaceConnectionItemAction(
+        initialActionState,
+        screenForm({ connectionId: "conn-1", providerItemId: itemId, accepted: "on" }),
+      ),
+    ).toEqual({
+      status: "error",
+      message: t.errors.onAnotherConnection.replace("{institution}", "Itaú"),
+      field: "providerItemId",
+    });
   });
 });
