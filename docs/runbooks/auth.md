@@ -112,6 +112,24 @@ variable decides) rather than failing every auth endpoint.
   `GET /api/cron/daily`), and the account purge deletes the invites sent to the purged user's email.
 - `open`: sign-up always allowed, subject to Better Auth's own validation and rate limits.
 
+## Entry pages for a signed-in browser
+
+Two people can share a browser, so a link meant for one may open in the other's session. These
+views render `AlreadySignedIn` (who is signed in, "Ir para o Feudo", "Trocar de conta") instead of
+silently opening the signed-in person's household:
+
+| page                  | when a session exists                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `/verificar-email`    | every view; an expired link keeps the "new link" form, for another sign-up                |
+| `/esqueci-a-senha`    | always, followed by the form (the request works for any address)                          |
+| `/entrar`             | with `senha=redefinida` or `confirmado=1` (plus the notice), or with `cadastro=existente` |
+| `/entrar/link-magico` | with `cadastro=existente` or `error` (plus the failed-link alert), followed by the form   |
+
+Without one of those parameters `/entrar` and `/entrar/link-magico` still redirect a signed-in visitor to
+`next` or home. `cadastro=existente` is added by the "you already have a sign-up" email. None of the
+flags names an address, and none of these views may reveal whether an address has a sign-up.
+`/comecar` uses `SignedInAs`, which has no "Ir para o Feudo": there is no household to go to.
+
 ## Base URL and trusted origins
 
 `readAuthBaseUrl` (`apps/web/src/modules/auth/env.ts`) prefers `BETTER_AUTH_URL`; when it is

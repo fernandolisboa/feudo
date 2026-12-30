@@ -10,7 +10,10 @@ import { withNextPath } from "../next-redirect";
 import { t } from "../strings";
 import { useFormKeepingFields } from "./use-form-keeping-fields";
 
-export function MagicLinkForm({ next }: { next?: string | null } = {}) {
+export function MagicLinkForm({
+  next,
+  hideBackLink = false,
+}: { next?: string | null; hideBackLink?: boolean } = {}) {
   const { state, isPending, formProps } = useFormKeepingFields(requestMagicLinkAction);
 
   return (
@@ -37,14 +40,16 @@ export function MagicLinkForm({ next }: { next?: string | null } = {}) {
         {t.magicLink.submit}
       </Button>
 
-      <p className="text-muted-foreground text-sm">
-        <Link
-          href={withNextPath("/entrar", next)}
-          className="text-brand hover:text-brand-hover underline underline-offset-4"
-        >
-          {t.magicLink.backToSignIn}
-        </Link>
-      </p>
+      {hideBackLink ? null : (
+        <p className="text-muted-foreground text-sm">
+          <Link
+            href={withNextPath("/entrar", next)}
+            className="text-brand hover:text-brand-hover underline underline-offset-4"
+          >
+            {t.magicLink.backToSignIn}
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

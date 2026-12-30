@@ -3,10 +3,12 @@ import { redirect } from "next/navigation";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import {
+  AlreadySignedIn,
   AuthShell,
   ClearOfflineCopies,
   SignInForm,
   getCurrentSession,
+  isExistingSignUpLink,
   redirectIfAccountDeletionPending,
   resumeAuthorizationPath,
   sanitizeNextPath,
@@ -29,22 +31,32 @@ export default async function SignInPage({
 
   const session = await getCurrentSession();
   await redirectIfAccountDeletionPending(session);
-  if (session) {
+  const passwordSaved = params.senha === "redefinida";
+  const emailConfirmed = params.confirmado === "1";
+  // These arrive from a link or a form meant for whoever holds that sign-up,
+  // who may not be the person signed in to this browser.
+  if (session && !passwordSaved && !emailConfirmed && !isExistingSignUpLink(params)) {
     redirect(nextPath ?? ROUTES.home);
+  }
+  const notice = (message: string) => (
+    <Alert className="mb-4">
+      <AlertDescription>{message}</AlertDescription>
+    </Alert>
+  );
+  if (session) {
+    return (
+      <AuthShell title={t.signIn.title}>
+        {passwordSaved ? notice(t.signIn.passwordSavedSignedIn) : null}
+        {emailConfirmed ? notice(t.signIn.emailConfirmedSignedIn) : null}
+        <AlreadySignedIn email={session.email} next={nextPath} />
+      </AuthShell>
+    );
   }
   return (
     <AuthShell title={t.signIn.title}>
       <ClearOfflineCopies />
-      {params.senha === "redefinida" ? (
-        <Alert className="mb-4">
-          <AlertDescription>{t.signIn.passwordSaved}</AlertDescription>
-        </Alert>
-      ) : null}
-      {params.confirmado === "1" ? (
-        <Alert className="mb-4">
-          <AlertDescription>{t.signIn.emailConfirmed}</AlertDescription>
-        </Alert>
-      ) : null}
+      {passwordSaved ? notice(t.signIn.passwordSaved) : null}
+      {emailConfirmed ? notice(t.signIn.emailConfirmed) : null}
       <SignInForm next={nextPath} />
     </AuthShell>
   );

@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import {
+  DeletedHouseholdsSlot,
   getHouseholdSwitcherProps,
+  HouseholdChangeWatcher,
   HouseholdSwitcherSelect,
   requireHouseholdSession,
 } from "@/modules/households";
@@ -25,6 +27,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     getTourState(session),
     getOfflineNoticeProps(session, new Date()),
   ]);
+  const currentName = switcherProps?.households.find(({ id }) => id === householdId)?.name;
   const householdSwitcher = switcherProps ? <HouseholdSwitcherSelect {...switcherProps} /> : null;
 
   return (
@@ -37,6 +40,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       tourState={tourState}
       offline={offline}
     >
+      <HouseholdChangeWatcher householdId={householdId} />
+      {currentName === undefined ? null : (
+        <Suspense fallback={null}>
+          <DeletedHouseholdsSlot session={session} currentName={currentName} />
+        </Suspense>
+      )}
       {/* Switching household keeps the URL, so the key is what clears a failed page. */}
       <AppErrorBoundary key={householdId}>{children}</AppErrorBoundary>
     </AppShell>

@@ -1,0 +1,301 @@
+// @vitest-environment jsdom
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { OFFLINE_COPY_MARKER } from "@/lib/offline-writes";
+
+const navigation = vi.hoisted(() => ({ pathname: "/", refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => navigation.pathname,
+  useRouter: () => ({ refresh: navigation.refresh }),
+}));
+
+import { HouseholdChangeWatcher } from "./household-change-watcher";
+
+const fetchMock = vi.fn<typeof fetch>();
+const INTERVAL_MS = 30_000;
+
+function answer(householdId: unknown, status = 200): void {
+  fetchMock.mockImplementation(() =>
+    Promise.resolve(new Response(JSON.stringify({ householdId }), { status })),
+  );
+}
+
+function setVisibility(state: DocumentVisibilityState): void {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+}
+
+async function becomeVisible(): Promise<void> {
+  setVisibility("visible");
+  await act(async () => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+}
+
+async function wait(ms = INTERVAL_MS): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+function renderWatcher(householdId = "household-a") {
+  const view = render(<HouseholdChangeWatcher householdId={householdId} />);
+  return {
+    unmount: view.unmount,
+    async show(id: string, pathname = navigation.pathname) {
+      navigation.pathname = pathname;
+      await act(async () => {
+        view.rerender(<HouseholdChangeWatcher householdId={id} />);
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    },
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  navigation.pathname = "/";
+  navigation.refresh.mockReset();
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+  answer("household-b");
+});
+
+afterEach(() => {
+  cleanup();
+  document.head.innerHTML = "";
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("HouseholdChangeWatcher", () => {
+  it("asks nothing on the first render or while hidden", async () => {
+    renderWatcher();
+    setVisibility("hidden");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await wait();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refreshes when the page becomes visible and the household changed", async () => {
+    renderWatcher();
+
+    await becomeVisible();
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/household", { cache: "no-store" });
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes on in-app navigation", async () => {
+    const watcher = renderWatcher();
+
+    await watcher.show("household-a", "/transacoes");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes when the person no longer has any household", async () => {
+    answer(null);
+    renderWatcher();
+
+    await becomeVisible();
+
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not refresh for the same household", async () => {
+    answer("household-a");
+    renderWatcher();
+
+    await becomeVisible();
+
+    expect(navigation.refresh).not.toHaveBeenCalled();
+  });
+
+  it("asks at most once every 30 seconds", async () => {
+    answer("household-a");
+    const watcher = renderWatcher();
+
+    await becomeVisible();
+    await wait(INTERVAL_MS - 1);
+    await watcher.show("household-a", "/transacoes");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await wait(1);
+    await becomeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks when the window ends for a change within it, with no further event", async () => {
+    answer("household-a");
+    const watcher = renderWatcher();
+    await becomeVisible();
+    answer("household-b");
+
+    await watcher.show("household-a", "/transacoes");
+    await watcher.show("household-a", "/contas");
+    expect(vi.getTimerCount()).toBe(1);
+    await wait(INTERVAL_MS - 1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await wait(1);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops the postponed check if the page is hidden when its time comes", async () => {
+    answer("household-a");
+    const watcher = renderWatcher();
+    await becomeVisible();
+    await watcher.show("household-a", "/transacoes");
+
+    setVisibility("hidden");
+    await wait();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the postponed check on unmount", async () => {
+    answer("household-a");
+    const watcher = renderWatcher();
+    await becomeVisible();
+    await watcher.show("household-a", "/transacoes");
+
+    watcher.unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("postpones a check made while a request is in flight", async () => {
+    let respond: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          respond = resolve;
+        }),
+    );
+    const watcher = renderWatcher();
+    await becomeVisible();
+    await watcher.show("household-a", "/transacoes");
+    await act(async () => {
+      respond(new Response(JSON.stringify({ householdId: "household-a" })));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    await wait();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps one request in flight at a time", async () => {
+    fetchMock.mockReturnValue(new Promise(() => undefined));
+    renderWatcher();
+
+    await becomeVisible();
+    await wait();
+    await becomeVisible();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["the browser is offline", () => vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)],
+    [
+      "the page is an offline copy",
+      () => {
+        document.head.innerHTML = `<meta name="${OFFLINE_COPY_MARKER}" content="1">`;
+      },
+    ],
+  ])("asks nothing when %s", async (_, goOffline) => {
+    goOffline();
+    renderWatcher();
+
+    await becomeVisible();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the request fails", () => fetchMock.mockRejectedValue(new TypeError("network"))],
+    [
+      "the answer is not ok",
+      () => {
+        answer("household-b", 401);
+      },
+    ],
+    [
+      "the body has another shape",
+      () => {
+        answer(7);
+      },
+    ],
+    [
+      "the body is not JSON",
+      () => fetchMock.mockImplementation(() => Promise.resolve(new Response("<html>"))),
+    ],
+  ])("does nothing when %s, and asks again later", async (_, fail) => {
+    fail();
+    renderWatcher();
+
+    await becomeVisible();
+    expect(navigation.refresh).not.toHaveBeenCalled();
+
+    answer("household-b");
+    await wait();
+    await becomeVisible();
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not refresh again for an answer the refresh did not bring", async () => {
+    renderWatcher();
+
+    await becomeVisible();
+    await wait();
+    await becomeVisible();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes again for an answer seen before, once the rendered household was confirmed", async () => {
+    renderWatcher();
+    await becomeVisible();
+
+    answer("household-a");
+    await wait();
+    await becomeVisible();
+    answer("household-b");
+    await wait();
+    await becomeVisible();
+
+    expect(navigation.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("compares with the household it was rendered for after a refresh", async () => {
+    const watcher = renderWatcher();
+    await becomeVisible();
+    await watcher.show("household-b");
+
+    await wait();
+    await becomeVisible();
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+
+    answer("household-a");
+    await wait();
+    await becomeVisible();
+    expect(navigation.refresh).toHaveBeenCalledTimes(2);
+
+    await watcher.show("household-a");
+    answer("household-b");
+    await wait();
+    await becomeVisible();
+    expect(navigation.refresh).toHaveBeenCalledTimes(3);
+  });
+});

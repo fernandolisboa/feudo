@@ -1,6 +1,16 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type ReactNode,
+} from "react";
 import { Toast } from "@base-ui/react/toast";
 import { X } from "lucide-react";
 
@@ -15,51 +25,108 @@ const TOAST_ID = "announcement";
 
 type ToastManager = ReturnType<typeof Toast.createToastManager>;
 
-const ToastContext = createContext<ToastManager | null>(null);
+const ToastContext = createContext<{ manager: ToastManager; returnFocus: () => void } | null>(null);
 
 // Wraps the action itself, not an effect on its result: the success that
 // removes a row unmounts the dialog before any effect could read it.
 export function useAnnouncedAction<Args extends unknown[], State extends ActionState>(
   action: (...args: Args) => Promise<State>,
 ): (...args: Args) => Promise<State> {
-  const manager = useContext(ToastContext);
+  const context = useContext(ToastContext);
   return useCallback(
     async (...args: Args) => {
-      manager?.close();
+      context?.manager.close();
       const result = await action(...args);
       if (result.status === "success") {
-        manager?.add({ id: TOAST_ID, description: result.message });
+        context?.manager.add({
+          id: TOAST_ID,
+          description: result.message,
+          onClose: context.returnFocus,
+        });
       }
       return result;
     },
-    [action, manager],
+    [action, context],
   );
 }
 
 export function useClearAnnouncement<Args extends unknown[], Result>(
   action: (...args: Args) => Result,
 ): (...args: Args) => Result {
-  const manager = useContext(ToastContext);
+  const context = useContext(ToastContext);
   return useCallback(
     (...args: Args) => {
-      manager?.close();
+      context?.manager.close();
       return action(...args);
     },
-    [action, manager],
+    [action, context],
   );
 }
 
 export function Announcements({ children }: { children: ReactNode }) {
   const [manager] = useState(() => Toast.createToastManager());
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const cameFromRef = useRef<HTMLElement>(null);
+
+  // Base UI only restores focus after F6, so Tab into the message would end on body.
+  const returnFocus = useCallback(() => {
+    const viewport = viewportRef.current;
+    const wrapper = wrapperRef.current;
+    if (!wrapper || !viewport?.contains(document.activeElement)) {
+      return;
+    }
+    const cameFrom = cameFromRef.current;
+    if (cameFrom?.isConnected) {
+      cameFrom.focus({ preventScroll: true });
+      if (document.activeElement === cameFrom) {
+        return;
+      }
+    }
+    // Focusable only while it holds the focus: otherwise any click on the page would focus it.
+    wrapper.tabIndex = -1;
+    wrapper.focus({ preventScroll: true });
+  }, []);
+  const context = useMemo(() => ({ manager, returnFocus }), [manager, returnFocus]);
+
+  // Focus moving within the message, or through the primitive's guards, is neither way in nor out.
+  const isOutside = (element: EventTarget | null): element is HTMLElement =>
+    element instanceof HTMLElement &&
+    !element.hasAttribute("data-base-ui-focus-guard") &&
+    !viewportRef.current?.contains(element);
+
   return (
-    <ToastContext value={manager}>
-      <div>
+    <ToastContext value={context}>
+      <div
+        ref={wrapperRef}
+        className="outline-none"
+        onBlur={(event) => {
+          if (event.target === event.currentTarget) {
+            event.currentTarget.removeAttribute("tabindex");
+          }
+        }}
+      >
         {children}
         <Toast.Provider toastManager={manager} timeout={0}>
           {/* A status region, always mounted: an open dialog hides everything
               outside it from screen readers except elements that already carry
               aria-live. */}
-          <Toast.Viewport role="status" aria-label={undefined} className="toast-viewport">
+          <Toast.Viewport
+            ref={viewportRef}
+            role="status"
+            aria-label={undefined}
+            className="toast-viewport"
+            onFocus={(event: FocusEvent) => {
+              if (isOutside(event.relatedTarget)) {
+                cameFromRef.current = event.relatedTarget;
+              }
+            }}
+            onBlur={(event: FocusEvent) => {
+              if (isOutside(event.relatedTarget)) {
+                cameFromRef.current = null;
+              }
+            }}
+          >
             <ToastList />
           </Toast.Viewport>
         </Toast.Provider>
@@ -68,11 +135,52 @@ export function Announcements({ children }: { children: ReactNode }) {
   );
 }
 
+function overlap(a: DOMRect, b: DOMRect): boolean {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+// scroll-padding only acts when the browser scrolls to a newly focused element,
+// and a message also appears over an element that already has the focus.
+function useKeepFocusClear(shown: boolean, updateKey: number | undefined) {
+  const messageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!shown) {
+      return;
+    }
+    function scrollFocusClear() {
+      const message = messageRef.current;
+      const active = document.activeElement;
+      if (
+        !message ||
+        !(active instanceof HTMLElement) ||
+        active.contains(message) ||
+        message.contains(active)
+      ) {
+        return;
+      }
+      if (overlap(active.getBoundingClientRect(), message.getBoundingClientRect())) {
+        active.scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
+    }
+    scrollFocusClear();
+    document.addEventListener("focusin", scrollFocusClear);
+    return () => {
+      document.removeEventListener("focusin", scrollFocusClear);
+    };
+  }, [shown, updateKey]);
+  return messageRef;
+}
+
 function ToastList() {
   const { toasts } = Toast.useToastManager();
-  return toasts.map((toast) => (
+  return toasts.map((toast) => <Message key={toast.id} toast={toast} />);
+}
+
+function Message({ toast }: { toast: Toast.Root.ToastObject }) {
+  const ref = useKeepFocusClear(toast.transitionStatus !== "ending", toast.updateKey);
+  return (
     <Toast.Root
-      key={toast.id}
+      ref={ref}
       toast={toast}
       swipeDirection={[]}
       // The primitive's "dialog" role would announce a message as a dialog.
@@ -90,5 +198,5 @@ function ToastList() {
         <X aria-hidden />
       </Toast.Close>
     </Toast.Root>
-  ));
+  );
 }

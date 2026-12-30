@@ -1,3 +1,4 @@
+import { EXISTING_SIGN_UP_QUERY } from "../existing-sign-up-link";
 import { withNextPath } from "../next-redirect";
 import { t } from "../strings";
 import { renderEmail, type EmailCopy } from "./render";
@@ -11,11 +12,11 @@ export function buildExistingSignUpEmail(
 ): EmailCopy {
   return emailVerified
     ? renderEmail(t.existingSignUpEmail, {
-        signInUrl: withNextPath(`${baseURL}/entrar`, next),
+        signInUrl: withNextPath(`${baseURL}/entrar?${EXISTING_SIGN_UP_QUERY}`, next),
         resetUrl: withNextPath(`${baseURL}/esqueci-a-senha`, next),
       })
     : renderEmail(t.unconfirmedSignUpEmail, {
         resetUrl: withNextPath(`${baseURL}/esqueci-a-senha`, next),
-        magicLinkUrl: withNextPath(`${baseURL}/entrar/link-magico`, next),
+        magicLinkUrl: withNextPath(`${baseURL}/entrar/link-magico?${EXISTING_SIGN_UP_QUERY}`, next),
       });
 }

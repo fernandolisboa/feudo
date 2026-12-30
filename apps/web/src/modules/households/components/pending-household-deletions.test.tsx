@@ -33,3 +33,17 @@ it("erases the offline copies before restoring, since the restore switches house
     expect(calls).toEqual(["clear", "restore h-1"]);
   });
 });
+
+it("says only the owner can restore, not that only the owner sees these", () => {
+  render(
+    <PendingHouseholdDeletions
+      households={[{ id: "h-1", name: "Casa da praia", purgeDate: "05/01/2027" }]}
+    />,
+  );
+
+  expect(
+    screen.getByText(
+      "Só você, como responsável, pode restaurar estas casas. Elas voltam como estavam.",
+    ),
+  ).not.toBeNull();
+});
