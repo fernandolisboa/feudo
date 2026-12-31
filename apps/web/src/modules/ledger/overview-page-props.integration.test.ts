@@ -275,6 +275,44 @@ describe("getOverviewPageProps (integration)", () => {
     });
   });
 
+  it("flags that the scheduled count leaves other currencies out, and only when it does", async () => {
+    await withTwoUsers(async ({ db, userA }) => {
+      await seedSyncedConnection(db, userA, {
+        household: householdScope(userA.session),
+        accounts: [
+          seedAccount(),
+          seedAccount({ providerAccountId: "acc-usd", name: "Conta global", currency: "USD" }),
+        ],
+        transactions: [
+          seedTransaction({
+            providerTransactionId: "brl-scheduled",
+            date: "2026-09-20",
+            description: "COMPRA MERCADO",
+            type: "debit",
+            amountCentavos: -20000,
+          }),
+          seedTransaction({
+            providerTransactionId: "usd-scheduled",
+            providerAccountId: "acc-usd",
+            date: "2026-09-21",
+            description: "USD CHARGE",
+            type: "debit",
+            amountCentavos: -1000,
+            currency: "USD",
+          }),
+        ],
+      });
+      const midMonth = new Date("2026-09-10T12:00:00.000Z");
+
+      const current = await getOverviewPageProps(userA.session, { mes: "2026-09" }, midMonth);
+      const later = new Date("2026-09-25T12:00:00.000Z");
+      const nothingAhead = await getOverviewPageProps(userA.session, { mes: "2026-09" }, later);
+
+      expect(current.scheduled).toMatchObject({ count: 1, otherCurrenciesScheduled: true });
+      expect(nothingAhead.scheduled).toMatchObject({ count: 0, otherCurrenciesScheduled: false });
+    });
+  });
+
   it("counts only household-currency rows in the uncategorized notice, ignoring a foreign-currency row", async () => {
     await withTwoUsers(async ({ db, userA }) => {
       await seedSyncedConnection(db, userA, {

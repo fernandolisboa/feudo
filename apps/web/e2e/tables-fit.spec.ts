@@ -101,6 +101,18 @@ test("tables fit the screen: no sideways scroll, rows become cards on a phone", 
     expect(overflow, `${path} at 360px in nitido`).toBeLessThanOrEqual(0);
   }
 
+  await page.goto("/transacoes?de=2026-07-06&ate=2026-10-17");
+  const period = page.locator("[data-tour='transactions.month'] span").first();
+  await expect(period).toHaveText("06/07/2026 a 17/10/2026");
+  const periodLines = await period.evaluate(async (label) => {
+    document.documentElement.setAttribute("data-theme", "nitido");
+    await document.fonts.ready;
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+  expect(periodLines, "period in nitido at 360px").toBe(1);
+
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/transacoes?mes=2026-09");
   const searchBox = await page.getByRole("searchbox", { name: "Buscar transações" }).boundingBox();

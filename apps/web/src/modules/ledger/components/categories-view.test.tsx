@@ -78,6 +78,33 @@ describe("CategoriesView rules", () => {
 });
 
 describe("CategoriesView fixed-cost suggestions", () => {
+  it("keeps a suggestion's two buttons side by side however long its text is", () => {
+    render(
+      <CategoriesView
+        householdId="h1"
+        categories={[]}
+        rules={[]}
+        suggestions={[
+          {
+            subcategoryValue: "system:transport.fuel",
+            subcategoryLabel: "Combustível",
+            description: "POSTO IPIRANGA COMBUSTIVEL",
+          },
+        ]}
+      />,
+    );
+
+    const buttons = screen
+      .getByRole("button", {
+        name: interpolate(t.categoriesPage.suggestions.actionFor, "{subcategory}", "Combustível"),
+      })
+      .closest("li")?.lastElementChild;
+    expect(buttons?.classList).toContain("sm:shrink-0");
+    expect(buttons?.classList).toContain("sm:flex-nowrap");
+    expect(buttons?.classList).toContain("sm:[&_form>span]:w-0");
+    expect(buttons?.classList).toContain("sm:[&_form>span]:min-w-full");
+  });
+
   it("offers to mark as fixed or to say it is not, naming the subcategory in both", () => {
     render(
       <CategoriesView
