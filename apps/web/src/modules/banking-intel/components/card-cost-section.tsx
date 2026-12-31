@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import type { CardCostRow, CardCostView } from "../card-cost-view";
 import { t } from "../strings";
+import { PhoneDisclosure } from "./phone-disclosure";
 import { WaiverList } from "./waiver-list";
 
 const HEAD_CLASS = "text-muted-foreground text-[11px] tracking-wide uppercase";
@@ -57,6 +58,10 @@ function CostRow({ row }: { row: CardCostRow }) {
   );
 }
 
+function CostNote() {
+  return <p className="text-muted-foreground mt-3 max-w-[68ch] text-[12px]">{t.cardCost.note}</p>;
+}
+
 export function CardCostSection({ spendTile, savingsTile, rows }: CardCostView) {
   return (
     <section className="mb-8" aria-label={t.cardCost.title}>
@@ -66,24 +71,30 @@ export function CardCostSection({ spendTile, savingsTile, rows }: CardCostView) 
         <StatTile {...savingsTile} />
       </div>
       {rows.length > 0 ? (
-        <Table stackOnNarrow>
-          <TableHeader>
-            <TableRow>
-              <TableHead className={HEAD_CLASS}>{t.cardCost.table.bank}</TableHead>
-              <TableHead className={HEAD_CLASS}>{t.cardCost.table.card}</TableHead>
-              <TableHead className={HEAD_CLASS}>{t.cardCost.table.waivers}</TableHead>
-              <TableHead className={HEAD_CLASS}>{t.cardCost.table.package}</TableHead>
-              <TableHead className={`${HEAD_CLASS} text-right`}>{t.cardCost.table.cost}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <CostRow key={row.institutionId} row={row} />
-            ))}
-          </TableBody>
-        </Table>
-      ) : null}
-      <p className="text-muted-foreground mt-3 max-w-[68ch] text-[12px]">{t.cardCost.note}</p>
+        <PhoneDisclosure label={t.cardCost.details}>
+          <Table stackOnNarrow>
+            <TableHeader>
+              <TableRow>
+                <TableHead className={HEAD_CLASS}>{t.cardCost.table.bank}</TableHead>
+                <TableHead className={HEAD_CLASS}>{t.cardCost.table.card}</TableHead>
+                <TableHead className={HEAD_CLASS}>{t.cardCost.table.waivers}</TableHead>
+                <TableHead className={HEAD_CLASS}>{t.cardCost.table.package}</TableHead>
+                <TableHead className={`${HEAD_CLASS} text-right`}>
+                  {t.cardCost.table.cost}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <CostRow key={row.institutionId} row={row} />
+              ))}
+            </TableBody>
+          </Table>
+          <CostNote />
+        </PhoneDisclosure>
+      ) : (
+        <CostNote />
+      )}
     </section>
   );
 }

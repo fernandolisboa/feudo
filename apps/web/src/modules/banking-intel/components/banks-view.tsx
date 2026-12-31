@@ -12,6 +12,7 @@ import { ROUTES } from "@/lib/routes";
 import type { BanksPageProps, PageCandidateView, ReviewedBankRow, ReviewView } from "../page-props";
 import { t } from "../strings";
 import { CardCostSection } from "./card-cost-section";
+import { PhoneDisclosure } from "./phone-disclosure";
 import { ScoreStars } from "./score-stars";
 
 const HEAD_CLASS = "text-muted-foreground text-[11px] tracking-wide uppercase";
@@ -92,16 +93,22 @@ function CandidateCard({ candidate }: { candidate: PageCandidateView }) {
       {candidate.cardCostLine ? (
         <p className="text-[13px] tabular-nums">{candidate.cardCostLine}</p>
       ) : null}
-      <ComparisonList
-        title={t.candidates.pros}
-        items={candidate.pros}
-        empty={candidate.emptyPros}
-      />
-      <ComparisonList
-        title={t.candidates.cons}
-        items={candidate.cons}
-        empty={candidate.emptyCons}
-      />
+      <PhoneDisclosure
+        label={t.candidates.compare}
+        subject={candidate.name}
+        className="flex flex-col gap-4"
+      >
+        <ComparisonList
+          title={t.candidates.pros}
+          items={candidate.pros}
+          empty={candidate.emptyPros}
+        />
+        <ComparisonList
+          title={t.candidates.cons}
+          items={candidate.cons}
+          empty={candidate.emptyCons}
+        />
+      </PhoneDisclosure>
       {candidate.missingEvidence ? (
         <p className="text-muted-foreground text-[12px]">{candidate.missingEvidence}</p>
       ) : null}
@@ -112,15 +119,15 @@ function CandidateCard({ candidate }: { candidate: PageCandidateView }) {
 function ReviewedRow({ row }: { row: ReviewedBankRow }) {
   return (
     <TableRow className="h-[var(--density-row)]">
-      <TableCell
-        label={t.reviewed.position}
-        className="text-muted-foreground text-right tabular-nums"
-      >
+      <TableCell card="hidden" className="text-muted-foreground text-right tabular-nums">
         {row.positionLabel}
       </TableCell>
       <TableCell card="title">
         <div className="flex flex-col gap-0.5 py-1">
           <span className="flex flex-wrap items-center gap-2">
+            <span data-card-only aria-hidden className="text-muted-foreground tabular-nums">
+              {row.positionLabel}
+            </span>
             <Link href={row.href} className={BANK_LINK_CLASS}>
               {row.name}
             </Link>
@@ -135,12 +142,15 @@ function ReviewedRow({ row }: { row: ReviewedBankRow }) {
           {row.offeredTypesLine ? (
             <span className="text-muted-foreground text-[12px]">{row.offeredTypesLine}</span>
           ) : null}
+          <div data-card-only aria-hidden>
+            <Review review={row.review} />
+          </div>
         </div>
       </TableCell>
       <TableCell card="aside" className="text-right">
         <Score score={row.score} label={row.scoreLabel} size="sm" />
       </TableCell>
-      <TableCell label={t.reviewed.reviewedAt}>
+      <TableCell card="hidden">
         <Review review={row.review} />
       </TableCell>
     </TableRow>
