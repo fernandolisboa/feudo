@@ -172,7 +172,8 @@ the weights and how the score is computed.
 shadcn/ui primitives (mandatory, restyled by tokens): Button, Input, Label, Select (household
 switcher, reserve multiple, time zone), Tabs (segmented control), Dialog, DropdownMenu (row
 actions), Popover, Tooltip, Toast, Sheet (mobile menu), Table, Badge (tags), Progress, Skeleton,
-Collapsible (the phone's transaction filters and a bank page's evidence blocks), Form controls.
+Collapsible (the phone's transaction filters, a bank page's evidence blocks and, on Bancos under
+768px, each candidate's pros and cons and the card cost table), Form controls.
 An evidence block's row is one full-width trigger, at least 44px: label and weight or condition on
 the left; score or status, household and stale badges on the right.
 

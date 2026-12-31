@@ -11,6 +11,7 @@ export const citationSchema = z.object({
   kind: z.enum(["primary", "secondary"]),
   checkedAt: isoDateSchema,
   finding: z.string().trim().min(1),
+  titlePtBr: z.string().trim().min(1).optional(),
 });
 
 export type Citation = z.infer<typeof citationSchema>;
