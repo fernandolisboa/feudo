@@ -67,7 +67,7 @@ function renderWatcher(householdId = "household-a", noticeKeys: string[] = []) {
   return { unmount: view.unmount, show };
 }
 
-const scrollIntoView = vi.fn();
+const scrollTo = vi.fn();
 const changedMessage = () => screen.queryByText(t.casa.changedElsewhere);
 
 beforeEach(() => {
@@ -78,8 +78,8 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   answer("household-b");
-  scrollIntoView.mockReset();
-  HTMLElement.prototype.scrollIntoView = scrollIntoView;
+  scrollTo.mockReset();
+  vi.stubGlobal("scrollTo", scrollTo);
 });
 
 afterEach(() => {
@@ -383,7 +383,7 @@ describe("HouseholdChangeWatcher", () => {
       await watcher.show("household-b");
 
       expect(changedMessage()).not.toBeNull();
-      expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
     });
 
     it("says nothing when the person switched on this screen", async () => {
@@ -412,6 +412,18 @@ describe("HouseholdChangeWatcher", () => {
 
       await watcher.show("household-c");
       expect(changedMessage()).toBeNull();
+      await watcher.show("household-b");
+
+      expect(changedMessage()).toBeNull();
+    });
+
+    it("forgets a change that was undone before the screen showed it", async () => {
+      const watcher = renderWatcher();
+      await becomeVisible();
+      answer("household-a");
+      await wait();
+      await becomeVisible();
+
       await watcher.show("household-b");
 
       expect(changedMessage()).toBeNull();

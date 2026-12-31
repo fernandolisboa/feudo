@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentSessionMock = vi.hoisted(() => vi.fn());
 const signOutActionMock = vi.hoisted(() => vi.fn());
-const savedRecentlyMock = vi.hoisted(() => vi.fn());
+const proofMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/modules/auth/actions", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -25,7 +25,7 @@ vi.mock("@/modules/auth", async (importOriginal) => ({
   getCurrentSession: getCurrentSessionMock,
   redirectIfAccountDeletionPending: vi.fn(),
   ClearOfflineCopies: () => <p>clears offline copies</p>,
-  sessionSavedPasswordRecently: savedRecentlyMock,
+  isSavedPasswordProofFor: proofMock,
 }));
 
 import { t } from "@/modules/auth";
@@ -50,7 +50,7 @@ const hiddenNext = (container: HTMLElement) =>
 
 beforeEach(() => {
   getCurrentSessionMock.mockReset().mockResolvedValue(null);
-  savedRecentlyMock.mockReset().mockResolvedValue(false);
+  proofMock.mockReset().mockReturnValue(false);
 });
 
 afterEach(cleanup);
@@ -160,11 +160,11 @@ describe("sign-in page with someone else signed in", () => {
   );
 
   it("only confirms the saved password when the signed-in sign-up is the one that saved it", async () => {
-    savedRecentlyMock.mockResolvedValue(true);
+    proofMock.mockReturnValue(true);
 
-    const { container } = await signInPage({ senha: "redefinida" });
+    const { container } = await signInPage({ senha: "redefinida", prova: "nonce.mac" });
 
-    expect(savedRecentlyMock).toHaveBeenCalledWith(someoneElse);
+    expect(proofMock).toHaveBeenCalledWith("user-1", "nonce.mac");
     expect(screen.getByRole("alert").textContent).toBe("Senha salva.");
     expectSignedInView(container);
   });

@@ -341,15 +341,28 @@ export async function requestPasswordReset(
 export type ResetPasswordInput = { token: string; newPassword: string };
 
 export type ResetPasswordOutcome =
-  | { status: "ok" }
+  | { status: "ok"; userId: string | null }
   | { status: "invalid_token" }
   | { status: "rate_limited" }
   | { status: "failed" };
+
+// Read before the reset consumes the link. A failure only costs the sign-in
+// screen its shorter message.
+async function userIdOfResetLink(token: string): Promise<string | null> {
+  try {
+    const { internalAdapter } = await getAuth().$context;
+    const verification = await internalAdapter.findVerificationValue(`reset-password:${token}`);
+    return verification?.value ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export async function resetPassword(
   input: ResetPasswordInput,
   requestHeaders: Headers,
 ): Promise<ResetPasswordOutcome> {
+  const userId = await userIdOfResetLink(input.token);
   const response = await callAuthHandler("/reset-password", input, requestHeaders);
 
   if (!response) {
@@ -368,5 +381,5 @@ export async function resetPassword(
     return { status: "failed" };
   }
 
-  return { status: "ok" };
+  return { status: "ok", userId };
 }

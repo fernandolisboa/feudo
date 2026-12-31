@@ -129,9 +129,10 @@ Without one of those parameters `/entrar` and `/entrar/link-magico` still redire
 `next` or home. `cadastro=existente` is added by the "you already have a sign-up" email. None of the
 flags names an address, and none of these views may reveal whether an address has a sign-up.
 With `senha=redefinida`, "switch account" is said only when the signed-in sign-up is not the one
-that saved it. The reset revoked every session of that sign-up and the address names nobody, so the
-page reads how old the signed-in sign-up's password is: saved within the last hour, it only confirms
-"Senha salva." (2026-12-31). Someone else's reset is therefore never attributed to anyone.
+that saved the password (2026-12-31). The reset action adds `prova`, a nonce and an HMAC of it and
+the user id under `BETTER_AUTH_SECRET`: the page checks it against the signed-in user, and then only
+confirms "Senha salva.". It names nobody, grants nothing and needs no cookie or storage; without it,
+or for anyone else's, the screen says to switch account.
 
 `/comecar` uses `SignedInAs`, which has no "Ir para o Feudo": there is no household to go to.
 

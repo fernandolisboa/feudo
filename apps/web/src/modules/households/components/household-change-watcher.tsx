@@ -68,13 +68,12 @@ export function HouseholdChangeWatcher({
   const asking = useRef(false);
   const lastRoute = useRef(route);
   const postponed = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const message = useRef<HTMLDivElement>(null);
   // The household this component asked the screen to follow: a switch made on
   // this screen never sets it, so only a change from elsewhere is announced.
   const [followed, setFollowed] = useState<string | null>(null);
-  const [onScreen, setOnScreen] = useState(householdId);
-  if (onScreen !== householdId) {
-    setOnScreen(householdId);
+  const [lastHouseholdId, setLastHouseholdId] = useState(householdId);
+  if (lastHouseholdId !== householdId) {
+    setLastHouseholdId(householdId);
     if (followed !== householdId) {
       setFollowed(null);
     }
@@ -106,6 +105,8 @@ export function HouseholdChangeWatcher({
       asking.current = false;
       if (answered?.key === shown.current.key) {
         refreshedFor.current = undefined;
+        // What was to be followed never came: the screen is already current.
+        setFollowed((id) => (id === shown.current.householdId ? id : null));
         return;
       }
       if (answered === undefined || answered.key === refreshedFor.current) {
@@ -135,10 +136,11 @@ export function HouseholdChangeWatcher({
     }
   }, [rendered, householdId, noticeKeys]);
 
-  // The page under the message was rebuilt, wherever the person had scrolled to.
+  // The page under the message was rebuilt, wherever the person had scrolled to;
+  // the top also shows which household it is now.
   useEffect(() => {
     if (changedElsewhere) {
-      message.current?.scrollIntoView({ block: "nearest" });
+      window.scrollTo({ top: 0 });
     }
   }, [changedElsewhere]);
 
@@ -163,11 +165,11 @@ export function HouseholdChangeWatcher({
 
   // Always mounted, so that screen readers hear the message when it arrives.
   return (
-    <div ref={message} aria-live="polite">
+    <div aria-live="polite">
       {changedElsewhere ? (
         <Notice
           action={
-            <div className="-mt-2 -mb-1 flex justify-end">
+            <div className="-mt-2 -mb-1 flex justify-end sm:my-0">
               <DismissNoticeButton
                 label={t.casa.dismissChanged}
                 onDismiss={() => {

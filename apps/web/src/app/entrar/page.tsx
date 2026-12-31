@@ -9,10 +9,10 @@ import {
   SignInForm,
   getCurrentSession,
   isExistingSignUpLink,
+  isSavedPasswordProofFor,
   redirectIfAccountDeletionPending,
   resumeAuthorizationPath,
   sanitizeNextPath,
-  sessionSavedPasswordRecently,
   t,
 } from "@/modules/auth";
 import { ROUTES } from "@/lib/routes";
@@ -45,7 +45,7 @@ export default async function SignInPage({
     </Alert>
   );
   if (session) {
-    const ownPassword = passwordSaved && (await sessionSavedPasswordRecently(session));
+    const ownPassword = passwordSaved && isSavedPasswordProofFor(session.userId, params.prova);
     return (
       <AuthShell title={t.signIn.title}>
         {passwordSaved
