@@ -155,7 +155,7 @@ function guaranteeStat(institution: Institution): StatView {
 }
 
 function sourceViews(citations: readonly Citation[]): SourceView[] {
-  const linkLabels = sourceLinkLabels(citations.map((citation) => citation.url));
+  const linkLabels = sourceLinkLabels(citations);
   return citations.map((citation, index) => ({
     url: citation.url,
     linkLabel: linkLabels[index] ?? "",

@@ -83,3 +83,8 @@ Feudo exists to help a household choose the bank for its joint account. Until no
 
 - Headlines name together every bank that meets the requirements and shows the same highest score, the displayed integer (`topScoreLeaders`, `packages/core`); order still follows the exact means. Places on screen use competition ranking with the same tie rule (1, 1, 1, 4; `competitionPlace`), while the analyst's facts keep the ordinal place, so that stored readings are not marked stale by the change.
 - On a bank's page each criterion and account-type block starts collapsed, except one with an outdated household correction. Each source link is named after its site and page.
+
+## Amendment 2026-12-31: citation titles and Bancos on a phone
+
+- A citation may carry `titlePtBr`, a short pt-BR description of the page, shown in the link name instead of the words taken from the address. It is used when the address says nothing about the page.
+- Under 768px, each candidate's pros and cons and the card cost table start collapsed on Bancos. Scores, the joint-account answer, the missing-evidence warning and the household's cost tiles stay visible.
