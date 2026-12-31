@@ -108,10 +108,10 @@ function CandidateCard({ candidate }: { candidate: PageCandidateView }) {
           items={candidate.cons}
           empty={candidate.emptyCons}
         />
-        {candidate.missingEvidence ? (
-          <p className="text-muted-foreground text-[12px]">{candidate.missingEvidence}</p>
-        ) : null}
       </PhoneDisclosure>
+      {candidate.missingEvidence ? (
+        <p className="text-muted-foreground text-[12px]">{candidate.missingEvidence}</p>
+      ) : null}
     </article>
   );
 }

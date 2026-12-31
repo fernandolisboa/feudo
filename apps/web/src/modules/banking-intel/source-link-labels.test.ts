@@ -100,11 +100,11 @@ describe("sourceLinkLabels", () => {
 
   it.each([
     ["https://a.b/%F0%9F%98%80/pix", "a.b · pix"],
-    ["https://a.b/%F0%9F%98%80/123456", "a.b · página inicial"],
-    ["https://a.b/2026/13/01", "a.b · página inicial"],
-    ["https://a.b/2026/00/10", "a.b · página inicial"],
-    ["https://a.b/2026/12/32", "a.b · página inicial"],
-    ["https://a.b/2026/12/00", "a.b · página inicial"],
+    ["https://a.b/%F0%9F%98%80/123456", "a.b"],
+    ["https://a.b/2026/13/01", "a.b"],
+    ["https://a.b/2026/00/10", "a.b"],
+    ["https://a.b/2026/12/32", "a.b"],
+    ["https://a.b/2026/12/00", "a.b"],
     ["https://a.b/2026/12/31", "a.b · publicação de 31/12/2026"],
   ])("names %s without stray spaces or impossible dates", (url, expected) => {
     expect(label(url)).toBe(expected);
@@ -157,7 +157,7 @@ describe("sourceLinkLabels", () => {
   it("prefers the page title recorded with the source", () => {
     expect(
       sourceLinkLabels([
-        { url: "https://www.banco.com.br/noticias/100635", title: "App fora do ar" },
+        { url: "https://www.banco.com.br/noticias/100635", titlePtBr: "App fora do ar" },
       ]),
     ).toEqual(["banco.com.br · App fora do ar"]);
   });
@@ -176,6 +176,9 @@ describe("sourceLinkLabels", () => {
         expect(name).not.toMatch(/default\.aspx|index\./i);
         expect(name, "a source with no words in its address needs a title").not.toMatch(/\d{5,}/);
         expect(name).toContain(" · ");
+        expect(name, "a section or glued word needs a title").not.toMatch(
+          / · (home|faq|emps|abrasuacontapj)( \(\d\))?$/,
+        );
       }
     }
   });

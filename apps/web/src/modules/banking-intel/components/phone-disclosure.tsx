@@ -1,12 +1,10 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import { Collapsible, CollapsibleTrigger } from "@/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/ui/collapsible";
 import { cn } from "@/lib/utils";
 
-// Collapsed only under the phone breakpoint; wider screens show the content
-// with no control. The content stays mounted, so CSS alone decides.
 export function PhoneDisclosure({
   label,
   subject,
@@ -18,19 +16,21 @@ export function PhoneDisclosure({
   className?: string;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
   return (
-    <>
-      <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col md:hidden">
-        <CollapsibleTrigger aria-controls={id} className="text-brand text-[13px]">
-          {label}
-          {subject ? <span className="sr-only">: {subject}</span> : null}
-        </CollapsibleTrigger>
-      </Collapsible>
-      <div id={id} className={cn(className, !open && "max-md:hidden")}>
+    <Collapsible className="flex flex-col">
+      <CollapsibleTrigger className="text-brand text-[13px] md:hidden">
+        {label}
+        {subject ? <span className="sr-only">: {subject}</span> : null}
+      </CollapsibleTrigger>
+      {/* Base UI sets `hidden` on a closed panel, which would also hide the
+          content on wider screens, where there is no button to open it. */}
+      <CollapsibleContent
+        keepMounted
+        hidden={false}
+        className={cn("max-md:data-closed:hidden", className)}
+      >
         {children}
-      </div>
-    </>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

@@ -129,7 +129,7 @@ function isTariffTable(url: URL): boolean {
 
 function sitePage(url: URL): string {
   if (isTariffTable(url)) return t.sources.tariffTable;
-  return pageName(url) || t.sources.homePage;
+  return url.pathname === "/" ? t.sources.homePage : pageName(url);
 }
 
 function sourceName(url: URL, title: string | undefined, playPackages: number): string {
@@ -143,7 +143,7 @@ function sourceName(url: URL, title: string | undefined, playPackages: number): 
       page = words(url.searchParams.get("id") ?? "");
     } else {
       const parts = id.split(".").filter((part) => !GENERIC_PACKAGE_WORDS.has(part));
-      page = playPackages > 1 ? parts.join(" ") : t.sources.appPage;
+      page = (playPackages > 1 && parts.join(" ")) || t.sources.appPage;
     }
   } else if (host === "apps.apple.com") {
     site = "App Store";
@@ -151,15 +151,20 @@ function sourceName(url: URL, title: string | undefined, playPackages: number): 
   } else {
     page = sitePage(url);
   }
-  return `${site} · ${title === undefined ? page : truncated(title)}`;
+  const name = title === undefined ? page : truncated(title);
+  return name === "" ? site : `${site} · ${name}`;
 }
 
 // Every link in one list needs its own name: the site and the page, then a
 // number when that still repeats.
-export function sourceLinkLabels(sources: readonly Pick<Citation, "url" | "title">[]): string[] {
+export function sourceLinkLabels(
+  sources: readonly Pick<Citation, "url" | "titlePtBr">[],
+): string[] {
   const parsed = sources.map((source) => new URL(source.url));
   const playPackages = new Set(parsed.map(playPackage).filter((id) => id !== null)).size;
-  const named = parsed.map((url, index) => sourceName(url, sources[index]?.title, playPackages));
+  const named = parsed.map((url, index) =>
+    sourceName(url, sources[index]?.titlePtBr, playPackages),
+  );
   return named.map((name, index) => {
     const total = named.filter((other) => other === name).length;
     const ordinal = named.slice(0, index + 1).filter((other) => other === name).length;

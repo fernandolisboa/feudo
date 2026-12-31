@@ -14,15 +14,16 @@ describe("PhoneDisclosure", () => {
       </PhoneDisclosure>,
     );
     const trigger = screen.getByRole("button", { name: "Ver: Banco X" });
-    const content = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+    const content = screen.getByText("detalhe").parentElement;
 
-    expect(content?.textContent).toBe("detalhe");
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(content?.className).toContain("max-md:hidden");
+    expect(content?.className).toContain("max-md:data-closed:hidden");
+    expect(content?.hasAttribute("hidden")).toBe(false);
+    expect(content?.hasAttribute("data-closed")).toBe(true);
 
     fireEvent.click(trigger);
 
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(content?.className).not.toContain("max-md:hidden");
+    expect(content?.hasAttribute("data-closed")).toBe(false);
   });
 });

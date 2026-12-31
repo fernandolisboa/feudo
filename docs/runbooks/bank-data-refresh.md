@@ -49,8 +49,9 @@ The output is one pull request that changes only
 - `reviewedAt` must not be earlier than any citation's `checkedAt` (the schema refuses it), for a
   criterion, an account type or pricing alike.
 - A source link is named from its address. When the address says nothing about the page (a number,
-  words glued together, a generic section), give the citation a `title` in pt-BR: the page's own
-  title, shortened. A test fails when a cited address shows a long number and no title.
+  words glued together, a generic section), give the citation a `titlePtBr`: a short description of
+  the page in pt-BR, using its own title when that says enough. A test fails when a name is only the
+  site, shows a long number or ends in a known generic section.
 - A source that cannot be read (blocked, gone): keep the old citation, add one saying what was tried,
   and only lower confidence through `kind: "secondary"` or `insufficient-evidence` (or, for an
   account type, `not-found`) when nothing else backs the fact.

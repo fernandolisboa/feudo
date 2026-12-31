@@ -335,4 +335,12 @@ describe("BanksView without candidates", () => {
       "/criterios",
     );
   });
+
+  it("keeps the missing-evidence warning outside what a phone collapses", () => {
+    render(<BanksView {...buildProps()} />);
+
+    const warning = screen.getByText("Evidência insuficiente em: Qualidade do app, Segurança.");
+
+    expect(warning.closest("[data-slot=collapsible]")).toBeNull();
+  });
 });

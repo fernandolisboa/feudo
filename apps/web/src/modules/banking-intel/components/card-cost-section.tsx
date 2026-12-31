@@ -58,6 +58,10 @@ function CostRow({ row }: { row: CardCostRow }) {
   );
 }
 
+function CostNote() {
+  return <p className="text-muted-foreground mt-3 max-w-[68ch] text-[12px]">{t.cardCost.note}</p>;
+}
+
 export function CardCostSection({ spendTile, savingsTile, rows }: CardCostView) {
   return (
     <section className="mb-8" aria-label={t.cardCost.title}>
@@ -66,8 +70,8 @@ export function CardCostSection({ spendTile, savingsTile, rows }: CardCostView) 
         <StatTile {...spendTile} />
         <StatTile {...savingsTile} />
       </div>
-      <PhoneDisclosure label={t.cardCost.details}>
-        {rows.length > 0 ? (
+      {rows.length > 0 ? (
+        <PhoneDisclosure label={t.cardCost.details}>
           <Table stackOnNarrow>
             <TableHeader>
               <TableRow>
@@ -86,9 +90,11 @@ export function CardCostSection({ spendTile, savingsTile, rows }: CardCostView) 
               ))}
             </TableBody>
           </Table>
-        ) : null}
-        <p className="text-muted-foreground mt-3 max-w-[68ch] text-[12px]">{t.cardCost.note}</p>
-      </PhoneDisclosure>
+          <CostNote />
+        </PhoneDisclosure>
+      ) : (
+        <CostNote />
+      )}
     </section>
   );
 }

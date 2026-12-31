@@ -130,6 +130,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/100630/nubank-fora-do-ar-servicos-apresentam-instabilidade-hoje-neste-sabado-dia-7-de-fevereiro-de-2026.html",
+              titlePtBr: "Nubank fora do ar em 07/02/2026",
               kind: "secondary",
               checkedAt: "2026-10-15",
               finding:
@@ -137,6 +138,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/101518/nubank-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-dia-6-de-marco-de-2026.html",
+              titlePtBr: "Nubank fora do ar em 06/03/2026",
               kind: "secondary",
               checkedAt: "2026-10-15",
               finding:
@@ -320,7 +322,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.consumidor.gov.br/pages/empresa/20150204000053619/perfil",
-              title: "perfil da empresa",
+              titlePtBr: "perfil da empresa",
               kind: "secondary",
               checkedAt: "2026-09-09",
               finding: "Page rendered no indicators to an automated read.",
@@ -507,7 +509,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://dol.com.br/noticias/brasil/946160",
-              title: "Banco Inter fora do ar em 02/07",
+              titlePtBr: "Banco Inter fora do ar em 02/07/2026",
               kind: "secondary",
               checkedAt: "2026-10-15",
               finding:
@@ -515,7 +517,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/100635",
-              title: "Banco Inter fora do ar em 07/02/2026",
+              titlePtBr: "Banco Inter fora do ar em 07/02/2026",
               kind: "secondary",
               checkedAt: "2026-09-09",
               finding: "App instability report.",
@@ -902,6 +904,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/112090/banco-itau-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-dia-30-de-outubro-de-2026.html",
+              titlePtBr: "Itaú fora do ar em 30/10/2026",
               kind: "secondary",
               finding:
                 "Downdetector: internet banking, app login and Pix instability on 30 October 2026, about 100 reports at the peak.",
@@ -916,6 +919,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/112926/banco-itau-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-dia-6-de-novembro-de-2026.html",
+              titlePtBr: "Itaú fora do ar em 06/11/2026",
               kind: "secondary",
               finding:
                 "Downdetector: internet banking, app login and Pix on 6 November 2026, about 200 reports at the peak (19:15).",
@@ -1178,6 +1182,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.itau.com.br/emps",
+              titlePtBr: "Itaú Emps",
               kind: "primary",
               checkedAt: "2026-12-01",
               finding:
@@ -1290,7 +1295,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://banco.bradesco/html/principal/cartoes/visaprincipal/",
-              title: "Cartão Bradesco Principal Visa Infinite",
+              titlePtBr: "Cartão Bradesco Principal Visa Infinite",
               kind: "primary",
               finding:
                 "Principal Visa Infinite: 2.5 points per US$ in Brazil, 3 abroad, 4 yearly Bradesco Lounge visits.",
@@ -1349,7 +1354,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://banco.bradesco/naocorrentista/agorainvestimentos/index.shtm",
-              title: "Ágora Investimentos para não correntistas",
+              titlePtBr: "Ágora Investimentos para não correntistas",
               kind: "primary",
               checkedAt: "2026-09-09",
               finding: "Ágora.",
@@ -1408,6 +1413,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/112120/bradesco-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-dia-30-de-outubro-de-2026.html",
+              titlePtBr: "Bradesco fora do ar em 30/10/2026",
               kind: "secondary",
               finding:
                 "Downdetector: app and Pix instability on 30 October 2026, about 150 reports at the peak.",
@@ -1422,6 +1428,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/114545/bradesco-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-dia-27-de-novembro-de-2026.html",
+              titlePtBr: "Bradesco fora do ar em 27/11/2026",
               kind: "secondary",
               finding:
                 "Downdetector: Bradesco personal-banking, cards and Net Empresa apps on 27 November 2026, about 800 reports at the peak (16:12).",
@@ -1429,6 +1436,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/114675/bradesco-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-segunda-feira-dia-30-de-novembro-de-2026.html",
+              titlePtBr: "Bradesco fora do ar em 30/11/2026",
               kind: "secondary",
               finding:
                 "Downdetector: agencies, cards app and other Bradesco services on 30 November 2026, about 800 reports at the peak (12:01).",
@@ -1460,7 +1468,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://canaltech.com.br/seguranca/bradesco-dados-clientes-expostosu-nidade-eua-256554/",
-              title: "Bradesco sofre incidente cibernético nos EUA",
+              titlePtBr: "Bradesco sofre incidente cibernético nos EUA",
               kind: "secondary",
               checkedAt: "2026-11-01",
               finding: "2023 incident.",
@@ -1818,6 +1826,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/100433/banco-do-brasil-fora-do-ar-servicos-apresentam-instabilidade-hoje-neste-domingo-dia-1-de-fevereiro-de-2026.html",
+              titlePtBr: "Banco do Brasil fora do ar em 01/02/2026",
               kind: "secondary",
               finding:
                 "1 February 2026: Pix, app login and mobile banking instability, about 459 Downdetector reports at the peak.",
@@ -1825,6 +1834,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/101122/banco-do-brasil-fora-do-ar-servicos-apresentam-instabilidade-hoje-neste-sabado-dia-21-de-fevereiro-de-2026.html",
+              titlePtBr: "Banco do Brasil fora do ar em 21/02/2026",
               kind: "secondary",
               finding:
                 "21 February 2026: app and internet banking instability, about 114 Downdetector reports.",
@@ -1832,6 +1842,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/99912/banco-do-brasil-fora-do-ar-servicos-apresentam-instabilidade-hoje-nesta-terca-feira-dia-13-de-janeiro-de-2026.html",
+              titlePtBr: "Banco do Brasil fora do ar em 13/01/2026",
               kind: "secondary",
               finding:
                 "13 January 2026: credit card and login instability, about 106 Downdetector reports.",
@@ -2289,6 +2300,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/107545/caixa-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-quarta-dia-26-de-agosto-de-2026.html",
+              titlePtBr: "Caixa fora do ar em 26/08/2026",
               kind: "secondary",
               finding:
                 "26 August 2026: app, login and website instability, about 1,000 Downdetector reports at the peak.",
@@ -2296,6 +2308,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/110620/caixa-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-quarta-feira-dia-14-de-outubro-de-2026.html",
+              titlePtBr: "Caixa fora do ar em 14/10/2026",
               kind: "secondary",
               finding:
                 "14 October 2026: app, login and transfers instability, about 150 Downdetector reports.",
@@ -2303,6 +2316,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/105082/caixa-fora-do-ar-hoje-servicos-apresentam-instabilidade-neste-sabado-dia-4-de-julho-de-2026.html",
+              titlePtBr: "Caixa fora do ar em 04/07/2026",
               kind: "secondary",
               finding:
                 "4 July 2026: login, app and transfer instability, about 100 Downdetector reports.",
@@ -2310,6 +2324,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/103253/caixa-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-feira-dia-8-de-maio-de-2026.html",
+              titlePtBr: "Caixa fora do ar em 08/05/2026",
               kind: "secondary",
               finding:
                 "8 May 2026: login, app and transfer instability, about 744 Downdetector reports.",
@@ -2317,6 +2332,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/100062/caixa-fora-do-ar-servicos-apresentam-instabilidade-hoje-nesta-segunda-feira-dia-19-de-janeiro-de-2026.html",
+              titlePtBr: "Caixa fora do ar em 19/01/2026",
               kind: "secondary",
               finding: "19 January 2026: app login, internet banking login and Pix instability.",
               checkedAt: "2026-11-01",
@@ -2382,7 +2398,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.caixa.gov.br/seguranca/na-internet/paginas/default.aspx",
-              title: "Segurança na internet",
+              titlePtBr: "Segurança na internet",
               kind: "primary",
               finding:
                 "Internet banking and apps use two separate passwords, access and transaction; re-read through a search snippet (the direct fetch was refused).",
@@ -2759,6 +2775,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/100586/santander-fora-do-ar-servicos-apresentam-instabilidade-hoje-nesta-sexta-feira-dia-6-de-fevereiro-de-2026.html",
+              titlePtBr: "Santander fora do ar em 06/02/2026",
               kind: "secondary",
               finding:
                 "6 February 2026: personal-banking app, business website and Pix instability, about 140 Downdetector reports at the peak.",
@@ -2766,7 +2783,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.reclameaqui.com.br/santander/santander-fora-do-ar-08022026_hmGW7V9cqiJPqCgH/",
-              title: "Santander fora do ar em 08/02/2026",
+              titlePtBr: "Santander fora do ar em 08/02/2026",
               kind: "secondary",
               finding:
                 "8 February 2026: customer unable to access the app; the bank's reply points to cache clearing and re-enabling the device.",
@@ -3083,6 +3100,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.santander.com.br/banco/abrasuacontapj",
+              titlePtBr: "abertura de conta PJ",
               kind: "primary",
               finding:
                 "MEI+ package: paying the DAS by automatic debit in the Santander Empresas account gives 100% exemption (search snippet read).",
@@ -3239,6 +3257,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.c6bank.com.br/home/",
+              titlePtBr: "página inicial com os produtos",
               kind: "primary",
               finding:
                 "C6 Global Invest: US shares, ADRs, ETFs, REITs, treasuries and time deposits through the app.",
@@ -3283,6 +3302,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/112162/c6-bank-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-dia-30-de-outubro-de-2026.html",
+              titlePtBr: "C6 Bank fora do ar em 30/10/2026",
               kind: "secondary",
               finding:
                 "Downdetector: internet banking, transfers and Pix at C6 Bank on 30 October 2026, about 800 reports at the peak (19:05).",
@@ -3850,7 +3870,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://banking.btgpactual.com/ajuda/contacorrente/limitesdetransferencia",
-              title: "Ajuda: limites de transferência",
+              titlePtBr: "Ajuda: limites de transferência",
               kind: "primary",
               finding:
                 "Help page: transfer limits are customised by each client in the Central de segurança of the app.",
@@ -3879,7 +3899,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://banking.btgpactual.com/ajuda/pix/transferenciasepagamentos",
-              title: "Ajuda: transferências e pagamentos por Pix",
+              titlePtBr: "Ajuda: transferências e pagamentos por Pix",
               kind: "primary",
               finding:
                 "Help page: Pix limit increases are requested in the app under 'Pedir mais limite' and analysed in up to 4 hours (search snippet read).",
@@ -3924,6 +3944,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://banking.btgpactual.com/services/api/faq",
+              titlePtBr: "perguntas frequentes sobre a conta",
               kind: "primary",
               checkedAt: "2026-10-13",
               finding:
@@ -3931,7 +3952,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://banking.btgpactual.com/ajuda/contacorrente/contacompartilhada",
-              title: "Ajuda: conta compartilhada",
+              titlePtBr: "Ajuda: conta compartilhada",
               kind: "primary",
               finding:
                 "Help page: Conta Compartilhada lets one person grant another access to the account without co-ownership; legally the account stays under the holder's responsibility; re-read through a search snippet on 1 December 2026.",
@@ -3971,6 +3992,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://banking.btgpactual.com/services/api/faq",
+              titlePtBr: "perguntas frequentes sobre a conta",
               kind: "primary",
               checkedAt: "2026-10-13",
               finding:
@@ -3978,7 +4000,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://banking.btgpactual.com/ajuda/contacorrente/contacompartilhada",
-              title: "Ajuda: conta compartilhada",
+              titlePtBr: "Ajuda: conta compartilhada",
               kind: "primary",
               finding:
                 "Help page: the invited representative can query the holder's account and perform various functions; the holder cannot access the representative's account unless invited in turn; access can be deactivated in the app.",
@@ -4154,6 +4176,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/111612/xp-investimentos-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-segunda-dia-26-de-outubro-de-2026.html",
+              titlePtBr: "XP fora do ar em 26/10/2026",
               kind: "secondary",
               finding:
                 "Downdetector: mobile app, investment management and trading at XP on 26 October 2026, about 100 reports at the peak (10:20).",
@@ -4452,7 +4475,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcredicaru/noticias/-/asset_publisher/xAioIawpOI5S/content/id/307547791",
-              title: "pontos Coopera nos cartões (cooperativa)",
+              titlePtBr: "pontos Coopera nos cartões de uma cooperativa",
               kind: "primary",
               finding:
                 "Coopera points up to 4 per US$; annuity varies by cooperative; 'Comprou, Zerou' waiver by monthly spend.",
@@ -4474,7 +4497,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/noticias/-/asset_publisher/xAioIawpOI5S/content/id/307547791",
-              title: "pontos Coopera nos cartões",
+              titlePtBr: "pontos Coopera nos cartões",
               kind: "primary",
               finding:
                 "Sicoob news (national version of the article already cited): Coopera points up to 4 per US$ (Zenith 4, Merit 2.5, Black and Infinite 2.2, Platinum 1.5, Gold 1.2); annuity varies by cooperative; 'Comprou, Zerou' waiver by monthly spend. The article still lists the older card names.",
@@ -4493,14 +4516,14 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce/-/asset_publisher/LMoNGCDcFEXS/content/id/1164656",
-              title: "poupança",
+              titlePtBr: "poupança",
               kind: "primary",
               checkedAt: "2026-09-09",
               finding: "Poupança page.",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/investimentos-voce/-/asset_publisher/CkzUFuuzBPzi/content/id/189155780",
-              title: "renda fixa",
+              titlePtBr: "renda fixa",
               kind: "primary",
               finding:
                 "Fixed income page: RDC issued only by cooperatives, LCI, LCA, LF and Tesouro Direto with an exclusive custody-fee exemption for Sicoob investors; an investments platform for applications.",
@@ -4515,7 +4538,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcoopmil/investimentos-voce",
-              title: "investimentos de uma cooperativa",
+              titlePtBr: "investimentos de uma cooperativa",
               kind: "primary",
               finding:
                 "A cooperative's investments page: RDC, LCI and LCA, poupança, Tesouro Direto, DI-referenced funds and equity funds.",
@@ -4534,7 +4557,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/noticias/-/asset_publisher/xAioIawpOI5S/content/id/48620204",
-              title: "comunicado à imprensa",
+              titlePtBr: "comunicado à imprensa",
               kind: "primary",
               checkedAt: "2026-09-09",
               finding: "Sicoob press release.",
@@ -4572,7 +4595,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/noticias/-/asset_publisher/xAioIawpOI5S/content/id/165476942",
-              title: "segurança e biometria facial",
+              titlePtBr: "segurança e biometria facial",
               kind: "primary",
               finding:
                 "Sicoob news: three-layer protection, facial biometrics for device release since April 2020, AI validation of transactions, 24/7 SOC, day and night limits.",
@@ -4580,7 +4603,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcredisul/noticias/-/asset_publisher/xAioIawpOI5S/content/id/267681089",
-              title: "Modo Guardião",
+              titlePtBr: "Modo Guardião",
               kind: "primary",
               finding:
                 "Modo Guardião: outside registered Wi-Fi networks the app limits transactions to the member's chosen values and asks for facial biometrics for larger ones.",
@@ -4651,7 +4674,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce/-/asset_publisher/LMoNGCDcFEXS/content/id/1164397",
-              title: "regras de associação",
+              titlePtBr: "regras de associação",
               kind: "primary",
               checkedAt: "2026-09-09",
               finding: "Membership rules.",
@@ -4664,7 +4687,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce",
-              title: "contas para você",
+              titlePtBr: "contas para você",
               kind: "primary",
               finding:
                 "The capital quota is paid on opening, kept in a capital account that cannot be moved like a current account; contributions and withdrawal conditions follow each cooperative's statute.",
@@ -4717,7 +4740,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/faq-contas/-/most_viewed_assets/i44fjP4SVO9M/content/id/1197104",
-              title: "perguntas sobre conta conjunta",
+              titlePtBr: "perguntas sobre conta conjunta",
               kind: "primary",
               checkedAt: "2026-12-01",
               finding:
@@ -4725,7 +4748,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce/-/most_viewed_assets/EWVRVG56fx5a/content/id/1197104",
-              title: "como abrir uma conta conjunta",
+              titlePtBr: "como abrir uma conta conjunta",
               kind: "primary",
               finding:
                 "'Como faço para abrir uma conta conjunta?': both people go in person to a cooperative with the listed documents.",
@@ -4744,7 +4767,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/faq-contas/-/most_viewed_assets/i44fjP4SVO9M/content/id/1197104",
-              title: "perguntas sobre conta conjunta",
+              titlePtBr: "perguntas sobre conta conjunta",
               kind: "primary",
               finding:
                 "A search for a shared account at Sicoob returned only this national FAQ on opening a joint account in person at a cooperative; no shared-access product.",
@@ -4785,14 +4808,14 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/associacaodigital",
-              title: "associação digital",
+              titlePtBr: "associação digital",
               kind: "primary",
               finding: "Associação digital: open a PF or MEI account 100% in the app, free.",
               checkedAt: "2026-12-01",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce/-/most_viewed_assets/EWVRVG56fx5a/content/id/1197081",
-              title: "como abrir uma conta MEI",
+              titlePtBr: "como abrir uma conta MEI",
               kind: "primary",
               finding:
                 "National FAQ: to open an MEI account, go in person to a cooperative with the listed documents.",
@@ -4800,7 +4823,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcredirural/contadigital",
-              title: "conta digital de uma cooperativa",
+              titlePtBr: "conta digital de uma cooperativa",
               kind: "primary",
               finding:
                 "A cooperative's digital account page: PF and MEI accounts opened entirely in the app from anywhere in Brazil.",
@@ -4808,7 +4831,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcredipeu/associacao-digital",
-              title: "associação digital de uma cooperativa",
+              titlePtBr: "associação digital de uma cooperativa",
               kind: "primary",
               finding:
                 "A cooperative's Associação Digital page: MEI companies can also become members quickly through the Sicoob app (search snippet read).",
@@ -5385,7 +5408,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.mercadopago.com.br/ajuda/taxa-lci-lca_37131",
-              title: "Taxa para investir em LCI ou LCA",
+              titlePtBr: "Taxa para investir em LCI ou LCA",
               kind: "primary",
               finding: "Help centre: no fee to invest in LCI and LCA.",
               checkedAt: "2026-11-01",
@@ -5471,12 +5494,14 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/103236/mercado-pago-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-quinta-dia-7-de-maio-de-2026.html",
+              titlePtBr: "Mercado Pago fora do ar em 07/05/2026",
               kind: "secondary",
               finding: "Downdetector: Mercado Pago instability on the evening of 7 May 2026.",
               checkedAt: "2026-12-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/101068/mercado-pago-fora-do-ar-servicos-apresentam-instabilidade-hoje-nesta-sexta-dia-20-de-fevereiro-de-2026.html",
+              titlePtBr: "Mercado Pago fora do ar em 20/02/2026",
               kind: "secondary",
               finding:
                 "Downdetector: Mercado Pago instability on the afternoon of 20 February 2026.",
@@ -5592,7 +5617,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.mercadopago.com.br/ajuda/tabela-taxas-tarifas_45243",
-              title: "Tabela de taxas e tarifas",
+              titlePtBr: "Tabela de taxas e tarifas",
               kind: "primary",
               checkedAt: "2026-12-01",
               finding:
