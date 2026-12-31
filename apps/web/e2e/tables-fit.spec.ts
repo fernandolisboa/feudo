@@ -104,6 +104,8 @@ test("tables fit the screen: no sideways scroll, rows become cards on a phone", 
   await page.goto("/transacoes?de=2026-07-06&ate=2026-10-17");
   const period = page.locator("[data-tour='transactions.month'] span").first();
   await expect(period).toHaveText("06/07/2026 a 17/10/2026");
+  // While the page streams in, the text already matches inside a hidden block.
+  await expect(period).toBeVisible();
   const periodLines = await period.evaluate(async (label) => {
     document.documentElement.setAttribute("data-theme", "nitido");
     await document.fonts.ready;

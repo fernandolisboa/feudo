@@ -9,8 +9,9 @@ function evidence(
   userId: string,
   hash: string | null,
   isCompany = false,
+  connectionHasCompany = isCompany,
 ): HolderEvidence {
-  return { connectionId, userId, holderDocumentHash: hash, isCompany };
+  return { connectionId, userId, holderDocumentHash: hash, isCompany, connectionHasCompany };
 }
 
 describe("resolveHolderHash", () => {
@@ -48,6 +49,24 @@ describe("resolveHolderHash", () => {
       resolveHolderHash(POSITION, [
         evidence("company-bank", "user-1", "cnpj", true),
         evidence("bank", "user-1", "a"),
+      ]),
+    ).toBe("a");
+  });
+
+  it("is unknown beside a company's account the household does not see", () => {
+    expect(
+      resolveHolderHash(POSITION, [
+        evidence("broker", "user-1", "a", false, true),
+        evidence("bank", "user-1", "a"),
+      ]),
+    ).toBeNull();
+  });
+
+  it("still learns from a person's account on a connection that also holds a company's", () => {
+    expect(
+      resolveHolderHash(POSITION, [
+        evidence("broker", "user-1", null),
+        evidence("bank", "user-1", "a", false, true),
       ]),
     ).toBe("a");
   });
