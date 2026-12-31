@@ -45,13 +45,17 @@ function isPossible(candidate: Candidate): boolean {
     : sameMoney(candidate) && sharesARow(candidate);
 }
 
+const balanceGap = ({ stored, incoming }: Candidate) =>
+  Math.abs(stored.balanceCentavos - incoming.balanceCentavos);
+
 function byStrength(a: Candidate, b: Candidate): number {
   return (
     Number(a.stored.closed) - Number(b.stored.closed) ||
     b.plausible.length - a.plausible.length ||
     Number(sameMoney(b)) - Number(sameMoney(a)) ||
     Number(sameAttributes(b)) - Number(sameAttributes(a)) ||
-    a.missing.length - b.missing.length
+    a.missing.length - b.missing.length ||
+    balanceGap(a) - balanceGap(b)
   );
 }
 

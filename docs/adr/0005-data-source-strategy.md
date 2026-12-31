@@ -203,3 +203,9 @@ This refines the table of the third amendment (migration `0048` and `sync`).
 - A transaction of the moved account that holds another household's own subcategory looks uncategorized in the destination, although the destination's copy had a category there.
 - An account moved from a household where it was labelled individual takes the destination copy's joint label, and keeps it when it returns.
 - When the moved account leaves again, the copy it replaced takes its place back and receives its transaction choices, which may be the other household's, replacing the ones that copy had.
+
+## Amendment 2026-12-31 (#217): left-out copies in the question, the absence notice and the manual sync
+
+- **The question in Contas** names each copy by person, institution, balance (or limit used) and due date. Between look-alikes of one name and dates, the pair whose balances are closest is asked about.
+- **An account held out of a household counts as connected to it.** Nosso banco does not say its owner has no account here.
+- **"Sincronizar agora" also reads a connection whose accounts here are all held out**, under its owner's credentials, so an up-to-date copy takes over at once rather than at the daily run. Such a connection's failure does not make the run `partial` or `failed`: it changes no number of the household and has no notice there.

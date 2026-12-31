@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { silentNotifier } from "@/modules/notifications/test/fake-push-sender";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
+import { member } from "@/modules/auth/schema";
 import type { HouseholdSession } from "@/modules/households";
 import type { Database } from "@/platform/db/client";
 
@@ -15,7 +16,7 @@ import {
   createSyncUserRepository,
   pruneOldManualSyncTriggers,
 } from "./repository";
-import { bankConnection, manualSyncTrigger } from "./schema";
+import { bankAccount, bankConnection, manualSyncTrigger } from "./schema";
 import { getManualSyncQuota, syncHouseholdNow, type SyncDeps } from "./service";
 import { describingAnyItem } from "./test/describing-any-item";
 import { seedAccount, seedSyncedConnection } from "./test/seed-synced-connection";
@@ -86,6 +87,13 @@ async function connectionState(db: Database, connectionId: string) {
   return row;
 }
 
+async function holdOut(db: Database, connectionId: string, householdId: string): Promise<void> {
+  await db
+    .update(bankAccount)
+    .set({ householdId: null, heldOutHouseholdId: householdId })
+    .where(eq(bankAccount.connectionId, connectionId));
+}
+
 describe("syncHouseholdNow (integration)", () => {
   it("re-reads every connection with an account in the household, another member's included, under each owner's credentials", async () => {
     await withTwoUsers(async ({ db, userA, userB, householdA }) => {
@@ -103,6 +111,58 @@ describe("syncHouseholdNow (integration)", () => {
         expect(state).toMatchObject({ lastSyncedAt: NOW, lastSyncError: null });
         expect(state?.lastSyncAttemptedAt).toBeInstanceOf(Date);
       }
+    });
+  });
+
+  it("reads a connection whose only account is held out, for that household alone (isolation)", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA, householdB }) => {
+      await joinHousehold(db, userB.id, householdA);
+      await saveCredentials(db, userA);
+      await saveCredentials(db, userB);
+      await seedConnection(db, userA, householdA, "item-a");
+      const heldOut = await seedConnection(db, userB, householdA, "item-b");
+      await holdOut(db, heldOut, householdA);
+
+      await syncHouseholdNow(inHousehold(userB, householdB), db, deps, runAt(NOW));
+      expect(await connectionState(db, heldOut)).toMatchObject({ lastSyncAttemptedAt: null });
+
+      await syncHouseholdNow(userA.session, db, deps, runAt(NOW));
+      expect(await connectionState(db, heldOut)).toMatchObject({ lastSyncedAt: NOW });
+    });
+  });
+
+  it("stops reading a held-out connection once its owner leaves the household (isolation)", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA }) => {
+      await joinHousehold(db, userB.id, householdA);
+      await saveCredentials(db, userA);
+      await saveCredentials(db, userB);
+      await seedConnection(db, userA, householdA, "item-a");
+      const heldOut = await seedConnection(db, userB, householdA, "item-b");
+      await holdOut(db, heldOut, householdA);
+      await db
+        .delete(member)
+        .where(and(eq(member.userId, userB.id), eq(member.organizationId, householdA)));
+
+      await syncHouseholdNow(userA.session, db, deps, runAt(NOW));
+
+      expect(await connectionState(db, heldOut)).toMatchObject({ lastSyncAttemptedAt: null });
+    });
+  });
+
+  it("does not call the run partial because a connection left out failed", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA }) => {
+      await joinHousehold(db, userB.id, householdA);
+      await saveCredentials(db, userA);
+      await seedConnection(db, userA, householdA, "item-a");
+      const heldOut = await seedConnection(db, userB, householdA, "item-b");
+      await holdOut(db, heldOut, householdA);
+
+      const outcome = await syncHouseholdNow(userA.session, db, deps, runAt(NOW));
+
+      expect(outcome).toMatchObject({ status: "ok" });
+      expect(await connectionState(db, heldOut)).toMatchObject({
+        lastSyncError: "no_credentials",
+      });
     });
   });
 

@@ -62,6 +62,10 @@ describe("AccountsSection", () => {
       institutionName: "Itaú",
       personName: "Ana",
       isOwn: true,
+      type: "investment" as const,
+      balanceCentavos: 0,
+      currency: "BRL",
+      dueDate: null,
     });
     renderSection({ separateAnswers: [{ older: account("a"), newer: account("b") }] });
 

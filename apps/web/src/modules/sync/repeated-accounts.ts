@@ -272,7 +272,8 @@ export async function settleRepeatedAccounts(
   };
 }
 
-export type RepeatedAccount = OverlapAccount & { accountId: string };
+export type RepeatedAccount = OverlapAccount &
+  Pick<CopyAccount, "type" | "balanceCentavos" | "currency" | "dueDate"> & { accountId: string };
 
 export type RepeatedPair = { older: RepeatedAccount; newer: RepeatedAccount };
 
@@ -282,6 +283,10 @@ const describeTo = (viewerId: string, each: CopyAccount): RepeatedAccount => ({
   institutionName: each.institutionName,
   personName: each.connectedByName,
   isOwn: each.connectedByUserId === viewerId,
+  type: each.type,
+  balanceCentavos: each.balanceCentavos,
+  currency: each.currency,
+  dueDate: each.dueDate,
 });
 
 const describePair = (viewerId: string, older: CopyAccount, newer: CopyAccount): RepeatedPair => ({

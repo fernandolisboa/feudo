@@ -637,6 +637,20 @@ describe("members without an account in the household (integration)", () => {
     });
   });
 
+  it("counts an account held out of this household as one here, and only here", async () => {
+    await withTwoUsers(async ({ db, userA, householdA, householdB }) => {
+      await joinHousehold(db, userA.id, householdB);
+      const connectionId = await connectFor(db, userA);
+      await db
+        .update(bankAccount)
+        .set({ householdId: null, heldOutHouseholdId: householdA })
+        .where(eq(bankAccount.connectionId, connectionId));
+
+      expect(await withoutAccount(db, householdA)).toEqual([]);
+      expect((await withoutAccount(db, householdB)).map((row) => row.userId)).toContain(userA.id);
+    });
+  });
+
   it("names every member who connected nothing, by name", async () => {
     await withTwoUsers(async ({ db, userA, householdA }) => {
       const partner = await seedUser(db, "Zeca", householdA, "member");

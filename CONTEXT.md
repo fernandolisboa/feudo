@@ -105,7 +105,7 @@ The daily read of every bank connection with its owner's own credentials, one co
 _Avoid_: refresh (that is Meu Pluggy's own step, outside Feudo), import
 
 **Manual sync**:
-A member's "Sincronizar agora": the same read as the daily sync, limited to the connections with an account in their active household, each under its own owner's credentials. A household gets three per calendar day in its own time zone, shared by all its members; a press spends one whether the read succeeds or not, and a household with no account spends none. It only re-reads Meu Pluggy's snapshot: how fresh that is still depends on Meu Pluggy's own daily refresh (ADR-0005).
+A member's "Sincronizar agora": the same read as the daily sync, limited to the connections with an account counted or held out as a repeated copy in their active household, each under its own owner's credentials; the failure of one whose accounts are all held out does not mark the run as failed. A household gets three per calendar day in its own time zone, shared by all its members; a press spends one whether the read succeeds or not, and a household with no account spends none. It only re-reads Meu Pluggy's snapshot: how fresh that is still depends on Meu Pluggy's own daily refresh (ADR-0005).
 
 **Freshness**:
 When Meu Pluggy last updated an account's connection from the bank (when Feudo last read it, if the provider does not say), shown in the household's time zone as "hoje, 06:10", "ontem, 22:15" or a date. An account whose data is more than 48 hours old is stale and the household is told so (a closed account never is); a connection whose last sync failed says why, in plain language, and offers a retry through the manual sync.

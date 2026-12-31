@@ -1,17 +1,20 @@
 "use client";
 
+import { formatMoney } from "@feudo/core";
 import { useActionState, useId } from "react";
 
 import { initialActionState } from "@/lib/action-state";
-import { interpolateAll } from "@/lib/interpolate";
+import { formatIsoDate } from "@/lib/format-date";
+import { interpolate, interpolateAll } from "@/lib/interpolate";
 import { Button } from "@/ui/button";
 import { Notice } from "@/ui/notice";
 import { useAnnouncedAction } from "@/ui/toast";
 
 import { mergeRepeatedAccountsAction, separateAccountsAction } from "../actions";
-import type { RepeatedPair } from "../repeated-accounts";
+import type { RepeatedAccount, RepeatedPair } from "../repeated-accounts";
 import { t } from "../strings";
 import { catchRejectedRequest } from "./catch-rejected-request";
+import { displayedBalanceCentavos, isUsedLimit } from "./displayed-balance";
 import { useFocusAfterRemoval } from "./use-focus-after-removal";
 
 const mergeAccounts = catchRejectedRequest(mergeRepeatedAccountsAction);
@@ -32,6 +35,23 @@ export function RepeatedAccountNotices({
       pair={pair}
     />
   ));
+}
+
+// Two accounts can share a name, so each is also told by what it holds.
+function detailsOf(account: RepeatedAccount): string {
+  const usedLimit = isUsedLimit(account);
+  const amount = formatMoney({
+    amountCentavos: usedLimit ? account.balanceCentavos : displayedBalanceCentavos(account),
+    currency: account.currency,
+  });
+  return [
+    account.personName,
+    account.institutionName,
+    interpolate(usedLimit ? t.repeated.usedLimit : t.repeated.balance, "{amount}", amount),
+    account.dueDate && interpolate(t.repeated.due, "{date}", formatIsoDate(account.dueDate)),
+  ]
+    .filter((detail) => detail !== null)
+    .join(", ");
 }
 
 function RepeatedAccountNotice({
@@ -85,11 +105,9 @@ function RepeatedAccountNotice({
       <span id={questionId}>
         {interpolateAll(t.repeated.question, {
           newer: newer.accountName,
-          newerPerson: newer.personName,
-          newerInstitution: newer.institutionName,
+          newerDetails: detailsOf(newer),
           older: older.accountName,
-          olderPerson: older.personName,
-          olderInstitution: older.institutionName,
+          olderDetails: detailsOf(older),
         })}
       </span>
       {failure?.status === "error" ? (

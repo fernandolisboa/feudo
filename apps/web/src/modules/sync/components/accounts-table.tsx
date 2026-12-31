@@ -13,18 +13,13 @@ import {
   isStale,
 } from "../freshness";
 import type { HouseholdAccount } from "../repository";
+import { displayedBalanceCentavos, isUsedLimit } from "./displayed-balance";
 import { AccountRowActions } from "./account-row-actions";
 import { t } from "../strings";
 
 const HEAD_CLASS = "text-muted-foreground text-[11px] tracking-wide uppercase";
 
 export const ACCOUNTS_PAGE_SIZE = 10;
-
-// A card's stored balance is the used limit, positive when owed. The
-// subtraction avoids the minus sign that negating zero would print.
-function displayedBalanceCentavos(account: HouseholdAccount): number {
-  return account.type === "credit_card" ? 0 - account.balanceCentavos : account.balanceCentavos;
-}
 
 export function AccountsTable({
   accounts,
@@ -107,7 +102,7 @@ export function AccountsTable({
                 amountCentavos: displayedBalanceCentavos(account),
                 currency: account.currency,
               })}
-              {account.type === "credit_card" && account.balanceCentavos > 0 ? (
+              {isUsedLimit(account) ? (
                 <span className="text-muted-foreground block font-sans text-[12px]">
                   {t.accounts.usedLimit}
                 </span>

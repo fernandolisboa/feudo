@@ -25,7 +25,7 @@ import {
 import { STALE_AFTER_MS } from "./freshness";
 import { createHouseholdAccountsRepository, createSyncUserRepository } from "./repository";
 import { bankAccount, bankConnection, bankTransaction, separateAccountPair } from "./schema";
-import { deleteConnection, moveAccount, replaceConnectionItem } from "./service";
+import { deleteConnection, moveAccount, replaceConnectionItem, syncHouseholdNow } from "./service";
 import {
   accountIn,
   add,
@@ -675,6 +675,24 @@ describe("the counted copy goes out of date", () => {
       await syncAll(db, items, { [FIRST]: daysAgo(0), [OTHER]: daysAgo(0), [THIRD]: daysAgo(9) });
 
       expect(await countedAmong(db, household, [FIRST, OTHER, THIRD])).toBe(FIRST);
+    });
+  });
+
+  it("is replaced by a manual sync, which also reads the connection left out", async () => {
+    await withCouple(async ({ db, ana, bia, household }) => {
+      const items: Items = { [FIRST]: [busy], [OTHER]: [busy] };
+      await connect(db, items, ana, FIRST);
+      await connect(db, items, bia, OTHER, { [OTHER]: daysAgo(9) });
+      expect(await countedAmong(db, household, [FIRST, OTHER])).toBe(FIRST);
+
+      await syncHouseholdNow(
+        ana.session,
+        db,
+        depsOf(items, new Set(), { [FIRST]: daysAgo(5), [OTHER]: daysAgo(0) }),
+        { deadline: new Date(Date.now() + 120_000), timeZone: "America/Sao_Paulo" },
+      );
+
+      expect(await countedAmong(db, household, [FIRST, OTHER])).toBe(OTHER);
     });
   });
 
