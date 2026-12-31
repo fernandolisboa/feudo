@@ -101,6 +101,8 @@ describe("CategoriesView fixed-cost suggestions", () => {
       .closest("li")?.lastElementChild;
     expect(buttons?.classList).toContain("sm:shrink-0");
     expect(buttons?.classList).toContain("sm:flex-nowrap");
+    expect(buttons?.classList).toContain("sm:[&_form>span]:w-0");
+    expect(buttons?.classList).toContain("sm:[&_form>span]:min-w-full");
   });
 
   it("offers to mark as fixed or to say it is not, naming the subcategory in both", () => {

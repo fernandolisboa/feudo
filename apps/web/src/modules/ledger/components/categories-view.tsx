@@ -54,7 +54,7 @@ export function CategoriesView({
                     suggestion.description,
                   )}
                 </span>
-                <div className="-ml-2.5 flex flex-wrap items-start gap-1 sm:ml-0 sm:shrink-0 sm:flex-nowrap">
+                <div className="-ml-2.5 flex flex-wrap items-start gap-1 sm:ml-0 sm:shrink-0 sm:flex-nowrap sm:[&_form>span]:w-0 sm:[&_form>span]:min-w-full">
                   <FormActionButton
                     action={changeSubcategoryKindAction}
                     fields={{
