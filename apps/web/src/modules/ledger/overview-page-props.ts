@@ -58,6 +58,7 @@ export type ScheduledView = {
   count: number;
   outgoingLabel: string | null;
   incomingLabel: string | null;
+  otherCurrenciesScheduled: boolean;
 };
 
 export type OverviewPageProps = {
@@ -196,10 +197,18 @@ function seriesPoints(series: readonly MonthlyPoint[]): MonthlyBarPointView[] {
   }));
 }
 
-function scheduledView({ count, outgoingCentavos, incomingCentavos }: ScheduledSummary) {
+function scheduledView(
+  { count, outgoingCentavos, incomingCentavos }: ScheduledSummary,
+  otherCurrencies: ScheduledSummary,
+): ScheduledView {
   const label = (amountCentavos: number) =>
     amountCentavos === 0 ? null : formatMoney({ amountCentavos, currency: HOUSEHOLD_CURRENCY });
-  return { count, outgoingLabel: label(outgoingCentavos), incomingLabel: label(incomingCentavos) };
+  return {
+    count,
+    outgoingLabel: label(outgoingCentavos),
+    incomingLabel: label(incomingCentavos),
+    otherCurrenciesScheduled: otherCurrencies.count > 0,
+  };
 }
 
 function clampMonth(month: YearMonth, earliest: YearMonth | null, latest: YearMonth): YearMonth {
@@ -307,6 +316,7 @@ export async function buildOverviewPageProps(
     },
     scheduled: scheduledView(
       summarizeScheduled(scheduled.filter((row) => row.currency === HOUSEHOLD_CURRENCY)),
+      summarizeScheduled(scheduled.filter((row) => row.currency !== HOUSEHOLD_CURRENCY)),
     ),
     hasOtherCurrencyRows,
     tiles: {

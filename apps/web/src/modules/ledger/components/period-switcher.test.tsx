@@ -22,4 +22,12 @@ describe("PeriodSwitcher", () => {
     const link = screen.getByRole("link", { name: t.period.viewByMonth });
     expect(link.getAttribute("href")).toBe("/transacoes?mes=2026-10");
   });
+
+  it("never breaks the period inside itself; the link moves down instead", () => {
+    render(<PeriodSwitcher periodLabel="06/07/2026 a 17/10/2026" viewByMonthHref="/transacoes" />);
+
+    const label = screen.getByText("06/07/2026 a 17/10/2026");
+    expect(label.classList).toContain("whitespace-nowrap");
+    expect(label.parentElement?.classList).toContain("flex-wrap");
+  });
 });
