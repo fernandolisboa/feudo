@@ -8,18 +8,36 @@ const getHouseholdSwitcherPropsMock = vi.hoisted(() => vi.fn());
 const readSidebarCollapsedMock = vi.hoisted(() => vi.fn());
 const getTourStateMock = vi.hoisted(() => vi.fn());
 const getOfflineNoticePropsMock = vi.hoisted(() => vi.fn());
+const readDeletedHouseholdNoticesMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/modules/households", () => ({
   requireHouseholdSession: requireHouseholdSessionMock,
   getHouseholdSwitcherProps: getHouseholdSwitcherPropsMock,
-  HouseholdChangeWatcher: ({ householdId, userId }: { householdId: string; userId: string }) => (
+  readDeletedHouseholdNotices: readDeletedHouseholdNoticesMock,
+  HouseholdChangeWatcher: ({
+    householdId,
+    userId,
+    noticeKeys,
+  }: {
+    householdId: string;
+    userId: string;
+    noticeKeys: string[];
+  }) => (
     <div data-testid="watched-household">
-      {userId}:{householdId}
+      {userId}:{householdId}:{noticeKeys.join()}
     </div>
   ),
   HouseholdSwitcherSelect: () => <div data-testid="household-switcher" />,
-  DeletedHouseholdsSlot: ({ currentName }: { currentName: string }) => (
-    <div data-testid="deleted-households">{currentName}</div>
+  DeletedHouseholdNotices: ({
+    notices,
+    currentName,
+  }: {
+    notices: { householdName: string }[];
+    currentName: string;
+  }) => (
+    <div data-testid="deleted-households">
+      {notices.map(({ householdName }) => householdName).join()}:{currentName}
+    </div>
   ),
 }));
 vi.mock("@/modules/shell", async (importOriginal) => ({
@@ -58,6 +76,10 @@ beforeEach(() => {
   readSidebarCollapsedMock.mockResolvedValue(false);
   getTourStateMock.mockReset();
   getTourStateMock.mockResolvedValue({ autoStart: true, seenVersions: {} });
+  readDeletedHouseholdNoticesMock.mockReset();
+  readDeletedHouseholdNoticesMock.mockResolvedValue([
+    { key: "membership-1:1000", householdName: "Casa da praia" },
+  ]);
   getOfflineNoticePropsMock.mockReset();
   getOfflineNoticePropsMock.mockResolvedValue({
     renderedAt: "2026-10-04T13:00:00.000Z",
@@ -167,12 +189,14 @@ describe("AppLayout", () => {
     }
   });
 
-  it("watches for a change from the household it rendered", async () => {
+  it("watches for a change from the household and the notices it rendered", async () => {
     getHouseholdSwitcherPropsMock.mockResolvedValue(null);
 
     render(await AppLayout({ children: null }));
 
-    expect(screen.getByTestId("watched-household").textContent).toBe("user-1:household-a");
+    expect(screen.getByTestId("watched-household").textContent).toBe(
+      "user-1:household-a:membership-1:1000",
+    );
   });
 
   it("names the current household to the deleted-household notices, above the page's error state", async () => {
@@ -191,9 +215,22 @@ describe("AppLayout", () => {
     try {
       render(await AppLayout({ children: <FailingPage /> }));
 
-      expect(screen.getByTestId("deleted-households").textContent).toBe("Casa");
+      expect(screen.getByTestId("deleted-households").textContent).toBe("Casa da praia:Casa");
     } finally {
       console.error = originalConsoleError;
     }
+  });
+
+  it("shows no notice and watches without them when they could not be read", async () => {
+    getHouseholdSwitcherPropsMock.mockResolvedValue({
+      households: [{ id: "household-a", name: "Casa" }],
+      activeHouseholdId: "household-a",
+    });
+    readDeletedHouseholdNoticesMock.mockResolvedValue(null);
+
+    render(await AppLayout({ children: null }));
+
+    expect(screen.queryByTestId("deleted-households")).toBeNull();
+    expect(screen.getByTestId("watched-household").textContent).toBe("user-1:household-a:");
   });
 });

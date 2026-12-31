@@ -1,32 +1,45 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isBrowserOffline } from "@/lib/offline-writes";
+import { Notice } from "@/ui/notice";
 
 import { CURRENT_HOUSEHOLD_PATH, currentHouseholdAnswerSchema } from "../current-household-answer";
+import { t } from "../strings";
+import { DismissNoticeButton } from "./dismiss-notice-button";
 
 const MIN_INTERVAL_MS = 2_000;
 
 const SIGNED_OUT = "signed-out";
 
-function screenState(userId: string, householdId: string | null): string {
-  return JSON.stringify([userId, householdId]);
+type ScreenState = { key: string; householdId: string | null };
+
+function screenState(
+  userId: string,
+  householdId: string | null,
+  noticeKeys: readonly string[],
+): ScreenState {
+  return { key: JSON.stringify([userId, householdId, [...noticeKeys].sort()]), householdId };
 }
 
 // A failure answers nothing: this check only ever saves the person a reload.
-async function askCurrentState(): Promise<string | undefined> {
+async function askCurrentState(
+  shownNoticeKeys: readonly string[],
+): Promise<ScreenState | undefined> {
   try {
     const response = await fetch(CURRENT_HOUSEHOLD_PATH, { cache: "no-store" });
     if (response.status === 401) {
-      return SIGNED_OUT;
+      return { key: SIGNED_OUT, householdId: null };
     }
     if (!response.ok) {
       return undefined;
     }
     const answer = currentHouseholdAnswerSchema.safeParse(await response.json()).data;
-    return answer ? screenState(answer.userId, answer.householdId) : undefined;
+    return answer
+      ? screenState(answer.userId, answer.householdId, answer.noticeKeys ?? shownNoticeKeys)
+      : undefined;
   } catch {
     return undefined;
   }
@@ -34,24 +47,39 @@ async function askCurrentState(): Promise<string | undefined> {
 
 // The shared layout is not rendered again on in-app navigation, so a household
 // switched, deleted or left elsewhere would keep its name over another's data,
-// and so would another person signing in on this browser.
+// and so would another person signing in on this browser. A deletion notice
+// would likewise outlive the restore.
 export function HouseholdChangeWatcher({
   householdId,
   userId,
+  noticeKeys,
 }: {
   householdId: string;
   userId: string;
+  noticeKeys: readonly string[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const route = `${pathname}?${useSearchParams().toString()}`;
-  const rendered = screenState(userId, householdId);
-  const renderedState = useRef(rendered);
+  const rendered = screenState(userId, householdId, noticeKeys).key;
+  const shown = useRef({ key: rendered, householdId, noticeKeys });
   const refreshedFor = useRef<string | undefined>(undefined);
   const lastAskedAt = useRef(-Infinity);
   const asking = useRef(false);
   const lastRoute = useRef(route);
   const postponed = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const message = useRef<HTMLDivElement>(null);
+  // The household this component asked the screen to follow: a switch made on
+  // this screen never sets it, so only a change from elsewhere is announced.
+  const [followed, setFollowed] = useState<string | null>(null);
+  const [onScreen, setOnScreen] = useState(householdId);
+  if (onScreen !== householdId) {
+    setOnScreen(householdId);
+    if (followed !== householdId) {
+      setFollowed(null);
+    }
+  }
+  const changedElsewhere = followed === householdId;
 
   const check = useCallback(
     async function checkNow() {
@@ -74,16 +102,19 @@ export function HouseholdChangeWatcher({
       }
       asking.current = true;
       lastAskedAt.current = Date.now();
-      const answered = await askCurrentState();
+      const answered = await askCurrentState(shown.current.noticeKeys);
       asking.current = false;
-      if (answered === renderedState.current) {
+      if (answered?.key === shown.current.key) {
         refreshedFor.current = undefined;
         return;
       }
-      if (answered === undefined || answered === refreshedFor.current) {
+      if (answered === undefined || answered.key === refreshedFor.current) {
         return;
       }
-      refreshedFor.current = answered;
+      refreshedFor.current = answered.key;
+      if (answered.householdId && answered.householdId !== shown.current.householdId) {
+        setFollowed(answered.householdId);
+      }
       router.refresh();
     },
     [router],
@@ -98,11 +129,18 @@ export function HouseholdChangeWatcher({
   );
 
   useEffect(() => {
-    if (renderedState.current !== rendered) {
-      renderedState.current = rendered;
+    if (shown.current.key !== rendered) {
+      shown.current = { key: rendered, householdId, noticeKeys };
       refreshedFor.current = undefined;
     }
-  }, [rendered]);
+  }, [rendered, householdId, noticeKeys]);
+
+  // The page under the message was rebuilt, wherever the person had scrolled to.
+  useEffect(() => {
+    if (changedElsewhere) {
+      message.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [changedElsewhere]);
 
   useEffect(() => {
     if (lastRoute.current !== route) {
@@ -123,5 +161,25 @@ export function HouseholdChangeWatcher({
     };
   }, [check]);
 
-  return null;
+  // Always mounted, so that screen readers hear the message when it arrives.
+  return (
+    <div ref={message} aria-live="polite">
+      {changedElsewhere ? (
+        <Notice
+          action={
+            <div className="-mt-2 -mb-1 flex justify-end">
+              <DismissNoticeButton
+                label={t.casa.dismissChanged}
+                onDismiss={() => {
+                  setFollowed(null);
+                }}
+              />
+            </div>
+          }
+        >
+          {t.casa.changedElsewhere}
+        </Notice>
+      ) : null}
+    </div>
+  );
 }

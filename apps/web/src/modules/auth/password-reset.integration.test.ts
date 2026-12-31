@@ -4,9 +4,10 @@ import { eq } from "drizzle-orm";
 
 import { getDb, type Database } from "@/platform/db/client";
 import { withTestDb } from "@/platform/db/test/harness";
-import { user, verification } from "@/modules/auth/schema.ts";
+import { account, user, verification } from "@/modules/auth/schema.ts";
 
 import { getAuth } from "./auth";
+import { sessionSavedPasswordRecently } from "./password-sign-in";
 import { extractTokenFromEmail } from "./test/extract-token-from-email";
 import { waitForLastFakeSentEmail } from "./test/wait-for-last-fake-sent-email";
 import { confirmEmail, requestPasswordReset, resetPassword, signIn, signUp } from "./service";
@@ -229,6 +230,26 @@ describe("password reset", () => {
         new Headers(),
       );
       expect(outcome.status).toBe("invalid_token");
+    });
+  });
+
+  it("knows whose password was just saved, and only for a while", async () => {
+    await withTestDb(async (db) => {
+      const anHourAndMore = new Date(Date.now() - 2 * 60 * 60 * 1000);
+      await createVerifiedUser("saved@example.com", "old-password");
+      await createVerifiedUser("bystander@example.com", "old-password");
+      await db.update(account).set({ updatedAt: anHourAndMore });
+      const saved = { userId: await userIdFor(db, "saved@example.com") };
+      const bystander = { userId: await userIdFor(db, "bystander@example.com") };
+      expect(await sessionSavedPasswordRecently(saved)).toBe(false);
+
+      await resetByEmail("saved@example.com", "new-password");
+
+      expect(await sessionSavedPasswordRecently(saved)).toBe(true);
+      expect(await sessionSavedPasswordRecently(bystander)).toBe(false);
+
+      await db.update(account).set({ updatedAt: anHourAndMore });
+      expect(await sessionSavedPasswordRecently(saved)).toBe(false);
     });
   });
 
