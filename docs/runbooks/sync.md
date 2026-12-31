@@ -94,7 +94,9 @@ connection marks it read and then settles each household it reaches (`settleRepe
 rule is applied to each counted account and its copies, and two counted accounts proven the same by
 their transactions are reduced to one. The one left out has `household_id` null,
 `held_out_household_id` and `same_as_account_id` set, and "Suas conexões" says on its row whose
-account it is a copy of.
+account it is a copy of. "Sincronizar agora" reads its connection too; if every account of that
+connection there is held out, its failure is recorded on the connection but does not count against
+the run's outcome.
 
 What the household chose (reserve and joint marks, manual categories, internal-transfer marks,
 deferrals, links and link dismissals) is copied to the copy that counts from then on, by

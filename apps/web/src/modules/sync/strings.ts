@@ -164,7 +164,10 @@ const en = {
   },
   repeated: {
     question:
-      "{newer} ({newerPerson}, {newerInstitution}) and {older} ({olderPerson}, {olderInstitution}) look like the same account. If they are, it is counting twice.",
+      "{newer} ({newerDetails}) and {older} ({olderDetails}) look like the same account. If they are, it is counting twice.",
+    balance: "balance {amount}",
+    usedLimit: "{amount} of limit used",
+    due: "due {date}",
     same: "It is the same account",
     separate: "They are different accounts",
     pending: "Saving…",
@@ -551,7 +554,10 @@ const ptBR = {
   },
   repeated: {
     question:
-      "{newer} ({newerPerson}, {newerInstitution}) e {older} ({olderPerson}, {olderInstitution}) parecem ser a mesma conta. Se forem, ela está contando duas vezes.",
+      "{newer} ({newerDetails}) e {older} ({olderDetails}) parecem ser a mesma conta. Se forem, ela está contando duas vezes.",
+    balance: "saldo {amount}",
+    usedLimit: "limite usado {amount}",
+    due: "vence em {date}",
     same: "É a mesma conta",
     separate: "São contas diferentes",
     pending: "Salvando…",
