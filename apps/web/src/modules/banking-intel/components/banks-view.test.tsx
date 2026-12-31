@@ -181,7 +181,14 @@ describe("BanksView", () => {
 
     const table = within(reviewedTable());
     const rows = table.getAllByRole("row").slice(1);
-    const names = rows.map((row) => within(row).queryAllByRole("cell")[1]?.textContent ?? "");
+    // The phone card repeats place and date inside the title cell.
+    const names = rows.map((row) => {
+      const cell = within(row).queryAllByRole("cell")[1]?.cloneNode(true) as Element | undefined;
+      cell?.querySelectorAll("[data-card-only]").forEach((copy) => {
+        copy.remove();
+      });
+      return cell?.textContent ?? "";
+    });
     expect(names.slice(0, 3)).toEqual([
       `Nubank${t.reviewed.candidate}conjunta · compartilhada (só no Ultravioleta)`,
       `BTG Pactual${t.reviewed.candidate}`,
@@ -192,9 +199,9 @@ describe("BanksView", () => {
     expect(screen.getByText("conjunta · compartilhada (só no Ultravioleta)")).not.toBeNull();
 
     const itau = table.getByRole("row", { name: /Itaú/ });
-    expect(within(itau).getByText("3º")).not.toBeNull();
+    expect(within(itau).getAllByText("3º")).toHaveLength(2);
     expect(within(itau).getByRole("button", { name: "Nota 60 de 100" })).not.toBeNull();
-    expect(within(itau).getByText("Revisado em 09/09/2026")).not.toBeNull();
+    expect(within(itau).getAllByText("Revisado em 09/09/2026")).toHaveLength(2);
 
     const bradesco = table.getByRole("row", { name: /Bradesco/ });
     expect(within(bradesco).getByRole("button", { name: "Nota 53 de 100" })).not.toBeNull();
@@ -327,5 +334,13 @@ describe("BanksView without candidates", () => {
     expect(screen.getByRole("link", { name: t.candidates.emptyAction }).getAttribute("href")).toBe(
       "/criterios",
     );
+  });
+
+  it("keeps the missing-evidence warning outside what a phone collapses", () => {
+    render(<BanksView {...buildProps()} />);
+
+    const warning = screen.getByText("Evidência insuficiente em: Qualidade do app, Segurança.");
+
+    expect(warning.closest("[data-slot=collapsible]")).toBeNull();
   });
 });
