@@ -38,6 +38,7 @@ const en = {
     connectAction: "Connect bank",
   },
   candidates: {
+    compare: "Pros and cons",
     title: "Candidates",
     inUse: "you already use it",
     rank: "#{rank}",
@@ -72,6 +73,7 @@ const en = {
     notMetHeading: "Missing what you need ({count})",
   },
   cardCost: {
+    details: "See the cost at each bank",
     title: "What the card would cost you",
     spend: {
       label: "Average card spend",
@@ -375,6 +377,7 @@ const ptBR = {
     connectAction: "Conectar banco",
   },
   candidates: {
+    compare: "A favor e contra",
     title: "Candidatos",
     inUse: "vocês já usam",
     rank: "{rank}º",
@@ -409,6 +412,7 @@ const ptBR = {
     notMetHeading: "Sem o que vocês precisam ({count})",
   },
   cardCost: {
+    details: "Ver o custo em cada banco",
     title: "Quanto o cartão custaria para vocês",
     spend: {
       label: "Gasto médio no cartão",
