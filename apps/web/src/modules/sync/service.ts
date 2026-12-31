@@ -1551,7 +1551,7 @@ async function syncConnections(
           );
           await notifyIfRepeatedFailure(db, deps, connection, consecutiveFailures, "failed");
         } catch {
-          // Swallowed: already logged above, and failed is counted either way.
+          // Swallowed: already logged above, and counted below either way.
         }
         failed += shownToTheCaller(connection) ? 1 : 0;
       }

@@ -1466,7 +1466,6 @@ export type ConnectionToSync = {
   wideReadAttemptedAt: Date | null;
   itemReplacedAt: Date | null;
   createdAt: Date;
-  // None of its accounts counts in the household that asked for the sync.
   heldOutOnly?: boolean;
 };
 
@@ -1507,7 +1506,6 @@ export async function listConnectionsToSync(db: Database): Promise<ConnectionToS
     );
 }
 
-// An account the household counts, or holds out as a copy of one it counts.
 const countedOrHeldOutIn = (scope: HouseholdScope) =>
   or(
     eq(bankAccount.householdId, scope.householdId),
@@ -1527,6 +1525,9 @@ export async function listHouseholdConnectionsToSync(
       .select({ id: bankAccount.id })
       .from(bankAccount)
       .where(and(eq(bankAccount.connectionId, bankConnection.id), filter));
+  const heldOutOnly = sql<boolean>`${notExists(
+    accountsOfTheConnection(eq(bankAccount.householdId, scope.householdId)),
+  )}`;
   return db
     .select({
       id: bankConnection.id,
@@ -1540,9 +1541,7 @@ export async function listHouseholdConnectionsToSync(
       wideReadAttemptedAt: bankConnection.wideReadAttemptedAt,
       itemReplacedAt: bankConnection.itemReplacedAt,
       createdAt: bankConnection.createdAt,
-      heldOutOnly: sql<boolean>`${notExists(
-        accountsOfTheConnection(eq(bankAccount.householdId, scope.householdId)),
-      )}`,
+      heldOutOnly,
     })
     .from(bankConnection)
     .innerJoin(user, eq(user.id, bankConnection.userId))
@@ -1553,6 +1552,8 @@ export async function listHouseholdConnectionsToSync(
       ),
     )
     .orderBy(
+      // Left-out copies go last: they must not spend the budget of what counts.
+      asc(heldOutOnly),
       sql`${bankConnection.lastSyncAttemptedAt} asc nulls first`,
       asc(bankConnection.createdAt),
     );

@@ -14,6 +14,7 @@ import type { AuthenticateOutcome, DataProvider } from "./provider/provider";
 import {
   createManualSyncQuotaRepository,
   createSyncUserRepository,
+  listHouseholdConnectionsToSync,
   pruneOldManualSyncTriggers,
 } from "./repository";
 import { bankAccount, bankConnection, manualSyncTrigger } from "./schema";
@@ -163,6 +164,73 @@ describe("syncHouseholdNow (integration)", () => {
       expect(await connectionState(db, heldOut)).toMatchObject({
         lastSyncError: "no_credentials",
       });
+    });
+  });
+
+  it("reads the connections the household counts before the ones left out", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA }) => {
+      await joinHousehold(db, userB.id, householdA);
+      const counted = await seedConnection(db, userA, householdA, "item-a");
+      const heldOut = await seedConnection(db, userB, householdA, "item-b");
+      await holdOut(db, heldOut, householdA);
+      await db
+        .update(bankConnection)
+        .set({ lastSyncAttemptedAt: SEEDED_AT })
+        .where(eq(bankConnection.id, counted));
+
+      const queue = await listHouseholdConnectionsToSync(db, { householdId: householdA });
+
+      expect(queue.map((connection) => connection.id)).toEqual([counted, heldOut]);
+    });
+  });
+
+  it("does not call the run partial because a connection left out was not reached", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA }) => {
+      await joinHousehold(db, userB.id, householdA);
+      await saveCredentials(db, userA);
+      await saveCredentials(db, userB);
+      await seedConnection(db, userA, householdA, "item-a");
+      const heldOut = await seedConnection(db, userB, householdA, "item-b");
+      await holdOut(db, heldOut, householdA);
+      let calls = 0;
+      // Run start and the first connection's check see the whole budget.
+      const clock = () => new Date((calls += 1) <= 2 ? 0 : 50_000);
+
+      const outcome = await syncHouseholdNow(userA.session, db, deps, {
+        ...runAt(NOW),
+        deadline: new Date(60_000),
+        clock,
+      });
+
+      expect(outcome).toMatchObject({ status: "ok" });
+      expect(await connectionState(db, heldOut)).toMatchObject({ lastSyncAttemptedAt: null });
+    });
+  });
+
+  it("does not call the run partial because a connection left out broke", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdA }) => {
+      await joinHousehold(db, userB.id, householdA);
+      await saveCredentials(db, userA);
+      await saveCredentials(db, userB);
+      await seedConnection(db, userA, householdA, "item-a");
+      const heldOut = await seedConnection(db, userB, householdA, "item-b");
+      await holdOut(db, heldOut, householdA);
+      let calls = 0;
+      const breaksOnTheSecond: SyncDeps = {
+        ...deps,
+        provider: {
+          ...deps.provider,
+          authenticate: (credentials, options) =>
+            (calls += 1) === 1
+              ? deps.provider.authenticate(credentials, options)
+              : Promise.reject(new Error("broken")),
+        },
+      };
+
+      const outcome = await syncHouseholdNow(userA.session, db, breaksOnTheSecond, runAt(NOW));
+
+      expect(outcome).toMatchObject({ status: "ok" });
+      expect(await connectionState(db, heldOut)).toMatchObject({ lastSyncError: "failed" });
     });
   });
 
