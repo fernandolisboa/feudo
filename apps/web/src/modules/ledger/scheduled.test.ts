@@ -91,6 +91,7 @@ describe("a transaction dated after today in the household's time zone", () => {
       count: 2,
       outgoingLabel: `R$${NBSP}307,00`,
       incomingLabel: null,
+      otherCurrenciesScheduled: false,
     });
   });
 

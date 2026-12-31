@@ -502,6 +502,10 @@ const en = {
     scheduled: {
       one: "1 transaction scheduled for the rest of the month{amounts}. It does not count in these numbers yet.",
       many: "{count} transactions scheduled for the rest of the month{amounts}. They do not count in these numbers yet.",
+      householdCurrency: {
+        one: "1 transaction in reais scheduled for the rest of the month{amounts}. It does not count in these numbers yet.",
+        many: "{count} transactions in reais scheduled for the rest of the month{amounts}. They do not count in these numbers yet.",
+      },
       outgoing: "{amount} going out",
       incoming: "{amount} coming in",
       and: "and",
@@ -964,6 +968,10 @@ const ptBR = {
     scheduled: {
       one: "1 transação agendada até o fim do mês{amounts}. Ela ainda não entra nestes números.",
       many: "{count} transações agendadas até o fim do mês{amounts}. Elas ainda não entram nestes números.",
+      householdCurrency: {
+        one: "1 transação em reais agendada até o fim do mês{amounts}. Ela ainda não entra nestes números.",
+        many: "{count} transações em reais agendadas até o fim do mês{amounts}. Elas ainda não entram nestes números.",
+      },
       outgoing: "{amount} de saída",
       incoming: "{amount} de entrada",
       and: "e",

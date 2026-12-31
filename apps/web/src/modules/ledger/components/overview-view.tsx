@@ -108,7 +108,12 @@ function UncategorizedNotice({
   );
 }
 
-function scheduledLine({ count, outgoingLabel, incomingLabel }: OverviewPageProps["scheduled"]) {
+function scheduledLine({
+  count,
+  outgoingLabel,
+  incomingLabel,
+  otherCurrenciesScheduled,
+}: OverviewPageProps["scheduled"]) {
   const amounts = [
     outgoingLabel === null
       ? null
@@ -119,7 +124,10 @@ function scheduledLine({ count, outgoingLabel, incomingLabel }: OverviewPageProp
   ]
     .filter((part) => part !== null)
     .join(` ${t.overview.scheduled.and} `);
-  const copy = count === 1 ? t.overview.scheduled.one : t.overview.scheduled.many;
+  const sentences = otherCurrenciesScheduled
+    ? t.overview.scheduled.householdCurrency
+    : t.overview.scheduled;
+  const copy = count === 1 ? sentences.one : sentences.many;
   return interpolateAll(copy, {
     count: String(count),
     amounts: amounts === "" ? "" : ` (${amounts})`,
