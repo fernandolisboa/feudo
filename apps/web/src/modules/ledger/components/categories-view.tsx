@@ -43,7 +43,7 @@ export function CategoriesView({
                 key={suggestion.subcategoryValue}
                 className="flex min-h-[var(--density-row)] flex-col items-start justify-center gap-2 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-0"
               >
-                <span>
+                <span className="min-w-0">
                   {interpolate(
                     interpolate(
                       t.categoriesPage.suggestions.item,
@@ -54,7 +54,7 @@ export function CategoriesView({
                     suggestion.description,
                   )}
                 </span>
-                <div className="-ml-2.5 flex flex-wrap items-start gap-1 sm:ml-0">
+                <div className="-ml-2.5 flex flex-wrap items-start gap-1 sm:ml-0 sm:shrink-0 sm:flex-nowrap">
                   <FormActionButton
                     action={changeSubcategoryKindAction}
                     fields={{

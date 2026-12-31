@@ -33,7 +33,12 @@ function buildProps(overrides: Partial<OverviewPageProps> = {}): OverviewPagePro
     spendingCentavos: 119280,
     savingsRateBasisPoints: 8597,
     uncategorized: { count: 0, amountLabel: "R$ 0,00", needsList: false },
-    scheduled: { count: 0, outgoingLabel: null, incomingLabel: null },
+    scheduled: {
+      count: 0,
+      outgoingLabel: null,
+      incomingLabel: null,
+      otherCurrenciesScheduled: false,
+    },
     hasOtherCurrencyRows: false,
     tiles: {
       income: { label: t.overview.tiles.income, value: "R$ 8.500,00", meta: null },
@@ -267,7 +272,12 @@ describe("OverviewSummary notices", () => {
     render(
       <Overview
         {...buildProps({
-          scheduled: { count: 3, outgoingLabel: "R$ 300,00", incomingLabel: "R$ 50,00" },
+          scheduled: {
+            count: 3,
+            outgoingLabel: "R$ 300,00",
+            incomingLabel: "R$ 50,00",
+            otherCurrenciesScheduled: false,
+          },
         })}
       />,
     );
@@ -325,13 +335,62 @@ describe("OverviewSummary chart and scheduled edge cases", () => {
   it("says nothing in parentheses when what is scheduled adds up to nothing", () => {
     render(
       <Overview
-        {...buildProps({ scheduled: { count: 1, outgoingLabel: null, incomingLabel: null } })}
+        {...buildProps({
+          scheduled: {
+            count: 1,
+            outgoingLabel: null,
+            incomingLabel: null,
+            otherCurrenciesScheduled: false,
+          },
+        })}
       />,
     );
 
     expect(
       screen.getByText(
         "1 transação agendada até o fim do mês. Ela ainda não entra nestes números.",
+      ),
+    ).not.toBeNull();
+  });
+
+  it("says the count is of reais when a foreign-currency row is scheduled too", () => {
+    render(
+      <Overview
+        {...buildProps({
+          scheduled: {
+            count: 2,
+            outgoingLabel: "R$ 300,00",
+            incomingLabel: null,
+            otherCurrenciesScheduled: true,
+          },
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "2 transações em reais agendadas até o fim do mês (R$ 300,00 de saída). Elas ainda não entram nestes números.",
+      ),
+    ).not.toBeNull();
+  });
+
+  it("names the currency for a single scheduled transaction in reais", () => {
+    render(
+      <Overview
+        {...buildProps({
+          scheduled: {
+            count: 1,
+            outgoingLabel: null,
+            incomingLabel: null,
+            otherCurrenciesScheduled: true,
+          },
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "1 transação em reais agendada até o fim do mês. Ela ainda não entra nestes números.",
       ),
     ).not.toBeNull();
   });
