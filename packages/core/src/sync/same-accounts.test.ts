@@ -145,6 +145,22 @@ describe("findSameAccounts", () => {
     ).toHaveLength(pairs);
   });
 
+  it("pairs each of two look-alike investments with the copy whose balance is closest", () => {
+    const dated = { type: "investment" as const, name: "CDB", dueDate: "2027-01-01" };
+    const at = (key: string, balanceCentavos: number) =>
+      account(key, [], { ...dated, balanceCentavos });
+
+    expect(
+      evidenceOf(
+        [at("small", 100_000), at("large", 500_000)],
+        [at("large-copy", 500_400), at("small-copy", 100_100)],
+      ),
+    ).toEqual([
+      ["small", "small-copy", "possible"],
+      ["large", "large-copy", "possible"],
+    ]);
+  });
+
   it("says nothing about two same-named empty accounts with no balance", () => {
     expect(evidenceOf([account("old")], [account("new")])).toEqual([]);
   });
