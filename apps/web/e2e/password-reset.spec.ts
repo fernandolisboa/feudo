@@ -44,7 +44,7 @@ test("reset a forgotten password by email: the new one signs in, the old one and
   await expect(resetPage.getByRole("heading", { name: "Defina uma nova senha" })).toBeVisible();
   await resetPage.getByLabel("Nova senha").fill(newPassword);
   await resetPage.getByRole("button", { name: "Salvar nova senha" }).click();
-  await expect(resetPage).toHaveURL(/\/entrar\?senha=redefinida$/);
+  await expect(resetPage).toHaveURL(/\/entrar\?senha=redefinida&prova=[\w.-]+$/);
   await expect(resetPage.getByText("Senha salva. Entre com a nova.")).toBeVisible();
 
   await expectSignInRefused(resetPage, credentials);

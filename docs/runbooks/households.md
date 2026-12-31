@@ -285,7 +285,7 @@ and "the last member leaving requests the household's deletion"):
   (`getHouseholdDeletionNotices`), with the owner's name and the last day to restore it in the
   household's time zone. On every other screen of the signed-in shell, whoever has another household
   active, owner or member, sees a shorter notice naming both and linking to Privacidade
-  (`DeletedHouseholdsSlot`). It is dismissed per device in `localStorage`, under the viewer's
+  (`DeletedHouseholdNotices`). It is dismissed per device in `localStorage`, under the viewer's
   membership id and the purge date; a stored dismissal two days past that date is deleted at the
   next one (the purge job runs daily, so a notice can outlive its date). Both reads take only the session's user; there is no email, and a failed read of the shell
   notice logs the error's name and renders nothing.
@@ -295,9 +295,13 @@ and "the last member leaving requests the household's deletion"):
   month, filter or page (at most once every 2 s, short so
   that a second change is not left showing another household's data; one asked sooner, or during a request, is
   postponed and runs only if the page is then visible; never offline). The answer carries the
-  household id and the viewer's own user id; a different pair, or a 401 (signed out in another tab),
-  refreshes the page, once per answered state until an answer matches the page again. The route
-  takes no input, answers 401 without a session and is never cached.
+  household id, the viewer's own user id and the keys of the viewer's pending-deletion notices
+  (membership id and purge date; null when they could not be read, which is ignored); a difference,
+  or a 401 (signed out in another tab), refreshes the page, once per answered state until an answer
+  matches the page again. So a notice also goes away after a restore made elsewhere (2026-12-31).
+  When that refresh puts another household on screen, the watcher says so and that what was not
+  saved was discarded (2026-12-31); a switch made on the same screen says nothing. The route takes
+  no input, answers 401 without a session and is never cached.
 - **Restore** (`restoreHouseholdAction`, 2026-12-29): after a successful restore the household
   becomes the active one (`switchHousehold`). A failed switch does not undo the restore.
 - **Invitation ceiling** (2026-12-29): past `invitationLimit`, `inviteMember` answers

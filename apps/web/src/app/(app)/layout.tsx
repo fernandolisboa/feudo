@@ -1,10 +1,11 @@
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import {
-  DeletedHouseholdsSlot,
+  DeletedHouseholdNotices,
   getHouseholdSwitcherProps,
   HouseholdChangeWatcher,
   HouseholdSwitcherSelect,
+  readDeletedHouseholdNotices,
   requireHouseholdSession,
 } from "@/modules/households";
 import {
@@ -22,10 +23,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   const shell = resolveShellLayout(layout);
   const sidebarCollapsed = shell === "sidebar" ? await readSidebarCollapsed() : false;
-  const [switcherProps, tourState, offline] = await Promise.all([
+  const [switcherProps, tourState, offline, deletedNotices] = await Promise.all([
     getHouseholdSwitcherProps(householdId),
     getTourState(session),
     getOfflineNoticeProps(session, new Date()),
+    readDeletedHouseholdNotices(session),
   ]);
   const currentName = switcherProps?.households.find(({ id }) => id === householdId)?.name;
   const householdSwitcher = switcherProps ? <HouseholdSwitcherSelect {...switcherProps} /> : null;
@@ -40,11 +42,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       tourState={tourState}
       offline={offline}
     >
-      <HouseholdChangeWatcher householdId={householdId} userId={userId} />
-      {currentName === undefined ? null : (
-        <Suspense fallback={null}>
-          <DeletedHouseholdsSlot session={session} currentName={currentName} />
-        </Suspense>
+      <HouseholdChangeWatcher
+        householdId={householdId}
+        userId={userId}
+        noticeKeys={deletedNotices?.map(({ key }) => key) ?? []}
+      />
+      {currentName === undefined || !deletedNotices ? null : (
+        <DeletedHouseholdNotices notices={deletedNotices} currentName={currentName} />
       )}
       {/* Neither switching household nor another person signing in changes the URL, so the key is
           what clears a failed page, an open dialog and what was typed. */}

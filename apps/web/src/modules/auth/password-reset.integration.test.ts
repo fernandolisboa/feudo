@@ -232,6 +232,21 @@ describe("password reset", () => {
     });
   });
 
+  it("answers whose password was saved, and nobody for a dead link", async () => {
+    await withTestDb(async (db) => {
+      const email = "saved@example.com";
+      await createVerifiedUser(email, "old-password");
+      await requestPasswordReset(email, new Headers());
+      const token = extractTokenFromEmail(await lastResetPasswordEmailTextFor(email));
+
+      const outcome = await resetPassword({ token, newPassword: "new-password" }, new Headers());
+      const again = await resetPassword({ token, newPassword: "new-password" }, new Headers());
+
+      expect(outcome).toEqual({ status: "ok", userId: await userIdFor(db, email) });
+      expect(again).toEqual({ status: "invalid_token" });
+    });
+  });
+
   it("revokes the user's existing sessions when the password is reset", async () => {
     await withTestDb(async () => {
       const email = "revoke-sessions@example.com";

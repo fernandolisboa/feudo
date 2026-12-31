@@ -54,11 +54,11 @@ describe("GET /api/household (integration)", () => {
       const before = await GET();
       expect(before.status).toBe(200);
       expect(before.headers.get("cache-control")).toBe("no-store");
-      expect(await before.json()).toEqual({ householdId: null, userId });
+      expect(await before.json()).toEqual({ householdId: null, userId, noticeKeys: [] });
 
       const householdId = await seedHousehold(db, "Casa Azul");
       await joinHousehold(db, userId, householdId, "owner");
-      expect(await (await GET()).json()).toEqual({ householdId, userId });
+      expect(await (await GET()).json()).toEqual({ householdId, userId, noticeKeys: [] });
 
       const otherId = await seedHousehold(db, "Casa Verde");
       await joinHousehold(db, userId, otherId, "owner");
@@ -67,7 +67,38 @@ describe("GET /api/household (integration)", () => {
         .set({ deletionRequestedAt: new Date() })
         .where(eq(organization.id, householdId));
 
-      expect(await (await GET()).json()).toEqual({ householdId: otherId, userId });
+      expect(await (await GET()).json()).toEqual({
+        householdId: otherId,
+        userId,
+        noticeKeys: [expect.any(String)],
+      });
+    });
+  });
+
+  it("names a pending deletion only to that household's own people, until it is restored", async () => {
+    await withTestDb(async (db) => {
+      const userId = await signIn(db);
+      const mine = await seedHousehold(db, "Casa Azul");
+      await joinHousehold(db, userId, mine, "owner");
+      const strangers = await seedHousehold(db, "Casa Alheia");
+      const setDeletion = (householdId: string, deletionRequestedAt: Date | null) =>
+        db
+          .update(organization)
+          .set({ deletionRequestedAt })
+          .where(eq(organization.id, householdId));
+      const noticeKeys = async () =>
+        ((await (await GET()).json()) as { noticeKeys: string[] }).noticeKeys;
+
+      await setDeletion(strangers, new Date());
+      expect(await noticeKeys()).toEqual([]);
+
+      const second = await seedHousehold(db, "Casa Verde");
+      await joinHousehold(db, userId, second, "owner");
+      await setDeletion(second, new Date());
+      expect(await noticeKeys()).toHaveLength(1);
+
+      await setDeletion(second, null);
+      expect(await noticeKeys()).toEqual([]);
     });
   });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OFFLINE_COPY_MARKER } from "@/lib/offline-writes";
@@ -11,14 +11,20 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: navigation.refresh }),
 }));
 
+import { t } from "../strings";
 import { HouseholdChangeWatcher } from "./household-change-watcher";
 
 const fetchMock = vi.fn<typeof fetch>();
 const INTERVAL_MS = 2_000;
 
-function answer(householdId: unknown, status = 200, userId = "user-a"): void {
+function answer(
+  householdId: unknown,
+  status = 200,
+  userId = "user-a",
+  noticeKeys: string[] | null = [],
+): void {
   fetchMock.mockImplementation(() =>
-    Promise.resolve(new Response(JSON.stringify({ householdId, userId }), { status })),
+    Promise.resolve(new Response(JSON.stringify({ householdId, userId, noticeKeys }), { status })),
   );
 }
 
@@ -40,18 +46,29 @@ async function wait(ms = INTERVAL_MS): Promise<void> {
   });
 }
 
-function renderWatcher(householdId = "household-a") {
-  const view = render(<HouseholdChangeWatcher householdId={householdId} userId="user-a" />);
-  async function show(id: string, pathname = navigation.pathname, query = navigation.query) {
+function renderWatcher(householdId = "household-a", noticeKeys: string[] = []) {
+  const watcher = (id: string, keys: string[]) => (
+    <HouseholdChangeWatcher householdId={id} userId="user-a" noticeKeys={keys} />
+  );
+  const view = render(watcher(householdId, noticeKeys));
+  async function show(
+    id: string,
+    pathname = navigation.pathname,
+    query = navigation.query,
+    keys = noticeKeys,
+  ) {
     navigation.pathname = pathname;
     navigation.query = query;
     await act(async () => {
-      view.rerender(<HouseholdChangeWatcher householdId={id} userId="user-a" />);
+      view.rerender(watcher(id, keys));
       await vi.advanceTimersByTimeAsync(0);
     });
   }
   return { unmount: view.unmount, show };
 }
+
+const scrollTo = vi.fn();
+const changedMessage = () => screen.queryByText(t.casa.changedElsewhere);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -61,6 +78,8 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   answer("household-b");
+  scrollTo.mockReset();
+  vi.stubGlobal("scrollTo", scrollTo);
 });
 
 afterEach(() => {
@@ -352,5 +371,104 @@ describe("HouseholdChangeWatcher", () => {
     await wait();
     await becomeVisible();
     expect(navigation.refresh).toHaveBeenCalledTimes(3);
+  });
+
+  describe("saying that the household on screen changed", () => {
+    it("says so once the refreshed screen shows the other household", async () => {
+      const watcher = renderWatcher();
+
+      await becomeVisible();
+      expect(changedMessage()).toBeNull();
+
+      await watcher.show("household-b");
+
+      expect(changedMessage()).not.toBeNull();
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+    });
+
+    it("says nothing when the person switched on this screen", async () => {
+      answer("household-b");
+      const watcher = renderWatcher();
+
+      await watcher.show("household-b", "/transacoes");
+
+      expect(changedMessage()).toBeNull();
+    });
+
+    it("can be dismissed", async () => {
+      const watcher = renderWatcher();
+      await becomeVisible();
+      await watcher.show("household-b");
+
+      fireEvent.click(screen.getByRole("button", { name: t.casa.dismissChanged }));
+
+      expect(changedMessage()).toBeNull();
+    });
+
+    it("is gone once the person moves on to another household, also back again", async () => {
+      const watcher = renderWatcher();
+      await becomeVisible();
+      await watcher.show("household-b");
+
+      await watcher.show("household-c");
+      expect(changedMessage()).toBeNull();
+      await watcher.show("household-b");
+
+      expect(changedMessage()).toBeNull();
+    });
+
+    it("forgets a change that was undone before the screen showed it", async () => {
+      const watcher = renderWatcher();
+      await becomeVisible();
+      answer("household-a");
+      await wait();
+      await becomeVisible();
+
+      await watcher.show("household-b");
+
+      expect(changedMessage()).toBeNull();
+    });
+
+    it("says nothing when only another person signed in to the same household", async () => {
+      answer("household-a", 200, "user-b");
+      renderWatcher();
+
+      await becomeVisible();
+
+      expect(changedMessage()).toBeNull();
+    });
+  });
+
+  describe("pending household deletions", () => {
+    it.each([
+      ["a household was restored", ["m1:100"], []],
+      ["a household was deleted", [], ["m1:100"]],
+    ])("refreshes when %s elsewhere", async (_case, rendered, current) => {
+      answer("household-a", 200, "user-a", current);
+      renderWatcher("household-a", rendered);
+
+      await becomeVisible();
+
+      expect(navigation.refresh).toHaveBeenCalledTimes(1);
+      expect(changedMessage()).toBeNull();
+    });
+
+    it("does not refresh for the same ones in another order", async () => {
+      answer("household-a", 200, "user-a", ["m2:200", "m1:100"]);
+      renderWatcher("household-a", ["m1:100", "m2:200"]);
+
+      await becomeVisible();
+
+      expect(navigation.refresh).not.toHaveBeenCalled();
+    });
+
+    it("does not refresh when the server could not read them", async () => {
+      answer("household-a", 200, "user-a", null);
+      renderWatcher("household-a", ["m1:100"]);
+
+      await becomeVisible();
+
+      expect(navigation.refresh).not.toHaveBeenCalled();
+    });
   });
 });

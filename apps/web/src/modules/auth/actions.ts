@@ -8,6 +8,7 @@ import type { ActionState } from "@/lib/action-state";
 import { ROUTES } from "@/lib/routes";
 import { sanitizeNextPath, sanitizeNextPathFromFormData, withNextPath } from "./next-redirect";
 import { refuseOtherViewer } from "./other-viewer";
+import { savedPasswordProof } from "./saved-password-proof";
 import { getCurrentSession } from "./session";
 import { t } from "./strings";
 import { confirmedSignInPath, expiredConfirmationPath } from "./verification-link-url";
@@ -261,8 +262,13 @@ export async function resetPasswordAction(
   const outcome = await resetPassword(parsed.data, requestHeaders);
 
   switch (outcome.status) {
-    case "ok":
-      redirect(withNextPath("/entrar?senha=redefinida", sanitizeNextPathFromFormData(formData)));
+    case "ok": {
+      const proof = outcome.userId ? savedPasswordProof(outcome.userId) : null;
+      const signInPath = proof
+        ? `/entrar?senha=redefinida&prova=${proof}`
+        : "/entrar?senha=redefinida";
+      redirect(withNextPath(signInPath, sanitizeNextPathFromFormData(formData)));
+    }
     case "invalid_token":
       return { status: "error", message: t.resetPassword.invalidOrExpired };
     case "rate_limited":

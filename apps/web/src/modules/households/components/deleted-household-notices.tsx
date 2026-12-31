@@ -3,20 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { X } from "lucide-react";
 
 import { interpolateAll } from "@/lib/interpolate";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/ui/button";
+import { buttonVariants } from "@/ui/button";
 import { Notice } from "@/ui/notice";
 
 import { t } from "../strings";
+import { DismissNoticeButton } from "./dismiss-notice-button";
 
 export type DeletedHouseholdNotice = { key: string; householdName: string };
 
 const DISMISSED_PREFIX = "feudo:household-deletion-dismissed:";
-const DISMISS_ATTRIBUTE = "data-household-notice-dismiss";
 const FORGET_AFTER_PURGE_MS = 2 * 24 * 60 * 60 * 1000;
 
 function isStoredAsDismissed(key: string): boolean {
@@ -51,30 +50,6 @@ function storeDismissal(key: string): void {
 
 function subscribeToNothing(): () => void {
   return () => undefined;
-}
-
-function moveFocusFrom(button: HTMLElement): void {
-  const buttons = [...document.querySelectorAll<HTMLElement>(`[${DISMISS_ATTRIBUTE}]`)];
-  const index = buttons.indexOf(button);
-  const next = buttons[index + 1] ?? buttons[index - 1];
-  if (next) {
-    next.focus();
-    return;
-  }
-  const main = button.closest("main");
-  if (main) {
-    main.tabIndex = -1;
-    main.style.outline = "none";
-    main.addEventListener(
-      "blur",
-      () => {
-        main.removeAttribute("tabindex");
-        main.style.removeProperty("outline");
-      },
-      { once: true },
-    );
-    main.focus({ preventScroll: true });
-  }
 }
 
 export function DeletedHouseholdNotices({
@@ -136,19 +111,10 @@ function DeletedHousehold({
           >
             {copy.details}
           </Link>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={interpolateAll(copy.dismiss, { name: notice.householdName })}
-            {...{ [DISMISS_ATTRIBUTE]: "" }}
-            onClick={(event) => {
-              moveFocusFrom(event.currentTarget);
-              onDismiss();
-            }}
-          >
-            <X aria-hidden />
-          </Button>
+          <DismissNoticeButton
+            label={interpolateAll(copy.dismiss, { name: notice.householdName })}
+            onDismiss={onDismiss}
+          />
         </div>
       }
     >

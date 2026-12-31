@@ -105,7 +105,7 @@ describe("an app connection (integration)", () => {
       const tokens = await connectApp(ana.headers);
       const biaTokens = await connectApp(bia.headers);
 
-      expect(await resetPasswordOf(db, "ana@example.com")).toEqual({ status: "ok" });
+      expect(await resetPasswordOf(db, "ana@example.com")).toMatchObject({ status: "ok" });
 
       expect(await resolveAppAccess(db, tokens.access_token, new Date())).toBeNull();
       expect((await refresh(tokens.refresh_token)).status).toBe(400);
@@ -133,7 +133,7 @@ describe("an app connection (integration)", () => {
       }
       expect(await db.select().from(oauthConsent)).toHaveLength(1);
 
-      expect(await resetPasswordOf(db, "ana@example.com")).toEqual({ status: "ok" });
+      expect(await resetPasswordOf(db, "ana@example.com")).toMatchObject({ status: "ok" });
       expect(await db.select().from(oauthConsent)).toHaveLength(0);
     });
   });

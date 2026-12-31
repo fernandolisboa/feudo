@@ -136,6 +136,9 @@ const en = {
       description:
         "{owner} deleted this household and can restore it until {date}; after that it is erased for good. The accounts you connected stay yours.",
     },
+    changedElsewhere:
+      "The household on this screen changed. Anything not saved here was discarded.",
+    dismissChanged: "Dismiss household change notice",
     deletedNotice: {
       message: "Household deleted: {name}. You are now in {current}.",
       details: "See details",
@@ -320,6 +323,8 @@ const ptBR = {
       description:
         "{owner} excluiu esta casa e pode restaurá-la até {date}; depois disso, ela é apagada de vez. As contas que você conectou continuam suas.",
     },
+    changedElsewhere: "A casa desta tela mudou. O que não estava salvo aqui foi descartado.",
+    dismissChanged: "Dispensar aviso de troca de casa",
     deletedNotice: {
       message: "Casa excluída: {name}. Agora você está em {current}.",
       details: "Ver detalhes",

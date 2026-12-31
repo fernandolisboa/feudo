@@ -9,6 +9,7 @@ import {
   SignInForm,
   getCurrentSession,
   isExistingSignUpLink,
+  isSavedPasswordProofFor,
   redirectIfAccountDeletionPending,
   resumeAuthorizationPath,
   sanitizeNextPath,
@@ -44,9 +45,12 @@ export default async function SignInPage({
     </Alert>
   );
   if (session) {
+    const ownPassword = passwordSaved && isSavedPasswordProofFor(session.userId, params.prova);
     return (
       <AuthShell title={t.signIn.title}>
-        {passwordSaved ? notice(t.signIn.passwordSavedSignedIn) : null}
+        {passwordSaved
+          ? notice(ownPassword ? t.signIn.passwordSavedOwn : t.signIn.passwordSavedSignedIn)
+          : null}
         {emailConfirmed ? notice(t.signIn.emailConfirmedSignedIn) : null}
         <AlreadySignedIn email={session.email} next={nextPath} />
       </AuthShell>

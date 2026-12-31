@@ -50,6 +50,7 @@ export { SignUpForm } from "./components/sign-up-form";
 export { SignedInAs } from "./components/signed-in-as";
 export { refuseOtherViewer } from "./other-viewer";
 export { sessionHasPasswordSignIn } from "./password-sign-in";
+export { isSavedPasswordProofFor } from "./saved-password-proof";
 export { findLastFakeSentEmail } from "./email/fake-email-repository";
 export { isFakeEmailProvider, readAuthBaseUrl } from "./env";
 export { INVITATION_RATE_LIMITED_CODE } from "./invitations";

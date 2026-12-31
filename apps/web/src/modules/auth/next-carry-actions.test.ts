@@ -51,6 +51,18 @@ describe("password reset with a place to come back to", () => {
     );
   });
 
+  it("marks whose password was saved without naming them", async () => {
+    vi.stubEnv("BETTER_AUTH_SECRET", "a-secret-for-tests");
+    service.resetPassword.mockResolvedValue({ status: "ok", userId: "user-a" });
+    const data = form({ token: "tok", newPassword: "correct-horse" });
+
+    await expect(resetPasswordAction(initialActionState, data)).rejects.toThrow(
+      /^NEXT_REDIRECT:\/entrar\?senha=redefinida&prova=[\w-]+\.[\w-]+$/,
+    );
+    expect(redirectMock.mock.lastCall?.[0]).not.toContain("user-a");
+    vi.unstubAllEnvs();
+  });
+
   it("drops a destination outside the app", async () => {
     const data = form({ token: "tok", newPassword: "correct-horse", next: "//evil.example" });
 
