@@ -107,13 +107,13 @@ const en = {
     minimumReasons: {
       fgc: {
         own_holder_unknown: "holder not informed",
-        other_holder_unknown: "an investment at the same bank has no holder informed",
+        other_holder_unknown: "money at the same bank has no holder informed",
         other_issuer_assumed: "an investment at the same bank has an assumed issuer",
         issuer_unidentified: "an investment has no identified issuing bank",
       },
       fgcoop: {
         own_holder_unknown: "holder not informed",
-        other_holder_unknown: "an investment at the same cooperative has no holder informed",
+        other_holder_unknown: "money at the same cooperative has no holder informed",
         other_issuer_assumed: "an investment at the same cooperative has an assumed issuer",
         issuer_unidentified: "an investment has no identified issuing bank",
       },
@@ -336,13 +336,13 @@ const ptBR = {
     minimumReasons: {
       fgc: {
         own_holder_unknown: "titular não informado",
-        other_holder_unknown: "há aplicação sem titular informado no mesmo banco",
+        other_holder_unknown: "há saldo sem titular informado no mesmo banco",
         other_issuer_assumed: "há aplicação com emissor presumido no mesmo banco",
         issuer_unidentified: "há aplicação sem banco emissor identificado",
       },
       fgcoop: {
         own_holder_unknown: "titular não informado",
-        other_holder_unknown: "há aplicação sem titular informado na mesma cooperativa",
+        other_holder_unknown: "há saldo sem titular informado na mesma cooperativa",
         other_issuer_assumed: "há aplicação com emissor presumido na mesma cooperativa",
         issuer_unidentified: "há aplicação sem banco emissor identificado",
       },

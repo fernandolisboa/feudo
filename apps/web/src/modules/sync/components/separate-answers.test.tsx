@@ -25,6 +25,10 @@ const pair = (suffix: string): RepeatedPair => ({
     institutionName: "Itaú",
     personName: "Ana",
     isOwn: true,
+    type: "investment",
+    balanceCentavos: 0,
+    currency: "BRL",
+    dueDate: null,
   },
   newer: {
     accountId: `newer-${suffix}`,
@@ -32,6 +36,10 @@ const pair = (suffix: string): RepeatedPair => ({
     institutionName: "Inter",
     personName: "Bia",
     isOwn: false,
+    type: "investment",
+    balanceCentavos: 0,
+    currency: "BRL",
+    dueDate: null,
   },
 });
 

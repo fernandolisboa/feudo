@@ -1439,7 +1439,8 @@ export async function syncAllConnections(
 type SyncRunOptions = { now?: Date; deadline: Date; clock?: () => Date };
 
 // One run over a given work list: the daily job's (every connection) or a
-// household's manual sync (the connections with an account there). Both
+// household's manual sync (the connections with an account counted or held out
+// there). Both
 // share the same deadline, slices, queue stamping and failure recording.
 async function syncConnections(
   db: Database,
@@ -1461,6 +1462,9 @@ async function syncConnections(
   let failed = 0;
   let gone = 0;
   let unreached = 0;
+  // A connection that only holds left-out copies changes nothing the household
+  // reads and has no notice there, so its failure is not the run's.
+  const shownToTheCaller = (connection: ConnectionToSync) => connection.heldOutOnly !== true;
   for (let index = 0; index < connections.length; index += 1) {
     // This connection's own reading of the clock, reused below to stamp
     // last_sync_attempted_at: two connections attempted in the same run get
@@ -1468,7 +1472,7 @@ async function syncConnections(
     const attemptedAt = clock();
     const remainingMs = deadline.getTime() - attemptedAt.getTime();
     if (remainingMs < MIN_CONNECTION_SLICE_MS) {
-      unreached += connections.length - index;
+      unreached += connections.slice(index).filter(shownToTheCaller).length;
       break;
     }
     const connection = connections[index];
@@ -1518,7 +1522,7 @@ async function syncConnections(
           outcome.status,
           connection.providerItemId,
         );
-        failed += 1;
+        failed += shownToTheCaller(connection) ? 1 : 0;
         await notifyIfRepeatedFailure(db, deps, connection, consecutiveFailures, outcome.status);
       }
     } catch (error) {
@@ -1547,9 +1551,9 @@ async function syncConnections(
           );
           await notifyIfRepeatedFailure(db, deps, connection, consecutiveFailures, "failed");
         } catch {
-          // Swallowed: already logged above, and failed is counted either way.
+          // Swallowed: already logged above, and counted below either way.
         }
-        failed += 1;
+        failed += shownToTheCaller(connection) ? 1 : 0;
       }
     } finally {
       clearTimeout(timer);
@@ -1596,8 +1600,8 @@ function householdSyncStatus(result: ConnectionsSyncResult): "ok" | "partial" | 
 }
 
 // A member's "Sincronizar agora" (ADR-0005): re-reads every connection with
-// an account in the session's household, each under its own owner's
-// credentials, and spends one of the household's manual syncs for the day.
+// an account counted or held out in the session's household, each under its
+// own owner's credentials, and spends one of the household's manual syncs for the day.
 // A household with nothing to read spends nothing. The quota is spent before
 // the read, so a run that fails still counts: it still cost the provider the
 // same requests.

@@ -134,6 +134,10 @@ export type CopyAccount = {
   institutionName: string;
   connectedByUserId: string;
   connectedByName: string;
+  type: AccountType;
+  balanceCentavos: number;
+  currency: string;
+  dueDate: string | null;
 };
 
 export type ComparableAccount = CopyAccount & { account: StoredReconnectedAccount };
@@ -185,6 +189,10 @@ function toCopy({
     name: stored.name,
     providerAccountId: stored.providerAccountId,
     connectionId: stored.connectionId,
+    type: stored.type,
+    balanceCentavos: stored.balanceCentavos,
+    currency: stored.currency,
+    dueDate: stored.dueDate,
   };
 }
 
@@ -1458,6 +1466,7 @@ export type ConnectionToSync = {
   wideReadAttemptedAt: Date | null;
   itemReplacedAt: Date | null;
   createdAt: Date;
+  heldOutOnly?: boolean;
 };
 
 // Not scoped: the daily job's work list (ADR-0005). A user whose account
@@ -1497,14 +1506,28 @@ export async function listConnectionsToSync(db: Database): Promise<ConnectionToS
     );
 }
 
+const countedOrHeldOutIn = (scope: HouseholdScope) =>
+  or(
+    eq(bankAccount.householdId, scope.householdId),
+    eq(bankAccount.heldOutHouseholdId, scope.householdId),
+  );
+
 // Household-scoped work list for a manual sync (ADR-0005): every connection,
-// whoever owns it, with at least one account in the household. Each is then
-// read under its own owner's scope and credentials, exactly as the daily job
-// does; nothing here hands one member another member's secret.
+// whoever owns it, with at least one account counted or held out here. Each is
+// then read under its own owner's scope and credentials, exactly as the daily
+// job does; nothing here hands one member another member's secret.
 export async function listHouseholdConnectionsToSync(
   db: Database,
   scope: HouseholdScope,
 ): Promise<ConnectionToSync[]> {
+  const accountsOfTheConnection = (filter: SQL | undefined) =>
+    db
+      .select({ id: bankAccount.id })
+      .from(bankAccount)
+      .where(and(eq(bankAccount.connectionId, bankConnection.id), filter));
+  const heldOutOnly = sql<boolean>`${notExists(
+    accountsOfTheConnection(eq(bankAccount.householdId, scope.householdId)),
+  )}`;
   return db
     .select({
       id: bankConnection.id,
@@ -1518,26 +1541,19 @@ export async function listHouseholdConnectionsToSync(
       wideReadAttemptedAt: bankConnection.wideReadAttemptedAt,
       itemReplacedAt: bankConnection.itemReplacedAt,
       createdAt: bankConnection.createdAt,
+      heldOutOnly,
     })
     .from(bankConnection)
     .innerJoin(user, eq(user.id, bankConnection.userId))
     .where(
       and(
         isNull(user.deletionRequestedAt),
-        exists(
-          db
-            .select({ id: bankAccount.id })
-            .from(bankAccount)
-            .where(
-              and(
-                eq(bankAccount.connectionId, bankConnection.id),
-                eq(bankAccount.householdId, scope.householdId),
-              ),
-            ),
-        ),
+        exists(accountsOfTheConnection(countedOrHeldOutIn(scope))),
       ),
     )
     .orderBy(
+      // Left-out copies go last: they must not spend the budget of what counts.
+      asc(heldOutOnly),
       sql`${bankConnection.lastSyncAttemptedAt} asc nulls first`,
       asc(bankConnection.createdAt),
     );
@@ -1788,12 +1804,7 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
     },
 
     async listCopies(db: Database, connectionId: string): Promise<CopyGroup[]> {
-      const rows = await selectCopies(db).where(
-        or(
-          eq(bankAccount.householdId, scope.householdId),
-          eq(bankAccount.heldOutHouseholdId, scope.householdId),
-        ),
-      );
+      const rows = await selectCopies(db).where(countedOrHeldOutIn(scope));
       return rows
         .filter(({ stored }) => stored.householdId === scope.householdId)
         .map((counted) => ({
@@ -1867,10 +1878,7 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
         .where(
           and(
             inArray(bankAccount.id, [firstAccountId, secondAccountId]),
-            or(
-              eq(bankAccount.householdId, scope.householdId),
-              eq(bankAccount.heldOutHouseholdId, scope.householdId),
-            ),
+            countedOrHeldOutIn(scope),
           ),
         );
       if (here.length !== 2) {
@@ -2033,9 +2041,9 @@ export async function pruneOrphanConsents(db: Database, olderThan: Date): Promis
 
 export type HouseholdMemberName = { userId: string; name: string };
 
-// Members with no account assigned to this household: an account of theirs
-// that is unassigned or sits in another household does not count. A member
-// who asked to leave Feudo can no longer connect one.
+// Members with no account in this household, counted or held out: one that is
+// unassigned or sits in another household does not count. A member who asked
+// to leave Feudo can no longer connect one.
 export async function listMembersWithoutAccounts(
   scope: HouseholdScope,
   db: DatabaseOrTransaction,
@@ -2053,12 +2061,7 @@ export async function listMembersWithoutAccounts(
             .select({ id: bankAccount.id })
             .from(bankAccount)
             .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
-            .where(
-              and(
-                eq(bankAccount.householdId, scope.householdId),
-                eq(bankConnection.userId, member.userId),
-              ),
-            ),
+            .where(and(countedOrHeldOutIn(scope), eq(bankConnection.userId, member.userId))),
         ),
       ),
     )

@@ -344,6 +344,7 @@ describe("reserve mark repository isolation (integration)", () => {
         userId: userA.id,
         holderDocumentHash: "a",
         isCompany: false,
+        connectionHasCompany: false,
       };
       expect(evidence).toEqual([own, own]);
 
@@ -351,6 +352,72 @@ describe("reserve mark repository isolation (integration)", () => {
         householdScope(userB.session),
       ).listHolderEvidence(db);
       expect(others.map((row) => row.holderDocumentHash).sort()).toEqual(["b", "elsewhere"]);
+    });
+  });
+
+  it("says a connection holds a company's account, and nothing else, when that account is outside the household", async () => {
+    await withTwoUsers(async ({ db, userA, userB, householdB }) => {
+      const scopeA = householdScope(userA.session);
+      await joinHousehold(db, userA.id, householdB, "member");
+      const company = { holderDocumentHash: "cnpj", holderIsCompany: true };
+      const elsewhere = await seedSyncedConnection(db, userA, {
+        household: scopeA,
+        accounts: [
+          seedAccount({ providerAccountId: "investment", holderDocumentHash: null }),
+          seedAccount({ providerAccountId: "company-elsewhere", ...company }),
+        ],
+      });
+      await moveSeededAccount(
+        db,
+        userA,
+        elsewhere.accountIdsByProvider.get("company-elsewhere") ?? "",
+        householdB,
+      );
+      const unassigned = await seedSyncedConnection(db, userA, {
+        household: scopeA,
+        itemId: "11111111-2222-4333-8444-555555555555",
+        accounts: [
+          seedAccount({ providerAccountId: "other-investment", holderDocumentHash: null }),
+          seedAccount({ providerAccountId: "company-unassigned", ...company }),
+        ],
+      });
+      await db
+        .update(bankAccount)
+        .set({ householdId: null })
+        .where(eq(bankAccount.id, unassigned.accountIdsByProvider.get("company-unassigned") ?? ""));
+      const personal = await seedSyncedConnection(db, userA, {
+        household: scopeA,
+        itemId: "66666666-7777-4888-8999-000000000000",
+        accounts: [seedAccount({ providerAccountId: "personal", holderDocumentHash: "a" })],
+      });
+
+      const evidence = await createReserveMarkRepository(scopeA).listHolderEvidence(db);
+
+      const unnamed = {
+        userId: userA.id,
+        holderDocumentHash: null,
+        isCompany: false,
+        connectionHasCompany: true,
+      };
+      expect(evidence).toHaveLength(3);
+      expect(evidence).toEqual(
+        expect.arrayContaining([
+          { ...unnamed, connectionId: elsewhere.connectionId },
+          { ...unnamed, connectionId: unassigned.connectionId },
+          {
+            connectionId: personal.connectionId,
+            userId: userA.id,
+            holderDocumentHash: "a",
+            isCompany: false,
+            connectionHasCompany: false,
+          },
+        ]),
+      );
+
+      const others = await createReserveMarkRepository(
+        householdScope(userB.session),
+      ).listHolderEvidence(db);
+      expect(others.map((row) => row.connectionId)).toEqual([elsewhere.connectionId]);
     });
   });
 

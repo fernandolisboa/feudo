@@ -30,6 +30,10 @@ const pair = (suffix: string): RepeatedPair => ({
     institutionName: "Itaú",
     personName: "Ana",
     isOwn: true,
+    type: "checking",
+    balanceCentavos: 123_456,
+    currency: "BRL",
+    dueDate: null,
   },
   newer: {
     accountId: `newer-${suffix}`,
@@ -37,6 +41,10 @@ const pair = (suffix: string): RepeatedPair => ({
     institutionName: "Inter",
     personName: "Bia",
     isOwn: false,
+    type: "checking",
+    balanceCentavos: 123_400,
+    currency: "BRL",
+    dueDate: null,
   },
 });
 
@@ -58,13 +66,29 @@ describe("RepeatedAccountNotices", () => {
 
     expect(
       screen.getByText(
-        "Conjunta 1 (Bia, Inter) e Conjunta 1 (Ana, Itaú) parecem ser a mesma conta. Se forem, ela está contando duas vezes.",
+        "Conjunta 1 (Bia, Inter, saldo R$ 1.234,00) e Conjunta 1 (Ana, Itaú, saldo R$ 1.234,56) parecem ser a mesma conta. Se forem, ela está contando duas vezes.",
       ),
     ).toBeDefined();
     expect(screen.getAllByRole("button", { name: t.repeated.same })).toHaveLength(2);
     expect(
       screen.getAllByRole("button", { name: t.repeated.separate, description: /Conjunta 2/ }),
     ).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      { type: "investment", balanceCentavos: 500_040, dueDate: "2027-09-02" } as const,
+      "saldo R$ 5.000,40, vence em 02/09/2027",
+    ],
+    [{ type: "credit_card", balanceCentavos: 8_990 } as const, "limite usado R$ 89,90"],
+    [{ type: "credit_card", balanceCentavos: -500 } as const, "saldo R$ 5,00"],
+  ])("tells look-alikes apart by what %o holds", (held, shown) => {
+    const { older, newer } = pair("1");
+    renderNotices([{ older, newer: { ...newer, ...held } }]);
+
+    expect(
+      screen.getByText(new RegExp(`\\(Bia, Inter, ${shown.replace("$", "\\$")}\\) e`)),
+    ).toBeDefined();
   });
 
   it.each([
