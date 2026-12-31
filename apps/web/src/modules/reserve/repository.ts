@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNull, lt, lte, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import { organization } from "@/modules/auth/schema";
 import { bankAccount, bankConnection } from "@/modules/sync/schema";
@@ -337,13 +338,23 @@ export function createReserveMarkRepository(scope: HouseholdScope) {
 
     // Who holds what, from every account of this household, cards and closed
     // ones included. Server-side only: neither hashes nor user ids leave it.
+    // The one read outside the household is a boolean about a connection the
+    // household already has an account of (ADR-0001).
     async listHolderEvidence(db: DatabaseOrTransaction): Promise<HolderEvidence[]> {
+      const beside = alias(bankAccount, "beside");
+      const companyBeside = db
+        .select({ found: sql`1` })
+        .from(beside)
+        .where(
+          and(eq(beside.connectionId, bankAccount.connectionId), eq(beside.holderIsCompany, true)),
+        );
       return db
         .select({
           connectionId: bankAccount.connectionId,
           userId: bankConnection.userId,
           holderDocumentHash: bankAccount.holderDocumentHash,
           isCompany: bankAccount.holderIsCompany,
+          connectionHasCompany: sql<boolean>`${exists(companyBeside)}`,
         })
         .from(bankAccount)
         .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))

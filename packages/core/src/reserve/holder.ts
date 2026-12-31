@@ -5,6 +5,8 @@ export type HolderEvidence = {
   userId: string;
   holderDocumentHash: string | null;
   isCompany: boolean;
+  // Any account of the same connection, in this household or not.
+  connectionHasCompany: boolean;
 };
 
 function onlyHash(evidence: readonly HolderEvidence[]): string | null {
@@ -33,7 +35,7 @@ export function resolveHolderHash(
   const beside = evidence.filter((entry) => entry.connectionId === position.connectionId);
   // Beside a company's account the position may be the company's, which has a
   // limit of its own.
-  if (beside.some((entry) => entry.isCompany)) {
+  if (beside.some((entry) => entry.connectionHasCompany)) {
     return null;
   }
   return (

@@ -177,11 +177,15 @@ function assumedLabel(institution: string): string {
 function institutionLabel(row: ReservePositionRow, issuer: PositionIssuer): string {
   const name = nameOf(issuer.institutionId);
   if (name !== null) return name;
-  if (issuer.source !== "label") return row.issuerName ?? t.ranking.otherInstitution;
-  if (issuer.certainty === "unidentified") {
-    return interpolate(t.ranking.connectionLabel, "{connection}", row.connectionLabel);
+  const connection = interpolate(t.ranking.connectionLabel, "{connection}", row.connectionLabel);
+  switch (issuer.source) {
+    case "household":
+      return row.issuerName ?? connection;
+    case "issuer":
+      return row.issuerName ?? t.ranking.otherInstitution;
+    case "label":
+      return issuer.certainty === "unidentified" ? connection : row.connectionLabel;
   }
-  return row.connectionLabel;
 }
 
 function caveatedInstitutionLabel(row: ReservePositionRow, issuer: PositionIssuer): string {
