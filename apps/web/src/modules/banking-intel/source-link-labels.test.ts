@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import { BANK_PROFILES } from "./bank-profiles";
 import { sourceLinkLabels } from "./source-link-labels";
 
-const label = (url: string): string => sourceLinkLabels([url])[0] ?? "";
+const labels = (urls: readonly string[]): string[] =>
+  sourceLinkLabels(urls.map((url) => ({ url })));
+const label = (url: string): string => labels([url])[0] ?? "";
 
 describe("sourceLinkLabels", () => {
   it.each([
-    ["https://www.bb.com.br/", "bb.com.br"],
+    ["https://www.bb.com.br/", "bb.com.br · página inicial"],
     ["https://blog.inter.co/limite-pix/", "blog.inter.co · limite pix"],
     [
       "https://www.caixa.gov.br/seguranca/biometria/Paginas/default.aspx",
@@ -44,9 +46,9 @@ describe("sourceLinkLabels", () => {
     ],
     [
       "https://www.bcb.gov.br/fis/tarifas/htms/00360305.asp?frame=1",
-      "bcb.gov.br · tarifas 00360305",
+      "bcb.gov.br · tarifas informadas ao Banco Central",
     ],
-    ["https://altarendablog.com.br/2026/01/28", "altarendablog.com.br · 28/01/2026"],
+    ["https://altarendablog.com.br/2026/01/28", "altarendablog.com.br · publicação de 28/01/2026"],
     ["https://altarendablog.com.br/2025/09/06/pix-fora/", "altarendablog.com.br · pix fora"],
     ["https://dol.com.br/noticias/brasil/946160", "dol.com.br · brasil 946160"],
     [
@@ -84,7 +86,10 @@ describe("sourceLinkLabels", () => {
       "App Store · banco conta cartão",
     ],
     ["https://apps.apple.com/br/app/inter-cart%C3%A3o-e-pix/id2", "App Store · inter cartão e pix"],
-    ["https://play.google.com/store/apps/details?id=com.picpay&hl=en_US", "Google Play"],
+    [
+      "https://play.google.com/store/apps/details?id=com.picpay&hl=en_US",
+      "Google Play · página do aplicativo",
+    ],
     [
       "https://play.google.com/store/apps/developer?id=Sicoob+Confedera%C3%A7%C3%A3o",
       "Google Play · Sicoob Confederação",
@@ -95,12 +100,12 @@ describe("sourceLinkLabels", () => {
 
   it.each([
     ["https://a.b/%F0%9F%98%80/pix", "a.b · pix"],
-    ["https://a.b/%F0%9F%98%80/123456", "a.b"],
-    ["https://a.b/2026/13/01", "a.b"],
-    ["https://a.b/2026/00/10", "a.b"],
-    ["https://a.b/2026/12/32", "a.b"],
-    ["https://a.b/2026/12/00", "a.b"],
-    ["https://a.b/2026/12/31", "a.b · 31/12/2026"],
+    ["https://a.b/%F0%9F%98%80/123456", "a.b · página inicial"],
+    ["https://a.b/2026/13/01", "a.b · página inicial"],
+    ["https://a.b/2026/00/10", "a.b · página inicial"],
+    ["https://a.b/2026/12/32", "a.b · página inicial"],
+    ["https://a.b/2026/12/00", "a.b · página inicial"],
+    ["https://a.b/2026/12/31", "a.b · publicação de 31/12/2026"],
   ])("names %s without stray spaces or impossible dates", (url, expected) => {
     expect(label(url)).toBe(expected);
   });
@@ -126,7 +131,7 @@ describe("sourceLinkLabels", () => {
 
   it("tells two Google Play apps in one list apart by their package", () => {
     expect(
-      sourceLinkLabels([
+      labels([
         "https://play.google.com/store/apps/details?id=com.picpay",
         "https://play.google.com/store/apps/details?id=com.picpay.business",
       ]),
@@ -135,7 +140,7 @@ describe("sourceLinkLabels", () => {
 
   it("numbers the names that still repeat", () => {
     expect(
-      sourceLinkLabels([
+      labels([
         "https://www.banco.com.br/tarifas/",
         "https://banco.com.br/ajuda/portabilidade",
         "https://banco.com.br/tarifas.asp?tipo=conta",
@@ -149,6 +154,14 @@ describe("sourceLinkLabels", () => {
     ]);
   });
 
+  it("prefers the page title recorded with the source", () => {
+    expect(
+      sourceLinkLabels([
+        { url: "https://www.banco.com.br/noticias/100635", title: "App fora do ar" },
+      ]),
+    ).toEqual(["banco.com.br · App fora do ar"]);
+  });
+
   it("gives every cited source a distinct, readable name within its list", () => {
     const lists = BANK_PROFILES.flatMap((profile) => [
       ...Object.values(profile.criteria).map((entry) => entry.citations ?? []),
@@ -157,10 +170,12 @@ describe("sourceLinkLabels", () => {
     ]);
 
     for (const citations of lists) {
-      const labels = sourceLinkLabels(citations.map((citation) => citation.url));
+      const labels = sourceLinkLabels(citations);
       expect(new Set(labels).size).toBe(labels.length);
       for (const name of labels) {
         expect(name).not.toMatch(/default\.aspx|index\./i);
+        expect(name, "a source with no words in its address needs a title").not.toMatch(/\d{5,}/);
+        expect(name).toContain(" · ");
       }
     }
   });

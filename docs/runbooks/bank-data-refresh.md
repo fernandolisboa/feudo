@@ -48,6 +48,9 @@ The output is one pull request that changes only
   facts update `evidence`, `summaryPtBr`, the values, the notes, the citations and `reviewedAt`.
 - `reviewedAt` must not be earlier than any citation's `checkedAt` (the schema refuses it), for a
   criterion, an account type or pricing alike.
+- A source link is named from its address. When the address says nothing about the page (a number,
+  words glued together, a generic section), give the citation a `title` in pt-BR: the page's own
+  title, shortened. A test fails when a cited address shows a long number and no title.
 - A source that cannot be read (blocked, gone): keep the old citation, add one saying what was tried,
   and only lower confidence through `kind: "secondary"` or `insufficient-evidence` (or, for an
   account type, `not-found`) when nothing else backs the fact.

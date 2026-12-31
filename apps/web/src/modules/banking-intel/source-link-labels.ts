@@ -1,3 +1,9 @@
+import type { Citation } from "@feudo/core/reference-data";
+
+import { interpolate } from "@/lib/interpolate";
+
+import { t } from "./strings";
+
 const NAME_MAX = 60;
 
 const TECHNICAL_SEGMENT =
@@ -74,7 +80,9 @@ function readable(segment: string): string {
 
 function dateName(segments: readonly string[]): string {
   const date = /(^|\/)(\d{4})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])$/.exec(segments.join("/"));
-  return date === null ? "" : `${date[4] ?? ""}/${date[3] ?? ""}/${date[2] ?? ""}`;
+  return date === null
+    ? ""
+    : interpolate(t.sources.dated, "{date}", `${date[4] ?? ""}/${date[3] ?? ""}/${date[2] ?? ""}`);
 }
 
 // A section word, or a short name the path continues past with a content id, is
@@ -114,7 +122,17 @@ function playPackage(url: URL): string | null {
     : null;
 }
 
-function sourceName(url: URL, playPackages: number): string {
+// The Central Bank names each tariff table after the bank's registry number.
+function isTariffTable(url: URL): boolean {
+  return url.hostname === "www.bcb.gov.br" && url.pathname.startsWith("/fis/tarifas/");
+}
+
+function sitePage(url: URL): string {
+  if (isTariffTable(url)) return t.sources.tariffTable;
+  return pageName(url) || t.sources.homePage;
+}
+
+function sourceName(url: URL, title: string | undefined, playPackages: number): string {
   const host = url.hostname.replace(/^www\./, "");
   let site = host;
   let page: string;
@@ -125,24 +143,23 @@ function sourceName(url: URL, playPackages: number): string {
       page = words(url.searchParams.get("id") ?? "");
     } else {
       const parts = id.split(".").filter((part) => !GENERIC_PACKAGE_WORDS.has(part));
-      page = playPackages > 1 ? parts.join(" ") : "";
+      page = playPackages > 1 ? parts.join(" ") : t.sources.appPage;
     }
+  } else if (host === "apps.apple.com") {
+    site = "App Store";
+    page = pageName(url).replace(DANGLING_CONNECTOR, "") || t.sources.appPage;
   } else {
-    page = pageName(url);
-    if (host === "apps.apple.com") {
-      site = "App Store";
-      page = page.replace(DANGLING_CONNECTOR, "");
-    }
+    page = sitePage(url);
   }
-  return page === "" ? site : `${site} · ${page}`;
+  return `${site} · ${title === undefined ? page : truncated(title)}`;
 }
 
 // Every link in one list needs its own name: the site and the page, then a
 // number when that still repeats.
-export function sourceLinkLabels(urls: readonly string[]): string[] {
-  const parsed = urls.map((url) => new URL(url));
+export function sourceLinkLabels(sources: readonly Pick<Citation, "url" | "title">[]): string[] {
+  const parsed = sources.map((source) => new URL(source.url));
   const playPackages = new Set(parsed.map(playPackage).filter((id) => id !== null)).size;
-  const named = parsed.map((url) => sourceName(url, playPackages));
+  const named = parsed.map((url, index) => sourceName(url, sources[index]?.title, playPackages));
   return named.map((name, index) => {
     const total = named.filter((other) => other === name).length;
     const ordinal = named.slice(0, index + 1).filter((other) => other === name).length;

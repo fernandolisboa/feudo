@@ -320,6 +320,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.consumidor.gov.br/pages/empresa/20150204000053619/perfil",
+              title: "perfil da empresa",
               kind: "secondary",
               checkedAt: "2026-09-09",
               finding: "Page rendered no indicators to an automated read.",
@@ -506,6 +507,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://dol.com.br/noticias/brasil/946160",
+              title: "Banco Inter fora do ar em 02/07",
               kind: "secondary",
               checkedAt: "2026-10-15",
               finding:
@@ -513,6 +515,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/100635",
+              title: "Banco Inter fora do ar em 07/02/2026",
               kind: "secondary",
               checkedAt: "2026-09-09",
               finding: "App instability report.",
@@ -1287,6 +1290,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://banco.bradesco/html/principal/cartoes/visaprincipal/",
+              title: "Cartão Bradesco Principal Visa Infinite",
               kind: "primary",
               finding:
                 "Principal Visa Infinite: 2.5 points per US$ in Brazil, 3 abroad, 4 yearly Bradesco Lounge visits.",
@@ -1345,6 +1349,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://banco.bradesco/naocorrentista/agorainvestimentos/index.shtm",
+              title: "Ágora Investimentos para não correntistas",
               kind: "primary",
               checkedAt: "2026-09-09",
               finding: "Ágora.",
@@ -1455,6 +1460,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://canaltech.com.br/seguranca/bradesco-dados-clientes-expostosu-nidade-eua-256554/",
+              title: "Bradesco sofre incidente cibernético nos EUA",
               kind: "secondary",
               checkedAt: "2026-11-01",
               finding: "2023 incident.",
@@ -2376,6 +2382,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.caixa.gov.br/seguranca/na-internet/paginas/default.aspx",
+              title: "Segurança na internet",
               kind: "primary",
               finding:
                 "Internet banking and apps use two separate passwords, access and transaction; re-read through a search snippet (the direct fetch was refused).",
@@ -2759,6 +2766,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.reclameaqui.com.br/santander/santander-fora-do-ar-08022026_hmGW7V9cqiJPqCgH/",
+              title: "Santander fora do ar em 08/02/2026",
               kind: "secondary",
               finding:
                 "8 February 2026: customer unable to access the app; the bank's reply points to cache clearing and re-enabling the device.",
@@ -3842,6 +3850,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://banking.btgpactual.com/ajuda/contacorrente/limitesdetransferencia",
+              title: "Ajuda: limites de transferência",
               kind: "primary",
               finding:
                 "Help page: transfer limits are customised by each client in the Central de segurança of the app.",
@@ -3870,6 +3879,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://banking.btgpactual.com/ajuda/pix/transferenciasepagamentos",
+              title: "Ajuda: transferências e pagamentos por Pix",
               kind: "primary",
               finding:
                 "Help page: Pix limit increases are requested in the app under 'Pedir mais limite' and analysed in up to 4 hours (search snippet read).",
@@ -3921,6 +3931,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://banking.btgpactual.com/ajuda/contacorrente/contacompartilhada",
+              title: "Ajuda: conta compartilhada",
               kind: "primary",
               finding:
                 "Help page: Conta Compartilhada lets one person grant another access to the account without co-ownership; legally the account stays under the holder's responsibility; re-read through a search snippet on 1 December 2026.",
@@ -3967,6 +3978,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://banking.btgpactual.com/ajuda/contacorrente/contacompartilhada",
+              title: "Ajuda: conta compartilhada",
               kind: "primary",
               finding:
                 "Help page: the invited representative can query the holder's account and perform various functions; the holder cannot access the representative's account unless invited in turn; access can be deactivated in the app.",
@@ -4440,6 +4452,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcredicaru/noticias/-/asset_publisher/xAioIawpOI5S/content/id/307547791",
+              title: "pontos Coopera nos cartões (cooperativa)",
               kind: "primary",
               finding:
                 "Coopera points up to 4 per US$; annuity varies by cooperative; 'Comprou, Zerou' waiver by monthly spend.",
@@ -4461,6 +4474,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/noticias/-/asset_publisher/xAioIawpOI5S/content/id/307547791",
+              title: "pontos Coopera nos cartões",
               kind: "primary",
               finding:
                 "Sicoob news (national version of the article already cited): Coopera points up to 4 per US$ (Zenith 4, Merit 2.5, Black and Infinite 2.2, Platinum 1.5, Gold 1.2); annuity varies by cooperative; 'Comprou, Zerou' waiver by monthly spend. The article still lists the older card names.",
@@ -4479,12 +4493,14 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce/-/asset_publisher/LMoNGCDcFEXS/content/id/1164656",
+              title: "poupança",
               kind: "primary",
               checkedAt: "2026-09-09",
               finding: "Poupança page.",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/investimentos-voce/-/asset_publisher/CkzUFuuzBPzi/content/id/189155780",
+              title: "renda fixa",
               kind: "primary",
               finding:
                 "Fixed income page: RDC issued only by cooperatives, LCI, LCA, LF and Tesouro Direto with an exclusive custody-fee exemption for Sicoob investors; an investments platform for applications.",
@@ -4499,6 +4515,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcoopmil/investimentos-voce",
+              title: "investimentos de uma cooperativa",
               kind: "primary",
               finding:
                 "A cooperative's investments page: RDC, LCI and LCA, poupança, Tesouro Direto, DI-referenced funds and equity funds.",
@@ -4517,6 +4534,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/noticias/-/asset_publisher/xAioIawpOI5S/content/id/48620204",
+              title: "comunicado à imprensa",
               kind: "primary",
               checkedAt: "2026-09-09",
               finding: "Sicoob press release.",
@@ -4554,6 +4572,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/noticias/-/asset_publisher/xAioIawpOI5S/content/id/165476942",
+              title: "segurança e biometria facial",
               kind: "primary",
               finding:
                 "Sicoob news: three-layer protection, facial biometrics for device release since April 2020, AI validation of transactions, 24/7 SOC, day and night limits.",
@@ -4561,6 +4580,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcredisul/noticias/-/asset_publisher/xAioIawpOI5S/content/id/267681089",
+              title: "Modo Guardião",
               kind: "primary",
               finding:
                 "Modo Guardião: outside registered Wi-Fi networks the app limits transactions to the member's chosen values and asks for facial biometrics for larger ones.",
@@ -4631,6 +4651,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce/-/asset_publisher/LMoNGCDcFEXS/content/id/1164397",
+              title: "regras de associação",
               kind: "primary",
               checkedAt: "2026-09-09",
               finding: "Membership rules.",
@@ -4643,6 +4664,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce",
+              title: "contas para você",
               kind: "primary",
               finding:
                 "The capital quota is paid on opening, kept in a capital account that cannot be moved like a current account; contributions and withdrawal conditions follow each cooperative's statute.",
@@ -4695,6 +4717,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/faq-contas/-/most_viewed_assets/i44fjP4SVO9M/content/id/1197104",
+              title: "perguntas sobre conta conjunta",
               kind: "primary",
               checkedAt: "2026-12-01",
               finding:
@@ -4702,6 +4725,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce/-/most_viewed_assets/EWVRVG56fx5a/content/id/1197104",
+              title: "como abrir uma conta conjunta",
               kind: "primary",
               finding:
                 "'Como faço para abrir uma conta conjunta?': both people go in person to a cooperative with the listed documents.",
@@ -4720,6 +4744,7 @@ export const BANK_PROFILES_DATASET = {
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/faq-contas/-/most_viewed_assets/i44fjP4SVO9M/content/id/1197104",
+              title: "perguntas sobre conta conjunta",
               kind: "primary",
               finding:
                 "A search for a shared account at Sicoob returned only this national FAQ on opening a joint account in person at a cooperative; no shared-access product.",
@@ -4760,12 +4785,14 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/associacaodigital",
+              title: "associação digital",
               kind: "primary",
               finding: "Associação digital: open a PF or MEI account 100% in the app, free.",
               checkedAt: "2026-12-01",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce/-/most_viewed_assets/EWVRVG56fx5a/content/id/1197081",
+              title: "como abrir uma conta MEI",
               kind: "primary",
               finding:
                 "National FAQ: to open an MEI account, go in person to a cooperative with the listed documents.",
@@ -4773,6 +4800,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcredirural/contadigital",
+              title: "conta digital de uma cooperativa",
               kind: "primary",
               finding:
                 "A cooperative's digital account page: PF and MEI accounts opened entirely in the app from anywhere in Brazil.",
@@ -4780,6 +4808,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcredipeu/associacao-digital",
+              title: "associação digital de uma cooperativa",
               kind: "primary",
               finding:
                 "A cooperative's Associação Digital page: MEI companies can also become members quickly through the Sicoob app (search snippet read).",
@@ -5356,6 +5385,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.mercadopago.com.br/ajuda/taxa-lci-lca_37131",
+              title: "Taxa para investir em LCI ou LCA",
               kind: "primary",
               finding: "Help centre: no fee to invest in LCI and LCA.",
               checkedAt: "2026-11-01",
@@ -5562,6 +5592,7 @@ export const BANK_PROFILES_DATASET = {
             },
             {
               url: "https://www.mercadopago.com.br/ajuda/tabela-taxas-tarifas_45243",
+              title: "Tabela de taxas e tarifas",
               kind: "primary",
               checkedAt: "2026-12-01",
               finding:

@@ -205,6 +205,12 @@ const en = {
   },
   method:
     "The score is the weighted mean of the household's seven criteria; a criterion with insufficient evidence is left out of the mean and shown as such. Account types are a filter, not part of the score: a bank without a joint account, or without another type the household marked as required, is listed after the others and never becomes a candidate, even with a good score. A type Feudo could not find a source for counts as not having it. Scores and account types come from sources Feudo cites and reviews, and they are not a recommendation.",
+  sources: {
+    homePage: "home page",
+    appPage: "app page",
+    tariffTable: "fees reported to the Central Bank",
+    dated: "post of {date}",
+  },
   stars: { label: "Score {score} out of 100", value: "{score}/100" },
   choice: {
     incomeTile: "Average income",
@@ -543,6 +549,12 @@ const ptBR = {
   },
   method:
     "A nota é a média ponderada dos sete critérios da casa; um critério com evidência insuficiente fica fora da média e aparece indicado. Tipos de conta são um filtro, não fazem parte da nota: um banco sem conta conjunta, ou sem outro tipo que a casa marcou como obrigatório, entra depois dos outros na lista e nunca é candidato, mesmo com uma nota boa. Um tipo que o Feudo não encontrou fonte para conta como não tendo. As notas e os tipos de conta vêm de fontes citadas e revisadas pelo Feudo e não são uma recomendação.",
+  sources: {
+    homePage: "página inicial",
+    appPage: "página do aplicativo",
+    tariffTable: "tarifas informadas ao Banco Central",
+    dated: "publicação de {date}",
+  },
   stars: { label: "Nota {score} de 100", value: "{score}/100" },
   choice: {
     incomeTile: "Renda média",
