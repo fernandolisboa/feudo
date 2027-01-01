@@ -82,7 +82,7 @@ const en = {
         },
         {
           title: "Start of calculations",
-          body: "In Settings, under Preferences, an owner or admin can set the day calculations count from, for example the day you started sharing money. Earlier transactions stay listed and can still be categorized, but they count in no total, average, reserve target or analyst reading. The average fixed cost uses only full months since that day. Count everything removes the date.",
+          body: "In Settings, under People, an owner or admin can set the day calculations count from, for example the day you started sharing money. Earlier transactions stay listed and can still be categorized, but they count in no total, average, reserve target or analyst reading. The average fixed cost uses only full months since that day. Count everything removes the date.",
         },
         {
           title: "No household",
@@ -375,7 +375,7 @@ const ptBR = {
         },
         {
           title: "Início dos cálculos",
-          body: "Em Configurações, na parte Preferências, o responsável ou um administrador pode definir a partir de que dia os cálculos contam, por exemplo o dia em que vocês passaram a dividir o dinheiro. O que veio antes continua listado e pode ser categorizado, mas não entra em totais, médias, meta da reserva nem leitura do analista. O custo fixo médio usa só meses completos a partir desse dia. Contar tudo remove a data.",
+          body: "Em Configurações, na parte Pessoas, o responsável ou um administrador pode definir a partir de que dia os cálculos contam, por exemplo o dia em que vocês passaram a dividir o dinheiro. O que veio antes continua listado e pode ser categorizado, mas não entra em totais, médias, meta da reserva nem leitura do analista. O custo fixo médio usa só meses completos a partir desse dia. Contar tudo remove a data.",
         },
         {
           title: "Sem casa",

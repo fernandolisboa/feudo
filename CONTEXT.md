@@ -101,7 +101,7 @@ An account the household treats as one member's own, for reporting purposes. Eve
 _Avoid_: private account, personal account
 
 **Analysis start**:
-The day from which a household's calculations and analyses count, for example the day its members started sharing money. None by default: everything counts. Set on Configurações > Preferências by an owner or admin, never after today. The start day itself counts. Transactions before it stay visible, searchable, categorizable and exportable, but count in no total, average, reserve target, suggestion queue, link suggestion or analyst reading; suggestions may still learn from the earlier ones already categorized. Internal transfers are paired before the cut, so a pair may straddle it. A monthly average uses only months complete since the start; a series keeps the partial start month. Changing it never notifies anyone by itself (ADR-0003, 2026-12-27).
+The day from which a household's calculations and analyses count, for example the day its members started sharing money. None by default: everything counts. Set on Configurações > Pessoas by an owner or admin, never after today. The start day itself counts. Transactions before it stay visible, searchable, categorizable and exportable, but count in no total, average, reserve target, suggestion queue, link suggestion or analyst reading; suggestions may still learn from the earlier ones already categorized. Internal transfers are paired before the cut, so a pair may straddle it. A monthly average uses only months complete since the start; a series keeps the partial start month. Changing it never notifies anyone by itself (ADR-0003, 2026-12-27).
 _Avoid_: cutoff date, start date (ambiguous)
 
 **Sync**:
