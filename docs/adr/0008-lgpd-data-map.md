@@ -144,4 +144,6 @@ A person can authorize Arca to read the summary above directly (ADR-0016, #190).
 
 - New data: the kind of a shared account and the members it also belongs to (#230), in the table above. An account's export adds both, the people as household and member ids.
 - **Pending text changes**, added to those of 2026-12-30 and due at the same moment: the policy's stored data should name the kind of a shared account and the people it belongs to, which every member of the household sees. Neither the legal text nor `TERMS_VERSION` changes here: the owner decided the policy changes once, when registration opens.
+- **More pending text**, found by the security audit of 2027-01-01 and due at the same moment: a member can have a calculation start of their own (#231), which every member of the household sees and which the analyst reading can send to Anthropic without a name.
 - **To settle before registration opens**: a member picked on another person's account does not see that fact in their own export.
+- **Also to settle then**: the wait for acceptance (2026-12-28) covers the owners of connected accounts. The date a reading sends can now be that of a member who was only picked on someone else's account, whose acceptance is not awaited. Either await them too or leave their date out of the quoted one.
