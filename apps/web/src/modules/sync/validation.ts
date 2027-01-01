@@ -3,6 +3,8 @@ import { z } from "zod";
 import { calendarDateSchema } from "@/lib/calendar-date";
 
 export const ACCOUNT_LABELS = ["individual", "shared"] as const;
+export const SHARED_KINDS = ["joint", "shared"] as const;
+export type SharedKind = (typeof SHARED_KINDS)[number];
 
 export const normalizeProviderItemId = (value: string) => value.trim().toLowerCase();
 
@@ -62,7 +64,13 @@ export const renameConnectionFormSchema = z.object({
 export type RenameConnectionFormInput = z.infer<typeof renameConnectionFormSchema>;
 
 export const relabelAccountFormSchema = z.discriminatedUnion("label", [
-  z.object({ accountId: idSchema, label: z.literal("shared"), sharedSince: calendarDateSchema }),
+  z.object({
+    accountId: idSchema,
+    label: z.literal("shared"),
+    sharedSince: calendarDateSchema,
+    kind: z.enum(SHARED_KINDS),
+    memberIds: z.array(idSchema),
+  }),
   z.object({ accountId: idSchema, label: z.literal("individual") }),
 ]);
 export type RelabelAccountFormInput = z.infer<typeof relabelAccountFormSchema>;

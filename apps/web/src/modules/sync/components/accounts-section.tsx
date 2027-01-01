@@ -27,6 +27,7 @@ export function AccountsSection({
   householdId,
   domesticAccounts,
   foreignAccounts,
+  members,
   connections,
   ownedAccounts,
   ownHouseholds,
@@ -74,6 +75,7 @@ export function AccountsSection({
         {domesticAccounts.length > 0 ? (
           <AccountsTable
             accounts={domesticAccounts}
+            members={members}
             viewerUserId={viewerUserId}
             timeZone={timeZone}
             now={now}
@@ -88,6 +90,7 @@ export function AccountsSection({
           <p className="text-muted-foreground mb-3 text-sm">{t.accounts.foreignNote}</p>
           <AccountsTable
             accounts={foreignAccounts}
+            members={members}
             viewerUserId={viewerUserId}
             timeZone={timeZone}
             now={now}

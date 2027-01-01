@@ -122,7 +122,8 @@ const cases = [
       <AccountRowActions
         accountId="acc-1"
         accountName="Conta"
-        label="individual"
+        kind="individual"
+        people={[]}
         sharedSince={null}
         defaultSharedSince="2026-03-10"
         todayIso="2026-10-01"

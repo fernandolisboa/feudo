@@ -11,7 +11,7 @@ zone and reserve multiple live here, ADR-0001). Its public surface is
 - Page-level data assembly (`page-props.ts`): `getPeoplePageProps` (members, viewer role, whether
   the viewer can manage the household, pending invitations, the household's time zone, id and
   name, and until when a deletion could be undone, all in one call for `/configuracoes`),
-  `getAnalysisStartProps` (the calculation start on Configurações > Preferências), `getOnboardingInvites` (`/comecar`'s "Tenho um convite" tab) and
+  `getAnalysisStartProps` (the calculation start, also on `/configuracoes`), `getOnboardingInvites` (`/comecar`'s "Tenho um convite" tab) and
   `getInvitationPreview` (`/convite/[id]`, wrapping `membership.ts`'s own function of the same name
   with the request headers and database connection a Server Component page never threads through
   itself).

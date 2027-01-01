@@ -61,3 +61,7 @@ changed. The downloaded file always carries both names. A summary read by Arca w
 names (ADR-0016) carries null in both, and its positions are ordered by reference, because the usual
 alphabetical order would hint at the hidden names. A second example document, without names, sits
 beside the first and is part of the same contract.
+
+## Amendment 2027-01-01 (#230): `joint` covers both kinds
+
+A position's `joint` is true for any account labelled `shared`, whether its owner marked it joint or shared (ADR-0005, amendment of 2027-01-01). The kind and the account's people are not in format version 1, and the file does not change.

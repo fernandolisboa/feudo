@@ -7,7 +7,7 @@ import { getLedgerExportAnnotations } from "@/modules/ledger";
 import { getPushSubscriptionsForExport } from "@/modules/notifications";
 import { getReserveMarksForExport } from "@/modules/reserve";
 import { getTourExportData } from "@/modules/shell";
-import { getSyncExportData } from "@/modules/sync";
+import { getSyncExportData, type SyncExportData } from "@/modules/sync";
 
 import { getDb } from "@/platform/db/client";
 import { getExportUser, listExportSessions } from "./repository";
@@ -79,6 +79,8 @@ export type ExportDocument = {
     currency: string;
     label: string;
     sharedSince: string | null;
+    kind: SyncExportData["accounts"][number]["kind"];
+    people: Array<{ householdId: string; memberId: string }>;
     ratePpm: number | null;
     spreadPpm: number | null;
     issuerName: string | null;
@@ -281,6 +283,8 @@ export async function buildExportDocument(
       currency: account.currency,
       label: account.label,
       sharedSince: account.sharedSince,
+      kind: account.kind,
+      people: account.people,
       ratePpm: account.ratePpm,
       spreadPpm: account.spreadPpm,
       issuerName: account.issuerName,

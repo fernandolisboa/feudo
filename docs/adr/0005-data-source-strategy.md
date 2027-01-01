@@ -214,3 +214,15 @@ This refines the table of the third amendment (migration `0048` and `sync`).
 
 - Two look-alikes whose balances differ by about the yield of the days between their reads can still be paired with each other's copy. The question shows both balances.
 - A connection that only held copies when the run started stays outside the outcome even if an earlier read in the same run made one of them count. Its failure still shows on the page.
+
+## Amendment 2027-01-01 (#230): a shared account says its kind and whose it is
+
+- The label stays `individual | shared`. `bank_account.shared_kind` (`joint` or `shared`, null reads as joint) says which kind; no value was added to the existing enum, which Postgres refuses to use in the transaction that adds it.
+- `bank_account_person` (household-scoped: account, household, member) holds the people picked. The connection's owner is never stored. A row counts only while the account is in that household, and goes with the membership, the account or the household. Who an account belongs to is resolved in one place (`resolveAccountPeople`, `packages/core`): owner, picked members, owners of copies left out as it.
+- Kind and people follow the counted copy in `bank_account_carry_choices`, with the same signature. A destination that ends up shared gets the source's people and the source's owner, minus its own owner: replacing its picks when only the source was counting, adding to them otherwise. One that ends up individual keeps none. The member rows are locked for key share before any person row is touched, so one departure, which holds its member row and then deletes that member's person rows, only makes a carry wait.
+- Accepted: two members who picked each other, both with copies held out, leaving at once can still deadlock. Postgres aborts one of the two and trying again works; the locking is not changed for it.
+- When a returning account takes the place of a counted copy that is shared, what it had picked in that household is dropped before anything is carried, so nobody unpicked in the meantime comes back. A counted copy that is individual clears nothing.
+- Saving a pooled account keeps the stored row of whoever holds a copy left out, whom the dialog cannot untick.
+- A deleted connection is gone before its accounts' triggers run, so `bank_connection_deleted_trigger` first puts its owner among the people of the accounts that have a copy to hand over to.
+- "Contar como outra conta" does not take back the people carried to the counted copy; the owner edits them.
+- Migration `0049_account_people.sql` is additive; the previous release ignores the column and the table.

@@ -16,7 +16,10 @@ vi.mock("@/modules/households", () => ({
   listHouseholds: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("./repository", () => ({
-  createHouseholdAccountsRepository: () => ({ list: listAccountsMock }),
+  createHouseholdAccountsRepository: () => ({
+    list: listAccountsMock,
+    listMembers: vi.fn().mockResolvedValue([]),
+  }),
   createSyncUserRepository: () => ({
     listConnections: vi.fn().mockResolvedValue([]),
     listOwnedAccounts: vi.fn().mockResolvedValue([]),
