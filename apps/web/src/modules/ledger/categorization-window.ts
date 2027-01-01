@@ -2,10 +2,12 @@ import { cache } from "react";
 
 import {
   dashboardMonthRange,
+  earliestStart,
   firstCountedMonth,
   formatYearMonth,
   HOUSEHOLD_CURRENCY,
   partialStartMonth,
+  sharedStart,
   yearMonthOf,
   type KindContext,
   type YearMonth,
@@ -21,6 +23,7 @@ import { readHouseholdDashboardLines } from "./dashboard-lines";
 
 export type UncategorizedWindow = {
   sinceLabel: string;
+  startsDiffer: boolean;
   kinds: KindContext;
   rows: ResolvedLedgerRow[];
   history: ResolvedLedgerRow[];
@@ -41,7 +44,7 @@ function windowStartLabel(windowStart: YearMonth, analysisStart: string | null):
 // Scheduled rows are offered too, so this count can exceed the one in Visão
 // geral's notice. A foreign-currency row is in no number, so
 // counting it would claim an incompleteness that categorizing cannot fix.
-// The same goes for a row before the analysis start: only the categorized
+// The same goes for a row before its account's start: only the categorized
 // ones come back, as `history`, for suggestions to learn from.
 // Scope-only (no session) so analysis's category-suggestions service — which
 // only ever holds a HouseholdScope, never a full session — can read the same
@@ -55,14 +58,13 @@ export async function readCategorizationWindowForScope(
 ): Promise<UncategorizedWindow> {
   const settings = await getHouseholdSettings(scope, db);
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
-  const analysisStart = settings?.analysisStart ?? null;
   const month = yearMonthOf(now, timeZone);
-  const { kinds, rows, earlierRows } = await readHouseholdDashboardLines(db, scope, month, {
+  const { kinds, rows, earlierRows, starts } = await readHouseholdDashboardLines(db, scope, month, {
     timeZone,
-    analysisStart,
   });
   return {
-    sinceLabel: windowStartLabel(dashboardMonthRange(month).from, analysisStart),
+    sinceLabel: windowStartLabel(dashboardMonthRange(month).from, earliestStart(starts)),
+    startsDiffer: sharedStart(starts).differ,
     kinds,
     rows: rows.filter((row) => row.currency === HOUSEHOLD_CURRENCY),
     history: earlierRows.filter(

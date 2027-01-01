@@ -51,6 +51,19 @@ export {
   partialStartMonth,
 } from "./ledger/analysis-start";
 
+export type { AveragesBasis, CalculationStarts, SharedStart } from "./ledger/calculation-starts";
+export {
+  accountStart,
+  averagesBasis,
+  calculationStarts,
+  earliestStart,
+  peopleFingerprint,
+  reportedStart,
+  type ReportedStart,
+  sharedStart,
+  startsInMonth,
+} from "./ledger/calculation-starts";
+
 export type {
   HouseholdSubcategory,
   Kind,
@@ -143,6 +156,7 @@ export type { AverageCardSpend, CardSpendLine } from "./ledger/card-spend";
 export { averageCardSpend } from "./ledger/card-spend";
 
 export type {
+  AccountLine,
   AverageFixedCost,
   AverageFixedCostDetail,
   AverageFixedCostMonth,
@@ -175,7 +189,7 @@ export {
 export type { ReserveTarget } from "./reserve/target";
 export { computeReserveTarget, InvalidReserveMultipleError } from "./reserve/target";
 export type { ReserveTargetNoticeInput } from "./reserve/notice";
-export { shouldNotifyReserveTargetChange } from "./reserve/notice";
+export { reserveNoticeOutdated, shouldNotifyReserveTargetChange } from "./reserve/notice";
 
 export { FGC_LIMIT_PER_CONGLOMERATE, FGCOOP_LIMIT_PER_INSTITUTION } from "./institutions/fgc";
 

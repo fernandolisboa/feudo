@@ -56,6 +56,7 @@ function props(overrides: Partial<GuidedCategorizationProps>): GuidedCategorizat
   return {
     householdId: "household-1",
     sinceLabel: "abril de 2026",
+    startsDiffer: false,
     hasAccounts: true,
     aiPendingCount: 0,
     items: [item({})],

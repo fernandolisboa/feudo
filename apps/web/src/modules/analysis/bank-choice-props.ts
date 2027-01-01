@@ -1,4 +1,10 @@
-import { firstCompleteMonth, formatYearMonth } from "@feudo/core";
+import {
+  earliestStart,
+  firstCompleteMonth,
+  formatYearMonth,
+  reportedStart,
+  shiftYearMonth,
+} from "@feudo/core";
 
 import { recordFinancialDataAccess } from "@/modules/audit";
 import { getBankChoiceContext, type BankChoiceContext } from "@/modules/banking-intel";
@@ -91,10 +97,11 @@ async function choiceState(
   if (!context.hasAccounts) return { status: "no_accounts" };
   if (context.options.length === 0) return { status: "no_option" };
   if (!(await isAnalysisEnabled(session))) return { status: "analyst_off" };
-  if (clock.analysisStart !== null && !hasCompleteMonth(clock)) {
+  const earliest = earliestStart(clock.starts);
+  if (earliest !== null && !hasCompleteMonth(clock)) {
     return {
       status: "too_little_data",
-      fromMonthLabel: formatYearMonth(firstCompleteMonth(clock.analysisStart)),
+      fromMonthLabel: formatYearMonth(firstCompleteMonth(earliest)),
     };
   }
   const household = await householdContext(session);
@@ -134,7 +141,7 @@ async function choiceState(
         optionIds,
         banksInUse: context.banksInUse.map((bank) => bank.id),
         facts: context.facts,
-        analysisStart: clock.analysisStart,
+        analysisStart: reportedStart(clock.starts, shiftYearMonth(clock.analysedMonth, 1)).start,
       },
     ),
     quota,

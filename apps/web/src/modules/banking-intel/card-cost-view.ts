@@ -1,10 +1,7 @@
 import {
   bankCostForHousehold,
-  firstCompleteMonth,
   formatMoney,
   formatYearMonth,
-  shiftYearMonth,
-  yearMonthOf,
   HOUSEHOLD_CURRENCY,
   type AverageCardSpend,
   type AverageIncome,
@@ -63,10 +60,7 @@ export async function loadHouseholdFigures(
     getHouseholdAverages(db, scope, clock),
     getHouseholdBalances(scope, db),
   ]);
-  const lastClosedMonth = shiftYearMonth(yearMonthOf(clock.now, clock.timeZone), -1);
-  const hasCompleteMonth =
-    clock.analysisStart === null || firstCompleteMonth(clock.analysisStart) <= lastClosedMonth;
-  return { ...averages, ...balances, hasCompleteMonth };
+  return { ...averages, ...balances };
 }
 
 export function money(amountCentavos: number): string {
@@ -209,12 +203,23 @@ export function monthSpanLabel(months: readonly YearMonth[]): string {
   });
 }
 
+export function markPreviousGroup(
+  text: string,
+  average: { previousGroup: boolean } | null,
+): string {
+  return average?.previousGroup ? interpolate(t.cardCost.previousGroup, "{meta}", text) : text;
+}
+
+export function averageSpanLabel(average: AverageIncome): string {
+  return markPreviousGroup(monthSpanLabel(average.monthsUsed), average);
+}
+
 export function spendTile(spend: AverageCardSpend | null, hasCompleteMonth: boolean): StatTileView {
   const none = hasCompleteMonth ? t.cardCost.spend.noSpend : t.cardCost.spend.noMonth;
   return {
     label: t.cardCost.spend.label,
     value: spend === null ? t.cardCost.unknown : money(spend.averageCentavos),
-    meta: spend === null ? none : monthSpanLabel(spend.monthsUsed),
+    meta: spend === null ? none : averageSpanLabel(spend),
   };
 }
 

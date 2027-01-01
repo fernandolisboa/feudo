@@ -27,6 +27,7 @@ export type ReserveTargetRecordRow = {
   targetCentavos: number;
   currency: string;
   analysisStart: string | null;
+  analysisPeopleHash: string | null;
   createdAt: Date;
 };
 
@@ -39,6 +40,7 @@ export type NewReserveTargetRecord = {
   targetCentavos: number;
   currency: string;
   analysisStart: string | null;
+  analysisPeopleHash: string | null;
 };
 
 const reserveTargetRecordColumns = {
@@ -51,6 +53,7 @@ const reserveTargetRecordColumns = {
   targetCentavos: reserveTargetRecord.targetCentavos,
   currency: reserveTargetRecord.currency,
   analysisStart: reserveTargetRecord.analysisStart,
+  analysisPeopleHash: reserveTargetRecord.analysisPeopleHash,
   createdAt: reserveTargetRecord.createdAt,
 };
 

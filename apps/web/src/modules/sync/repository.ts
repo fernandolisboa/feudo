@@ -22,9 +22,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 
 import {
-  accountKind,
   MAX_REPLACEMENT_DATE_GAP_DAYS,
-  resolveAccountPeople,
   shiftIsoDate,
   type AccountKind,
   type ReconnectedAccount,
@@ -35,6 +33,7 @@ import {
 
 import { member, organization, user } from "@/modules/auth/schema";
 import { householdIsNotPendingDeletion, lockMembershipScope } from "@/modules/households";
+import { readAccountPeople } from "@/modules/ledger";
 
 import {
   bankAccount,
@@ -1987,7 +1986,7 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
     },
 
     async list(db: Database): Promise<HouseholdAccount[]> {
-      const [rows, picked, heldCopies] = await Promise.all([
+      const [rows, accountPeople] = await Promise.all([
         db
           .select({
             id: bankAccount.id,
@@ -2000,7 +1999,6 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
             currency: bankAccount.currency,
             label: bankAccount.label,
             sharedSince: bankAccount.sharedSince,
-            sharedKind: bankAccount.sharedKind,
             ratePpm: bankAccount.ratePpm,
             rateType: bankAccount.rateType,
             dueDate: bankAccount.dueDate,
@@ -2022,74 +2020,15 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
             bankAccount.type,
             bankAccount.name,
           ),
-        db
-          .select({
-            accountId: bankAccountPerson.accountId,
-            memberId: member.id,
-            userId: member.userId,
-            name: user.name,
-          })
-          .from(bankAccountPerson)
-          .innerJoin(
-            bankAccount,
-            and(
-              eq(bankAccount.id, bankAccountPerson.accountId),
-              eq(bankAccount.householdId, bankAccountPerson.householdId),
-            ),
-          )
-          .innerJoin(
-            member,
-            and(
-              eq(member.id, bankAccountPerson.memberId),
-              eq(member.organizationId, bankAccountPerson.householdId),
-            ),
-          )
-          .innerJoin(user, eq(user.id, member.userId))
-          .where(eq(bankAccountPerson.householdId, scope.householdId)),
-        db
-          .select({
-            accountId: bankAccount.sameAsAccountId,
-            userId: member.userId,
-            name: user.name,
-          })
-          .from(bankAccount)
-          .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
-          .innerJoin(
-            member,
-            and(
-              eq(member.userId, bankConnection.userId),
-              eq(member.organizationId, bankAccount.heldOutHouseholdId),
-            ),
-          )
-          .innerJoin(user, eq(user.id, member.userId))
-          .where(eq(bankAccount.heldOutHouseholdId, scope.householdId)),
+        readAccountPeople(db, scope),
       ]);
+      const peopleByAccount = new Map(accountPeople.map((each) => [each.accountId, each]));
 
-      return rows.map(({ sharedKind, ...account }) => {
-        const own = picked.filter((person) => person.accountId === account.id);
-        const copies = heldCopies.filter((copy) => copy.accountId === account.id);
-        const names = new Map(
-          [...own, ...copies].map((person) => [person.userId, person.name] as const),
-        ).set(account.connectedByUserId, account.connectedByName);
-        const kind = accountKind(account.label, sharedKind);
-        const nameOf = (userId: string) => names.get(userId) ?? "";
-        const [ownerId, ...others] = resolveAccountPeople({
-          kind,
-          ownerId: account.connectedByUserId,
-          pickedIds: own.map((person) => person.userId),
-          copyOwnerIds: copies.map((copy) => copy.userId),
-        });
-        others.sort((a, b) => nameOf(a).localeCompare(nameOf(b), "pt-BR") || a.localeCompare(b));
-        return {
-          ...account,
-          kind,
-          people: [ownerId, ...others].map((userId) => ({
-            userId,
-            name: nameOf(userId),
-          })),
-          pickedMemberIds: kind === "individual" ? [] : own.map((person) => person.memberId),
-          heldCopyOwnerIds: copies.map((copy) => copy.userId),
-        };
+      return rows.flatMap((account) => {
+        const own = peopleByAccount.get(account.id);
+        if (!own) return [];
+        const { kind, people, pickedMemberIds, heldCopyOwnerIds } = own;
+        return [{ ...account, kind, people, pickedMemberIds, heldCopyOwnerIds }];
       });
     },
 

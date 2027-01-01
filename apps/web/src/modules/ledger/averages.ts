@@ -1,8 +1,9 @@
 import {
   averageCardSpend,
   averageIncome,
-  firstCompleteMonth,
+  averagesBasis,
   lastClosedMonth,
+  shiftYearMonth,
   type ArcaSummaryIncomeLine,
   type AverageCardSpend,
   type AverageIncome,
@@ -11,6 +12,7 @@ import {
 import type { HouseholdScope } from "@/modules/households";
 import type { Database } from "@/platform/db/client";
 
+import type { HouseholdStarts } from "./calculation-starts";
 import {
   readHouseholdDashboardLines,
   toDashboardLine,
@@ -23,44 +25,46 @@ export type AveragesClock = DashboardReadSettings & { now: Date };
 export type HouseholdAverages = {
   income: AverageIncome | null;
   cardSpend: AverageCardSpend | null;
+  hasCompleteMonth: boolean;
 };
 
 export async function getHouseholdAverages(
   db: Database,
   scope: HouseholdScope,
-  { now, timeZone, analysisStart }: AveragesClock,
+  { now, timeZone }: AveragesClock,
 ): Promise<HouseholdAverages> {
   const month = lastClosedMonth(now, timeZone);
-  const { kinds, rows, lines } = await readHouseholdDashboardLines(db, scope, month, {
+  const { kinds, rows, lines, starts } = await readHouseholdDashboardLines(db, scope, month, {
     timeZone,
-    analysisStart,
   });
-  const firstMonth = analysisStart === null ? null : firstCompleteMonth(analysisStart);
   // A confirmed link joins two transactions of one account, so dropping every
   // offset-linked card row drops both legs, even one outside the window.
   const cardRows = rows.filter(
     (row) => row.accountType === "credit_card" && row.link?.kind !== "offset",
   );
   return {
-    income: averageIncome({ month, firstMonth, lines }),
-    cardSpend: averageCardSpend({ month, firstMonth, lines: toDashboardLines(cardRows, kinds) }),
+    income: averageIncome({ month, starts, lines }),
+    cardSpend: averageCardSpend({ month, starts, lines: toDashboardLines(cardRows, kinds) }),
+    hasCompleteMonth: averagesBasis(starts, shiftYearMonth(month, 1)) !== null,
   };
 }
 
 export async function getHouseholdIncomeLines(
   db: Database,
   scope: HouseholdScope,
-  { now, timeZone, analysisStart }: AveragesClock,
-): Promise<ArcaSummaryIncomeLine[]> {
-  const { kinds, rows } = await readHouseholdDashboardLines(
+  { now, timeZone }: AveragesClock,
+): Promise<{ lines: ArcaSummaryIncomeLine[]; starts: HouseholdStarts }> {
+  const { kinds, rows, starts } = await readHouseholdDashboardLines(
     db,
     scope,
     lastClosedMonth(now, timeZone),
-    { timeZone, analysisStart },
+    { timeZone },
   );
-  return rows.map((row) => ({
-    ...toDashboardLine(row, kinds),
-    accountId: row.accountId,
-    subcategory: row.categorization?.subcategory ?? null,
-  }));
+  return {
+    lines: rows.map((row) => ({
+      ...toDashboardLine(row, kinds),
+      subcategory: row.categorization?.subcategory ?? null,
+    })),
+    starts,
+  };
 }

@@ -50,6 +50,13 @@ const en = {
       save: "Save",
       clear: "Count everything",
       saved: "Start of calculations saved.",
+      followersSince: "Whoever follows the household counts from {date}",
+      followersEverything: "Whoever follows the household counts everything",
+      followsHousehold: "Follows the household",
+    },
+    memberStartDialog: {
+      title: "Start of calculations for {name}",
+      cancel: "Cancel",
     },
     inviteAction: "Invite",
     inviteDialog: {
@@ -68,6 +75,7 @@ const en = {
       role: "Role",
       joined: "Since",
       expires: "Expires",
+      calculationsFrom: "Calculations from",
       actions: "Actions",
     },
     roles: {
@@ -83,6 +91,8 @@ const en = {
       transferTo: "Transfer responsibility to {name}",
       cancelInvite: "Cancel invite",
       resendInvite: "Resend invite",
+      setStart: "Set start of calculations",
+      followHousehold: "Go back to the household's date",
     },
     deliveryFailed: "Email not sent",
     removeDialog: {
@@ -236,6 +246,13 @@ const ptBR = {
       save: "Salvar",
       clear: "Contar tudo",
       saved: "Início dos cálculos salvo.",
+      followersSince: "Quem segue a casa conta a partir de {date}",
+      followersEverything: "Quem segue a casa conta tudo",
+      followsHousehold: "Segue a casa",
+    },
+    memberStartDialog: {
+      title: "Início dos cálculos de {name}",
+      cancel: "Cancelar",
     },
     inviteAction: "Convidar",
     inviteDialog: {
@@ -254,6 +271,7 @@ const ptBR = {
       role: "Papel",
       joined: "Desde",
       expires: "Expira em",
+      calculationsFrom: "Cálculos desde",
       actions: "Ações",
     },
     roles: {
@@ -269,6 +287,8 @@ const ptBR = {
       transferTo: "Transferir responsabilidade para {name}",
       cancelInvite: "Cancelar convite",
       resendInvite: "Reenviar convite",
+      setStart: "Definir início dos cálculos",
+      followHousehold: "Voltar à data da casa",
     },
     deliveryFailed: "E-mail não enviado",
     removeDialog: {

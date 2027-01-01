@@ -27,11 +27,14 @@ one; since ADR-0016 the person can instead authorize Arca to read the same summa
 - **Whose.** The accounts the person connected that are assigned to the active household.
 - **Income rules.** All deterministic, in `packages/core`:
   - The whole household's ledger is read the way every other figure reads it, so internal transfers
-    and links are resolved over everyone's accounts and the analysis start applies. Only then are
+    and links are resolved over everyone's accounts and the calculation starts apply (ADR-0003,
+    2027-01-01), with the months of the averages' basis. Only then are
     the rows on the person's own accounts kept, closed and card accounts included, since their past
     income was real.
   - The window is the income average's (up to six complete months, from the first in which the
     person's own accounts have income), and every category divides by those same months.
+  - While the basis is still the previous group (ADR-0003, 2027-01-01), a newcomer's accounts are not
+    in it, so their summary carries positions and no incomes.
   - A category is netted: a reversal debit subtracts. One left at zero or below is omitted, so the
     entries add up to the person's average income apart from rounding, except when a whole category
     nets negative (a debit filed by hand under an income subcategory with no credits to offset):

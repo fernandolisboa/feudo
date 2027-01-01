@@ -1,3 +1,4 @@
+import { isCounted } from "../analysis-start";
 import { businessDaysBetween } from "./business-days";
 import { calendarDaysBetween, padDayRange, shiftIsoDate, type IsoDateRange } from "../year-month";
 import type { TransactionDirection } from "../categories/taxonomy";
@@ -100,11 +101,36 @@ function evaluateEvidence(
   return { rejected, confirmed };
 }
 
+export type PairingStarts = {
+  startOf: (accountId: string) => string | null;
+  markedIds: ReadonlySet<string>;
+};
+
+const EVERYTHING_COUNTS: PairingStarts = { startOf: () => null, markedIds: new Set() };
+
+// Between accounts that started on different days, money is only a transfer
+// once both sides count: before that it is spending or income for one of them.
+// A member's mark says otherwise.
+function heldBackByStarts(
+  debit: PairableTransaction,
+  credit: PairableTransaction,
+  { startOf, markedIds }: PairingStarts,
+): boolean {
+  if (markedIds.has(debit.id) || markedIds.has(credit.id)) return false;
+  const debitStart = startOf(debit.accountId);
+  const creditStart = startOf(credit.accountId);
+  return (
+    debitStart !== creditStart &&
+    isCounted(debit.date, debitStart) !== isCounted(credit.date, creditStart)
+  );
+}
+
 function candidateEdge(
   debit: PairableTransaction,
   credit: PairableTransaction,
   holderDocumentHashes: ReadonlySet<string>,
   confirmedOnlyIds: ReadonlySet<string>,
+  starts: PairingStarts,
 ): CandidateEdge | null {
   if (debit.accountId === credit.accountId) return null;
   if (debit.currency !== credit.currency) return null;
@@ -115,6 +141,7 @@ function candidateEdge(
 
   const businessDays = businessDaysBetween(debit.date, credit.date);
   if (businessDays > MAX_TRANSFER_BUSINESS_DAYS) return null;
+  if (heldBackByStarts(debit, credit, starts)) return null;
 
   const evidence = evaluateEvidence(debit, credit, holderDocumentHashes);
   if (evidence.rejected) return null;
@@ -168,6 +195,7 @@ export function pairInternalTransfers(
   transactions: readonly PairableTransaction[],
   holderDocumentHashes: ReadonlySet<string>,
   confirmedOnlyIds: ReadonlySet<string> = new Set(),
+  starts: PairingStarts = EVERYTHING_COUNTS,
 ): TransferPair[] {
   const debits = transactions.filter((transaction) => transaction.type === "debit");
   const credits = transactions.filter((transaction) => transaction.type === "credit");
@@ -178,7 +206,7 @@ export function pairInternalTransfers(
     const key = magnitudeBucketKey(debit.currency, debit.amountCentavos);
     const candidates = creditBuckets.get(key) ?? [];
     for (const credit of candidates) {
-      const edge = candidateEdge(debit, credit, holderDocumentHashes, confirmedOnlyIds);
+      const edge = candidateEdge(debit, credit, holderDocumentHashes, confirmedOnlyIds, starts);
       if (edge !== null) edges.push(edge);
     }
   }
@@ -195,4 +223,29 @@ export function pairInternalTransfers(
   }
 
   return pairs.sort((a, b) => (a.debitId < b.debitId ? -1 : a.debitId > b.debitId ? 1 : 0));
+}
+
+// The counting legs left without the pair they would have had if every account
+// had started on the same day.
+export function legsHeldBackByStarts(
+  transactions: readonly PairableTransaction[],
+  holderDocumentHashes: ReadonlySet<string>,
+  confirmedOnlyIds: ReadonlySet<string>,
+  starts: PairingStarts,
+  pairs: readonly TransferPair[],
+): Set<string> {
+  const paired = new Set(pairs.flatMap((pair) => [pair.debitId, pair.creditId]));
+  const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
+  const heldBack = new Set<string>();
+  for (const pair of pairInternalTransfers(transactions, holderDocumentHashes, confirmedOnlyIds)) {
+    const debit = byId.get(pair.debitId);
+    const credit = byId.get(pair.creditId);
+    if (!debit || !credit || !heldBackByStarts(debit, credit, starts)) continue;
+    for (const leg of [debit, credit]) {
+      if (!paired.has(leg.id) && isCounted(leg.date, starts.startOf(leg.accountId))) {
+        heldBack.add(leg.id);
+      }
+    }
+  }
+  return heldBack;
 }

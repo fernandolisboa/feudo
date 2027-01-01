@@ -78,10 +78,7 @@ async function buildCategoriesPageProps(
     from: yearMonthDayRange(months[0] ?? currentMonth).from,
     to: yearMonthDayRange(months[months.length - 1] ?? currentMonth).to,
   };
-  const { kinds, rules, rows } = await readHouseholdLedger(db, scope, range, null, {
-    timeZone,
-    analysisStart: settings?.analysisStart ?? null,
-  });
+  const { kinds, rules, rows } = await readHouseholdLedger(db, scope, range, null, { timeZone });
   const taxonomy = buildTaxonomyView(kinds);
   const dismissed = new Set(
     (await createCategorizationRepository(scope).listFixedSuggestionDismissals(db)).map(

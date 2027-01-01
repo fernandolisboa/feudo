@@ -28,6 +28,7 @@ import { getGuidedCategorizationProps } from "./guided-categorization";
 import { getLinkSuggestionsProps } from "./link-suggestions-page-props";
 import { getTransactionsPageProps } from "./page-props";
 
+import { householdStarts } from "./test/household-starts";
 const SESSION = { userId: "user-1", householdId: "household-1" } as Parameters<
   typeof getTransactionsPageProps
 >[0];
@@ -77,6 +78,7 @@ describe("a card purchase, stored positive with type debit, reads as money out",
       rules: [],
       rows: [purchase, reversal],
       padded: [purchase, reversal],
+      starts: householdStarts(),
     });
 
     const props = await getTransactionsPageProps(SESSION, {}, NOW);
@@ -92,6 +94,7 @@ describe("a card purchase, stored positive with type debit, reads as money out",
   it("on Categorizar", async () => {
     readCategorizationWindowMock.mockResolvedValue({
       sinceLabel: "abril de 2026",
+      startsDiffer: false,
       kinds: KINDS,
       rows: [cardPurchase()],
       history: [],

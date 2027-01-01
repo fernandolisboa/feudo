@@ -180,7 +180,7 @@ describe("getBankChoiceContext", () => {
 
   it("says there is no complete month instead of an average, and that the card cost is unknown", async () => {
     settingsMock.mockResolvedValue({ timeZone: "America/Sao_Paulo", analysisStart: "2026-12-01" });
-    averagesMock.mockResolvedValue({ income: null, cardSpend: null });
+    averagesMock.mockResolvedValue({ income: null, cardSpend: null, hasCompleteMonth: false });
 
     const { value, result } = await context();
 
@@ -196,7 +196,7 @@ describe("getBankChoiceContext", () => {
   });
 
   it("says the complete months had no card spend and no income", async () => {
-    averagesMock.mockResolvedValue({ income: null, cardSpend: null });
+    averagesMock.mockResolvedValue({ income: null, cardSpend: null, hasCompleteMonth: true });
 
     const { value, result } = await context();
 

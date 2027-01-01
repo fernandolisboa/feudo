@@ -19,7 +19,10 @@ import {
   getHouseholdDeletionNotices,
   getPeoplePageProps,
 } from "./page-props";
-import { createHouseholdSettingsRepository } from "./repository";
+import {
+  createHouseholdSettingsRepository,
+  createMemberAnalysisStartRepository,
+} from "./repository";
 import { scopeForNewHousehold } from "./scope";
 import { createHousehold } from "./service";
 
@@ -58,6 +61,8 @@ describe("getPeoplePageProps (integration)", () => {
       expect(props.householdName).toBe("Casa Azul");
       expect(props.restorableUntil).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
       expect(props).not.toHaveProperty("analysisStart");
+      expect(props.ownStarts).toEqual({});
+      expect(props.todayIso).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
   });
 });
@@ -84,6 +89,27 @@ describe("getAnalysisStartProps (integration)", () => {
         householdId: householdB,
         analysisStart: null,
       });
+    });
+  });
+});
+
+describe("calculation starts on the Pessoas page (integration)", () => {
+  it("lists each member's own date and tells the household section someone has one", async () => {
+    await withTwoUsers(async ({ db, userB, householdA, userA }) => {
+      const biaMembership = await joinHousehold(db, userB.id, householdA, "member");
+      expect(await getAnalysisStartProps(userA.session)).toMatchObject({ hasOwnStarts: false });
+
+      await createMemberAnalysisStartRepository(scopeForNewHousehold(householdA)).set(
+        db,
+        biaMembership,
+        "2026-03-10",
+      );
+
+      expect(await getAnalysisStartProps(userA.session)).toMatchObject({
+        analysisStart: null,
+        hasOwnStarts: true,
+      });
+      expect(await getAnalysisStartProps(userB.session)).toMatchObject({ hasOwnStarts: false });
     });
   });
 });

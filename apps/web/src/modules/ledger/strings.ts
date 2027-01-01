@@ -292,6 +292,10 @@ const en = {
     transfersMany: "{count} transfer transactions left out of the totals",
     beforeStartOne: "1 transaction before {date} does not count in the totals",
     beforeStartMany: "{count} transactions before {date} do not count in the totals",
+    beforeAccountStartOne:
+      "1 transaction from before its account starts counting does not count in the totals",
+    beforeAccountStartMany:
+      "{count} transactions from before their accounts start counting do not count in the totals",
     scheduledOne: "1 scheduled transaction does not count in the totals yet",
     scheduledMany: "{count} scheduled transactions do not count in the totals yet",
   },
@@ -493,6 +497,8 @@ const en = {
     },
     inProgressSuffix: "so far",
     partialStart: "Counting from {date}.",
+    personStarts: "{names} counts from {date}",
+    peopleStart: "{names} count from {date}",
     otherCurrencyNotice:
       "Accounts in another currency stay out of these numbers; see them in Transactions.",
     uncategorized: {
@@ -521,6 +527,7 @@ const en = {
       averageFixedCostEstimate: "estimate based on: {months}",
       averageFixedCostNoHistory: "No fixed-cost history yet.",
       averageFixedCostAwaiting: "Waiting for the first full month.",
+      averageFixedCostPreviousGroup: "{meta} · still the previous group's",
     },
     categorySpending: {
       title: "Spending by category",
@@ -550,6 +557,7 @@ const en = {
     analysisStart: "Start of calculations",
     analysisStartValue: "the numbers count from {date}",
     analysisStartPartial: "the numbers count from {date}; {month} counts only from that day",
+    analysisStartAverages: "the averages count from {date}",
     income: "Income in {month}",
     spending: "Spending in {month}",
     spendingSplit: "Fixed and variable spending in {month}",
@@ -569,6 +577,7 @@ const en = {
     overline: "Transactions · since {month}",
     title: {
       none: "Everything since {month} has a category",
+      noneStartsDiffer: "Everything that counts since {month} has a category",
       one: "1 transaction left to categorize",
       many: "{count} transactions left to categorize",
     },
@@ -619,6 +628,7 @@ const en = {
     review: "Review them now",
     reviewAgain: "Review them again",
     doneBody: "The household's numbers now include every transaction since {month}.",
+    doneBodyStartsDiffer: "The household's numbers now include every transaction that counts.",
     doneAction: "Go to Our bank",
     noAccountsTitle: "No bank connected yet",
     noAccountsBody: "Connect a bank to see your transactions here.",
@@ -758,6 +768,10 @@ const ptBR = {
     transfersMany: "{count} transações de transferência ficaram fora dos totais",
     beforeStartOne: "1 transação antes de {date} não entra nos totais",
     beforeStartMany: "{count} transações antes de {date} não entram nos totais",
+    beforeAccountStartOne:
+      "1 transação anterior ao início dos cálculos da conta não entra nos totais",
+    beforeAccountStartMany:
+      "{count} transações anteriores ao início dos cálculos de cada conta não entram nos totais",
     scheduledOne: "1 transação agendada ainda não entra nos totais",
     scheduledMany: "{count} transações agendadas ainda não entram nos totais",
   },
@@ -960,6 +974,8 @@ const ptBR = {
     },
     inProgressSuffix: "até agora",
     partialStart: "Contando a partir de {date}.",
+    personStarts: "{names} conta a partir de {date}",
+    peopleStart: "{names} contam a partir de {date}",
     otherCurrencyNotice: "Contas em outra moeda ficam fora desses números; veja-as em Transações.",
     uncategorized: {
       one: "1 transação de {month} ainda está sem categoria ({amount}). Ela fica fora destes números.",
@@ -987,6 +1003,7 @@ const ptBR = {
       averageFixedCostEstimate: "estimativa com base em: {months}",
       averageFixedCostNoHistory: "Ainda sem histórico de custo fixo.",
       averageFixedCostAwaiting: "Aguarda o primeiro mês completo.",
+      averageFixedCostPreviousGroup: "{meta} · ainda do grupo anterior",
     },
     categorySpending: {
       title: "Gastos por categoria",
@@ -1017,6 +1034,7 @@ const ptBR = {
     analysisStartValue: "os números contam a partir de {date}",
     analysisStartPartial:
       "os números contam a partir de {date}; {month} conta só a partir desse dia",
+    analysisStartAverages: "as médias contam a partir de {date}",
     income: "Renda em {month}",
     spending: "Gastos em {month}",
     spendingSplit: "Gastos fixos e variáveis em {month}",
@@ -1036,6 +1054,7 @@ const ptBR = {
     overline: "Transações · desde {month}",
     title: {
       none: "Tudo desde {month} já tem categoria",
+      noneStartsDiffer: "Tudo o que conta desde {month} já tem categoria",
       one: "Falta 1 transação para categorizar",
       many: "Faltam {count} transações para categorizar",
     },
@@ -1085,6 +1104,8 @@ const ptBR = {
     review: "Rever agora",
     reviewAgain: "Rever de novo",
     doneBody: "Os números da casa já contam todas as transações desde {month}.",
+    doneBodyStartsDiffer:
+      "Os números da casa já contam todas as transações que entram nos cálculos.",
     doneAction: "Ver Nosso banco",
     noAccountsTitle: "Nenhum banco conectado ainda",
     noAccountsBody: "Conecte um banco para ver suas transações aqui.",

@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { averageIncome } from "../ledger/dashboard";
+import { calculationStarts } from "../ledger/calculation-starts";
 import { parseYearMonth } from "../ledger/year-month";
 import { buildArcaSummary, type ArcaSummaryAccount, type ArcaSummaryIncomeLine } from "./build";
 import { ARCA_INCOME_CATEGORIES, arcaSummarySchema } from "./schema";
@@ -42,7 +43,7 @@ function build(lines: ArcaSummaryIncomeLine[]) {
     lines,
     now: NOW,
     timeZone: "America/Sao_Paulo",
-    analysisStart: null,
+    starts: calculationStarts({ householdStart: null, ownStarts: new Map(), accounts: [] }),
   });
 }
 
@@ -72,7 +73,7 @@ describe("buildArcaSummary (properties)", () => {
         const { incomes } = build(lines);
         const total = averageIncome({
           month: parseYearMonth("2026-11"),
-          firstMonth: null,
+          starts: calculationStarts({ householdStart: null, ownStarts: new Map(), accounts: [] }),
           lines,
         });
         const sum = incomes.reduce((acc, entry) => acc + entry.monthlyAverageMinor, 0);

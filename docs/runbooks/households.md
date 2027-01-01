@@ -10,8 +10,9 @@ zone and reserve multiple live here, ADR-0001). Its public surface is
   `InviteMemberDialog`, `MembersTable`, `PendingInvitationsTable`, `AcceptInvitationButton`.
 - Page-level data assembly (`page-props.ts`): `getPeoplePageProps` (members, viewer role, whether
   the viewer can manage the household, pending invitations, the household's time zone, id and
-  name, and until when a deletion could be undone, all in one call for `/configuracoes`),
-  `getAnalysisStartProps` (the calculation start, also on `/configuracoes`), `getOnboardingInvites` (`/comecar`'s "Tenho um convite" tab) and
+  name, until when a deletion could be undone, each member's own calculation start and today's
+  date, all in one call for `/configuracoes`), `getAnalysisStartProps` (the household's calculation
+  start, also on `/configuracoes`), `getOnboardingInvites` (`/comecar`'s "Tenho um convite" tab) and
   `getInvitationPreview` (`/convite/[id]`, wrapping `membership.ts`'s own function of the same name
   with the request headers and database connection a Server Component page never threads through
   itself).
@@ -273,7 +274,12 @@ and "the last member leaving requests the household's deletion"):
   then clears the user's other sessions' stale `activeOrganizationId` itself (see "Active household
   resolution" above). Leaving unassigns the leaver's accounts in this household through the same
   `member_departure_trigger` as removal; a last member's accounts stay assigned until the purge.
-- **Screen's household** (2026-12-29): leave, invite, analysis start, household deletion and
+- **Calculation start per person** (2027-01-01, ADR-0003): a member follows the household's date
+  unless `member_analysis_start` has a row for them. The owner or an admin sets it, or goes back to
+  the household's, from the row menu on Configurações > Pessoas; a date after today in the
+  household's time zone and a member of another household are refused. The row goes with the member
+  row, so leaving, removal and deletion need no step of their own.
+- **Screen's household** (2026-12-29): leave, invite, calculation starts, household deletion and
   (2026-12-30) remove, change role, transfer ownership, cancel and resend invite receive the
   household id the screen was rendered for and compare it with the session's. When
   they differ (switched in another tab, deleted, or the person removed from it), nothing happens and

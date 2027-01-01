@@ -1,13 +1,15 @@
 import {
   averageFixedCost,
+  averagesBasis,
   computeReserveCoverage,
   computeReserveTarget,
   DEFAULT_RESERVE_MULTIPLE,
-  firstCompleteMonth,
+  earliestStart,
   formatMoney,
   formatYearMonth,
   HOUSEHOLD_CURRENCY,
   localDateOf,
+  reserveNoticeOutdated,
   yearMonthOf,
   type AverageFixedCostMonth,
   type ReserveMarketRates,
@@ -25,7 +27,11 @@ import {
   type HouseholdScope,
   type HouseholdSession,
 } from "@/modules/households";
-import { householdHasAccounts, readHouseholdDashboardLines } from "@/modules/ledger";
+import {
+  householdHasAccounts,
+  readCalculationStarts,
+  readHouseholdDashboardLines,
+} from "@/modules/ledger";
 import { getLatestIndicators, type LatestIndicators } from "@/modules/market-data";
 
 import { formatIsoDate } from "@/lib/format-date";
@@ -43,6 +49,7 @@ import {
   type ReserveCoverageView,
   type ReservePositionView,
 } from "./placement-views";
+import { peopleHash } from "./people-hash";
 import {
   createReserveMarkRepository,
   createReserveTargetNoticeRepository,
@@ -108,6 +115,17 @@ function targetTile(target: ReserveTarget): StatTileView {
 function averageFixedCostTile(
   target: ReserveTarget,
   monthsUsed: readonly YearMonth[],
+  previousGroup: boolean,
+): StatTileView {
+  const tile = averageOverMonthsTile(target, monthsUsed);
+  return previousGroup && tile.meta !== null
+    ? { ...tile, meta: interpolate(t.tiles.averageFixedCostPreviousGroup, "{meta}", tile.meta) }
+    : tile;
+}
+
+function averageOverMonthsTile(
+  target: ReserveTarget,
+  monthsUsed: readonly YearMonth[],
 ): StatTileView {
   const value = formatMoney({
     amountCentavos: target.averageFixedCostCentavos,
@@ -159,18 +177,28 @@ function headlineFor(target: ReserveTarget): string {
     : interpolate(t.headline.target, "{amount}", amount);
 }
 
+// A notice computed from another basis than today's no longer says anything.
 async function noticeView(
   scope: HouseholdScope,
   db: Database,
-  analysisStart: string | null,
+  month: YearMonth,
 ): Promise<ReserveNoticeView | null> {
   const notice = await createReserveTargetNoticeRepository(scope).getUndismissed(db);
   if (!notice) return null;
-  const record = await createReserveTargetRecordRepository(scope).getByMonth(
-    db,
-    notice.closedMonth,
-  );
-  if (!record || record.analysisStart !== analysisStart) return null;
+  const [record, starts] = await Promise.all([
+    createReserveTargetRecordRepository(scope).getByMonth(db, notice.closedMonth),
+    readCalculationStarts(db, scope),
+  ]);
+  if (!record) return null;
+  const basis = averagesBasis(starts, month);
+  const outdated = reserveNoticeOutdated({
+    previousAnalysisStart: record.analysisStart,
+    currentAnalysisStart: basis ? basis.start : starts.householdStart,
+    previousPeopleHash: record.analysisPeopleHash,
+    currentPeopleHash: peopleHash(starts),
+    hasOwnStarts: starts.hasOwnStarts,
+  });
+  if (outdated) return null;
   return {
     id: notice.id,
     message: interpolateAll(t.notice.message, {
@@ -192,11 +220,13 @@ export type ReserveNoticeBannerProps = { message: string } | null;
 // ledger, never ledger -> reserve.
 export async function getReserveNoticeBannerProps(
   session: HouseholdSession,
+  now: Date = new Date(),
 ): Promise<ReserveNoticeBannerProps> {
   const db = getDb();
   const scope = householdScope(session);
   const settings = await getHouseholdSettings(scope, db);
-  const notice = await noticeView(scope, db, settings?.analysisStart ?? null);
+  const month = yearMonthOf(now, settings?.timeZone ?? DEFAULT_TIME_ZONE);
+  const notice = await noticeView(scope, db, month);
   return notice ? { message: notice.message } : null;
 }
 
@@ -236,9 +266,8 @@ export async function buildReservePageProps(
   ]);
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
   const multiple = settings?.reserveMultiple ?? DEFAULT_RESERVE_MULTIPLE;
-  const analysisStart = settings?.analysisStart ?? null;
   const month = yearMonthOf(now, timeZone);
-  const notice = await noticeView(scope, db, analysisStart);
+  const notice = await noticeView(scope, db, month);
   const base = {
     householdId: scope.householdId,
     monthLabel: formatYearMonth(month),
@@ -264,8 +293,8 @@ export async function buildReservePageProps(
   }
 
   const marksRepository = createReserveMarkRepository(scope);
-  const [{ lines }, positionRows, holderEvidence, indicators] = await Promise.all([
-    readHouseholdDashboardLines(db, scope, month, { timeZone, analysisStart }),
+  const [{ lines, starts }, positionRows, holderEvidence, indicators] = await Promise.all([
+    readHouseholdDashboardLines(db, scope, month, { timeZone }),
     marksRepository.listPositions(db),
     marksRepository.listHolderEvidence(db),
     getLatestIndicators(db),
@@ -276,14 +305,13 @@ export async function buildReservePageProps(
     localDateOf(now, timeZone),
     holderEvidence,
   );
-  const detail = averageFixedCost({ month, lines, analysisStart });
+  const detail = averageFixedCost({ month, lines, starts });
   const monthlyFixedCosts = monthlyFixedCostRows(detail.months);
 
   if (detail.average === null) {
+    const earliest = earliestStart(starts);
     const awaitingSinceLabel =
-      analysisStart !== null && firstCompleteMonth(analysisStart) >= month
-        ? formatIsoDate(analysisStart)
-        : null;
+      detail.basis === null && earliest !== null ? formatIsoDate(earliest) : null;
     return {
       ...base,
       awaitingSinceLabel,
@@ -318,7 +346,11 @@ export async function buildReservePageProps(
     headline: headlineFor(target),
     tiles: {
       target: targetTile(target),
-      averageFixedCost: averageFixedCostTile(target, detail.average.monthsUsed),
+      averageFixedCost: averageFixedCostTile(
+        target,
+        detail.average.monthsUsed,
+        detail.basis?.previousGroup ?? false,
+      ),
       currentReserve: buildCurrentReserveTile(coverage, marks),
       coverage: buildCoverageTile(coverageView, marks),
     },

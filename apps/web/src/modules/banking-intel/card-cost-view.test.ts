@@ -77,6 +77,7 @@ function figures(
   spend: HouseholdFigures["cardSpend"] = {
     averageCentavos: 6_379_00,
     monthsUsed: ["2026-08", "2026-09", "2026-10", "2026-11"].map(parseYearMonth),
+    previousGroup: false,
   },
 ): HouseholdFigures {
   return {
@@ -179,10 +180,26 @@ describe("buildCardCostView", () => {
       figures({
         averageCentavos: 1,
         monthsUsed: ["2026-12", "2027-01"].map(parseYearMonth),
+        previousGroup: false,
       }),
     );
 
     expect(view.spendTile.meta).toBe("média de dezembro de 2026 a janeiro de 2027");
+  });
+
+  it("says when the average is still the previous group's", () => {
+    const view = buildCardCostView(
+      comparison,
+      figures({
+        averageCentavos: 1,
+        monthsUsed: ["2026-08", "2026-09"].map(parseYearMonth),
+        previousGroup: true,
+      }),
+    );
+
+    expect(view.spendTile.meta).toBe(
+      "média de agosto a setembro de 2026 · ainda do grupo anterior",
+    );
   });
 });
 

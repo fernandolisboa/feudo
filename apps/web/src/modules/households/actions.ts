@@ -22,7 +22,7 @@ import {
   transferOwnership,
   updateMemberRole,
 } from "./membership";
-import { setAnalysisStart } from "./analysis-start";
+import { setAnalysisStart, setMemberAnalysisStart } from "./analysis-start";
 import { requestHouseholdDeletion, restoreHousehold } from "./household-deletion";
 import { requireHouseholdSession } from "./require-household-session";
 import { createHousehold, switchHousehold } from "./service";
@@ -35,6 +35,7 @@ import {
   householdIdFormSchema,
   inviteMemberFormSchema,
   invitationIdFormSchema,
+  memberAnalysisStartFormSchema,
   memberIdFormSchema,
   switchHouseholdFormSchema,
   updateMemberRoleFormSchema,
@@ -467,6 +468,50 @@ export async function updateAnalysisStartAction(
       return { status: "success", message: t.casa.analysisStart.saved };
     case "future_date":
       return { status: "error", message: t.errors.invalidDate };
+    case "failed":
+      return { status: "error", message: t.errors.analysisStartFailed };
+  }
+}
+
+export async function updateMemberAnalysisStartAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = memberAnalysisStartFormSchema.safeParse({
+    memberId: formData.get("memberId"),
+    intent: formData.get("intent"),
+    analysisStart: formData.get("analysisStart"),
+  });
+  if (!parsed.success) {
+    return { status: "error", message: t.errors.invalidDate };
+  }
+
+  const session = await requireHouseholdSession();
+  const refusal = refuseStaleScreen(formData.get("householdId"), session);
+  if (refusal) {
+    return refusal;
+  }
+  const db = getDb();
+  if (!canManageHouseholdSettings(await getViewerRole(session, db))) {
+    return { status: "error", message: t.errors.notAllowed };
+  }
+
+  const outcome = await setMemberAnalysisStart(
+    householdScope(session),
+    parsed.data.memberId,
+    parsed.data.intent === "set" ? parsed.data.analysisStart : null,
+    db,
+    new Date(),
+  );
+
+  switch (outcome.status) {
+    case "ok":
+      revalidatePath(ROUTES.home, "layout");
+      return { status: "success", message: t.casa.analysisStart.saved };
+    case "future_date":
+      return { status: "error", message: t.errors.invalidDate };
+    case "not_member":
+      return { status: "error", message: t.errors.memberNotFound };
     case "failed":
       return { status: "error", message: t.errors.analysisStartFailed };
   }

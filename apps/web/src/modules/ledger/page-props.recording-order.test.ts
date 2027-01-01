@@ -19,6 +19,8 @@ vi.mock("./ledger-read", () => ({ readHouseholdLedger: readHouseholdLedgerMock }
 
 import { getTransactionsPageProps } from "./page-props";
 
+import { householdStarts } from "./test/household-starts";
+
 const SESSION = {
   userId: "user-1",
   householdId: "household-1",
@@ -58,6 +60,7 @@ describe("getTransactionsPageProps recording order (unit, #27)", () => {
         rules: [],
         rows: [],
         padded: [],
+        starts: householdStarts(),
       };
     });
     recordFinancialDataAccessMock.mockReset().mockImplementation(() => {

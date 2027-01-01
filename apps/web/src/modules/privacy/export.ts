@@ -47,6 +47,7 @@ export type ExportDocument = {
     role: string;
     joinedAt: string;
     deletionPending: boolean;
+    ownAnalysisStart: string | null;
   }>;
   providerCredentials: Array<{ provider: string; createdAt: string; lastValidatedAt: string }>;
   bankConnectionConsents: Array<{
@@ -247,6 +248,7 @@ export async function buildExportDocument(
       role: household.role,
       joinedAt: household.joinedAt.toISOString(),
       deletionPending: household.deletionPending,
+      ownAnalysisStart: household.ownAnalysisStart,
     })),
     providerCredentials: sync.providerCredentials.map((credential) => ({
       provider: credential.provider,

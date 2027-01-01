@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { calculationStarts } from "./calculation-starts";
 import { averageCardSpend, type CardSpendLine } from "./card-spend";
 import { parseYearMonth } from "./year-month";
 
@@ -11,6 +12,7 @@ function debit(
   extra: Partial<CardSpendLine> = {},
 ): CardSpendLine {
   return {
+    accountId: "card",
     month: month(yearMonth),
     type: "debit",
     amountCentavos,
@@ -32,7 +34,11 @@ function credit(
 function average(lines: CardSpendLine[], firstMonth: string | null = null) {
   return averageCardSpend({
     month: month("2026-11"),
-    firstMonth: firstMonth === null ? null : month(firstMonth),
+    starts: calculationStarts({
+      householdStart: firstMonth === null ? null : `${month(firstMonth)}-01`,
+      ownStarts: new Map(),
+      accounts: [],
+    }),
     lines,
   });
 }
@@ -42,6 +48,7 @@ describe("averageCardSpend", () => {
     expect(average([debit("2026-10", 100_00), debit("2026-11", 200_00)])).toEqual({
       averageCentavos: 150_00,
       monthsUsed: [month("2026-10"), month("2026-11")],
+      previousGroup: false,
     });
   });
 
@@ -49,6 +56,7 @@ describe("averageCardSpend", () => {
     expect(average([debit("2026-09", 90_00)])).toEqual({
       averageCentavos: 30_00,
       monthsUsed: [month("2026-09"), month("2026-10"), month("2026-11")],
+      previousGroup: false,
     });
   });
 
@@ -67,6 +75,7 @@ describe("averageCardSpend", () => {
     expect(average([debit("2026-09", 900_00), debit("2026-11", 100_00)], "2026-10")).toEqual({
       averageCentavos: 100_00,
       monthsUsed: [month("2026-11")],
+      previousGroup: false,
     });
   });
 

@@ -144,7 +144,7 @@ export function OverviewSummary({
   tiles,
   categorySpending,
   series,
-  partialStartLabel,
+  startNotice,
 }: OverviewPageProps) {
   if (!hasAccounts) {
     return (
@@ -162,10 +162,8 @@ export function OverviewSummary({
 
   return (
     <>
-      {partialStartLabel !== null ? (
-        <p className="text-muted-foreground mb-4 text-[13px] tabular-nums">
-          {interpolate(t.overview.partialStart, "{date}", partialStartLabel)}
-        </p>
+      {startNotice !== null ? (
+        <p className="text-muted-foreground mb-4 text-[13px] tabular-nums">{startNotice}</p>
       ) : null}
       {hasOtherCurrencyRows ? (
         <p className="text-muted-foreground mb-4 text-[13px]">{t.overview.otherCurrencyNotice}</p>

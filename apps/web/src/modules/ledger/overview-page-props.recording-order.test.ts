@@ -15,12 +15,17 @@ vi.mock("@/modules/households", () => ({
 vi.mock("./repository", () => ({
   createHouseholdLedgerRepository: () => ({ listAccounts: listAccountsMock }),
 }));
+vi.mock("./calculation-starts", () => ({
+  readCalculationStarts: () => Promise.resolve(householdStarts()),
+}));
 vi.mock("./dashboard-lines", () => ({
   readHouseholdDashboardLines: readHouseholdDashboardLinesMock,
   toDashboardLines: () => [],
 }));
 
 import { getOverviewPageProps } from "./overview-page-props";
+
+import { householdStarts } from "./test/household-starts";
 
 const SESSION = {
   userId: "user-1",

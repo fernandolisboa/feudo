@@ -17,6 +17,7 @@ import { DEFAULT_TIME_ZONE, getHouseholdSettings, householdScope } from "@/modul
 import type { PageSize } from "@/lib/page-size";
 
 import { DEFAULT_TRANSACTIONS_PAGE_SIZE, UNCATEGORIZED_FILTER } from "./href";
+import type { HouseholdStarts } from "./calculation-starts";
 import { readHouseholdLedger, type LedgerRow } from "./ledger-read";
 import { createHouseholdLedgerRepository, type LedgerAccount } from "./repository";
 import type { ResolvedLedgerRow } from "./resolve-ledger-rows";
@@ -27,7 +28,7 @@ export type FilteredTransactions = {
   month: YearMonth;
   range: IsoDateRange | null;
   todayIso: string;
-  analysisStart: string | null;
+  starts: HouseholdStarts;
   accounts: LedgerAccount[];
   selectedAccountId: string | null;
   uncategorizedOnly: boolean;
@@ -109,7 +110,6 @@ export async function readFilteredTransactions(
     repository.listAccounts(db),
   ]);
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
-  const analysisStart = settings?.analysisStart ?? null;
   const currentMonth = yearMonthOf(now, timeZone);
   const todayIso = localDateOf(now, timeZone);
   const range = params.de !== undefined ? resolveDateRange(params.de, params.ate, todayIso) : null;
@@ -133,9 +133,9 @@ export async function readFilteredTransactions(
     kinds,
     rows: monthRows,
     padded,
+    starts,
   } = await readHouseholdLedger(db, scope, range ?? yearMonthDayRange(month), selectedAccountId, {
     timeZone,
-    analysisStart,
   });
 
   const filteredRows = monthRows.filter(
@@ -153,7 +153,7 @@ export async function readFilteredTransactions(
     month,
     range,
     todayIso,
-    analysisStart,
+    starts,
     accounts,
     selectedAccountId,
     uncategorizedOnly,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { shouldNotifyReserveTargetChange } from "./notice";
+import { reserveNoticeOutdated, shouldNotifyReserveTargetChange } from "./notice";
 
 describe("shouldNotifyReserveTargetChange", () => {
   it("does not notify with no previous record", () => {
@@ -9,6 +9,9 @@ describe("shouldNotifyReserveTargetChange", () => {
         previousAverageFixedCostCentavos: null,
         previousAnalysisStart: null,
         currentAnalysisStart: null,
+        previousPeopleHash: null,
+        currentPeopleHash: "group",
+        hasOwnStarts: false,
         currentMultiple: 6,
         nextTargetCentavos: 600000,
       }),
@@ -23,6 +26,9 @@ describe("shouldNotifyReserveTargetChange", () => {
         previousAverageFixedCostCentavos: 100000,
         previousAnalysisStart: null,
         currentAnalysisStart: null,
+        previousPeopleHash: null,
+        currentPeopleHash: "group",
+        hasOwnStarts: false,
         currentMultiple: 6,
         nextTargetCentavos: 660001,
       }),
@@ -35,6 +41,9 @@ describe("shouldNotifyReserveTargetChange", () => {
         previousAverageFixedCostCentavos: 100000,
         previousAnalysisStart: null,
         currentAnalysisStart: null,
+        previousPeopleHash: null,
+        currentPeopleHash: "group",
+        hasOwnStarts: false,
         currentMultiple: 6,
         nextTargetCentavos: 660000,
       }).notify,
@@ -47,6 +56,9 @@ describe("shouldNotifyReserveTargetChange", () => {
         previousAverageFixedCostCentavos: 100000,
         previousAnalysisStart: null,
         currentAnalysisStart: null,
+        previousPeopleHash: null,
+        currentPeopleHash: "group",
+        hasOwnStarts: false,
         currentMultiple: 6,
         nextTargetCentavos: 659999,
       }).notify,
@@ -59,6 +71,9 @@ describe("shouldNotifyReserveTargetChange", () => {
         previousAverageFixedCostCentavos: 100000,
         previousAnalysisStart: null,
         currentAnalysisStart: null,
+        previousPeopleHash: null,
+        currentPeopleHash: "group",
+        hasOwnStarts: false,
         currentMultiple: 6,
         nextTargetCentavos: 540000,
       }).notify,
@@ -71,6 +86,9 @@ describe("shouldNotifyReserveTargetChange", () => {
         previousAverageFixedCostCentavos: 100000,
         previousAnalysisStart: null,
         currentAnalysisStart: null,
+        previousPeopleHash: null,
+        currentPeopleHash: "group",
+        hasOwnStarts: false,
         currentMultiple: 6,
         nextTargetCentavos: 539999,
       }).notify,
@@ -86,6 +104,9 @@ describe("shouldNotifyReserveTargetChange", () => {
         previousAverageFixedCostCentavos: 100000,
         previousAnalysisStart: null,
         currentAnalysisStart: null,
+        previousPeopleHash: null,
+        currentPeopleHash: "group",
+        hasOwnStarts: false,
         currentMultiple: 9,
         nextTargetCentavos: 900000,
       }).notify,
@@ -98,6 +119,9 @@ describe("shouldNotifyReserveTargetChange", () => {
         previousAverageFixedCostCentavos: 0,
         previousAnalysisStart: null,
         currentAnalysisStart: null,
+        previousPeopleHash: null,
+        currentPeopleHash: "group",
+        hasOwnStarts: false,
         currentMultiple: 6,
         nextTargetCentavos: 1,
       }).notify,
@@ -110,6 +134,9 @@ describe("shouldNotifyReserveTargetChange", () => {
         previousAverageFixedCostCentavos: 0,
         previousAnalysisStart: null,
         currentAnalysisStart: null,
+        previousPeopleHash: null,
+        currentPeopleHash: "group",
+        hasOwnStarts: false,
         currentMultiple: 6,
         nextTargetCentavos: 0,
       }).notify,
@@ -122,6 +149,9 @@ describe("shouldNotifyReserveTargetChange", () => {
         previousAverageFixedCostCentavos: -50000,
         previousAnalysisStart: null,
         currentAnalysisStart: null,
+        previousPeopleHash: null,
+        currentPeopleHash: "group",
+        hasOwnStarts: false,
         currentMultiple: 6,
         nextTargetCentavos: 0,
       }),
@@ -134,6 +164,9 @@ describe("shouldNotifyReserveTargetChange", () => {
         previousAverageFixedCostCentavos: -50000,
         previousAnalysisStart: null,
         currentAnalysisStart: null,
+        previousPeopleHash: null,
+        currentPeopleHash: "group",
+        hasOwnStarts: false,
         currentMultiple: 6,
         nextTargetCentavos: 600000,
       }).notify,
@@ -143,6 +176,9 @@ describe("shouldNotifyReserveTargetChange", () => {
   it("treats a previous record computed with another analysis start as no previous record", () => {
     const input = {
       previousAverageFixedCostCentavos: 100000,
+      previousPeopleHash: null,
+      currentPeopleHash: "group",
+      hasOwnStarts: false,
       currentMultiple: 6,
       nextTargetCentavos: 900000,
     };
@@ -164,9 +200,79 @@ describe("shouldNotifyReserveTargetChange", () => {
         previousAverageFixedCostCentavos: 100000,
         previousAnalysisStart: "2026-03-10",
         currentAnalysisStart: "2026-03-10",
+        previousPeopleHash: null,
+        currentPeopleHash: "group",
+        hasOwnStarts: false,
         currentMultiple: 6,
         nextTargetCentavos: 900000,
       }),
     ).toEqual({ notify: true, previousTargetCentavos: 600000 });
+  });
+
+  const moved = {
+    previousAverageFixedCostCentavos: 100000,
+    previousAnalysisStart: "2026-03-10",
+    currentAnalysisStart: "2026-03-10",
+    currentMultiple: 6,
+    nextTargetCentavos: 900000,
+  };
+
+  it("does not notify when a person entered, left or changed date since the previous record", () => {
+    expect(
+      shouldNotifyReserveTargetChange({
+        ...moved,
+        previousPeopleHash: "two-people",
+        currentPeopleHash: "three-people",
+        hasOwnStarts: false,
+      }),
+    ).toEqual({ notify: false, previousTargetCentavos: 0 });
+  });
+
+  it("compares two records of the same people", () => {
+    expect(
+      shouldNotifyReserveTargetChange({
+        ...moved,
+        previousPeopleHash: "three-people",
+        currentPeopleHash: "three-people",
+        hasOwnStarts: true,
+      }).notify,
+    ).toBe(true);
+  });
+
+  it("does not compare a record made before people were recorded once someone has a date", () => {
+    expect(
+      shouldNotifyReserveTargetChange({
+        ...moved,
+        previousPeopleHash: null,
+        currentPeopleHash: "three-people",
+        hasOwnStarts: true,
+      }).notify,
+    ).toBe(false);
+  });
+});
+
+describe("reserveNoticeOutdated", () => {
+  const raised = {
+    previousAnalysisStart: "2026-03-10",
+    currentAnalysisStart: "2026-03-10",
+    previousPeopleHash: "two-people",
+    currentPeopleHash: "three-people",
+    hasOwnStarts: false,
+  };
+
+  it("keeps a raised notice when only the people changed and nobody has an own date", () => {
+    expect(reserveNoticeOutdated(raised)).toBe(false);
+    expect(reserveNoticeOutdated({ ...raised, previousPeopleHash: null })).toBe(false);
+  });
+
+  it("hides it when the date of the averages moved", () => {
+    expect(reserveNoticeOutdated({ ...raised, currentAnalysisStart: "2026-04-01" })).toBe(true);
+  });
+
+  it("hides it when the people changed and someone has an own date", () => {
+    expect(reserveNoticeOutdated({ ...raised, hasOwnStarts: true })).toBe(true);
+    expect(
+      reserveNoticeOutdated({ ...raised, currentPeopleHash: "two-people", hasOwnStarts: true }),
+    ).toBe(false);
   });
 });

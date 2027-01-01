@@ -3,7 +3,7 @@ import {
   dashboardMonthRange,
   parseYearMonth,
   yearMonthDayRange,
-  type DashboardLine,
+  type AccountLine,
   type KindContext,
   type YearMonth,
 } from "@feudo/core";
@@ -11,6 +11,7 @@ import {
 import type { HouseholdScope } from "@/modules/households";
 import type { Database } from "@/platform/db/client";
 
+import type { HouseholdStarts } from "./calculation-starts";
 import { readHouseholdLedger } from "./ledger-read";
 import { createHouseholdLedgerRepository } from "./repository";
 import type { ResolvedLedgerRow } from "./resolve-ledger-rows";
@@ -19,8 +20,9 @@ function monthOfDate(date: string): YearMonth {
   return parseYearMonth(date.slice(0, 7));
 }
 
-export function toDashboardLine(row: ResolvedLedgerRow, kinds: KindContext): DashboardLine {
+export function toDashboardLine(row: ResolvedLedgerRow, kinds: KindContext): AccountLine {
   return {
+    accountId: row.accountId,
     month: monthOfDate(row.date),
     kind: row.kind,
     type: row.type,
@@ -33,21 +35,19 @@ export function toDashboardLine(row: ResolvedLedgerRow, kinds: KindContext): Das
 export function toDashboardLines(
   rows: readonly ResolvedLedgerRow[],
   kinds: KindContext,
-): DashboardLine[] {
+): AccountLine[] {
   return rows.map((row) => toDashboardLine(row, kinds));
 }
 
 export type HouseholdDashboardLines = {
   kinds: KindContext;
   rows: ResolvedLedgerRow[];
-  lines: DashboardLine[];
+  lines: AccountLine[];
   earlierRows: ResolvedLedgerRow[];
+  starts: HouseholdStarts;
 };
 
-export type DashboardReadSettings = {
-  timeZone: string;
-  analysisStart: string | null;
-};
+export type DashboardReadSettings = { timeZone: string };
 
 // The one read path behind every household-currency calculation keyed off
 // packages/core's dashboardMonthRange (Visão geral's tiles, the Reserva
@@ -59,27 +59,28 @@ export type DashboardReadSettings = {
 // `lines`; the overview also needs the raw `rows` for its own uncategorized
 // count, and guided categorization needs `rows` and `kinds` to label its
 // suggestions over the same window the overview's numbers come from. Rows
-// before the analysis start come back apart, in `earlierRows`, and only
+// before their account's start come back apart, in `earlierRows`, and only
 // after pairing and links were resolved over everything read, since a pair
 // may straddle the start.
 export async function readHouseholdDashboardLines(
   db: Database,
   scope: HouseholdScope,
   month: YearMonth,
-  { timeZone, analysisStart }: DashboardReadSettings,
+  { timeZone }: DashboardReadSettings,
 ): Promise<HouseholdDashboardLines> {
   const readRange = dashboardMonthRange(month);
   const dayRange = {
     from: yearMonthDayRange(readRange.from).from,
     to: yearMonthDayRange(month).to,
   };
-  const { kinds, rows: windowRows } = await readHouseholdLedger(db, scope, dayRange, null, {
-    timeZone,
-    analysisStart,
-  });
+  const {
+    kinds,
+    rows: windowRows,
+    starts,
+  } = await readHouseholdLedger(db, scope, dayRange, null, { timeZone });
   const rows = windowRows.filter((row) => row.counted);
   const earlierRows = windowRows.filter((row) => !row.counted);
-  return { kinds, rows, lines: toDashboardLines(rows, kinds), earlierRows };
+  return { kinds, rows, lines: toDashboardLines(rows, kinds), earlierRows, starts };
 }
 
 // Whether the household has any bank account at all, the same check the

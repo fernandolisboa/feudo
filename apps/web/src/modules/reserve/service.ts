@@ -22,6 +22,7 @@ import type { Notifier } from "@/modules/notifications";
 import { errorName } from "@/lib/error-name";
 import type { SimpleOutcome } from "@/lib/outcome";
 import type { Database } from "@/platform/db/client";
+import { peopleHash } from "./people-hash";
 import {
   createReserveMarkRepository,
   createReserveTargetNoticeRepository,
@@ -48,7 +49,6 @@ export async function closeReserveTargetMonthForHousehold(
   const settings = await getHouseholdSettings(scope, db);
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
   const multiple = settings?.reserveMultiple ?? DEFAULT_RESERVE_MULTIPLE;
-  const analysisStart = settings?.analysisStart ?? null;
   const currentMonth = yearMonthOf(now, timeZone);
   const closedMonth = shiftYearMonth(currentMonth, -1);
 
@@ -58,14 +58,15 @@ export async function closeReserveTargetMonthForHousehold(
     return { status: "skipped" };
   }
 
-  const { lines } = await readHouseholdDashboardLines(db, scope, currentMonth, {
+  const { lines, starts } = await readHouseholdDashboardLines(db, scope, currentMonth, {
     timeZone,
-    analysisStart,
   });
-  const detail = averageFixedCost({ month: currentMonth, lines, analysisStart });
-  if (detail.average === null) {
+  const detail = averageFixedCost({ month: currentMonth, lines, starts });
+  if (detail.average === null || detail.basis === null) {
     return { status: "skipped" };
   }
+  const analysisStart = detail.basis.start;
+  const analysisPeopleHash = peopleHash(starts);
 
   const target: ReserveTarget = computeReserveTarget(detail.average, multiple);
 
@@ -81,6 +82,7 @@ export async function closeReserveTargetMonthForHousehold(
       targetCentavos: target.targetCentavos,
       currency: HOUSEHOLD_CURRENCY,
       analysisStart,
+      analysisPeopleHash,
     });
     if (!inserted) {
       // Lost the race against a concurrent run for the same household and
@@ -93,6 +95,9 @@ export async function closeReserveTargetMonthForHousehold(
       previousAverageFixedCostCentavos: previous?.averageFixedCostCentavos ?? null,
       previousAnalysisStart: previous?.analysisStart ?? null,
       currentAnalysisStart: analysisStart,
+      previousPeopleHash: previous?.analysisPeopleHash ?? null,
+      currentPeopleHash: analysisPeopleHash,
+      hasOwnStarts: starts.hasOwnStarts,
       currentMultiple: multiple,
       nextTargetCentavos: target.targetCentavos,
     });

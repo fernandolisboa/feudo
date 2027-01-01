@@ -1,5 +1,12 @@
 import { HOUSEHOLD_CURRENCY, roundHalfAwayFromZero } from "../money/money";
-import { firstCompleteMonth, firstCountedMonth } from "./analysis-start";
+import { firstCountedMonth } from "./analysis-start";
+import {
+  averagesBasis,
+  earliestStart,
+  linesInBasis,
+  type AveragesBasis,
+  type CalculationStarts,
+} from "./calculation-starts";
 import {
   PRODUCT_CATEGORY_IDS,
   type Kind,
@@ -18,6 +25,8 @@ export type DashboardLine = {
   categoryId: ProductCategoryId | null;
   currency: string;
 };
+
+export type AccountLine = DashboardLine & { accountId: string };
 
 export type MonthTotals = {
   incomeCentavos: number;
@@ -41,6 +50,7 @@ export type AverageFixedCostMonth = { month: YearMonth; fixedCentavos: number | 
 export type AverageFixedCostDetail = {
   average: AverageFixedCost | null;
   months: AverageFixedCostMonth[];
+  basis: AveragesBasis | null;
 };
 
 export type LedgerDashboard = {
@@ -49,6 +59,7 @@ export type LedgerDashboard = {
   spendingByCategory: CategorySpending[];
   series: MonthlyPoint[];
   averageFixedCost: AverageFixedCost | null;
+  averagesBasis: AveragesBasis | null;
 };
 
 const SERIES_MONTHS = 6;
@@ -59,7 +70,10 @@ function categoryPosition(categoryId: ProductCategoryId): number {
   return (PRODUCT_CATEGORY_IDS as readonly ProductCategoryId[]).indexOf(categoryId);
 }
 
-function linesInMonth(lines: readonly DashboardLine[], month: YearMonth): DashboardLine[] {
+function linesInMonth<Line extends DashboardLine>(
+  lines: readonly Line[],
+  month: YearMonth,
+): Line[] {
   return lines.filter((line) => line.month === month);
 }
 
@@ -128,23 +142,28 @@ function computeSeries(
 // Public (unlike the rest of this file's helpers) so the reserve target and
 // the Visão geral tile read the exact same number from the exact same
 // window: six months strictly before `month`, filtered to the household's
-// own currency (ADR-0002). `months` names every window month whether or not
-// it counted, `fixedCentavos: null` marking a gap (a month with nothing
-// categorized yet) rather than a silent zero that would pull the average
-// down (CONTEXT.md, "Average fixed cost"). Months that are not complete
-// since the analysis start are not gaps: they are not named at all.
+// own currency (ADR-0002) and to the basis of that month. `months` names
+// every window month whether or not it counted, `fixedCentavos: null`
+// marking a gap (a month with nothing categorized yet) rather than a silent
+// zero that would pull the average down (CONTEXT.md, "Average fixed cost").
+// Months before the basis are not gaps: they are not named at all.
 export function averageFixedCost(input: {
   month: YearMonth;
-  lines: readonly DashboardLine[];
-  analysisStart: string | null;
+  lines: readonly AccountLine[];
+  starts: CalculationStarts;
 }): AverageFixedCostDetail {
-  const lines = input.lines.filter((line) => line.currency === HOUSEHOLD_CURRENCY);
+  const basis = averagesBasis(input.starts, input.month);
+  if (basis === null) {
+    return { average: null, months: [], basis };
+  }
+  const lines = linesInBasis(input.starts, basis, input.lines).filter(
+    (line) => line.currency === HOUSEHOLD_CURRENCY,
+  );
   const windowMonths = Array.from({ length: AVERAGE_WINDOW_MONTHS }, (_, index) =>
     shiftYearMonth(input.month, index - AVERAGE_WINDOW_MONTHS),
   );
 
-  const firstMonth = input.analysisStart === null ? null : firstCompleteMonth(input.analysisStart);
-  const months = monthsFrom(windowMonths, firstMonth).map((windowMonth) => {
+  const months = monthsFrom(windowMonths, basis.firstMonth).map((windowMonth) => {
     const monthLines = linesInMonth(lines, windowMonth);
     const isGap = !monthLines.some((monthLine) => monthLine.kind !== null);
     return {
@@ -157,7 +176,7 @@ export function averageFixedCost(input: {
     (entry): entry is { month: YearMonth; fixedCentavos: number } => entry.fixedCentavos !== null,
   );
   if (monthsUsed.length === 0) {
-    return { average: null, months };
+    return { average: null, months, basis };
   }
 
   const sumCentavos = monthsUsed.reduce((total, entry) => total + entry.fixedCentavos, 0);
@@ -169,6 +188,7 @@ export function averageFixedCost(input: {
       isEstimate: monthsUsed.length < MINIMUM_MONTHS_FOR_AVERAGE,
     },
     months,
+    basis,
   };
 }
 
@@ -176,15 +196,15 @@ export type AverageIncome = MonthsAverage;
 
 export function averageIncome(input: {
   month: YearMonth;
-  firstMonth: YearMonth | null;
-  lines: readonly DashboardLine[];
+  starts: CalculationStarts;
+  lines: readonly AccountLine[];
 }): AverageIncome | null {
-  const lines = input.lines.filter((line) => line.currency === HOUSEHOLD_CURRENCY);
-  const incomeOf = (month: YearMonth) => monthTotals(linesInMonth(lines, month)).incomeCentavos;
+  const incomeOf = (lines: readonly AccountLine[]) => monthTotals(lines).incomeCentavos;
   return completeMonthsAverage({
     month: input.month,
-    firstMonth: input.firstMonth,
-    startsAt: (month) => incomeOf(month) > 0,
+    starts: input.starts,
+    lines: input.lines,
+    startsAt: (lines) => incomeOf(lines) > 0,
     centavosOf: incomeOf,
   });
 }
@@ -204,11 +224,12 @@ export function startsBeforeCategorizationWindow(day: string, currentMonth: Year
 // bars or the series, whatever the caller passed in.
 export function buildLedgerDashboard(input: {
   month: YearMonth;
-  lines: readonly DashboardLine[];
-  analysisStart: string | null;
+  lines: readonly AccountLine[];
+  starts: CalculationStarts;
 }): LedgerDashboard {
-  const { month, analysisStart } = input;
-  const firstMonth = analysisStart === null ? null : firstCountedMonth(analysisStart);
+  const { month, starts } = input;
+  const earliest = earliestStart(starts);
+  const firstMonth = earliest === null ? null : firstCountedMonth(earliest);
   const lines = input.lines.filter(
     (line) =>
       line.currency === HOUSEHOLD_CURRENCY && (firstMonth === null || line.month >= firstMonth),
@@ -217,12 +238,14 @@ export function buildLedgerDashboard(input: {
   const linesInRange = lines.filter((line) => line.month >= range.from && line.month <= range.to);
   const currentMonthLines = linesInMonth(linesInRange, month);
   const totals = monthTotals(currentMonthLines);
+  const fixedCost = averageFixedCost({ month, lines, starts });
 
   return {
     totals,
     savingsRateBasisPoints: computeSavingsRateBasisPoints(totals),
     spendingByCategory: computeSpendingByCategory(currentMonthLines),
     series: computeSeries(linesInRange, month, firstMonth),
-    averageFixedCost: averageFixedCost({ month, lines, analysisStart }).average,
+    averageFixedCost: fixedCost.average,
+    averagesBasis: fixedCost.basis,
   };
 }

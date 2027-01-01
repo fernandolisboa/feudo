@@ -14,7 +14,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/modules/sync", () => ({ listAccountOwners: mocks.owners }));
-vi.mock("@/modules/ledger", () => ({ getLedgerAnalysisFacts: mocks.ledgerFacts }));
+vi.mock("@/modules/ledger", () => ({
+  getLedgerAnalysisFacts: mocks.ledgerFacts,
+  readCalculationStarts: () => Promise.resolve(householdStarts()),
+}));
 vi.mock("@/modules/reserve", () => ({ getReserveAnalysisFacts: mocks.reserve }));
 vi.mock("@/modules/banking-intel", () => ({ getBankChoiceContext: mocks.choice }));
 vi.mock("@/modules/households", async (importOriginal) => ({
@@ -38,6 +41,7 @@ vi.mock("./repository", () => ({
 }));
 
 import { TERMS_VERSION } from "@/modules/auth";
+import { householdStarts } from "@/modules/ledger/test/household-starts";
 
 import type { AiClient } from "./ai-client";
 import { CURRENT_ANALYST_PROMPT } from "./prompts";

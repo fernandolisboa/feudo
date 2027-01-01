@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -15,14 +15,15 @@ import { initialActionState } from "@/lib/action-state";
 import { interpolate } from "@/lib/interpolate";
 import { blockWriteWhenOffline } from "@/lib/offline-writes";
 
-import { updateMemberRoleAction } from "../actions";
+import { updateMemberAnalysisStartAction, updateMemberRoleAction } from "../actions";
 import type { HouseholdMember } from "../membership";
 import { LeaveHouseholdDialog, type LeavingHousehold } from "./leave-household-dialog";
+import { MemberStartDialog } from "./member-start-dialog";
 import { RemoveMemberDialog } from "./remove-member-dialog";
 import { t } from "../strings";
 import { TransferOwnershipDialog } from "./transfer-ownership-dialog";
 
-type DialogKind = "remove" | "leave" | "transfer" | null;
+type DialogKind = "remove" | "leave" | "transfer" | "start" | null;
 
 export function MemberRowActions({
   member,
@@ -30,18 +31,27 @@ export function MemberRowActions({
   viewerRole,
   isLastMember,
   household,
+  ownStart,
+  todayIso,
 }: {
   member: HouseholdMember;
   currentUserId: string;
   viewerRole: "owner" | "admin" | "member";
   isLastMember: boolean;
   household: LeavingHousehold;
+  ownStart: string | null;
+  todayIso: string;
 }) {
   const [openDialog, setOpenDialog] = useState<DialogKind>(null);
   const [roleState, roleFormAction, isRoleUpdatePending] = useActionState(
     updateMemberRoleAction,
     initialActionState,
   );
+  const [startState, startFormAction, isStartPending] = useActionState(
+    updateMemberAnalysisStartAction,
+    initialActionState,
+  );
+  const isPending = isRoleUpdatePending || isStartPending;
 
   const isSelf = member.userId === currentUserId;
   const isOwnerRow = member.role === "owner";
@@ -56,7 +66,7 @@ export function MemberRowActions({
   const canLeave = isSelf && (!isOwnerRow || isLastMember);
   const canTransferTo = viewerRole === "owner" && !isSelf && !isOwnerRow;
 
-  const hasAnyAction = canToggleRole || canRemove || canLeave || canTransferTo;
+  const hasAnyAction = canManage || canLeave;
 
   function handleRoleToggle(nextRole: "admin" | "member") {
     if (blockWriteWhenOffline()) {
@@ -67,6 +77,19 @@ export function MemberRowActions({
     formData.set("memberId", member.id);
     formData.set("role", nextRole);
     roleFormAction(formData);
+  }
+
+  function followHousehold() {
+    if (blockWriteWhenOffline()) {
+      return;
+    }
+    const formData = new FormData();
+    formData.set("householdId", household.id);
+    formData.set("memberId", member.id);
+    formData.set("intent", "clear");
+    startTransition(() => {
+      startFormAction(formData);
+    });
   }
 
   if (!hasAnyAction) {
@@ -83,13 +106,18 @@ export function MemberRowActions({
               variant="ghost"
               size="icon"
               aria-label={t.casa.table.actions}
-              disabled={isRoleUpdatePending}
+              disabled={isPending}
+              focusableWhenDisabled
+              className="data-disabled:opacity-50"
             />
           }
         >
           <MoreHorizontal className="size-4" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent
+          align="end"
+          className="w-auto max-w-[min(18rem,var(--available-width))] wrap-anywhere"
+        >
           {canToggleRole && member.role === "member" ? (
             <DropdownMenuItem
               disabled={isRoleUpdatePending}
@@ -108,6 +136,20 @@ export function MemberRowActions({
               }}
             >
               {t.casa.rowActions.makeMember}
+            </DropdownMenuItem>
+          ) : null}
+          {canManage ? (
+            <DropdownMenuItem
+              onClick={() => {
+                setOpenDialog("start");
+              }}
+            >
+              {t.casa.rowActions.setStart}
+            </DropdownMenuItem>
+          ) : null}
+          {canManage && ownStart !== null ? (
+            <DropdownMenuItem disabled={isStartPending} onClick={followHousehold}>
+              {t.casa.rowActions.followHousehold}
             </DropdownMenuItem>
           ) : null}
           {canTransferTo ? (
@@ -147,7 +189,23 @@ export function MemberRowActions({
           <AlertDescription>{roleState.message}</AlertDescription>
         </Alert>
       ) : null}
+      {startState.status === "error" ? (
+        <Alert variant="destructive" className="mt-2">
+          <AlertDescription>{startState.message}</AlertDescription>
+        </Alert>
+      ) : null}
 
+      <MemberStartDialog
+        memberId={member.id}
+        memberName={member.name}
+        householdId={household.id}
+        ownStart={ownStart}
+        todayIso={todayIso}
+        open={openDialog === "start"}
+        onOpenChange={(open) => {
+          setOpenDialog(open ? "start" : null);
+        }}
+      />
       <RemoveMemberDialog
         memberId={member.id}
         memberName={member.name}

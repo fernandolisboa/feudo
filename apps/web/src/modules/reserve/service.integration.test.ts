@@ -122,6 +122,7 @@ describe("closeReserveTargetMonthForHousehold (integration)", () => {
         targetCentavos: 600000,
         currency: "BRL",
         analysisStart: null,
+        analysisPeopleHash: null,
       });
 
       const outcome = await closeReserveTargetMonthForHousehold(db, scope, NOW);
@@ -150,6 +151,7 @@ describe("closeReserveTargetMonthForHousehold (integration)", () => {
         targetCentavos: 600000,
         currency: "BRL",
         analysisStart: null,
+        analysisPeopleHash: null,
       });
 
       const outcome = await closeReserveTargetMonthForHousehold(db, scope, NOW);
@@ -329,6 +331,7 @@ describe("reserve target push notification (integration)", () => {
         targetCentavos: 600000,
         currency: "BRL",
         analysisStart: null,
+        analysisPeopleHash: null,
       });
       const deviceA = await seedPushDevice(db, userA.id);
       await seedPushDevice(db, userB.id);
@@ -370,6 +373,7 @@ describe("reserve target month close with an analysis start (integration)", () =
       targetCentavos: 60000,
       currency: "BRL",
       analysisStart,
+      analysisPeopleHash: null,
     };
   }
 

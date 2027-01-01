@@ -2,14 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_COMPARISON_SETTINGS, DEFAULT_WEIGHT_LEVELS } from "@feudo/core";
 
 const overridesMock = vi.hoisted(() => vi.fn());
+const costMock = vi.hoisted(() => vi.fn());
+const figuresMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/modules/ledger", () => ({ getHouseholdAverages: vi.fn() }));
 vi.mock("@/modules/audit", () => ({ recordFinancialDataAccess: vi.fn() }));
 vi.mock("@/platform/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("./card-cost-view", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./card-cost-view")>()),
-  loadHouseholdFigures: vi.fn(),
-  annualCostCentavos: () => null,
+  loadHouseholdFigures: figuresMock,
+  annualCostCentavos: costMock,
   waiverViews: () => [],
 }));
 vi.mock("@/modules/households", async (importOriginal) => ({
@@ -59,6 +61,8 @@ async function jointCondition() {
 
 beforeEach(() => {
   overridesMock.mockReset().mockResolvedValue([]);
+  costMock.mockReset().mockReturnValue(null);
+  figuresMock.mockReset();
 });
 
 describe("getBankDetailPageProps account-type condition", () => {
@@ -78,5 +82,19 @@ describe("getBankDetailPageProps account-type condition", () => {
     ]);
 
     expect(await jointCondition()).toBeNull();
+  });
+});
+
+describe("getBankDetailPageProps card cost", () => {
+  it.each([
+    [false, "R$ 414,00 por ano"],
+    [true, "R$ 414,00 por ano · ainda do grupo anterior"],
+  ])("says when the spend behind it is the previous group's (%s)", async (previousGroup, label) => {
+    figuresMock.mockResolvedValue({ cardSpend: { previousGroup } });
+    costMock.mockReturnValue(41_400);
+
+    const props = await getBankDetailPageProps(session, "itau", NOW);
+
+    expect(props?.pricing?.costLabel?.replace(/\u00a0/g, " ")).toBe(label);
   });
 });

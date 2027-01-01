@@ -6,6 +6,7 @@ vi.mock("../actions", () => ({
   inviteMemberAction: vi.fn(),
   leaveHouseholdAction: vi.fn(),
   removeMemberAction: vi.fn(),
+  updateMemberAnalysisStartAction: vi.fn(),
   resendInvitationAction: vi.fn(),
   cancelInvitationAction: vi.fn(),
   updateMemberRoleAction: vi.fn(),
@@ -56,6 +57,8 @@ describe("guided tour targets", () => {
           household={{ id: "h-1", name: "Casa", restorableUntil: "10/10/2026" }}
           viewerRole="owner"
           timeZone="America/Sao_Paulo"
+          ownStarts={{}}
+          todayIso="2026-05-01"
         />
         <PendingInvitationsTable
           householdId="household-1"

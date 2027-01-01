@@ -1,14 +1,17 @@
 import {
   formatMoney,
+  earliestStart,
   formatYearMonth,
   HOUSEHOLD_CURRENCY,
   isScheduled,
   rulePatternFromDescription,
+  sharedStart,
   shiftYearMonth,
   splitScheduled,
   summarizeLedger,
   summarizeScheduled,
   summarizeUncategorized,
+  type CalculationStarts,
   type CurrencyAmount,
   type InternalTransfer,
   type IsoDateRange,
@@ -42,7 +45,8 @@ export type UncategorizedSummaryView = { count: number; amountLabel: string };
 
 export type TotalsView = { incomeLabel: string; spendingLabel: string; transferCount: number };
 
-export type RecordOnlyView = { count: number; startLabel: string; all: boolean };
+// No label when accounts start on different days.
+export type RecordOnlyView = { count: number; startLabel: string | null; all: boolean };
 
 export type CategoryFilterOption = { id: ProductCategoryId; label: string };
 
@@ -220,7 +224,10 @@ function toLineItem(row: ResolvedLedgerRow) {
   };
 }
 
-function startWithin(analysisStart: string | null, period: IsoDateRange): string | null {
+// The date only when it is everyone's: with different ones it would promise
+// rows that some account does not count yet.
+function startWithin(starts: CalculationStarts, period: IsoDateRange): string | null {
+  const analysisStart = sharedStart(starts).differ ? null : earliestStart(starts);
   if (analysisStart === null || analysisStart <= period.from || analysisStart > period.to) {
     return null;
   }
@@ -230,17 +237,22 @@ function startWithin(analysisStart: string | null, period: IsoDateRange): string
 function recordOnlyView(
   filteredCount: number,
   countedCount: number,
-  analysisStart: string | null,
+  starts: CalculationStarts,
 ): RecordOnlyView | null {
   const count = filteredCount - countedCount;
-  if (analysisStart === null || count === 0) return null;
-  return { count, startLabel: formatIsoDate(analysisStart), all: countedCount === 0 };
+  if (count === 0) return null;
+  const shared = sharedStart(starts);
+  return {
+    count,
+    startLabel: shared.differ || shared.start === null ? null : formatIsoDate(shared.start),
+    all: countedCount === 0,
+  };
 }
 
 // Everything /transacoes renders, so the page stays a composition of this
 // slice's components (ADR-0011). The URL is read by readFilteredTransactions
 // (month clamp, account and filters); a page past the last one lands on the
-// last. Rows before the analysis start are listed like any other, but the
+// last. Rows before their account's start are listed like any other, but the
 // totals and the uncategorized notice leave them out. Pairing and
 // categorization are both resolved by readHouseholdLedger, the one read
 // path shared with Regras (design contract's #16 review, item 3). The
@@ -267,7 +279,7 @@ async function buildTransactionsPageProps(
     month,
     range,
     todayIso,
-    analysisStart,
+    starts,
     accounts,
     selectedAccountId,
     uncategorizedOnly,
@@ -334,7 +346,7 @@ async function buildTransactionsPageProps(
     uncategorized: {
       count: summary.count,
       amountLabel: summary.totals.map(formatMoney).join(" + "),
-      sinceLabel: startWithin(analysisStart, range ?? yearMonthDayRange(month)),
+      sinceLabel: startWithin(starts, range ?? yearMonthDayRange(month)),
       needsList: needsUncategorizedList({
         scopeStart: range?.from ?? yearMonthDayRange(month).from,
         currentMonth,
@@ -347,7 +359,7 @@ async function buildTransactionsPageProps(
       spendingLabel: amountsLabel(totals.spending, totalsCurrency),
       transferCount,
     },
-    recordOnly: recordOnlyView(filteredRows.length, countedFilteredRows.length, analysisStart),
+    recordOnly: recordOnlyView(filteredRows.length, countedFilteredRows.length, starts),
     categoryGroups: taxonomy.categories.map((category) => ({
       label: category.label,
       options: category.subcategories.map(({ value, label }) => ({ value, label })),

@@ -82,7 +82,7 @@ const en = {
         },
         {
           title: "Start of calculations",
-          body: "In Settings, under People, an owner or admin can set the day calculations count from, for example the day you started sharing money. Earlier transactions stay listed and can still be categorized, but they count in no total, average, reserve target or analyst reading. The average fixed cost uses only full months since that day. Count everything removes the date.",
+          body: "In Settings, under People, an owner or admin can set the day calculations count from, for example the day you started sharing money. Whoever started on another day can have their own date, set from their row menu, and go back to the household's. An account counts once, from the earliest date among its people, and a transfer between two accounts is only internal once both count. Earlier transactions stay listed and can still be categorized, but they count in no total, average, reserve target or analyst reading. Averages use only full months in which everyone counts; until there is one, they stay those of the previous group. Count everything removes the household's date, not anyone's own.",
         },
         {
           title: "No household",
@@ -375,7 +375,7 @@ const ptBR = {
         },
         {
           title: "Início dos cálculos",
-          body: "Em Configurações, na parte Pessoas, o responsável ou um administrador pode definir a partir de que dia os cálculos contam, por exemplo o dia em que vocês passaram a dividir o dinheiro. O que veio antes continua listado e pode ser categorizado, mas não entra em totais, médias, meta da reserva nem leitura do analista. O custo fixo médio usa só meses completos a partir desse dia. Contar tudo remove a data.",
+          body: "Em Configurações, na parte Pessoas, o responsável ou um administrador pode definir a partir de que dia os cálculos contam, por exemplo o dia em que vocês passaram a dividir o dinheiro. Quem começou em outro dia pode ter uma data própria, definida no menu da sua linha, e pode voltar à data da casa. Cada conta entra uma vez só, a partir da data mais antiga entre as pessoas dela, e uma transferência entre duas contas só é interna quando as duas já contam. O que veio antes continua listado e pode ser categorizado, mas não entra em totais, médias, meta da reserva nem leitura do analista. As médias usam só meses completos em que todo mundo já conta; enquanto não houver um, continuam as do grupo anterior. Contar tudo remove a data da casa, não a data própria de ninguém.",
         },
         {
           title: "Sem casa",

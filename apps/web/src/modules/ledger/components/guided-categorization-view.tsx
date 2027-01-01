@@ -36,12 +36,18 @@ import { RULE_PATTERN_MAX_LENGTH, RULE_PATTERN_MIN_LENGTH } from "../validation"
 import { EmptyState } from "./empty-state";
 import type { SubcategoryOptionGroup } from "./categorize-transaction-dialog";
 
-function title(hasAccounts: boolean, remaining: number, sinceLabel: string): string {
+function title(
+  hasAccounts: boolean,
+  remaining: number,
+  sinceLabel: string,
+  startsDiffer: boolean,
+): string {
   if (!hasAccounts) {
     return t.guided.noAccountsTitle;
   }
   if (remaining === 0) {
-    return interpolate(t.guided.title.none, "{month}", sinceLabel);
+    const copy = startsDiffer ? t.guided.title.noneStartsDiffer : t.guided.title.none;
+    return interpolate(copy, "{month}", sinceLabel);
   }
   if (remaining === 1) {
     return t.guided.title.one;
@@ -253,6 +259,7 @@ function GuidedItem({
 export function GuidedCategorizationView({
   householdId,
   sinceLabel,
+  startsDiffer,
   hasAccounts,
   items,
   categoryGroups,
@@ -274,7 +281,7 @@ export function GuidedCategorizationView({
     <>
       <PageHeader
         overline={interpolate(t.guided.overline, "{month}", sinceLabel)}
-        title={title(hasAccounts, remaining, sinceLabel)}
+        title={title(hasAccounts, remaining, sinceLabel, startsDiffer)}
       />
       {!hasAccounts ? (
         <EmptyState
@@ -288,7 +295,11 @@ export function GuidedCategorizationView({
         />
       ) : remaining === 0 ? (
         <EmptyState
-          body={interpolate(t.guided.doneBody, "{month}", sinceLabel)}
+          body={
+            startsDiffer
+              ? t.guided.doneBodyStartsDiffer
+              : interpolate(t.guided.doneBody, "{month}", sinceLabel)
+          }
           action={<Button render={<Link href={ROUTES.home} />}>{t.guided.doneAction}</Button>}
         />
       ) : (
