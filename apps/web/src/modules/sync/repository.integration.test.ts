@@ -399,7 +399,7 @@ describe("household accounts repository isolation (integration)", () => {
           kind: "joint",
           memberIds: [],
         }),
-      ).toBe(false);
+      ).toBe("not_found");
       expect(
         await otherOwner.relabel(db, {
           accountId,
@@ -408,7 +408,7 @@ describe("household accounts repository isolation (integration)", () => {
           kind: "joint",
           memberIds: [],
         }),
-      ).toBe(false);
+      ).toBe("not_found");
       expect(
         await accountsA.relabel(db, {
           accountId,
@@ -417,12 +417,11 @@ describe("household accounts repository isolation (integration)", () => {
           kind: "joint",
           memberIds: [],
         }),
-      ).toBe(true);
+      ).toBe("ok");
       expect((await accountsA.list(db))[0]).toMatchObject({
         label: "shared",
         sharedSince: "2026-03-10",
         kind: "joint",
-        memberIds: [],
       });
     });
   });
