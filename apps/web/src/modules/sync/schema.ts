@@ -13,7 +13,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
-import { organization, user } from "../auth/schema.ts";
+import { member, organization, user } from "../auth/schema.ts";
 
 export const dataProviderEnum = pgEnum("data_provider", ["pluggy"]);
 export const bankAccountTypeEnum = pgEnum("bank_account_type", [
@@ -23,6 +23,7 @@ export const bankAccountTypeEnum = pgEnum("bank_account_type", [
   "investment",
 ]);
 export const bankAccountLabelEnum = pgEnum("bank_account_label", ["individual", "shared"]);
+export const bankAccountSharedKindEnum = pgEnum("bank_account_shared_kind", ["joint", "shared"]);
 export const rateTypeEnum = pgEnum("rate_type", [
   "percentage_of_cdi",
   "fixed_annual",
@@ -180,6 +181,8 @@ export const bankAccount = pgTable(
     currency: text("currency").notNull(),
     label: bankAccountLabelEnum("label").notNull().default("individual"),
     sharedSince: date("shared_since", { mode: "string" }),
+    // Null with a shared label reads as joint.
+    sharedKind: bankAccountSharedKindEnum("shared_kind"),
     holderDocumentHash: text("holder_document_hash"),
     holderIsCompany: boolean("holder_is_company").notNull().default(false),
     ratePpm: integer("rate_ppm"),
@@ -232,6 +235,32 @@ export const separateAccountPair = pgTable(
     }),
     index("separate_account_pair_firstAccountId_idx").on(table.firstAccountId),
     index("separate_account_pair_secondAccountId_idx").on(table.secondAccountId),
+  ],
+);
+
+// Household-scoped (ADR-0001): the members a shared account also belongs to,
+// beyond its connection's owner, who is never stored. A row counts only while
+// the account is in that household, and goes with the membership.
+export const bankAccountPerson = pgTable(
+  "bank_account_person",
+  {
+    accountId: text("account_id")
+      .notNull()
+      .references(() => bankAccount.id, { onDelete: "cascade" }),
+    householdId: text("household_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => member.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({
+      name: "bank_account_person_pk",
+      columns: [table.accountId, table.householdId, table.memberId],
+    }),
+    index("bank_account_person_householdId_idx").on(table.householdId),
+    index("bank_account_person_memberId_idx").on(table.memberId),
   ],
 );
 
