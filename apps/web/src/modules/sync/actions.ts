@@ -476,6 +476,8 @@ export async function relabelAccountAction(
     accountId: formData.get("accountId"),
     label: formData.get("label"),
     sharedSince: formData.get("sharedSince"),
+    kind: formData.get("kind"),
+    memberIds: formData.getAll("memberIds"),
   });
   if (!parsed.success) {
     const dateRefused = parsed.error.issues.some((issue) => issue.path[0] === "sharedSince");
@@ -493,6 +495,8 @@ export async function relabelAccountAction(
       return { status: "error", message: t.errors.accountNotFound };
     case "future_date":
       return { status: "error", message: t.errors.invalidDate };
+    case "not_member":
+      return { status: "error", message: t.errors.personNotMember };
     case "failed":
       return { status: "error", message: t.errors.connectFailed };
   }

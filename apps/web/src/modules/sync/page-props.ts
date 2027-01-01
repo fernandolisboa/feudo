@@ -16,6 +16,7 @@ import {
   createSyncUserRepository,
   type ConnectionSummary,
   type HouseholdAccount,
+  type HouseholdMember,
   type OwnedAccount,
 } from "./repository";
 import { listRepeatedPairs, listSeparateAnswers, type RepeatedPair } from "./repeated-accounts";
@@ -26,6 +27,7 @@ export type AccountsSectionProps = {
   householdId: string;
   domesticAccounts: HouseholdAccount[];
   foreignAccounts: HouseholdAccount[];
+  members: HouseholdMember[];
   connections: ConnectionSummary[];
   ownedAccounts: OwnedAccount[];
   ownHouseholds: HouseholdSummary[];
@@ -48,9 +50,14 @@ export async function getAccountsSectionProps(
 ): Promise<AccountsSectionProps> {
   const db = getDb();
   const userRepository = createSyncUserRepository(userScope(session));
-  const [accounts, connections, ownedAccounts, ownHouseholds, credential, settings] =
+  const householdAccounts = createHouseholdAccountsRepository(
+    householdScope(session),
+    userScope(session),
+  );
+  const [accounts, members, connections, ownedAccounts, ownHouseholds, credential, settings] =
     await Promise.all([
-      createHouseholdAccountsRepository(householdScope(session), userScope(session)).list(db),
+      householdAccounts.list(db),
+      householdAccounts.listMembers(db),
       userRepository.listConnections(db),
       userRepository.listOwnedAccounts(db),
       listHouseholds(await headers()),
@@ -76,6 +83,7 @@ export async function getAccountsSectionProps(
     householdId: session.householdId,
     domesticAccounts: accounts.filter((account) => account.currency === HOUSEHOLD_CURRENCY),
     foreignAccounts: accounts.filter((account) => account.currency !== HOUSEHOLD_CURRENCY),
+    members,
     connections,
     ownedAccounts,
     ownHouseholds,

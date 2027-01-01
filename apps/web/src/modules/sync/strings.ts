@@ -126,11 +126,12 @@ const en = {
     },
     labels: {
       individual: "Individual account",
-      shared: "Joint account",
+      joint: "Joint account",
+      shared: "Shared account",
     },
     rowActions: {
-      markShared: "Mark as joint",
-      changeDate: "Change date",
+      markShared: "Mark as joint or shared",
+      editSharing: "Edit sharing",
       markIndividual: "Mark as individual account",
     },
     usedLimit: "Used limit",
@@ -139,7 +140,9 @@ const en = {
     relabelled: "Label updated.",
     sharedSince: "since {date}",
     sharedDialog: {
-      label: "Joint since",
+      kind: "Type",
+      people: "Also belongs to",
+      since: { joint: "Joint since", shared: "Shared since" },
       submit: "Save",
       submitting: "Saving…",
       cancel: "Cancel",
@@ -342,6 +345,7 @@ const en = {
   },
   errors: {
     invalidDate: "Choose a date from 01/01/2000 up to today.",
+    personNotMember: "Someone you picked is no longer in the household. Reload the page.",
     invalidInput: "Check the information and try again.",
     unauthenticated: "Sign in again to continue.",
     consentRequired: "Accept the consent step again before connecting.",
@@ -515,11 +519,12 @@ const ptBR = {
     },
     labels: {
       individual: "Conta individual",
-      shared: "Conta conjunta",
+      joint: "Conta conjunta",
+      shared: "Conta compartilhada",
     },
     rowActions: {
-      markShared: "Marcar como conjunta",
-      changeDate: "Alterar data",
+      markShared: "Marcar como conjunta ou compartilhada",
+      editSharing: "Alterar compartilhamento",
       markIndividual: "Marcar como conta individual",
     },
     usedLimit: "Limite usado",
@@ -528,7 +533,9 @@ const ptBR = {
     relabelled: "Rótulo atualizado.",
     sharedSince: "desde {date}",
     sharedDialog: {
-      label: "Conjunta desde",
+      kind: "Tipo",
+      people: "Também é de",
+      since: { joint: "Conjunta desde", shared: "Compartilhada desde" },
       submit: "Salvar",
       submitting: "Salvando…",
       cancel: "Cancelar",
@@ -732,6 +739,7 @@ const ptBR = {
   },
   errors: {
     invalidDate: "Escolha uma data entre 01/01/2000 e hoje.",
+    personNotMember: "Uma das pessoas escolhidas não está mais na casa. Recarregue a página.",
     invalidInput: "Confira os dados informados e tente novamente.",
     unauthenticated: "Entre novamente para continuar.",
     consentRequired: "Aceite o passo de consentimento de novo antes de conectar.",

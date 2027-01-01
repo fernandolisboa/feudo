@@ -12,7 +12,7 @@ import {
   freshnessLabel,
   isStale,
 } from "../freshness";
-import type { HouseholdAccount } from "../repository";
+import type { HouseholdAccount, HouseholdMember } from "../repository";
 import { displayedBalanceCentavos, isUsedLimit } from "./displayed-balance";
 import { AccountRowActions } from "./account-row-actions";
 import { t } from "../strings";
@@ -21,14 +21,18 @@ const HEAD_CLASS = "text-muted-foreground text-[11px] tracking-wide uppercase";
 
 export const ACCOUNTS_PAGE_SIZE = 10;
 
+const NAMES = new Intl.ListFormat("pt-BR", { type: "conjunction" });
+
 export function AccountsTable({
   accounts,
+  members,
   viewerUserId,
   timeZone,
   now,
   analysisStart,
 }: {
   accounts: HouseholdAccount[];
+  members: HouseholdMember[];
   viewerUserId: string;
   timeZone: string;
   now: Date;
@@ -65,10 +69,15 @@ export function AccountsTable({
               </span>
             </TableCell>
             <TableCell label={columns.label}>
-              <Badge variant={account.label === "shared" ? "default" : "outline"}>
-                {t.accounts.labels[account.label]}
+              <Badge variant={account.kind === "individual" ? "outline" : "default"}>
+                {t.accounts.labels[account.kind]}
               </Badge>
-              {account.label === "shared" && account.sharedSince !== null ? (
+              {account.kind !== "individual" ? (
+                <span className="text-muted-foreground mt-0.5 block max-w-64 text-[12px] @max-3xl/table:ml-auto">
+                  {NAMES.format(account.people.map((person) => person.name))}
+                </span>
+              ) : null}
+              {account.kind !== "individual" && account.sharedSince !== null ? (
                 <span className="text-muted-foreground mt-0.5 block text-[12px] tabular-nums">
                   {interpolate(
                     t.accounts.sharedSince,
@@ -113,8 +122,16 @@ export function AccountsTable({
                 <AccountRowActions
                   accountId={account.id}
                   accountName={account.name}
-                  label={account.label}
+                  kind={account.kind}
                   sharedSince={account.sharedSince}
+                  people={members
+                    .filter((member) => member.userId !== account.connectedByUserId)
+                    .map((member) => ({
+                      memberId: member.memberId,
+                      name: member.name,
+                      picked: account.pickedMemberIds.includes(member.memberId),
+                      fromCopy: account.heldCopyOwnerIds.includes(member.userId),
+                    }))}
                   defaultSharedSince={analysisStart ?? todayIso}
                   todayIso={todayIso}
                 />

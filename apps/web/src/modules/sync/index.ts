@@ -9,6 +9,7 @@ export {
 } from "./account-deletion";
 export { runDailyPruneStep } from "./consent-prune";
 export { getOwnHouseholdAccounts, getSyncExportData } from "./export";
+export type { SyncExportData } from "./export";
 export { getAccountsSectionProps } from "./page-props";
 export { AccountsErrorBoundary } from "./components/accounts-error-boundary";
 export { listMembersWithoutAccounts, listAccountOwners } from "./repository";

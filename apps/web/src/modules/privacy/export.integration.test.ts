@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { householdAiSettings } from "@/modules/analysis/schema";
 import { financialDataAccess } from "@/modules/audit/schema";
-import { oauthConsent, session as sessionTable, user as authUser } from "@/modules/auth/schema";
+import {
+  member,
+  oauthConsent,
+  session as sessionTable,
+  user as authUser,
+} from "@/modules/auth/schema";
 import type { HouseholdSession } from "@/modules/households";
 import {
   categorizationRule,
@@ -16,6 +21,7 @@ import { reserveMark } from "@/modules/reserve/schema";
 import { userTour } from "@/modules/shell/schema";
 import {
   bankAccount,
+  bankAccountPerson,
   bankConnection,
   bankTransaction,
   providerCredential,
@@ -180,6 +186,14 @@ describe("buildExportDocument (integration)", () => {
         .update(bankAccount)
         .set({ label: "shared", sharedSince: "2026-03-10" })
         .where(eq(bankAccount.id, anaAccountId));
+      const [biaInCasaA] = await db
+        .select({ id: member.id })
+        .from(member)
+        .where(and(eq(member.userId, bia.id), eq(member.organizationId, householdA)));
+      const memberId = biaInCasaA?.id ?? "";
+      await db
+        .insert(bankAccountPerson)
+        .values({ accountId: anaAccountId, householdId: householdA, memberId });
 
       const document = await buildExportDocument(sessionInHousehold(ana, householdA), NOW);
 
@@ -191,6 +205,10 @@ describe("buildExportDocument (integration)", () => {
       expect(document.bankConnections[0]?.institutionName).not.toContain("Bia");
       expect(document.accounts.map((a) => a.name)).toEqual(["Conta da Ana"]);
       expect(document.accounts.map((a) => a.sharedSince)).toEqual(["2026-03-10"]);
+      expect(document.accounts.map((a) => a.kind)).toEqual(["joint"]);
+      expect(document.accounts.map((a) => a.people)).toEqual([
+        [{ householdId: householdA, memberId }],
+      ]);
       expect(document.transactions.map((t) => t.description)).toEqual(["SUPERMERCADO ANA"]);
 
       // Ana's own categorization and mark, plus her annotation on Bia's

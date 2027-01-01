@@ -22,8 +22,11 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 
 import {
+  accountKind,
   MAX_REPLACEMENT_DATE_GAP_DAYS,
+  resolveAccountPeople,
   shiftIsoDate,
+  type AccountKind,
   type ReconnectedAccount,
   type ReconnectedAccountMatch,
   type ReplaceableTransaction,
@@ -35,6 +38,7 @@ import { householdIsNotPendingDeletion, lockMembershipScope } from "@/modules/ho
 
 import {
   bankAccount,
+  bankAccountPerson,
   bankConnection,
   bankConnectionConsent,
   bankTransaction,
@@ -54,6 +58,7 @@ import type {
 } from "./provider/provider";
 import { accountAsOf } from "./freshness";
 import type { UserScope } from "./scope";
+import type { SharedKind } from "./validation";
 import type { ConnectionSyncFailure } from "./sync-status";
 
 // Every method runs equally on the pooled connection or inside a transaction
@@ -1615,6 +1620,18 @@ export type AccountLabel = "individual" | "shared";
 const pairOf = (accountId: string, otherId: string): [string, string] =>
   accountId < otherId ? [accountId, otherId] : [otherId, accountId];
 
+export type HouseholdMember = { memberId: string; userId: string; name: string };
+
+export type RelabelAccountInput =
+  | {
+      accountId: string;
+      label: "shared";
+      sharedSince: string;
+      kind: SharedKind;
+      memberIds: readonly string[];
+    }
+  | { accountId: string; label: "individual" };
+
 export type HouseholdAccount = {
   id: string;
   connectionId: string;
@@ -1626,6 +1643,11 @@ export type HouseholdAccount = {
   currency: string;
   label: AccountLabel;
   sharedSince: string | null;
+  kind: AccountKind;
+  // Who the account belongs to, the connection's owner first.
+  people: { userId: string; name: string }[];
+  pickedMemberIds: string[];
+  heldCopyOwnerIds: string[];
   ratePpm: number | null;
   rateType: RateType | null;
   dueDate: string | null;
@@ -1831,6 +1853,29 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
       );
     },
 
+    // A counted copy that is shared has the newer word on who it belongs to,
+    // so what the returning one had picked here goes before it is carried.
+    async dropOutdatedPeople(db: Database, returningId: string, countedId: string): Promise<void> {
+      await db.delete(bankAccountPerson).where(
+        and(
+          eq(bankAccountPerson.accountId, returningId),
+          eq(bankAccountPerson.householdId, scope.householdId),
+          exists(
+            db
+              .select({ id: bankAccount.id })
+              .from(bankAccount)
+              .where(
+                and(
+                  eq(bankAccount.id, countedId),
+                  eq(bankAccount.householdId, scope.householdId),
+                  eq(bankAccount.label, "shared"),
+                ),
+              ),
+          ),
+        ),
+      );
+    },
+
     async takeBackReserveMark(db: Database, heldId: string, countedId: string): Promise<void> {
       await db.execute(
         sql`select bank_account_take_back_reserve_mark(${heldId}, ${countedId}, ${scope.householdId})`,
@@ -1932,48 +1977,135 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
       });
     },
 
-    async list(db: Database): Promise<HouseholdAccount[]> {
+    async listMembers(db: Database): Promise<HouseholdMember[]> {
       return db
-        .select({
-          id: bankAccount.id,
-          connectionId: bankAccount.connectionId,
-          institutionName: bankConnection.institutionName,
-          name: bankAccount.name,
-          type: bankAccount.type,
-          productType: bankAccount.productType,
-          balanceCentavos: bankAccount.balanceCentavos,
-          currency: bankAccount.currency,
-          label: bankAccount.label,
-          sharedSince: bankAccount.sharedSince,
-          ratePpm: bankAccount.ratePpm,
-          rateType: bankAccount.rateType,
-          dueDate: bankAccount.dueDate,
-          connectedByUserId: bankConnection.userId,
-          connectedByName: user.name,
-          syncedAt: bankAccount.syncedAt,
-          closedAt: bankAccount.closedAt,
-          connectionSyncedAt: bankConnection.lastSyncedAt,
-          providerUpdatedAt: bankConnection.providerUpdatedAt,
-          lastSyncError: bankConnection.lastSyncError,
-        })
-        .from(bankAccount)
-        .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
-        .innerJoin(user, eq(user.id, bankConnection.userId))
-        .where(eq(bankAccount.householdId, scope.householdId))
-        .orderBy(
-          sql`${bankAccount.closedAt} is not null`,
-          bankConnection.institutionName,
-          bankAccount.type,
-          bankAccount.name,
-        );
+        .select({ memberId: member.id, userId: member.userId, name: user.name })
+        .from(member)
+        .innerJoin(user, eq(user.id, member.userId))
+        .where(eq(member.organizationId, scope.householdId))
+        .orderBy(asc(user.name), asc(member.userId));
     },
 
+    async list(db: Database): Promise<HouseholdAccount[]> {
+      const [rows, picked, heldCopies] = await Promise.all([
+        db
+          .select({
+            id: bankAccount.id,
+            connectionId: bankAccount.connectionId,
+            institutionName: bankConnection.institutionName,
+            name: bankAccount.name,
+            type: bankAccount.type,
+            productType: bankAccount.productType,
+            balanceCentavos: bankAccount.balanceCentavos,
+            currency: bankAccount.currency,
+            label: bankAccount.label,
+            sharedSince: bankAccount.sharedSince,
+            sharedKind: bankAccount.sharedKind,
+            ratePpm: bankAccount.ratePpm,
+            rateType: bankAccount.rateType,
+            dueDate: bankAccount.dueDate,
+            connectedByUserId: bankConnection.userId,
+            connectedByName: user.name,
+            syncedAt: bankAccount.syncedAt,
+            closedAt: bankAccount.closedAt,
+            connectionSyncedAt: bankConnection.lastSyncedAt,
+            providerUpdatedAt: bankConnection.providerUpdatedAt,
+            lastSyncError: bankConnection.lastSyncError,
+          })
+          .from(bankAccount)
+          .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+          .innerJoin(user, eq(user.id, bankConnection.userId))
+          .where(eq(bankAccount.householdId, scope.householdId))
+          .orderBy(
+            sql`${bankAccount.closedAt} is not null`,
+            bankConnection.institutionName,
+            bankAccount.type,
+            bankAccount.name,
+          ),
+        db
+          .select({
+            accountId: bankAccountPerson.accountId,
+            memberId: member.id,
+            userId: member.userId,
+            name: user.name,
+          })
+          .from(bankAccountPerson)
+          .innerJoin(
+            bankAccount,
+            and(
+              eq(bankAccount.id, bankAccountPerson.accountId),
+              eq(bankAccount.householdId, bankAccountPerson.householdId),
+            ),
+          )
+          .innerJoin(
+            member,
+            and(
+              eq(member.id, bankAccountPerson.memberId),
+              eq(member.organizationId, bankAccountPerson.householdId),
+            ),
+          )
+          .innerJoin(user, eq(user.id, member.userId))
+          .where(eq(bankAccountPerson.householdId, scope.householdId)),
+        db
+          .select({
+            accountId: bankAccount.sameAsAccountId,
+            userId: member.userId,
+            name: user.name,
+          })
+          .from(bankAccount)
+          .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+          .innerJoin(
+            member,
+            and(
+              eq(member.userId, bankConnection.userId),
+              eq(member.organizationId, bankAccount.heldOutHouseholdId),
+            ),
+          )
+          .innerJoin(user, eq(user.id, member.userId))
+          .where(eq(bankAccount.heldOutHouseholdId, scope.householdId)),
+      ]);
+
+      return rows.map(({ sharedKind, ...account }) => {
+        const own = picked.filter((person) => person.accountId === account.id);
+        const copies = heldCopies.filter((copy) => copy.accountId === account.id);
+        const names = new Map(
+          [...own, ...copies].map((person) => [person.userId, person.name] as const),
+        ).set(account.connectedByUserId, account.connectedByName);
+        const kind = accountKind(account.label, sharedKind);
+        const nameOf = (userId: string) => names.get(userId) ?? "";
+        const [ownerId, ...others] = resolveAccountPeople({
+          kind,
+          ownerId: account.connectedByUserId,
+          pickedIds: own.map((person) => person.userId),
+          copyOwnerIds: copies.map((copy) => copy.userId),
+        });
+        others.sort((a, b) => nameOf(a).localeCompare(nameOf(b), "pt-BR") || a.localeCompare(b));
+        return {
+          ...account,
+          kind,
+          people: [ownerId, ...others].map((userId) => ({
+            userId,
+            name: nameOf(userId),
+          })),
+          pickedMemberIds: kind === "individual" ? [] : own.map((person) => person.memberId),
+          heldCopyOwnerIds: copies.map((copy) => copy.userId),
+        };
+      });
+    },
+
+    // Only inside a transaction, after lockAccounts: the member rows of the
+    // picked people must be locked before the account row.
     async relabel(
       db: Database,
-      input:
-        | { accountId: string; label: "shared"; sharedSince: string }
-        | { accountId: string; label: "individual" },
-    ): Promise<boolean> {
+      input: RelabelAccountInput,
+    ): Promise<"ok" | "not_found" | "not_member"> {
+      const picked = input.label === "shared" ? [...new Set(input.memberIds)] : [];
+      const members = picked.length === 0 ? [] : await this.listMembers(db);
+      const userIdByMemberId = new Map(members.map((each) => [each.memberId, each.userId]));
+      if (picked.some((memberId) => !userIdByMemberId.has(memberId))) {
+        return "not_member";
+      }
+
       const ownedConnections = db
         .select({ id: bankConnection.id })
         .from(bankConnection)
@@ -1983,6 +2115,7 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
         .set({
           label: input.label,
           sharedSince: input.label === "shared" ? input.sharedSince : null,
+          sharedKind: input.label === "shared" ? input.kind : null,
         })
         .where(
           and(
@@ -1992,7 +2125,52 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
           ),
         )
         .returning({ id: bankAccount.id });
-      return updated.length > 0;
+      if (updated.length === 0) {
+        return "not_found";
+      }
+
+      // An individual account has nobody to keep in any household it has been
+      // in. Otherwise only what this household picked is replaced, and whoever
+      // holds a copy left out stays: the dialog cannot untick, or send, them.
+      const holdsACopyHere = db
+        .select({ id: member.id })
+        .from(member)
+        .innerJoin(bankConnection, eq(bankConnection.userId, member.userId))
+        .innerJoin(bankAccount, eq(bankAccount.connectionId, bankConnection.id))
+        .where(
+          and(
+            eq(member.organizationId, scope.householdId),
+            eq(bankAccount.heldOutHouseholdId, scope.householdId),
+            eq(bankAccount.sameAsAccountId, input.accountId),
+          ),
+        );
+      await db
+        .delete(bankAccountPerson)
+        .where(
+          and(
+            eq(bankAccountPerson.accountId, input.accountId),
+            input.label === "shared"
+              ? and(
+                  eq(bankAccountPerson.householdId, scope.householdId),
+                  notInArray(bankAccountPerson.memberId, holdsACopyHere),
+                )
+              : undefined,
+          ),
+        );
+      const others = picked.filter((memberId) => userIdByMemberId.get(memberId) !== owner.userId);
+      if (others.length > 0) {
+        await db
+          .insert(bankAccountPerson)
+          .values(
+            others.map((memberId) => ({
+              accountId: input.accountId,
+              householdId: scope.householdId,
+              memberId,
+            })),
+          )
+          .onConflictDoNothing();
+      }
+      return "ok";
     },
   };
 }

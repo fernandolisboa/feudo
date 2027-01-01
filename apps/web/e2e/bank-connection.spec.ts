@@ -78,12 +78,28 @@ test("consent, wizard, synced accounts, relabel, Item ID swap and credential rem
   await expect(page.getByText("Credenciais do Meu Pluggy salvas em")).toBeVisible();
   await expect(page.getByText("e2e-client-secret")).toHaveCount(0);
 
-  await contaCorrente.getByRole("button", { name: "Ações: Conta corrente" }).click();
-  await page.getByRole("menuitem", { name: "Marcar como conjunta" }).click();
-  await page.getByLabel("Conjunta desde").fill("2026-03-10");
-  await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(contaCorrente).toContainText("Conta conjunta");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await contaCorrente.getByRole("button", { name: "Ações: Conta corrente" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("menuitem", { name: "Marcar como conjunta ou compartilhada" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  const sharing = page.getByRole("dialog");
+  const kind = sharing.getByRole("combobox", { name: "Tipo" });
+  await kind.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: "Conta conjunta" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(kind).toContainText("Conta compartilhada");
+  await sharing.getByLabel("Compartilhada desde").fill("2026-03-10");
+  await sharing.getByRole("button", { name: "Salvar" }).press("Enter");
+  await expect(sharing).toHaveCount(0);
+  await expect(contaCorrente).toContainText("Conta compartilhada");
   await expect(contaCorrente).toContainText("desde 10/03/2026");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   await page.getByRole("button", { name: "Renomear" }).click();
   await page.getByLabel("Nome do banco").fill("Banco E2E Renomeado");
@@ -106,7 +122,7 @@ test("consent, wizard, synced accounts, relabel, Item ID swap and credential rem
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(headline);
   await expect(contaCorrente).toHaveCount(1);
-  await expect(contaCorrente).toContainText("Conta conjunta");
+  await expect(contaCorrente).toContainText("Conta compartilhada");
 
   await page.getByRole("button", { name: "Remover credenciais" }).click();
   await page.getByRole("button", { name: "Remover", exact: true }).click();

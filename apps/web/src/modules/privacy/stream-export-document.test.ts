@@ -88,6 +88,8 @@ const BASE_DOCUMENT: ExportDocument = {
       currency: "BRL",
       label: "individual",
       sharedSince: null,
+      kind: null,
+      people: [],
       ratePpm: null,
       spreadPpm: null,
       rateType: null,
