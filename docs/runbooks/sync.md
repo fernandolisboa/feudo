@@ -98,9 +98,9 @@ account it is a copy of. "Sincronizar agora" reads its connection too; if every 
 connection there is held out, its failure is recorded on the connection but does not count against
 the run's outcome.
 
-What the household chose (reserve and joint marks, manual categories, internal-transfer marks,
+What the household chose (reserve marks, the account's kind and people, manual categories, internal-transfer marks,
 deferrals, links and link dismissals) is copied to the copy that counts from then on, by
-`bank_account_carry_choices` (migration `0048`). The originals stay on the copy that left. An account
+`bank_account_carry_choices` (migration `0049`). The originals stay on the copy that left. An account
 moved in from another household only has its gaps filled: its own categories, internal-transfer
 marks and links stay, since they hold one value across households, while the reserve mark the
 destination already has on the copy it replaces wins over an older one of its own.
@@ -114,8 +114,9 @@ institution. `reserve_mark.carried_from_account_id` says which copy put it there
 that account clears it, and then it stays.
 
 A copy left out also returns when the counted one is deleted, moves or its owner leaves: the
-triggers of migration `0046` do it in the same transaction, through the functions migration `0048`
-now holds. To see who is out and why:
+triggers of migration `0046` do it in the same transaction, through the functions migrations `0048`
+and `0049` now hold. For a deleted connection, `bank_connection_deleted_trigger` (`0049`) first puts
+its owner among the people of the accounts that have a copy to hand over to. To see who is out and why:
 
 ```sql
 select id, held_out_household_id, same_as_account_id, closed_at
