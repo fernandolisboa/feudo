@@ -32,7 +32,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Ultravioleta: from 2.2 points per US$ or 1.25% cashback, IOF zero abroad, 4 Priority Pass visits a year; R$ 89 a month, waived at R$ 8,000 of monthly spend or R$ 50,000 invested or saved.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://nu.com/pt/sala-de-imprensa/companhia/nubank-anuncia-novo-segmento-croma",
@@ -46,31 +46,31 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Ultravioleta cuts reported on 28 October 2026, part of them compiled from customer accounts.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://nubank.com.br/croma",
               kind: "primary",
               finding:
                 "Croma page: Platinum card with 0.8% cashback; R$ 39 monthly fee waived at R$ 4,000 of monthly card spend or R$ 30,000 invested or saved.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://nubank.com.br/croma/cartao-platinum",
               kind: "primary",
               finding:
                 "Croma Platinum card page: 0.8% cashback on all credit purchases and 5% cashback on monthly digital subscriptions at 28 platforms.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2026/11/06/fim-de-uma-era-nubank-ultravioleta-perde-beneficios-e-mensalidade-chega-a-r-89/",
               kind: "secondary",
               finding:
                 "6 November 2026: Ultravioleta lost the 200% of CDI yield on cashback, HBO Max is no longer fully free and the spend needed to waive the fee rose from R$ 5,000 to R$ 8,000; still 2.2 points per US$ or 1.25% cashback and IOF exemption abroad.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -89,7 +89,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://nubank.com.br/sobre-investimentos/taxas-e-precos",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding: "Investment fees and prices.",
             },
             {
@@ -97,42 +97,43 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Stock market area in the app: stocks, BDRs, funds, real-estate funds and index funds (ETFs), no minimum amount.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           score: 60,
           evidence:
-            "The App Store listing shows 4.8 stars from about 1.7 million ratings and the Google Play listing shows 4.8 stars from 5.92 million reviews (both read directly on 1 December 2026); the earlier undated secondary figure of 4.6 on Google Play is superseded. Confirmed 2026 instability: 7 February (login, transfers and internet banking, about 6,820 Downdetector reports at the peak, resolved the same day per Nubank), 6 March (login, transfers and Pix, about 389 reports), a temporary Pix intermittency in late May that Nubank confirmed, 15 July (Pix key flows down between 17:55 and 20:32, acknowledged by Nubank in a Reclame Aqui reply), 23 August (Pix instability confirmed by the Central Bank across many banks, Nubank among the most cited), 4 September (Pix transfers failing, per Downdetector, with no official statement read), 7 October (customers reporting Pix transfers that start but do not arrive, per a news report, no official statement read) and 6 November (crypto deposits and withdrawals suspended until 22:00 after a failure at an external supplier; Nubank said assets and customer data were not affected).",
+            "The App Store listing shows 4.8 stars from about 1.7 million ratings and the Google Play listing shows 4.8 stars, review count not re-verified (both read directly on 1 January 2027); the earlier undated secondary figure of 4.6 on Google Play is superseded. Confirmed 2026 instability: 7 February (login, transfers and internet banking, about 6,820 Downdetector reports at the peak, resolved the same day per Nubank), 6 March (login, transfers and Pix, about 389 reports), a temporary Pix intermittency in late May that Nubank confirmed, 15 July (Pix key flows down between 17:55 and 20:32, acknowledged by Nubank in a Reclame Aqui reply), 23 August (Pix instability confirmed by the Central Bank across many banks, Nubank among the most cited), 4 September (Pix transfers failing, per Downdetector, with no official statement read), 7 October (customers reporting Pix transfers that start but do not arrive, per a news report, no official statement read), 6 November (crypto deposits and withdrawals suspended until 22:00 after a failure at an external supplier; Nubank said assets and customer data were not affected) and 9 December (balance, app errors and Pix, about 200 Downdetector reports at the peak, no official statement read).",
           summaryPtBr:
-            "A página do app na App Store mostra 4,8 estrelas, com cerca de 1,7 milhão de avaliações, e a do Google Play mostra 4,8 estrelas, com 5,92 milhões de avaliações (ambas lidas diretamente em 1º de dezembro de 2026); o número anterior de 4,6 no Google Play, de fonte secundária sem data, fica superado. Houve instabilidade confirmada em 2026: em 7 de fevereiro (login, transferências e internet banking, com cerca de 6.820 relatos no pico do Downdetector, resolvida no mesmo dia segundo o Nubank), em 6 de março (login, transferências e Pix, cerca de 389 relatos), uma intermitência temporária do Pix no fim de maio, confirmada pelo Nubank, em 15 de julho (fluxos de Pix por chave fora do ar entre 17h55 e 20h32, reconhecida pelo Nubank em resposta no Reclame Aqui), em 23 de agosto (instabilidade do Pix confirmada pelo Banco Central em vários bancos, com o Nubank entre os mais citados), em 4 de setembro (transferências por Pix falhando, segundo o Downdetector, sem comunicado oficial lido), em 7 de outubro (clientes relatando Pix que é iniciado mas não chega ao destino, segundo reportagem, sem comunicado oficial lido) e em 6 de novembro (depósitos e saques de criptomoedas suspensos até as 22h após falha em um fornecedor externo; o Nubank disse que ativos e dados dos clientes não foram afetados).",
+            "A página do app na App Store mostra 4,8 estrelas, com cerca de 1,7 milhão de avaliações, e a do Google Play mostra 4,8 estrelas, total de avaliações não reconferido (ambas lidas diretamente em 1º de janeiro de 2027); o número anterior de 4,6 no Google Play, de fonte secundária sem data, fica superado. Houve instabilidade confirmada em 2026: em 7 de fevereiro (login, transferências e internet banking, com cerca de 6.820 relatos no pico do Downdetector, resolvida no mesmo dia segundo o Nubank), em 6 de março (login, transferências e Pix, cerca de 389 relatos), uma intermitência temporária do Pix no fim de maio, confirmada pelo Nubank, em 15 de julho (fluxos de Pix por chave fora do ar entre 17h55 e 20h32, reconhecida pelo Nubank em resposta no Reclame Aqui), em 23 de agosto (instabilidade do Pix confirmada pelo Banco Central em vários bancos, com o Nubank entre os mais citados), em 4 de setembro (transferências por Pix falhando, segundo o Downdetector, sem comunicado oficial lido), em 7 de outubro (clientes relatando Pix que é iniciado mas não chega ao destino, segundo reportagem, sem comunicado oficial lido), em 6 de novembro (depósitos e saques de criptomoedas suspensos até as 22h após falha em um fornecedor externo; o Nubank disse que ativos e dados dos clientes não foram afetados) e em 9 de dezembro (saldo, erros no app e Pix, cerca de 200 relatos no pico do Downdetector, sem comunicado oficial lido).",
           citations: [
             {
               url: "https://play.google.com/store/apps/details?id=com.nu.production",
               kind: "secondary",
-              checkedAt: "2026-12-01",
-              finding: "Listing found through search; the snippet shows no rating figure.",
+              checkedAt: "2027-01-01",
+              finding:
+                "Listing read directly on 1 January 2027: 4.8 stars; review count not re-verified.",
             },
             {
               url: "https://www.mobills.com.br/blog/bancos/como-baixar-app-nubank/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Undated: Play Store 4.6 and App Store 4.8.",
             },
             {
               url: "https://comunidade.nubank.com.br/vida-financeira/post/nubank-fora-do-ar-resolvido---07-02-2026-jawvM3kMEGDQQnk",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Nubank community post: app instability on 07/02/2026 resolved at 17:00.",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/100630/nubank-fora-do-ar-servicos-apresentam-instabilidade-hoje-neste-sabado-dia-7-de-fevereiro-de-2026.html",
               titlePtBr: "Nubank fora do ar em 07/02/2026",
               kind: "secondary",
-              checkedAt: "2026-10-15",
+              checkedAt: "2027-01-01",
               finding:
                 "Downdetector: login, transfers and internet banking on 7 February 2026, about 6,820 reports at the peak.",
             },
@@ -140,71 +141,79 @@ export const BANK_PROFILES_DATASET = {
               url: "https://www.portaldecamaqua.com.br/noticias/101518/nubank-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-dia-6-de-marco-de-2026.html",
               titlePtBr: "Nubank fora do ar em 06/03/2026",
               kind: "secondary",
-              checkedAt: "2026-10-15",
+              checkedAt: "2027-01-01",
               finding:
                 "Downdetector: login, transfers and Pix on 6 March 2026, about 389 reports at the peak.",
             },
             {
               url: "https://altarendablog.com.br/2026/05/29/pix-fora-do-ar-nubank-itau-bradesco-santander-e-inter-registram-falhas-e-clientes-entram-em-alerta/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Nubank confirmed a temporary Pix instability in the week of 27 May 2026.",
             },
             {
               url: "https://apps.apple.com/br/app/nubank-conta-cart%C3%A3o-e-mais/id814456780",
               kind: "primary",
               finding: "App Store listing: 4.8 stars, about 1.7 million ratings.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://tecnoblog.net/noticias/nubank-fora-do-ar-aplicativo-tem-instabilidade-nesta-sexta-4/",
               kind: "secondary",
               finding:
                 "Pix transfers failing on Friday 4 September per Downdetector; no official statement in the text read.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/macroeconomia/pix-instabilidade-hoje-23-agosto-2026/",
               kind: "secondary",
               finding:
                 "23 August 2026: Central Bank confirmed Pix instability across banks, with a Downdetector peak of 2,444 reports.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://diariodopara.com.br/seu-bolso/nubank-fora-do-ar-clientes-relatam-problemas-para-fazer-pix-nesta-quarta-feira/",
               kind: "secondary",
               finding:
                 "7 October 2026: customers report Pix transfers that start but do not reach the destination; others use the service normally.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://exame.com/future-of-money/nubank-normaliza-saques-e-depositos-de-criptomoedas-apos-instabilidade/",
               kind: "secondary",
               finding:
                 "6 November 2026: crypto deposits and withdrawals restored at 22:00 after a failure at an external supplier; the bank said assets and customer data were not compromised.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://www.portaldecamaqua.com.br/noticias/115028/nubank-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-quarta-dia-9-de-dezembro-de-2026.html",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "9 December 2026: balance, app errors and Pix problems per Downdetector, about 200 reports at the peak.",
+              titlePtBr: "Nubank fora do ar em 09/12/2026",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         security: {
           status: "scored",
           score: 60,
           evidence:
-            "Publishes its 2FA and TLS policy and recommends a biometric second factor. One March 2025 complaint alleges data sharing that enabled fraud; no confirmed mass breach. On 6 November 2026 Nubank paused crypto deposits and withdrawals after a security incident reported by an external exchange supplier (Mercado Bitcoin, 2 November) and said no customer losses or data leak occurred.",
+            "Publishes its 2FA and TLS policy and recommends a biometric second factor. One March 2025 complaint alleges data sharing that enabled fraud; no confirmed mass breach. On 6 November 2026 Nubank paused crypto deposits and withdrawals after a security incident reported by an external exchange supplier (Mercado Bitcoin, 2 November) and said no customer losses or data leak occurred. On 19 December 2026 Nubank said that claims on social media of a customer data leak were false and that the data disclosed did not belong to it.",
           summaryPtBr:
-            "Publica sua política de 2FA e TLS e recomenda biometria como segundo fator. Uma reclamação de março de 2025 alega compartilhamento de dados que facilitou fraude. Não há vazamento em massa confirmado. Em 6 de novembro de 2026 o Nubank pausou depósitos e saques de criptomoedas após um incidente de segurança comunicado por uma corretora fornecedora externa (Mercado Bitcoin, em 2 de novembro) e disse que não houve prejuízo a clientes nem vazamento de dados.",
+            "Publica sua política de 2FA e TLS e recomenda biometria como segundo fator. Uma reclamação de março de 2025 alega compartilhamento de dados que facilitou fraude. Não há vazamento em massa confirmado. Em 6 de novembro de 2026 o Nubank pausou depósitos e saques de criptomoedas após um incidente de segurança comunicado por uma corretora fornecedora externa (Mercado Bitcoin, em 2 de novembro) e disse que não houve prejuízo a clientes nem vazamento de dados. Em 19 de dezembro de 2026 o Nubank disse que eram falsas as alegações em redes sociais sobre um vazamento de dados de clientes e que os dados divulgados não eram do banco.",
           citations: [
             {
               url: "https://nubank.com.br/transparencia/politicas-de-privacidade-e-seguranca/politica-de-seguranca",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding: "Security policy.",
             },
             {
               url: "https://blog.nubank.com.br/autenticacao-dois-fatores/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding: "Two-factor authentication.",
             },
             {
@@ -212,10 +221,18 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "6 November 2026: crypto withdrawals and deposits suspended; the exchange said it blocked US$ 11.2 million, with no customer losses or data leak.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://nu.com/en/newsroom/company/nubank-says-claims-of-a-customer-data-leak-are-false",
+              kind: "primary",
+              checkedAt: "2027-01-01",
+              finding:
+                "Statement of 19 December 2026: the claims of a customer data leak are false and the data disclosed does not belong to Nubank.",
+              titlePtBr: "Comunicado do Nubank sobre suposto vazamento de dados",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "scored",
@@ -228,19 +245,19 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://blog.nubank.com.br/quanto-custa-uma-ted-nos-bancos-tradicionais/",
               kind: "primary",
-              checkedAt: "2026-10-15",
+              checkedAt: "2027-01-01",
               finding: "Free transfers.",
             },
             {
               url: "https://nubank.com.br/contratos",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding: "Contracts page lists TED, Pix and deposit by boleto at R$ 0.",
             },
             {
               url: "https://nubank.com.br/sobre-investimentos/taxas-e-precos",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "No service fee for Tesouro Direto, CDB, LCI, LCA, stocks or BDRs; only the B3 custody fee on Tesouro.",
             },
@@ -253,12 +270,12 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.bcb.gov.br/fis/tarifas/htms/18236120.asp?seg=bancossegmento09&frame=1",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Registry page read: this institution did not report its tariffs; page last updated 01/12/2026.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         lockIn: {
           status: "scored",
@@ -271,27 +288,27 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://blog.nubank.com.br/meus-limites-pix-nubank-permite-definir-limites-diurno-e-noturno-para-transacoes/",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Pix day and night limits.",
             },
             {
               url: "https://blog.nubank.com.br/limite-pix/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Increases take 24 to 48 hours after the request; reductions apply immediately.",
             },
             {
               url: "https://comunidade.nubank.com.br/novidades/post/mais-seguranca-nas-transacoes-noturnas-em-sua-conta-4QKoa2N4jHuTsn3",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Night limit of up to R$ 1,000 on Pix and boleto payments between individuals, set by Banco Central.",
             },
             {
               url: "https://altarendablog.com.br/2026/10/13/nubank-agora-tem-5-cartoes-de-credito-veja-qual-e-o-seu-e-como-subir-de-nivel-em-2026/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Croma and Ultravioleta fees are waived only above monthly spend or invested thresholds.",
             },
@@ -300,35 +317,35 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "6 November 2026: Ultravioleta fee waiver now needs R$ 8,000 of monthly spend; benefits remain tied to spend or invested balance.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
-          score: 87,
+          score: 88,
           evidence:
-            "Reclame Aqui: reputation 8.7/10, consumer average 7.72, 99.6% response, 92.9% resolution, 81.1% would do business again. consumidor.gov.br rendered no data.",
+            "Reclame Aqui: reputation 8.8/10 (1 June to 30 November 2026), consumer average 7.83, 100% response, 93% resolution, 81.5% would do business again. consumidor.gov.br rendered no data.",
           summaryPtBr:
-            "Reclame Aqui: reputação 8,7/10, nota média dos consumidores 7,72, 99,6% de respostas, 92,9% de solução, 81,1% voltariam a fazer negócio. O consumidor.gov.br não trouxe dados.",
+            "Reclame Aqui: reputação 8,8/10 (1º de junho a 30 de novembro de 2026), nota média dos consumidores 7,83, 100% de respostas, 93% de solução, 81,5% voltariam a fazer negócio. O consumidor.gov.br não trouxe dados.",
           citations: [
             {
               url: "https://www.reclameaqui.com.br/empresa/nubank/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Reclame Aqui page read through a search-engine snippet (the site refuses automated reads): maximum reputation, average 8.7/10 over the last 6 months, 99.6% response. Resolution and would-do-business-again figures were not visible in the snippet.",
+                "Company page read directly on 1 January 2027: maximum reputation (RA1000), 8.8/10 for 1 June to 30 November 2026, consumer average 7.83, 100% response, 93% resolution, 81.5% would do business again.",
             },
             {
               url: "https://www.consumidor.gov.br/pages/empresa/20150204000053619/perfil",
               titlePtBr: "perfil da empresa",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Page rendered no indicators to an automated read.",
             },
           ],
-          reviewedAt: "2026-11-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -341,11 +358,11 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://blog.nubank.com.br/conta-conjunta/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding: "Blog states 'o Nubank não oferece conta conjunta', updated 28 Jul 2026.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "offered",
@@ -367,10 +384,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Press release of 23 January 2024 (English version, read again): Family Space administrators share a single balance in the app.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         jointInvestment: {
           status: "not-found",
@@ -378,28 +395,28 @@ export const BANK_PROFILES_DATASET = {
             "No source was found describing a joint investment account in the Nubank app, where the NuInvest investments now live (the NuInvest app was folded into it in May 2024); Nubank says it does not offer joint accounts, and its investment pages describe only individual holdings.",
           summaryPtBr:
             "Não foi encontrada fonte que descreva uma conta de investimento conjunta no app do Nubank, onde hoje ficam os investimentos da NuInvest (o app NuInvest foi incorporado a ele em maio de 2024); o Nubank diz que não oferece conta conjunta, e suas páginas de investimentos descrevem apenas posições individuais.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://blog.nubank.com.br/nu-invest-tudo-sobre/",
               kind: "primary",
               finding:
                 "NuInvest stays the broker but its app is integrated into the Nubank app, with a dedicated investments area; from 7 May the NuInvest app stopped accepting purchases.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.idinheiro.com.br/investimentos/corretoras/nu-invest/",
               kind: "secondary",
               finding:
                 "Guide updated 07/08/2025: a NuInvest account can no longer be opened; clients invest through the Nubank app.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://blog.nubank.com.br/conta-conjunta/",
               kind: "primary",
               finding:
                 "Blog updated 28 Jul 2026 says Nubank does not offer joint accounts; no mention of joint investing. A search for a joint investment account found nothing.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -422,10 +439,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Conta Nu Empresas is open to MEI, zero maintenance fee, free Pix and TED to other banks, R$ 6,50 per debit-card withdrawal.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
     },
@@ -436,14 +453,14 @@ export const BANK_PROFILES_DATASET = {
           status: "scored",
           score: 60,
           evidence:
-            "Zero-annuity cards with no spending condition on several variants; Inter Loop points convert to cashback, miles, dollars, bill discount or investments, with no programme fee.",
+            "Zero-annuity cards with no spending condition on several variants; Inter Loop points convert to cashback, miles, dollars, bill discount or investments, with no programme fee. Since September 2026 the Priority Pass of Inter Prime and Inter Win covers only VIP lounges, not restaurants, spas or massages (confirmed on Inter's lounge page on 1 January 2027), and Inter closed its own lounge at Guarulhos on 29 October 2026.",
           summaryPtBr:
-            "Cartões sem anuidade e, em várias versões, sem exigência de gasto. Os pontos do Inter Loop podem virar cashback, milhas, dólares, desconto na fatura ou investimentos, sem tarifa pelo programa.",
+            "Cartões sem anuidade e, em várias versões, sem exigência de gasto. Os pontos do Inter Loop podem virar cashback, milhas, dólares, desconto na fatura ou investimentos, sem tarifa pelo programa. Desde setembro de 2026 o Priority Pass do Inter Prime e do Inter Win vale só para salas VIP, sem restaurantes, spas ou massagens (confirmado na página de salas VIP do Inter em 1º de janeiro de 2027), e o Inter fechou a sala própria em Guarulhos em 29 de outubro de 2026.",
           citations: [
             {
               url: "https://inter.co/pra-voce/cartoes/programa-de-pontos/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding: "Inter Loop programme.",
             },
             {
@@ -457,10 +474,32 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Cards page: no-annuity international cards (Gold, Platinum, Prime, Win), all with the Inter Loop points programme.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://inter.co/sala-vip/",
+              kind: "primary",
+              checkedAt: "2027-01-01",
+              finding:
+                "Lounge page: the Inter benefit gives access only to VIP lounges (Inter or Priority Pass); other experiences are not included.",
+              titlePtBr: "Salas VIP do Inter",
+            },
+            {
+              url: "https://altarendablog.com.br/2026/12/30/inter-corta-beneficios-do-priority-pass-e-fecha-sala-vip-o-que-muda-no-inter-prime-e-no-inter-win/",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "30 December 2026: Priority Pass limited to lounges, Guarulhos lounge closed; Win keeps unlimited Priority Pass visits and Prime 6 a year.",
+            },
+            {
+              url: "https://altarendablog.com.br/2026/12/22/retrospectiva-inter-prime-salas-vip-e-inter-loop-tudo-o-que-mudou-no-banco-inter-em-2026-do-melhor-ao-pior/",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "Retrospective of 22 December 2026: Inter closed its own Guarulhos lounge on 29 October (search excerpt read).",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -473,7 +512,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://inter.co/pra-voce/investimentos/renda-fixa/cdb/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding: "CDB offer.",
             },
             {
@@ -481,31 +520,31 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "CDB from R$ 1.00, Tesouro Direto, funds, crypto and Brazilian and global stocks, with a free home broker.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://inter.co/pra-voce/investimentos/",
               kind: "primary",
               finding:
                 "Investments page (1 December 2026): CDB from R$ 1.00 at no cost, plus Tesouro Direto, funds, crypto and stocks in Brazil and global markets.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://inter.co/pra-voce/investimentos/renda-fixa/tesouro-direto/",
               kind: "primary",
               finding: "Tesouro Direto in the Inter app from R$ 2.00.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           score: 60,
           evidence:
-            "Both store listings now show ratings (read directly on 1 December 2026): the App Store shows 4.9 stars from about 1.8 million ratings and Google Play shows 4.8 stars from about 4.93 million reviews, which replaces the November 2025 secondary guide (Google Play 4.5, App Store 4.9) and the branded-content claim. Scored 60 rather than 80 because of the confirmed 2026 outages, as for Nubank. Confirmed instability on 7 February 2026, on 2 July 2026 (login, per Downdetector, no official statement) and on 23 August 2026 (Pix instability confirmed by the Central Bank across many banks, Inter among the most cited).",
+            "Both store listings now show ratings (read on 1 January 2027, the App Store through a search excerpt): the App Store shows 4.9 stars from about 1.9 million ratings and Google Play shows 4.8 stars from about 5.16 million reviews, which replaces the November 2025 secondary guide (Google Play 4.5, App Store 4.9) and the branded-content claim. Scored 60 rather than 80 because of the confirmed 2026 outages, as for Nubank. Confirmed instability on 7 February 2026, on 2 July 2026 (login, per Downdetector, no official statement) and on 23 August 2026 (Pix instability confirmed by the Central Bank across many banks, Inter among the most cited).",
           summaryPtBr:
-            "As duas lojas agora mostram a nota (lidas diretamente em 1º de dezembro de 2026): a App Store mostra 4,9 estrelas, com cerca de 1,8 milhão de avaliações, e o Google Play mostra 4,8 estrelas, com cerca de 4,93 milhões de avaliações, o que substitui o guia secundário de novembro de 2025 (Google Play 4,5, App Store 4,9) e o conteúdo patrocinado. Nota 60, e não 80, por causa das quedas confirmadas em 2026, como no Nubank. Houve instabilidade confirmada em 7 de fevereiro de 2026, em 2 de julho de 2026 (login, segundo o Downdetector, sem comunicado oficial) e em 23 de agosto de 2026 (instabilidade do Pix confirmada pelo Banco Central em vários bancos, com o Inter entre os mais citados).",
+            "As duas lojas agora mostram a nota (lidas em 1º de janeiro de 2027, a App Store por trecho de buscador): a App Store mostra 4,9 estrelas, com cerca de 1,9 milhão de avaliações, e o Google Play mostra 4,8 estrelas, com cerca de 5,16 milhões de avaliações, o que substitui o guia secundário de novembro de 2025 (Google Play 4,5, App Store 4,9) e o conteúdo patrocinado. Nota 60, e não 80, por causa das quedas confirmadas em 2026, como no Nubank. Houve instabilidade confirmada em 7 de fevereiro de 2026, em 2 de julho de 2026 (login, segundo o Downdetector, sem comunicado oficial) e em 23 de agosto de 2026 (instabilidade do Pix confirmada pelo Banco Central em vários bancos, com o Inter entre os mais citados).",
           citations: [
             {
               url: "https://dol.com.br/noticias/brasil/946160",
@@ -534,37 +573,38 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Guide dated November 2025: Google Play 4.5, App Store 4.9; app instability complaints.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/macroeconomia/pix-instabilidade-hoje-23-agosto-2026/",
               kind: "secondary",
               finding:
                 "23 August 2026: Central Bank confirmed Pix instability across banks, with a Downdetector peak of 2,444 reports.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://apps.apple.com/br/app/inter-conta-cart%C3%A3o-e-pix/id839711154",
               kind: "primary",
-              finding: "App Store listing: 4.9 stars, about 1.8 million ratings.",
-              checkedAt: "2026-12-01",
+              finding:
+                "Brazilian App Store listing read through a search excerpt on 1 January 2027: 4.9 stars, about 1.9 million ratings.",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://play.google.com/web/store/apps/details?id=br.com.intermedium&hl=pt_BR",
               kind: "primary",
               finding:
-                "Google Play listing: 4.8 stars, about 4.93 million reviews, more than 100 million downloads.",
-              checkedAt: "2026-12-01",
+                "Google Play listing read directly on 1 January 2027: 4.8 stars, about 5.16 million reviews.",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://dol.com.br/noticias/brasil/946160/banco-inter-fora-do-ar-clientes-relatam-instabilidade-no-app-hoje-0207",
               kind: "secondary",
               finding:
                 "2 July 2026: customers report being unable to open their accounts on mobile; the bank had not issued a statement.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         security: {
           status: "scored",
@@ -577,13 +617,13 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://tecnoblog.net/noticias/banco-inter-vazou-dados-correntistas-acao-mp/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding: "Leak coverage.",
             },
             {
               url: "https://canaltech.com.br/hacker/banco-inter-atribui-vazamento-de-dados-a-ataque-interno-de-baixo-impacto-120346/",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Inter statement.",
             },
             {
@@ -591,17 +631,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "MPDFT analysis: 19,961 account holders exposed, 13,207 with account number, password, address and CPF; R$ 1.5 million agreement.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://seucreditodigital.com.br/banco-inter-confirma-vazamento-de-dados/",
               kind: "secondary",
               finding:
                 "Inter's statement attributes the exposure to an authorised person who broke confidentiality, not an external attack.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "scored",
@@ -621,7 +661,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.cnnbrasil.com.br/economia/money/negocios/inter-cobra-taxa-de-manutencao-da-conta-tudo-sobre-a-estrutura-de-tarifas/",
               kind: "secondary",
-              checkedAt: "2026-10-15",
+              checkedAt: "2027-01-01",
               finding: "Free digital account.",
             },
             {
@@ -629,10 +669,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "TED R$ 15.00; standard packages I to III R$ 20.00, 30.00, 45.00; basic national card annuity R$ 80.00; page last updated 12/11/2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         lockIn: {
           status: "scored",
@@ -659,35 +699,43 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Default night limit of R$ 1,000 between 20:00 and 06:00; raising it must be requested up to 24 hours before the transaction.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://ajuda.inter.co/pix/posso-usar-o-pix-credito-a-qualquer-hora-do-dia-ou-da-noite",
               kind: "primary",
               finding:
                 "At night (20:00 to 06:00, or 22:00 to 06:00 per the customer's setting) the maximum transfer values are reduced under Central Bank rules.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://ajuda.inter.co/conta-digital-pessoa-fisica-e-mei/quais-sao-as-regras-do-limite-noturno",
+              kind: "primary",
+              checkedAt: "2027-01-01",
+              finding:
+                "Night limit rules: an increase is applied 24 hours after the request, a reduction is immediate, and it cannot exceed the daily limit.",
+              titlePtBr: "Ajuda do Inter: regras do limite noturno",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
           score: 86,
           evidence:
-            "Reclame Aqui: 8.6/10 over the last six months, maximum reputation (earlier review: 8.5/10, 98.4% response, 90% resolution, 78% would do business again, average response 9 days 13 hours; those figures were not visible in this read).",
+            "Reclame Aqui: 8.6/10 (1 June to 30 November 2026) with the RA1000 seal, consumer average 7.81, 98.9% response, 90.3% resolution, 79.1% would do business again.",
           summaryPtBr:
-            "Reclame Aqui: 8,6/10 nos últimos seis meses, reputação máxima (revisão anterior: 8,5/10, 98,4% de respostas, 90% de solução, 78% voltariam a fazer negócio, tempo médio de resposta de 9 dias e 13 horas; esses números não apareceram nesta leitura).",
+            "Reclame Aqui: 8,6/10 (1º de junho a 30 de novembro de 2026) com o selo RA1000, nota média dos consumidores 7,81, 98,9% de respostas, 90,3% de solução, 79,1% voltariam a fazer negócio.",
           citations: [
             {
               url: "https://www.reclameaqui.com.br/empresa/inter/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Reclame Aqui page read through a search-engine snippet (the site refuses automated reads): maximum reputation, average 8.6/10 over the last six months.",
+                "Company page read directly on 1 January 2027: RA1000, 8.6/10 for 1 June to 30 November 2026, consumer average 7.81, 98.9% response, 90.3% resolution, 79.1% would do business again.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -695,9 +743,9 @@ export const BANK_PROFILES_DATASET = {
           status: "not-offered",
           conditionPtBr: "parou de abrir",
           evidence:
-            "Inter's help center says 'Atualmente, não é possível ter uma conta conjunta no Inter' and that it only offers individual accounts tied to a CPF; it no longer opens joint accounts for new customers.",
+            "Inter's help center says 'Não é possível ter conta conjunta no Inter', a rule it applies to both the digital account and the Global Account, whose accounts are individual and tied to the holder's CPF; it no longer opens joint accounts for new customers.",
           summaryPtBr:
-            "A central de ajuda do Inter diz 'Atualmente, não é possível ter uma conta conjunta no Inter' e que o banco só oferece contas individuais ligadas a um CPF. O Inter não abre mais contas conjuntas para novos clientes.",
+            "A central de ajuda do Inter diz 'Não é possível ter conta conjunta no Inter', regra que vale tanto para a conta digital quanto para a Global Account, que são individuais e ligadas ao CPF do titular. O Inter não abre mais contas conjuntas para novos clientes.",
           citations: [
             {
               url: "https://ajuda.inter.co/conta-digital-pessoa-fisica-e-mei/posso-ter-uma-conta-conjunta-no-inter",
@@ -712,8 +760,16 @@ export const BANK_PROFILES_DATASET = {
               finding: "Help centre: Inter no longer opens joint accounts.",
               checkedAt: "2026-12-01",
             },
+            {
+              url: "https://ajuda.inter.co/global-account/posso-ter-uma-conta-conjunta-na-global-account",
+              kind: "primary",
+              checkedAt: "2027-01-01",
+              finding:
+                "Help article: 'Não é possível ter conta conjunta no Inter. Essa regra vale tanto para a Conta Digital Inter quanto para a Global Account.'",
+              titlePtBr: "Ajuda do Inter: conta conjunta na Global Account",
+            },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "not-found",
@@ -721,21 +777,21 @@ export const BANK_PROFILES_DATASET = {
             "No shared-access or shared-balance product was found; Inter offers only a cartão adicional (additional credit card) for a partner, which shares the card limit, not the account.",
           summaryPtBr:
             "Não foi encontrado produto de acesso ou saldo compartilhado; o Inter oferece apenas um cartão adicional para o parceiro, que compartilha o limite do cartão, não a conta.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://ajuda.inter.co/cartao/como-pedir-o-cartao-adicional",
               kind: "primary",
               finding:
                 "Additional card: it can only be requested with credit active and the limit is shared between holder and dependents.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/inter/nao-consigo-acesso-sendo-procurador_KAny8KeBk2s5QU-l/",
               kind: "secondary",
               finding:
                 "Inter reply to a procurador: it cannot allow third parties access to the dependent's account; only a 30-day statement was sent.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -745,21 +801,21 @@ export const BANK_PROFILES_DATASET = {
             "No source was found describing a joint investment account at Inter. Its Comunidades de Investimento let up to 20 investors pool balances to unlock higher CDB rates, but each investor keeps their own investments and the volume is not visible to the community, so it is a rate-tier feature rather than a joint account.",
           summaryPtBr:
             "Não foi encontrada fonte que descreva uma conta de investimento conjunta no Inter. As Comunidades de Investimento deixam até 20 investidores somarem saldos para liberar taxas maiores em CDB, mas cada investidor mantém seus próprios investimentos e o volume não fica visível para a comunidade, então é um recurso de faixa de rentabilidade e não uma conta conjunta.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://inter.co/pra-voce/investimentos/comunidade-de-investimentos/",
               kind: "primary",
               finding:
                 "Investment communities: a combined volume from R$ 250,000 earns a higher rate for everyone; each investor's volume is not visible to the community and movements are shared only by choice.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://blog.inter.co/crie-sua-comunidade-de-investimento/",
               kind: "primary",
               finding:
                 "A community has up to 20 investors; the group total sets the rate tier (for example +0.5% of CDI on a CDB when the group holds R$ 251,000), even if one member holds little.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -773,7 +829,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://blog.inter.co/abrir-conta-mei",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "MEI account '100% digital e gratuita', 'livre de tarifas', opened from PF Super App. Updated 11/07/2023.",
             },
@@ -782,7 +838,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Inter Empresas MEI page: digital, completely free MEI account, with the Inter Loop points programme.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://ajuda.inter.co/conta-digital-pessoa-fisica-e-mei/como-abrir-uma-conta-mei-no-inter",
@@ -792,7 +848,7 @@ export const BANK_PROFILES_DATASET = {
               checkedAt: "2026-11-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
     },
@@ -803,9 +859,9 @@ export const BANK_PROFILES_DATASET = {
           status: "scored",
           score: 80,
           evidence:
-            "Broad card ladder: Personnalité Black, LATAM Pass co-brand, Private Visa Infinite with DragonPass, Magalu up to 2% cashback (ladder not re-read this run). On 29 July 2026 Itaú changed the Uniclass Mastercard Black and Visa Infinite, rolling out through the end of 2026: invoices from R$ 4,000 earn up to 2.5 points per US$ and 4 lounge visits a year, below that 2 points per US$. The Uniclass Black fee is R$ 80 a month (R$ 960 a year), waived at R$ 8,000 of invoice spend, R$ 50,000 invested at Itaú or Minhas Vantagens level 4 or above. Personnalité The One carries a R$ 4,000 annual fee, waived with R$ 5 million invested, R$ 60,000 of invoice spend or level 5, and from January 2027 full points and unlimited lounges need R$ 4,000 of invoice spend.",
+            "Broad card ladder: Personnalité Black, LATAM Pass co-brand, Private Visa Infinite with DragonPass, Magalu up to 2% cashback (ladder not re-read this run). On 29 July 2026 Itaú changed the Uniclass Mastercard Black and Visa Infinite, rolling out through the end of 2026: invoices from R$ 4,000 earn up to 2.5 points per US$ and 4 lounge visits a year, below that 2 points per US$. The Uniclass Black fee is R$ 80 a month (R$ 960 a year), waived at R$ 8,000 of invoice spend, R$ 50,000 invested at Itaú or Minhas Vantagens level 4 or above. Personnalité The One carries a R$ 4,000 annual fee, waived with R$ 5 million invested, R$ 60,000 of invoice spend or level 5, and from January 2027 full points and unlimited lounges need R$ 4,000 of invoice spend. From January 2027, on the Personnalité Black (points and cashback versions) and Visa Infinite, lounge access needs an invoice of R$ 4,000 and Minhas Vantagens level 2, and the Black holder and additional cards share the same 2 LoungeKey visits a year (reports of 27 and 30 December 2026, citing Itaú notices to clients).",
           summaryPtBr:
-            "Vários níveis de cartão: Personnalité Black, parceria com LATAM Pass, Private Visa Infinite com DragonPass e Magalu com até 2% de cashback (a escada de cartões não foi relida nesta rodada). Em 29 de julho de 2026 o Itaú mudou os cartões Uniclass Mastercard Black e Visa Infinite, com implantação até o fim de 2026: faturas a partir de R$ 4.000 rendem até 2,5 pontos por US$ e 4 acessos por ano a salas VIP, e abaixo disso são 2 pontos por US$. A mensalidade do Uniclass Black é de R$ 80 (R$ 960 por ano), isenta com R$ 8.000 de fatura, R$ 50.000 investidos no Itaú ou nível 4 ou superior no Minhas Vantagens. O Personnalité The One tem anuidade de R$ 4.000, isenta com R$ 5 milhões investidos, R$ 60.000 de fatura ou nível 5, e a partir de janeiro de 2027 a pontuação máxima e as salas VIP ilimitadas exigem R$ 4.000 de fatura.",
+            "Vários níveis de cartão: Personnalité Black, parceria com LATAM Pass, Private Visa Infinite com DragonPass e Magalu com até 2% de cashback (a escada de cartões não foi reconferida em 1º de janeiro de 2027). Em 29 de julho de 2026 o Itaú mudou os cartões Uniclass Mastercard Black e Visa Infinite, com implantação até o fim de 2026: faturas a partir de R$ 4.000 rendem até 2,5 pontos por US$ e 4 acessos por ano a salas VIP, e abaixo disso são 2 pontos por US$. A mensalidade do Uniclass Black é de R$ 80 (R$ 960 por ano), isenta com R$ 8.000 de fatura, R$ 50.000 investidos no Itaú ou nível 4 ou superior no Minhas Vantagens. O Personnalité The One tem anuidade de R$ 4.000, isenta com R$ 5 milhões investidos, R$ 60.000 de fatura ou nível 5, e a partir de janeiro de 2027 a pontuação máxima e as salas VIP ilimitadas exigem R$ 4.000 de fatura. A partir de janeiro de 2027, no Personnalité Black (versões pontos e cashback) e no Visa Infinite, o acesso às salas VIP exige fatura de R$ 4.000 e nível 2 no Minhas Vantagens, e titular e adicionais do Black passam a dividir os mesmos 2 acessos LoungeKey por ano (reportagens de 27 e 30 de dezembro de 2026, com base em comunicados do Itaú a clientes).",
           citations: [
             {
               url: "https://altarendablog.com.br/2026/01/28",
@@ -816,7 +872,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://diariodopara.com.br/seu-bolso/itau-muda-regras-de-pontos-e-anuidade-dos-cartoes-veja-o-que-muda",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "29 July 2026 change: invoices from R$ 4,000 earn up to 2.5 points per US$ and 4 yearly lounge visits, below that 2 points; rollout through the end of 2026.",
             },
@@ -825,31 +881,45 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Uniclass Black: R$ 80 a month, waived at R$ 8,000 of invoice spend, R$ 50,000 invested or Minhas Vantagens level 4 or above; up to 2.5 points per US$ and 4 lounge visits.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2026/10/01/fim-da-pontuacao-cheia-no-the-one-itau-cria-exigencia-de-gasto-para-2027-analise-da-mudanca/",
               kind: "secondary",
               finding:
                 "The One: R$ 4,000 a year, waived with R$ 5 million invested, R$ 60,000 of spend or level 5; from January 2027 full points need R$ 4,000 of invoice spend.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.itau.com.br/uniclass/cartoes/cartao-de-credito-mastercard-black",
               kind: "primary",
               finding:
                 "Uniclass Mastercard Black page: up to 2.5 points per US$ with Minhas Vantagens and an invoice from R$ 4,000 (2 points otherwise) and 4 yearly visits to more than 1,400 lounges.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.melhorescartoes.com.br/mudancas-pontuacao-cartao-the-one-nov26.html",
               kind: "secondary",
               finding:
                 "From January 2027 The One invoices below R$ 4,000 earn 2 points per US$ on domestic purchases and 3 on international ones, with 2 lounge visits a year; invoices from R$ 4,000 keep the current benefits.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://altarendablog.com.br/2026/12/27/ultimos-dias-itau-personnalite-2027-o-que-muda-nas-salas-vip-e-nos-pontos/",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "From January 2027: Black points/cashback and Visa Infinite lounge visits need R$ 4,000 per invoice and level 2; annuity and waiver rules unchanged.",
+            },
+            {
+              url: "https://altarendablog.com.br/2026/12/30/fim-dos-acessos-exclusivos-itau-black-fara-titular-e-adicionais-dividirem-2-entradas-em-salas-vip-por-ano/",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "From January 2027 the Black holder and additional cards share 2 LoungeKey visits a year.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -862,13 +932,13 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.ion.itau/investimentos/produtos/tesouro-direto/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding: "Tesouro Direto on íon.",
             },
             {
               url: "https://www.itaucorretora.com.br/nossosservicos/beneficios-no-itau.aspx",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Brokerage benefits.",
             },
             {
@@ -876,31 +946,31 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "íon: zero fee to invest in stocks, options, BDRs, real-estate funds and Tesouro Direto (conditions at meu.itau/custosoperacionais).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           score: 60,
           evidence:
-            "The App Store listing shows 4.7 stars from about 3.3 million ratings and the Google Play listing shows 4.8 stars from 5.8 million reviews (both read directly on 1 December 2026). Scored 60 rather than 80 because of the confirmed 2026 outages, as for Nubank and Inter. Outages found: Central Bank-confirmed Pix instability on 23 August 2026 that hit Itaú among other banks, an app, internet banking and Pix instability at Itaú on 30 October 2026 (about 100 Downdetector reports at the peak) and another on 6 November 2026 (internet banking, app login and Pix, about 200 reports at the peak; the Itaú app itself showed customers a notice that Pix was down during the evening Pix failure that also hit other banks).",
+            "The App Store listing shows 4.7 stars from about 3.3 million ratings and the Google Play listing shows 4.8 stars from 6.03 million reviews (both read directly on 1 January 2027). Scored 60 rather than 80 because of the confirmed 2026 outages, as for Nubank and Inter. Outages found: Central Bank-confirmed Pix instability on 23 August 2026 that hit Itaú among other banks, an app, internet banking and Pix instability at Itaú on 30 October 2026 (about 100 Downdetector reports at the peak) and another on 6 November 2026 (internet banking, app login and Pix, about 200 reports at the peak; the Itaú app itself showed customers a notice that Pix was down during the evening Pix failure that also hit other banks).",
           summaryPtBr:
-            "A página do app na App Store mostra 4,7 estrelas, com cerca de 3,3 milhões de avaliações, e a do Google Play mostra 4,8 estrelas, com 5,8 milhões de avaliações (ambas lidas diretamente em 1º de dezembro de 2026). Nota 60, e não 80, por causa das quedas confirmadas em 2026, como no Nubank e no Inter. Quedas encontradas: instabilidade do Pix confirmada pelo Banco Central em 23 de agosto de 2026, que atingiu o Itaú e outros bancos, instabilidade de app, internet banking e Pix no Itaú em 30 de outubro de 2026 (cerca de 100 relatos no pico do Downdetector) e outra em 6 de novembro de 2026 (internet banking, login no app e Pix, cerca de 200 relatos no pico; o próprio app do Itaú exibiu aviso de que o Pix estava fora do ar durante a falha de Pix da noite, que também atingiu outros bancos).",
+            "A página do app na App Store mostra 4,7 estrelas, com cerca de 3,3 milhões de avaliações, e a do Google Play mostra 4,8 estrelas, com 6,03 milhões de avaliações (ambas lidas diretamente em 1º de janeiro de 2027). Nota 60, e não 80, por causa das quedas confirmadas em 2026, como no Nubank e no Inter. Quedas encontradas: instabilidade do Pix confirmada pelo Banco Central em 23 de agosto de 2026, que atingiu o Itaú e outros bancos, instabilidade de app, internet banking e Pix no Itaú em 30 de outubro de 2026 (cerca de 100 relatos no pico do Downdetector) e outra em 6 de novembro de 2026 (internet banking, login no app e Pix, cerca de 200 relatos no pico; o próprio app do Itaú exibiu aviso de que o Pix estava fora do ar durante a falha de Pix da noite, que também atingiu outros bancos).",
           citations: [
             {
               url: "https://play.google.com/store/apps/details?id=com.itau",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Listing read again on 1 December 2026 (en_US variant): 4.8 stars from 5.8 million reviews.",
+                "Listing read on 1 January 2027 (en_US variant): 4.8 stars from 6.03 million reviews.",
             },
             {
               url: "https://apps.apple.com/br/app/banco-ita%C3%BA-conta-cart%C3%A3o-e/id474505665",
               kind: "primary",
               finding: "App Store listing: 4.7 stars, about 3.3 million ratings.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/112090/banco-itau-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-dia-30-de-outubro-de-2026.html",
@@ -908,14 +978,14 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Downdetector: internet banking, app login and Pix instability on 30 October 2026, about 100 reports at the peak.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/macroeconomia/pix-instabilidade-hoje-23-agosto-2026/",
               kind: "secondary",
               finding:
                 "23 August 2026: Central Bank confirmed Pix instability across banks, Itaú among them.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/112926/banco-itau-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-dia-6-de-novembro-de-2026.html",
@@ -923,17 +993,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Downdetector: internet banking, app login and Pix on 6 November 2026, about 200 reports at the peak (19:15).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://diariodopara.com.br/seu-bolso/pix-fora-do-ar-clientes-bancos-relatam-falhas/",
               kind: "secondary",
               finding:
                 "6 November 2026: Pix failure with nearly 11,000 Downdetector reports; Bradesco, Santander, Itaú, Caixa and Banco do Brasil among those cited; the Itaú app showed a Pix-down notice.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         security: {
           status: "scored",
@@ -948,73 +1018,73 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "iToken generates temporary codes to validate digital transactions, activated by facial recognition in the app, cancellable if the phone is lost; the online privacy management system holds ISO 27001.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.itau.com.br/seguranca/area-de-seguranca",
               kind: "primary",
               finding:
                 "Área de Segurança groups password management, facial image to confirm identity, a trusted device protected by iToken and digital wallets.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.itau.com.br/privacidade/biometria-facial",
               kind: "primary",
               finding:
                 "Facial biometrics is used only to authenticate the user and prevent fraud; Itaú says it adapts security levels to fraud risk.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://feito.itau.com.br/seguranca-do-seu-jeito-personalize-as-funcoes-no-superapp/",
               kind: "primary",
               finding:
                 "Superapp security area: iToken plus authorised device, facial recognition, password and access management, card block, virtual card; users can toggle facial biometrics, geolocation and when iToken is used.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://feito.itau.com.br/alerta-contra-o-golpe-da-biometria/",
               kind: "primary",
               finding:
                 "Transaction limits can be reduced in the app, especially at night; the bank warns about the biometrics scam and says its system ties access to the holder on the registered device.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.melhorescartoes.com.br/itau-modo-protegido-ferramenta.html",
               kind: "secondary",
               finding:
                 "Modo Protegido: customers set safe places and Wi-Fi networks and a maximum value above which facial biometrics is mandatory outside them (undated).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://blog.itau.com.br/efake/efalso-itau-fora-do-ar-por-conta-de-ataque-hacker",
               kind: "primary",
               finding:
                 "Itaú's statement on the 7 August 2023 outage: internal instability, no external attack of any kind, customer data safe.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://canaltech.com.br/seguranca/apos-ficar-fora-do-ar-itau-nega-ataque-cibernetico-e-tem-sistemas-normalizados-258882/",
               kind: "secondary",
               finding:
                 "Press coverage of the same outage: Itaú denied a cyber attack and normalised its systems the next day.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://tecnoblog.net/noticias/itau-alerta-golpistas-usaram-numero-oficial-para-roubar-dados-de-clientes/",
               kind: "secondary",
               finding:
                 "Itaú alerted customers on 15 December (year not shown) that scammers spoofed two official phone numbers; the article says this does not imply an intrusion into the bank's systems or a leak of customer data.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/itau/vazamento-de-dados-pessoais_QE22NuXRin7xZ5TK/",
               kind: "secondary",
               finding:
                 "Itaú reply to a leak complaint: no data leak identified at the bank; reminds customers never to share the iToken code and lists the chip, token, biometrics and monitoring it uses.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "scored",
@@ -1036,10 +1106,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Standard packages I to IV R$ 16.10, 28.00, 37.40, 55.70; TED R$ 11.10 internet, R$ 20.70 in person; page last updated 01/12/2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         lockIn: {
           status: "scored",
@@ -1052,7 +1122,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://diariodopara.com.br/seu-bolso/itau-muda-regras-de-pontos-e-anuidade-dos-cartoes-veja-o-que-muda",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Waiver conditions.",
             },
             {
@@ -1060,17 +1130,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Uniclass Black fee waived at R$ 8,000 of invoice spend, R$ 50,000 invested at Itaú or Minhas Vantagens level 4 or above.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.itau.com.br/empresas/abra-sua-conta",
               kind: "primary",
               finding:
                 "Business account plans from R$ 169 a month, waivable through sales received, investments (zero at R$ 280,000 for Plano Adapt 1) or payroll from R$ 20,000 a month.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
@@ -1083,12 +1153,12 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.reclameaqui.com.br/empresa/itau/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Reclame Aqui page and list read through search-engine snippets (the site refuses automated reads): 8.2/10, 85.2% resolution, 73.5% would do business again.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -1103,14 +1173,14 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.itau.com.br/atendimento-itau/para-voce/conta-corrente/como-faco-para-abrir-uma-conta-corrente-no-itau",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "'Para abrir uma conta-conjunta, todos os titulares devem ir à agência com os documentos.'",
             },
             {
               url: "https://www.itau.com.br/_arquivosestaticos/Itau/PDF/para-voce/conta-corrente/condicoes-gerais-da-conta-universal-itau.pdf",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Conta Universal terms define joint 'E/OU' (one signature suffices) and 'E' (all holders must sign) accounts, with every holder jointly liable.",
             },
@@ -1119,24 +1189,24 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "A second holder is added at any Itaú branch with the original and a copy of RG and CPF; a provisional debit card is issued and the holder is included in about 10 business days.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.itau.com.br/contas/conta-corrente",
               kind: "primary",
               finding:
                 "Online account opening does not yet cover joint current accounts; for more account options, go to a branch.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.itau.com.br/abrir-conta/",
               kind: "primary",
               finding:
                 "Online opening still does not cover joint current accounts; the app handles individual accounts.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "not-found",
@@ -1144,14 +1214,14 @@ export const BANK_PROFILES_DATASET = {
             "No shared-access product such as a shared balance or an invited user was found. Itaú's FAQ on adding a procurador describes a power of attorney (accepted if issued in the last 36 months; in a joint account only one holder can grant it and the procurador represents only that holder), which is a legal mandate rather than a shared-account product; Itaú's cofrinhos can receive Pix contributions from other people, but that is not a shared account.",
           summaryPtBr:
             "Não foi encontrado produto de acesso compartilhado, como saldo compartilhado ou usuário convidado. O FAQ do Itaú sobre incluir um procurador descreve uma procuração (aceita se emitida nos últimos 36 meses; em conta conjunta, só um dos titulares pode concedê-la e o procurador representa apenas ele), que é um mandato legal e não um produto de conta compartilhada; os cofrinhos do Itaú podem receber contribuições via Pix de outras pessoas, mas isso não é uma conta compartilhada.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://www.itau.com.br/atendimento-itau/para-voce/conta-corrente/como-faco-para-incluir-um-procurador-na-conta",
               kind: "primary",
               finding:
                 "Procurador: only powers of attorney issued in the last 36 months are accepted; in joint accounts only one holder can grant one and the procurador represents only that holder.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -1161,7 +1231,7 @@ export const BANK_PROFILES_DATASET = {
             "No source was found describing a joint brokerage or investment account at íon or Itaú Corretora. Itaú's poupança page says a joint savings account can be solidária or simples, but that is the savings account that comes with every joint Conta Universal (current and savings under one number, per its terms) and is already covered by the joint account type, so the status stays not-found.",
           summaryPtBr:
             "Não foi encontrada fonte que descreva uma conta conjunta de corretora ou de investimentos no íon ou na Itaú Corretora. A página de poupança do Itaú diz que uma poupança conjunta pode ser solidária ou simples, mas essa é a poupança que acompanha toda Conta Universal conjunta (conta corrente e poupança sob um único número, segundo os termos) e já está coberta pelo tipo de conta conjunta, então o status segue como não encontrado.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://www.itau.com.br/investimentos/poupanca",
@@ -1169,6 +1239,14 @@ export const BANK_PROFILES_DATASET = {
               finding:
                 "Poupança page: a joint account allows shared management of the resources and must be set up as solidária or simples; FGC cover up to R$ 250,000.",
               checkedAt: "2026-12-01",
+            },
+            {
+              url: "https://www.itau.com.br/uniclass/investimentos/poupanca",
+              kind: "primary",
+              checkedAt: "2027-01-01",
+              finding:
+                "Uniclass savings page (search excerpt read): a joint account must be set up as solidária or simples; nothing about joint investing. The same wording was not in the text of the main savings page read the same day.",
+              titlePtBr: "Poupança Itaú Uniclass",
             },
           ],
         },
@@ -1184,7 +1262,7 @@ export const BANK_PROFILES_DATASET = {
               url: "https://www.itau.com.br/emps",
               titlePtBr: "Itaú Emps",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Itaú Emps, the free digital PJ account, still says 'Por enquanto o Emps é para pequenas empresas que não sejam MEI' and 'Ainda não, mas estamos trabalhando para liberar também para MEIs'.",
             },
@@ -1193,38 +1271,38 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Itaú Empresas: open the PJ account with CNPJ and CPF and facial validation; Plano Adapt is a fixed monthly package, waivable through sales received, investments (from R$ 280,000 for Plano Adapt 1) or payroll.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://apps.apple.com/pt/app/ita%C3%BA-empresas-conta-mei-e-pj/id348274534",
               kind: "primary",
               finding:
                 "App Store listing 'Itaú Empresas: Conta MEI e PJ': 'Se você é MEI e deseja abrir conta, acesse o site e faça a abertura de conta online'.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://blog.itau.com.br/empresas/quem-pode-abrir-conta-pj",
               kind: "primary",
               finding:
                 "Any company with an active CNPJ can open a business account, including MEIs; MEI uses the CCMEI as its document.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://feito.itau.com.br/itau-empresas-abra-sua-conta-e-simplifique-a-gestao-do-seu-negocio/",
               kind: "primary",
               finding:
                 "Itaú Empresas sign-up needs an active CNPJ (MEI, microenterprise or small or medium company), started on the website or in the Itaú Empresas app.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://tecnoblog.net/guias/conta-gratuita-mei-sem-taxas/",
               kind: "secondary",
               finding:
                 "Tecnoblog comparison: Itaú's MEI account is not free (service baskets from R$ 118 at the time of the guide, whose date was not checked).",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       pricing: {
@@ -1256,18 +1334,18 @@ export const BANK_PROFILES_DATASET = {
           {
             url: "https://altarendablog.com.br/2026/10/30/novo-uniclass-black-do-itau-4-acessos-a-salas-vip-ate-25-pontos-por-dolar-e-2-meses-gratis-para-testar/",
             kind: "secondary",
-            checkedAt: "2026-12-27",
+            checkedAt: "2027-01-01",
             finding:
               "Uniclass Black: R$ 960 a year in 12 x R$ 80, waived at R$ 8,000 of monthly spend or R$ 50,000 invested, or level 4 or above of Minhas Vantagens.",
           },
           {
             url: "https://www.bcb.gov.br/fis/tarifas/htms/60701190.asp?seg=bancossegmento01&frame=1",
             kind: "primary",
-            checkedAt: "2026-12-01",
+            checkedAt: "2027-01-01",
             finding: "Standard package I R$ 16.10; page last updated 01/12/2026.",
           },
         ],
-        reviewedAt: "2026-12-27",
+        reviewedAt: "2027-01-01",
       },
     },
     {
@@ -1277,9 +1355,9 @@ export const BANK_PROFILES_DATASET = {
           status: "scored",
           score: 60,
           evidence:
-            "Livelo points, which do not expire on the Principal cards. Waiver paths now documented: Prime Visa Infinite at R$ 10,000 of average monthly spend or R$ 250,000 invested (50% off from R$ 5,000 of spend); Principal Visa Infinite (own page: 2.5 points per US$ in Brazil, 3 abroad, 4 Bradesco Lounge visits a year) waived by spend or R$ 300,000 invested; the Aeternum annuity is R$ 1,920 to R$ 2,112 a year (the tariff table effective 1 May 2026 lists both values; a May 2026 review gives R$ 2,112 in 12 instalments of R$ 176), waived only with R$ 5 million invested. Earlier research found periodic waiver campaigns rather than a permanent waiver; a Prime campaign with a first year without annuity, open until 30 December 2026, was reported in November 2026 and not re-checked on the bank's own pages.",
+            "Livelo points, which do not expire on the Principal cards. Waiver paths now documented: Prime Visa Infinite at R$ 10,000 of average monthly spend or R$ 250,000 invested (50% off from R$ 5,000 of spend); Principal Visa Infinite (own page: 2.5 points per US$ in Brazil, 3 abroad, 4 Bradesco Lounge visits a year) waived by spend or R$ 300,000 invested; the Aeternum annuity is R$ 1,920 to R$ 2,112 a year (the tariff table effective 1 May 2026 lists both values; a May 2026 review gives R$ 2,112 in 12 instalments of R$ 176), waived only with R$ 5 million invested. Earlier research found periodic waiver campaigns rather than a permanent waiver; a campaign waiving the first year on 11 cards, Prime Visa Infinite included (R$ 5,000 of purchases in 90 days or R$ 50,000 invested), closed on 30 December 2026.",
           summaryPtBr:
-            "Pontos Livelo, que não expiram nos cartões Principal. Caminhos de isenção hoje documentados: Prime Visa Infinite com R$ 10.000 de gasto médio mensal ou R$ 250.000 investidos (50% de desconto a partir de R$ 5.000 de gasto); Principal Visa Infinite (página própria: 2,5 pontos por US$ no Brasil, 3 no exterior, 4 acessos por ano ao Bradesco Lounge) isento por gasto ou com R$ 300.000 investidos; a anuidade do Aeternum é de R$ 1.920 a R$ 2.112 por ano (a tabela de tarifas em vigor desde 1º de maio de 2026 traz os dois valores; uma análise de maio de 2026 indica R$ 2.112, em 12 parcelas de R$ 176), isenta só com R$ 5 milhões investidos. Pesquisas anteriores encontraram campanhas periódicas de isenção, e não uma isenção permanente; uma campanha Prime com o primeiro ano sem anuidade, aberta até 30 de dezembro de 2026, foi noticiada em novembro de 2026 e não foi conferida nas páginas do próprio banco.",
+            "Pontos Livelo, que não expiram nos cartões Principal. Caminhos de isenção hoje documentados: Prime Visa Infinite com R$ 10.000 de gasto médio mensal ou R$ 250.000 investidos (50% de desconto a partir de R$ 5.000 de gasto); Principal Visa Infinite (página própria: 2,5 pontos por US$ no Brasil, 3 no exterior, 4 acessos por ano ao Bradesco Lounge) isento por gasto ou com R$ 300.000 investidos; a anuidade do Aeternum é de R$ 1.920 a R$ 2.112 por ano (a tabela de tarifas em vigor desde 1º de maio de 2026 traz os dois valores; uma análise de maio de 2026 indica R$ 2.112, em 12 parcelas de R$ 176), isenta só com R$ 5 milhões investidos. Pesquisas anteriores encontraram campanhas periódicas de isenção, e não uma isenção permanente; uma campanha que zerava o primeiro ano de 11 cartões, incluindo o Prime Visa Infinite (com R$ 5.000 em compras em 90 dias ou R$ 50.000 investidos), terminou em 30 de dezembro de 2026.",
           citations: [
             {
               url: "https://altarendablog.com.br/2026/08/02",
@@ -1299,44 +1377,51 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Principal Visa Infinite: 2.5 points per US$ in Brazil, 3 abroad, 4 yearly Bradesco Lounge visits.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2026/10/03/bradesco-prime-2026-requisitos-isencao-de-tarifas-e-melhores-cartoes-com-pontos-livelo-que-nao-expiram/",
               kind: "secondary",
               finding:
                 "Prime Visa Infinite waived at R$ 10,000 of average monthly spend or R$ 250,000 invested; 50% off from R$ 5,000.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2026/10/11/bradesco-principal-oferece-salas-vip-conta-nos-eua-e-anuidade-zerada-e-quer-chegar-a-800-mil-clientes-ate-dezembro/",
               kind: "secondary",
               finding:
                 "Principal Visa Infinite waiver by investments (R$ 300,000) or spend; annual saving of R$ 1,500.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2026/01/17/os-onze-11-cartoes-de-credito-do-bradesco-com-as-maiores-anuidades/",
               kind: "secondary",
               finding: "Aeternum: R$ 1,920 a year (12 x R$ 160), waiver at R$ 5 million invested.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://guiadoinvestidor.com.br/guias/cartao-bradesco-aeternum-visa-infinite-como-obter-anuidade-e-beneficios/",
               kind: "secondary",
               finding:
                 "Tariff table effective 1 May 2026 lists the Visa Aeternum annuity at R$ 1,920.00 and R$ 2,112.00 a year.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.melhorescartoes.com.br/bradesco-aeternum.html",
               kind: "secondary",
               finding:
                 "May 2026: Aeternum annuity R$ 2,112 in 12 x R$ 176, waived only with R$ 5 million invested at the bank; 4 points per US$.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://altarendablog.com.br/2026/12/29/acaba-amanha-bradesco-zera-a-primeira-anuidade-do-amex-platinum-e-de-mais-10-cartoes/",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "29 December 2026: first-year annuity waiver on 11 cards, Prime Visa Infinite included, closing on 30 December.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -1364,52 +1449,53 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Ágora is Bradesco's investment house, reachable from the Bradesco app and internet banking, with a simplified sign-up for account holders; investments count toward the campaigns that waive the service basket fee; more than 1,600 products from R$ 1, and brokerage waived for stocks, options, BDRs, ETFs and FIIs on the Ágora home broker since 18 September 2023.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://banco.bradesco/html/classic/portal-investimentos/index.shtm",
               kind: "primary",
               finding:
                 "Bradesco investments portal lists CDB, LCA, LCI, LIG, Poupança Fácil, funds, Ágora and private pension.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://banco.bradesco/html/classic/produtos-servicos/investimentos/tesouro-direto.shtm",
               kind: "primary",
               finding:
                 "Tesouro Direto from R$ 36 through Ágora, with no custody fee from Ágora and only the B3 charge of 0.25% a year.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/agora-corretora/plataforma-agora-bradesco-informacoes-divergentes-sobre-tesouro-direto-e-e_6X00P2mYqt1xdk0l/",
               kind: "secondary",
               finding:
                 "Customer complaint that the Bradesco app hand-off to Ágora is confusing and that the Treasury offer on Ágora differs from the official Treasury site, which fits the extra step between the two brands.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           score: 60,
           evidence:
-            "The App Store listing shows 4.7 stars from about 3.1 million ratings and the Google Play listing shows 4.7 stars from 6.01 million reviews (both read directly on 1 December 2026; the earlier Google Play figure was a search aggregate). Scored 60 rather than 80 because of the confirmed 2026 outages, as for Nubank and Inter. Outages: Central Bank-confirmed Pix instability on 23 August 2026 (Bradesco among the banks cited), an app and Pix instability on 30 October 2026 (about 150 Downdetector reports at the peak), the 6 November 2026 evening Pix failure (nearly 11,000 reports across banks, Bradesco among those cited), and Downdetector-reported instability of the Bradesco apps on 27 November (about 800 reports at the peak) and 30 November 2026 (about 800 reports at the peak, including the cards app and the agencies), with no official statement read.",
+            "The App Store listing shows 4.7 stars from about 3.2 million ratings and the Google Play listing shows 4.7 stars from 6.18 million reviews (read on 1 January 2027, the App Store through a search excerpt). Scored 60 rather than 80 because of the confirmed 2026 outages, as for Nubank and Inter. Outages: Central Bank-confirmed Pix instability on 23 August 2026 (Bradesco among the banks cited), an app and Pix instability on 30 October 2026 (about 150 Downdetector reports at the peak), the 6 November 2026 evening Pix failure (nearly 11,000 reports across banks, Bradesco among those cited), and Downdetector-reported instability of the Bradesco apps on 27 November (about 800 reports at the peak), 30 November (about 800, including the cards app and the agencies) and 7 December 2026 (apps, internet banking and Pix, about 600 reports at the peak), with no official statement read.",
           summaryPtBr:
-            "A página do app na App Store mostra 4,7 estrelas, com cerca de 3,1 milhões de avaliações, e a do Google Play mostra 4,7 estrelas, com 6,01 milhões de avaliações (ambas lidas diretamente em 1º de dezembro de 2026; o número anterior do Google Play era um agregado de buscador). Nota 60, e não 80, por causa das quedas confirmadas em 2026, como no Nubank e no Inter. Quedas: instabilidade do Pix confirmada pelo Banco Central em 23 de agosto de 2026 (Bradesco entre os bancos citados), instabilidade de app e Pix em 30 de outubro de 2026 (cerca de 150 relatos no pico do Downdetector), a falha de Pix da noite de 6 de novembro de 2026 (quase 11 mil relatos em vários bancos, com o Bradesco entre os citados) e instabilidade dos apps do Bradesco registrada pelo Downdetector em 27 de novembro (cerca de 800 relatos no pico) e em 30 de novembro de 2026 (cerca de 800 relatos no pico, incluindo o app de cartões e as agências), sem comunicado oficial lido.",
+            "A página do app na App Store mostra 4,7 estrelas, com cerca de 3,2 milhões de avaliações, e a do Google Play mostra 4,7 estrelas, com 6,18 milhões de avaliações (lidas em 1º de janeiro de 2027, a App Store por trecho de buscador). Nota 60, e não 80, por causa das quedas confirmadas em 2026, como no Nubank e no Inter. Quedas: instabilidade do Pix confirmada pelo Banco Central em 23 de agosto de 2026 (Bradesco entre os bancos citados), instabilidade de app e Pix em 30 de outubro de 2026 (cerca de 150 relatos no pico do Downdetector), a falha de Pix da noite de 6 de novembro de 2026 (quase 11 mil relatos em vários bancos, com o Bradesco entre os citados) e instabilidade dos apps do Bradesco registrada pelo Downdetector em 27 de novembro (cerca de 800 relatos no pico), em 30 de novembro (cerca de 800, incluindo o app de cartões e as agências) e em 7 de dezembro de 2026 (apps, internet banking e Pix, cerca de 600 relatos no pico), sem comunicado oficial lido.",
           citations: [
             {
               url: "https://play.google.com/store/apps/details?id=com.bradesco",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Listing read again on 1 December 2026 (en_US variant): 4.7 stars from 6.01 million reviews.",
+                "Listing read on 1 January 2027 (en_US variant): 4.7 stars from 6.18 million reviews.",
             },
             {
               url: "https://apps.apple.com/br/app/banco-bradesco/id336954985",
               kind: "primary",
-              finding: "App Store listing: 4.7 stars, about 3.1 million ratings.",
-              checkedAt: "2026-12-01",
+              finding:
+                "Brazilian App Store listing read through a search excerpt on 1 January 2027: 4.7 stars, about 3.2 million ratings.",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/112120/bradesco-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-dia-30-de-outubro-de-2026.html",
@@ -1417,14 +1503,14 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Downdetector: app and Pix instability on 30 October 2026, about 150 reports at the peak.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/macroeconomia/pix-instabilidade-hoje-23-agosto-2026/",
               kind: "secondary",
               finding:
                 "23 August 2026: Central Bank confirmed Pix instability across banks, Bradesco among them.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/114545/bradesco-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-dia-27-de-novembro-de-2026.html",
@@ -1432,7 +1518,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Downdetector: Bradesco personal-banking, cards and Net Empresa apps on 27 November 2026, about 800 reports at the peak (16:12).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/114675/bradesco-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-segunda-feira-dia-30-de-novembro-de-2026.html",
@@ -1440,17 +1526,25 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Downdetector: agencies, cards app and other Bradesco services on 30 November 2026, about 800 reports at the peak (12:01).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://diariodopara.com.br/seu-bolso/pix-fora-do-ar-clientes-bancos-relatam-falhas/",
               kind: "secondary",
               finding:
                 "6 November 2026: Pix failure with nearly 11,000 Downdetector reports; Bradesco, Santander, Itaú, Caixa and Banco do Brasil among those cited.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://www.portaldecamaqua.com.br/noticias/114931/bradesco-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-segunda-feira-dia-7-de-dezembro-de-2026.html",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "7 December 2026: app, internet banking and Pix instability per Downdetector, about 600 reports at the peak.",
+              titlePtBr: "Bradesco fora do ar em 07/12/2026",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         security: {
           status: "scored",
@@ -1463,14 +1557,14 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://contec.org.br/bradesco-financiamentos-relata-possivel-vazamento-de-dados-de-53-mil-clientes/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "2022 leak.",
             },
             {
               url: "https://canaltech.com.br/seguranca/bradesco-dados-clientes-expostosu-nidade-eua-256554/",
               titlePtBr: "Bradesco sofre incidente cibernético nos EUA",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "2023 incident.",
             },
             {
@@ -1478,17 +1572,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "April 2026 bank reply to a customer: after analysis the bank says no data leak occurred and attributes the fraud call to social engineering with spoofed numbers; no new confirmed incident was found in 2026 searches.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2026/02/05/bradesco-sofre-falha-de-seguranca-em-sistema-legado-e-alerta-clientes-sobre-riscos-digitais/",
               kind: "secondary",
               finding:
                 "5 February 2026: a discontinued, bank-signed legacy browser was exploited in a banking-trojan campaign; the bank said there was no loss or direct impact on customers.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "scored",
@@ -1501,7 +1595,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.bcb.gov.br/fis/tarifas/htms/60746948.asp?idpai=tarifa&frame=1",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Standard packages I to IV R$ 18.65, 32.40, 43.40, 64.70; TED R$ 13.85 internet, R$ 29.45 in person; basic national card annuity R$ 108.00; page last updated 29/09/2026.",
             },
@@ -1510,10 +1604,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Standard packages I to IV R$ 18.65, 32.40, 43.40, 64.70; TED R$ 13.85 internet, R$ 29.45 in person; basic national card annuity R$ 108.00; page last updated 29/09/2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         lockIn: {
           status: "scored",
@@ -1526,13 +1620,13 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://banco.bradesco/html/exclusive/produtos-servicos/tarifas/index.shtm",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Tariff page.",
             },
             {
               url: "https://www.reclameaqui.com.br/bradesco/bradesco-nao-autoriza-alteracao-limite-pix-noturno_p1bfjaqxLUTB1zNM/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Complaint, anecdotal.",
             },
             {
@@ -1540,42 +1634,42 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Bradesco Prime tariff page: according to the volume invested, the monthly service basket fee can be waived by up to 100%.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/bradesco/nao-consigo-alterar-meu-limite-pix-no-aplicativo__e0UoOai7-Fp93PF/",
               kind: "secondary",
               finding:
                 "Bradesco reply to a customer: the night period starts at 20h or 22h and lasts until 6h, the start time is adjustable in the app, limit increases take 24 to 48 hours and reductions are immediate.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2026/10/03/bradesco-prime-2026-requisitos-isencao-de-tarifas-e-melhores-cartoes-com-pontos-livelo-que-nao-expiram/",
               kind: "secondary",
               finding:
                 "October 2026: Prime service basket 100% waived with R$ 150,000 invested at the bank; card annuity waivers also depend on spend or investments.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
           score: 69,
           evidence:
-            "Reclame Aqui: 6.9/10, consumer average 5.54, 100% response but 68.5% resolution, 58.3% would do business again.",
+            "Reclame Aqui: on 1 January 2027 the company-page search excerpt shows 6.8/10 over the last six months and the complaints-list excerpt shows 6.9, the figure of the earlier review; the lone conflicting 6.8 does not move the score. The consumer average, response, resolution and would-do-business-again figures were not visible in this read (the earlier review had 5.54, 100%, 68.5% and 58.3%).",
           summaryPtBr:
-            "Reclame Aqui: 6,9/10, nota média dos consumidores 5,54, 100% de respostas, mas 68,5% de solução e 58,3% voltariam a fazer negócio.",
+            "Reclame Aqui: em 1º de janeiro de 2027, o trecho de buscador da página da empresa mostra 6,8/10 nos últimos seis meses e o da lista de reclamações mostra 6,9, a mesma nota da revisão anterior; como os trechos divergem, a nota segue em 6,9. A nota média dos consumidores, as respostas, a solução e quem voltaria a fazer negócio não apareceram nesta leitura (na revisão anterior eram 5,54, 100%, 68,5% e 58,3%).",
           citations: [
             {
               url: "https://www.reclameaqui.com.br/empresa/bradesco/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Reclame Aqui page read through a search-engine snippet; the site refuses automated reads (HTTP 403).",
+                "Company page read through a search-engine excerpt on 1 January 2027 (the direct read was refused): 6.8/10 over the last six months; the complaints-list excerpt of the same company shows 6.9.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -1589,7 +1683,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://banco.bradesco/assets/classic/pdf/produtos-servicos/tipos-de-conta/regulamento-para-abertura-de-contas-de-depositos-produtos-e-servicos-pessoa-fisica.pdf",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Regulation 1.408-7E (04/2026) 2.4.2 defines joint types 'e' (simples) and 'e/ou' (solidária); holders are jointly liable for credit limits.",
             },
@@ -1598,17 +1692,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Re-read attempted on 1 December 2026: the fetch service refused the PDF, so the earlier reading of Regulation 1.408-7E stands.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/bradesco/burocracia-para-abrir-uma-conta-conjunta_pC69yLFhyeDTgsWS/",
               kind: "secondary",
               finding:
                 "Bradesco's reply to a customer (search snippet): a joint account is opened at a branch with photo ID, address proof and, optionally, income proof.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "not-found",
@@ -1616,14 +1710,14 @@ export const BANK_PROFILES_DATASET = {
             "No shared-access product was found; Bradesco offers additional credit cards and nextJoy for minors, neither of which shares access to the holder's own current account. A procurador holding a notarized power of attorney can register biometrics and a password at Bradesco ATMs, but that is a legal mandate handled at a branch, not a shared-account product.",
           summaryPtBr:
             "Não foi encontrado produto de acesso compartilhado; o Bradesco oferece cartões adicionais e o nextJoy para menores, nenhum dos quais compartilha o acesso à conta corrente do titular. Um procurador com procuração em cartório pode cadastrar biometria e senha nos caixas eletrônicos do Bradesco, mas isso é um mandato legal tratado na agência, não um produto de conta compartilhada.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://banco.bradesco/html/classic/canais-digitais/caixa-eletronico/",
               kind: "primary",
               finding:
                 "A procurador with a notarized power of attorney goes to a branch to register biometrics and an exclusive password for ATM use; this is a mandate, not an app-level shared account.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -1632,14 +1726,14 @@ export const BANK_PROFILES_DATASET = {
           evidence: "No source was found describing a joint investment account at Bradesco.",
           summaryPtBr:
             "Não foi encontrada fonte que descreva uma conta de investimento conjunta no Bradesco.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://banco.bradesco/html/classic/portal-investimentos/agora-investimentos.shtm",
               kind: "primary",
               finding:
                 "Ágora page describes simplified sign-up from a Bradesco current account, with direct settlement linked to that account; nothing about a joint investment account.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -1654,7 +1748,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://banco.bradesco/mei/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "MEI account opened in the app without a branch; MEI service basket free for 12 months; first annual card fee free.",
             },
@@ -1663,10 +1757,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Tecnoblog guide: Bradesco gives the MEI account only 12 months of exemption, after which the service basket is charged monthly.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       pricing: {
@@ -1703,18 +1797,18 @@ export const BANK_PROFILES_DATASET = {
           {
             url: "https://altarendablog.com.br/2026/10/03/bradesco-prime-2026-requisitos-isencao-de-tarifas-e-melhores-cartoes-com-pontos-livelo-que-nao-expiram/",
             kind: "secondary",
-            checkedAt: "2026-12-27",
+            checkedAt: "2027-01-01",
             finding:
               "Prime Visa Infinite: R$ 1,260 a year in 12 x R$ 105; 50% off at R$ 5,000 of monthly spend, free at R$ 10,000 or with R$ 250,000 invested.",
           },
           {
             url: "https://www.bcb.gov.br/fis/tarifas/htms/60746948.asp?seg=bancossegmento01&frame=1",
             kind: "primary",
-            checkedAt: "2026-12-01",
+            checkedAt: "2027-01-01",
             finding: "Standard package I R$ 18.65; page last updated 29/09/2026.",
           },
         ],
-        reviewedAt: "2026-12-27",
+        reviewedAt: "2027-01-01",
       },
     },
     {
@@ -1731,14 +1825,14 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://pontospravoar.com/guia-completo-beneficios-cartao-banco-brasil-ourocard-visa-infinite/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Visa Infinite: up to 3 points per US$, annuity waiver at R$ 15,000 of monthly spend or R$ 250,000 invested, additional cards at 50% of the annuity.",
             },
             {
               url: "https://www.melhorescartoes.com.br/banco-brasil-ourocard-cashback.html",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Cashback rates.",
             },
             {
@@ -1746,17 +1840,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Visa Infinite: 2 points per US$ in Brazil, 3 abroad on Livelo, 1% cashback, 90% and 80% annuity discounts on a second card.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2026/06/21/ourocard-visa-infinite-o-guia-completo-do-cartao-de-alta-renda-do-banco-do-brasil/",
               kind: "secondary",
               finding:
                 "Annuity R$ 996 (12 x R$ 83); waiver by spend or R$ 250,000 invested; 4 lounge uses a year.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -1769,7 +1863,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://play.google.com/store/apps/details?id=br.com.bb.investimentosbb",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Investimentos BB app listing: fixed income, Tesouro, funds, shares with zero brokerage, from R$ 0.01, Brazil and abroad.",
             },
@@ -1778,37 +1872,38 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Investimentos BB Taxa Zero app (4.9 stars, about 2,900 ratings): zero brokerage on stocks, ETFs, BDRs and real-estate funds; Tesouro Direto, CDB, LCI and LCA.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://play.google.com/store/apps/details?id=br.com.bb.investimentosbb&listing=acoes&hl=en_US",
               kind: "primary",
               finding:
                 "Investimentos BB listing on Google Play: stocks, ETFs, BDRs and real-estate funds with zero brokerage through an integrated home broker; Tesouro Direto and fixed income.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           score: 60,
           evidence:
-            "The App Store listing shows 4.8 stars from about 4.3 million ratings (read directly on 1 December 2026); the Google Play listing still shows no rating to automated reads, and the earlier 4.4 to 4.6 range from search snippets was not re-read. Confirmed 2026 instability: 13 January (credit card and login, about 106 Downdetector reports), 1 February (Pix and app login, about 459 reports at the peak), 21 February (app and internet banking, about 114 reports), 26 June (BB confirmed its digital channels were unavailable in the late afternoon, card operations unaffected), 23 August (Central Bank-confirmed Pix instability across many banks, BB among those cited), 3 November (app, login and internet banking, more than 6,000 Downdetector reports at the peak, 83% about the mobile app, per CNN Brasil), 6 November (evening Pix failure across banks, BB among those cited) and 12 November (customers unable to open the app, connection errors, per a news report).",
+            "The App Store listing shows 4.8 stars from about 4.3 million ratings and the Google Play listing, now readable, shows 4.7 stars from 8.49 million reviews (both read directly on 1 January 2027), which replaces the earlier 4.4 to 4.6 range from search snippets. Confirmed 2026 instability: 13 January (credit card and login, about 106 Downdetector reports), 1 February (Pix and app login, about 459 reports at the peak), 21 February (app and internet banking, about 114 reports), 26 June (BB confirmed its digital channels were unavailable in the late afternoon, card operations unaffected), 23 August (Central Bank-confirmed Pix instability across many banks, BB among those cited), 3 November (app, login and internet banking, more than 6,000 Downdetector reports at the peak, 83% about the mobile app, per CNN Brasil), 6 November (evening Pix failure across banks, BB among those cited) and 12 November (customers unable to open the app, connection errors, per a news report).",
           summaryPtBr:
-            "A página do app na App Store mostra 4,8 estrelas, com cerca de 4,3 milhões de avaliações (lida diretamente em 1º de dezembro de 2026); a página do Google Play continua sem mostrar a nota para leitura automática, e a faixa anterior de 4,4 a 4,6, vinda de trechos de buscador, não foi relida. Houve instabilidade confirmada em 2026: em 13 de janeiro (cartão de crédito e login, cerca de 106 relatos no Downdetector), em 1º de fevereiro (Pix e login no app, cerca de 459 relatos no pico), em 21 de fevereiro (app e internet banking, cerca de 114 relatos), em 26 de junho (o BB confirmou que os canais digitais ficaram indisponíveis no fim da tarde, sem afetar operações de cartão), em 23 de agosto (instabilidade do Pix confirmada pelo Banco Central em vários bancos, com o BB entre os citados), em 3 de novembro (app, login e internet banking, mais de 6.000 relatos no Downdetector no pico, 83% sobre o app de celular, segundo a CNN Brasil), em 6 de novembro (falha de Pix à noite em vários bancos, com o BB entre os citados) e em 12 de novembro (clientes sem conseguir abrir o app, com erros de conexão, segundo reportagem).",
+            "A página do app na App Store mostra 4,8 estrelas, com cerca de 4,3 milhões de avaliações e a do Google Play, que agora pode ser lida, mostra 4,7 estrelas, com 8,49 milhões de avaliações (ambas lidas diretamente em 1º de janeiro de 2027), o que substitui a faixa anterior de 4,4 a 4,6, vinda de trechos de buscador. Houve instabilidade confirmada em 2026: em 13 de janeiro (cartão de crédito e login, cerca de 106 relatos no Downdetector), em 1º de fevereiro (Pix e login no app, cerca de 459 relatos no pico), em 21 de fevereiro (app e internet banking, cerca de 114 relatos), em 26 de junho (o BB confirmou que os canais digitais ficaram indisponíveis no fim da tarde, sem afetar operações de cartão), em 23 de agosto (instabilidade do Pix confirmada pelo Banco Central em vários bancos, com o BB entre os citados), em 3 de novembro (app, login e internet banking, mais de 6.000 relatos no Downdetector no pico, 83% sobre o app de celular, segundo a CNN Brasil), em 6 de novembro (falha de Pix à noite em vários bancos, com o BB entre os citados) e em 12 de novembro (clientes sem conseguir abrir o app, com erros de conexão, segundo reportagem).",
           citations: [
             {
               url: "https://play.google.com/store/apps/details?id=br.com.bb.android",
               kind: "secondary",
-              checkedAt: "2026-09-09",
-              finding: "Rating range from search snippets.",
+              checkedAt: "2027-01-01",
+              finding:
+                "Listing read directly on 1 January 2027: 4.7 stars from 8.49 million reviews.",
             },
             {
               url: "https://apps.apple.com/br/app/bb-banco-cart%C3%A3o-cr%C3%A9dito/id330984271",
               kind: "primary",
               finding: "App Store listing: 4.8 stars, about 4.3 million ratings.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://play.google.com/store/apps/details?id=br.com.bb.android&hl=en_US",
@@ -1822,7 +1917,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "26 June 2026: BB confirmed unavailable digital channels in the late afternoon, card operations not affected; Downdetector showed the problem did not hit other banks.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/100433/banco-do-brasil-fora-do-ar-servicos-apresentam-instabilidade-hoje-neste-domingo-dia-1-de-fevereiro-de-2026.html",
@@ -1830,7 +1925,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "1 February 2026: Pix, app login and mobile banking instability, about 459 Downdetector reports at the peak.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/101122/banco-do-brasil-fora-do-ar-servicos-apresentam-instabilidade-hoje-neste-sabado-dia-21-de-fevereiro-de-2026.html",
@@ -1838,7 +1933,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "21 February 2026: app and internet banking instability, about 114 Downdetector reports.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/99912/banco-do-brasil-fora-do-ar-servicos-apresentam-instabilidade-hoje-nesta-terca-feira-dia-13-de-janeiro-de-2026.html",
@@ -1846,38 +1941,38 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "13 January 2026: credit card and login instability, about 106 Downdetector reports.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/macroeconomia/pix-instabilidade-hoje-23-agosto-2026/",
               kind: "secondary",
               finding:
                 "23 August 2026: Central Bank confirmed Pix instability across banks, Banco do Brasil among them.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/tecnologia/banco-do-brasil-e-pix-enfrentam-instabilidade-na-manha-desta-terca-feira/",
               kind: "secondary",
               finding:
                 "3 November 2026: BB app, login and internet banking unstable from 08:00; more than 6,000 Downdetector reports at 09:30, 83% about the mobile app.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://diariodopara.com.br/noticias/quer-fazer-pix-e-nao-consegue-app-do-banco-do-brasil-apresenta-instabilidade-nesta-quinta-feira-12-veja-o-que-houve/",
               kind: "secondary",
               finding:
                 "12 November 2026: customers could not open the BB app and received connection error messages.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://diariodopara.com.br/seu-bolso/pix-fora-do-ar-clientes-bancos-relatam-falhas/",
               kind: "secondary",
               finding:
                 "6 November 2026: Pix failure with nearly 11,000 Downdetector reports; Bradesco, Santander, Itaú, Caixa and Banco do Brasil among those cited.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         security: {
           status: "scored",
@@ -1892,21 +1987,21 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Biometrics page: facial and fingerprint validation, image-authenticity checks and liveness checks as an additional layer of security in physical and digital channels.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://blog.bb.com.br/biometria-facial/",
               kind: "primary",
               finding:
                 "BB blog: facial recognition is an extra layer against fraud, to be used to authorize devices, financial transactions and limit increases; registered in App BB under Meu Perfil > Segurança.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/banco-do-brasil/vazamento-de-dados-pessoais_WdZFQk1OuR06DRbj/",
               kind: "secondary",
               finding:
                 "Bank reply to a customer who suspected a leak after a fraud call: BB says it never calls to ask for app installs or passwords and points to its security guide; no leak was confirmed.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.idinheiro.com.br/bancos/erros-no-aplicativo-do-banco-do-brasil/",
@@ -1920,17 +2015,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "18 November 2026: BB identified on 12 November unauthorized access to customer data (name, CPF, e-mail, branch, sometimes account number) through misuse of a valid, now revoked credential; no intrusion, no passwords or tokens exposed, no financial transactions identified.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://dol.com.br/noticias/brasil/968862/vazamento-de-dados-banco-do-brasil-o-que-foi-exposto-e-o-que-esta-em-risco",
               kind: "secondary",
               finding:
                 "19 November 2026 (from Metrópoles): same account of the BB communication, listing the data that may have been exposed and the phishing risk.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "scored",
@@ -1954,8 +2049,16 @@ export const BANK_PROFILES_DATASET = {
                 "Standard packages I to IV R$ 15.90, 27.90, 37.30, 55.60; TED R$ 14.00 internet, R$ 34.60 in person; basic national card annuity R$ 234.00; page last updated 25/11/2026.",
               checkedAt: "2026-12-01",
             },
+            {
+              url: "https://www.bcb.gov.br/fis/tarifas/htms/00000000.asp?seg=bancossegmento11&frame=1",
+              kind: "primary",
+              checkedAt: "2027-01-01",
+              finding:
+                "Registry page updated 01/12/2026: standard packages I to IV R$ 15.90, 27.90, 37.30, 55.60; TED R$ 34.60 in person and R$ 14.00 online; basic card annuity R$ 234.00.",
+              titlePtBr: "Tarifas do Banco do Brasil no Banco Central",
+            },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         lockIn: {
           status: "scored",
@@ -1968,13 +2071,13 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.idinheiro.com.br/contas/aumentar-limite-pix-no-banco-do-brasil/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Pix limit.",
             },
             {
               url: "https://www.reclameaqui.com.br/banco-do-brasil/dificuldade-e-demora-na-portabilidade-de-salario-do-banco-do-brasil-para-caixa_IEEubtKvDiobXRvP/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Portability complaint.",
             },
             {
@@ -1982,42 +2085,42 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Bank reply: night limit raisable to R$ 3,000, night start movable from 20h to 22h in App BB, new limits 24 hours after confirmation; branch requests take effect immediately.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/banco-do-brasil/recusa-na-portabilidade-de-salario-do-banco-do-brasil-para-a-caixa-impedindo-o-recebimento-do-pagamento_SyxUYMfslvNTiDGx/",
               kind: "secondary",
               finding:
                 "2026 complaint: salary portability to Caixa refused on the same day it was requested; the bank says the salary account was not yet open and the employer differed.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/banco-do-brasil/reclamacao_TLgLytNhTsv-rGtX/",
               kind: "secondary",
               finding:
                 "Bank reply of January 2026 (search snippet): night limit R$ 1,000 by default, which BB customers can raise to up to R$ 3,000.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
-          score: 75,
+          score: 70,
           evidence:
-            "Reclame Aqui: 7.5/10 (February to July 2026), 76.5% resolution, 68.4% would do business again, average response 9 days 16 hours.",
+            "Reclame Aqui: 7.0/10 over the last six months, on both the company page and its complaints list, read through search excerpts. Resolution and would-do-business-again figures were not visible (the earlier review, February to July 2026, had 7.5/10, 76.5% and 68.4%).",
           summaryPtBr:
-            "Reclame Aqui: 7,5/10 (fevereiro a julho de 2026), 76,5% de solução, 68,4% voltariam a fazer negócio, tempo médio de resposta de 9 dias e 16 horas.",
+            "Reclame Aqui: 7,0/10 nos últimos seis meses, na página da empresa e na lista de reclamações, lidas por trechos de buscador. A solução e quem voltaria a fazer negócio não apareceram (a revisão anterior, de fevereiro a julho de 2026, tinha 7,5/10, 76,5% e 68,4%).",
           citations: [
             {
               url: "https://www.reclameaqui.com.br/empresa/banco-do-brasil/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Reclame Aqui page read through a search-engine snippet; the site refuses automated reads (HTTP 403).",
+                "Company page read through a search-engine excerpt on 1 January 2027 (the direct read was refused): 7.0/10 over the last six months.",
             },
           ],
-          reviewedAt: "2026-11-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -2032,12 +2135,12 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://blog.bb.com.br/conta-conjunta-dez-perguntas-e-respostas-que-voce-precisa-conhecer/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Anyone 18+, no family tie needed, up to 4 holders; each holder can have their own credit card and accesses the account individually via App BB or Internet Banking.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "not-found",
@@ -2045,14 +2148,14 @@ export const BANK_PROFILES_DATASET = {
             "No shared-access product was found; BB's Cofrinho lets the owner share a Pix link so others contribute to a pot, but that is not shared access to the account itself.",
           summaryPtBr:
             "Não foi encontrado produto de acesso compartilhado; o Cofrinho do BB permite que o titular compartilhe um link de Pix para que outras pessoas contribuam para uma meta, mas isso não é acesso compartilhado à conta em si.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://blog.bb.com.br/cofrinho-bb-com-vaquinha-virtual/",
               kind: "primary",
               finding:
                 "Cofrinho BB: the owner shares a link and others contribute any amount from R$ 0.01 to the pot; contributors do not get access to the account.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -2061,14 +2164,14 @@ export const BANK_PROFILES_DATASET = {
           evidence: "No source was found describing a joint investment account at Banco do Brasil.",
           summaryPtBr:
             "Não foi encontrada fonte que descreva uma conta de investimento conjunta no Banco do Brasil.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://apps.apple.com/br/app/investimentos-bb-taxa-zero/id1120718299",
               kind: "primary",
               finding:
                 "Investimentos BB app listing read; it describes individual investing and mentions no joint investment account.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -2082,7 +2185,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.bb.com.br/site/pro-seu-negocio/contas/conta-pj-digital/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Conta PJ Digital for MEI/EI/SLU opened in app; Plano Digital without monthly fee.",
             },
@@ -2091,17 +2194,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "BB blog guide: the MEI Conta PJ Digital is opened online in App BB (Quero ser cliente > Produtos para empresa), with the CCMEI and an active CNPJ.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://blog.bb.com.br/conta-pj-tarifas-servicos-e-o-que-considerar-na-escolha/",
               kind: "primary",
               finding:
                 "Conta PJ Digital Plano Digital: no monthly fee, unlimited Pix, four free withdrawals a month and ten payment links.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       pricing: {
@@ -2134,7 +2237,7 @@ export const BANK_PROFILES_DATASET = {
           {
             url: "https://altarendablog.com.br/2026/06/21/ourocard-visa-infinite-o-guia-completo-do-cartao-de-alta-renda-do-banco-do-brasil/",
             kind: "secondary",
-            checkedAt: "2026-12-27",
+            checkedAt: "2027-01-01",
             finding:
               "Ourocard Visa Infinite: R$ 996 a year in 12 x R$ 83, free at R$ 15,000 of monthly spend or R$ 250,000 invested.",
           },
@@ -2144,8 +2247,16 @@ export const BANK_PROFILES_DATASET = {
             checkedAt: "2026-12-01",
             finding: "Standard package I R$ 15.90; page last updated 25/11/2026.",
           },
+          {
+            url: "https://www.bcb.gov.br/fis/tarifas/htms/00000000.asp?seg=bancossegmento11&frame=1",
+            kind: "primary",
+            checkedAt: "2027-01-01",
+            finding:
+              "Registry page updated 01/12/2026: standard packages I to IV R$ 15.90, 27.90, 37.30, 55.60; TED R$ 34.60 in person and R$ 14.00 online; basic card annuity R$ 234.00.",
+            titlePtBr: "Tarifas do Banco do Brasil no Banco Central",
+          },
         ],
-        reviewedAt: "2026-12-27",
+        reviewedAt: "2027-01-01",
       },
     },
     {
@@ -2155,16 +2266,16 @@ export const BANK_PROFILES_DATASET = {
           status: "scored",
           score: 60,
           evidence:
-            "CAIXA's own card pages: points per US$ run from 1.2 (Visa Gold) to 2.3 domestic and 3.2 international (Visa Infinite and Elo Nanquim, 36-month validity), 3 and 4 (Elo Diners Club, no expiry) and 5 and 6 (Ícone Visa and Infinite Investidor, no expiry). Visa Infinite and Elo Nanquim carry an R$ 828 annuity (12 x R$ 69) with a 50% cashback of the instalment from R$ 4,000 of monthly spend and 100% from R$ 8,000, and 2 free lounge visits a year; the card for CAIXA Tem customers has a permanent zero annuity. Scored at the level given to Banco do Brasil and Bradesco (a points programme with spend-based waivers and premium-tier benefits); this replaces the earlier insufficient-evidence entry.",
+            "CAIXA's own card pages: points per US$ run from 1.2 (Visa Gold) to 2.3 domestic and 3.2 international (Visa Infinite and Elo Nanquim, 36-month validity), 3 and 4 (Elo Diners Club, no expiry) and 5 and 6 (Ícone Visa and Infinite Investidor, no expiry). Visa Infinite and Elo Nanquim carry an R$ 828 annuity (12 x R$ 69) with a 50% cashback of the instalment from R$ 4,000 of monthly spend and 100% from R$ 8,000, and 2 free lounge visits a year; the card for CAIXA Tem customers has a permanent zero annuity. Scored at the level given to Banco do Brasil and Bradesco (a points programme with spend-based waivers and premium-tier benefits); this replaces the earlier insufficient-evidence entry. Caixa is ending its Mastercard cards: from 21 January 2027 they are replaced by Visa or Elo at no cost, keeping limit and annuity.",
           summaryPtBr:
-            "Páginas próprias de cartões da CAIXA: os pontos por US$ vão de 1,2 (Visa Gold) a 2,3 no Brasil e 3,2 no exterior (Visa Infinite e Elo Nanquim, validade de 36 meses), 3 e 4 (Elo Diners Club, sem vencimento) e 5 e 6 (Ícone Visa e Infinite Investidor, sem vencimento). O Visa Infinite e o Elo Nanquim têm anuidade de R$ 828 (12 x R$ 69), com cashback de 50% da parcela a partir de R$ 4.000 de gastos por mês e de 100% a partir de R$ 8.000, e 2 acessos gratuitos por ano a salas VIP. O cartão para clientes CAIXA Tem tem anuidade zero permanente. A nota segue o nível dado ao Banco do Brasil e ao Bradesco (programa de pontos com isenção por gastos e benefícios nos níveis premium); ela substitui a entrada anterior de evidência insuficiente.",
+            "Páginas próprias de cartões da CAIXA: os pontos por US$ vão de 1,2 (Visa Gold) a 2,3 no Brasil e 3,2 no exterior (Visa Infinite e Elo Nanquim, validade de 36 meses), 3 e 4 (Elo Diners Club, sem vencimento) e 5 e 6 (Ícone Visa e Infinite Investidor, sem vencimento). O Visa Infinite e o Elo Nanquim têm anuidade de R$ 828 (12 x R$ 69), com cashback de 50% da parcela a partir de R$ 4.000 de gastos por mês e de 100% a partir de R$ 8.000, e 2 acessos gratuitos por ano a salas VIP. O cartão para clientes CAIXA Tem tem anuidade zero permanente. A nota segue o nível dado ao Banco do Brasil e ao Bradesco (programa de pontos com isenção por gastos e benefícios nos níveis premium); ela substitui a entrada anterior de evidência insuficiente. A Caixa está encerrando os cartões Mastercard: a partir de 21 de janeiro de 2027 eles são substituídos por Visa ou Elo, sem custo, mantendo limite e anuidade.",
           citations: [
             {
               url: "https://www.caixa.gov.br/voce/cartoes/programa-pontos/Paginas/default.aspx",
               kind: "primary",
               finding:
                 "Points per US$ by card, annuity values and the cashback-of-annuity tiers; CAIXA Tem card with permanent zero annuity. Visa Infinite and Elo Nanquim: 3.2 points per US$ abroad and 2.3 domestic with 36-month validity; Elo Diners Club: 4 points; re-read on 1 December 2026 through a search snippet (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.caixa.gov.br/voce/cartoes/credito/nanquim/Paginas/default.aspx",
@@ -2178,10 +2289,18 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Card-by-card points, annuity and lounge access summary of 26 September 2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://www.melhorescartoes.com.br/caixa-fim-mastercard-cartao-dez26.html",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "18 December 2026: Mastercard cards stop working from 21 January 2027; automatic migration to Visa or Elo with the same limit and annuity.",
+              titlePtBr: "Fim dos cartões Mastercard na Caixa",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -2194,7 +2313,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.caixa.gov.br/investimentos/Paginas/default.aspx",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Investment products.",
             },
             {
@@ -2202,72 +2321,72 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "CDB CAIXA DI: post-fixed, a percentage of the CDI, start from R$ 200.00 (re-read through a search snippet on 1 December 2026; the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.caixa.gov.br/voce/poupanca-e-investimentos/tesouro-direto/Paginas/default.aspx",
               kind: "primary",
               finding:
                 "Tesouro Direto: Caixa lifts the weight of the custody fee; for Tesouro Selic the custody fee is waived up to R$ 10,000 in custody per CPF (re-read through a search snippet on 1 December 2026; the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.caixa.gov.br/voce/poupanca-e-investimentos/acoes-online/custos-operacionais/Paginas/default.aspx",
               kind: "primary",
               finding:
                 "Ações Online: brokerage is charged per executed order under a table, with a footnote on brokerage exemption for real-estate funds (FII) (re-read through a search snippet on 1 December 2026; the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.caixa.gov.br/voce/contas/Documents/tabela-de-tarifas.pdf",
               kind: "primary",
               finding:
                 "Tariff table disclosed 1 October 2026: brokerage fee applies on shares, PIBB units and real estate fund units.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/caixa-economica-federal/tesouro-direto-nao-esta-disponivel-no-app_zzXR8nIiA6_J9jaw/",
               kind: "secondary",
               finding:
                 "Customer complaint: Tesouro Direto does not appear in the Caixa app; Caixa replies that it is reached through the website, then the Tesouro Direto site.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.caixa.gov.br/voce/poupanca-e-investimentos/cdb/cdb-pre-fixado/Paginas/default.aspx",
               kind: "primary",
               finding:
                 "CDB Prefixado: minimum R$ 1,000.00, no early redemption (search snippet read; the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.caixa.gov.br/voce/poupanca-e-investimentos/cdb/cdb-progressivo-pf/Paginas/default.aspx",
               kind: "primary",
               finding:
                 "CDB CAIXA Progressivo PF: a percentage of the CDI rising with the time invested, early redemption allowed (search snippet read; the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/caixa-economica-federal/tesouro-direto-adesao-indisponivel_pNi8I0esIMVbEvN9/",
               kind: "secondary",
               finding:
                 "April 2025 Caixa reply: Caixa is not an integrated Tesouro Direto agent, only the custody agent, so purchases and sales go through the Tesouro Direto site (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           score: 40,
           evidence:
-            "Ratings are now readable (1 December 2026): App CAIXA shows 4.1 stars from about 296,000 ratings on the App Store and 4.6 stars from 5.95 million reviews on Google Play, and CAIXA Tem shows 4.5 stars from about 2.9 million ratings on the App Store; these are below the 4.7 to 4.9 range of the banks scored 60 and replace the earlier secondary claim that Caixa was among the worst-rated apps. Caixa Tem users still report crashes after updates. Instability found in 2026: 19 January (login and Pix), 8 May (about 744 Downdetector reports), 4 July (about 100), 23 August (Central Bank-confirmed Pix instability across banks, Caixa among them), 26 and 27 August (App CAIXA about 1,000 reports on the 26th and Caixa Tem up to about 1,600, still more than 760 on the 27th, with payment days for benefits affected; Caixa said it normalized the system), 14 October (about 150), 6 November (evening Pix failure across banks, Caixa among those cited), 12 November (Pix transfers and services, per a news report) and 29 to 30 November (App CAIXA and Caixa Tem unstable from Sunday night, with Caixa confirming the instability, per CNN Brasil).",
+            "Ratings read on 1 January 2027: App CAIXA shows 4.6 stars from 6.06 million reviews on Google Play and CAIXA Tem 4.5 stars from about 2.9 million ratings on the App Store; App CAIXA's Brazilian App Store figure (4.1 from about 296,000 on 1 December 2026) could not be re-read; these are below the 4.7 to 4.9 range of the banks scored 60 and replace the earlier secondary claim that Caixa was among the worst-rated apps. Caixa Tem users still report crashes after updates. Instability found in 2026: 19 January (login and Pix), 8 May (about 744 Downdetector reports), 4 July (about 100), 23 August (Central Bank-confirmed Pix instability across banks, Caixa among them), 26 and 27 August (App CAIXA about 1,000 reports on the 26th and Caixa Tem up to about 1,600, still more than 760 on the 27th, with payment days for benefits affected; Caixa said it normalized the system), 14 October (about 150), 6 November (evening Pix failure across banks, Caixa among those cited), 12 November (Pix transfers and services, per a news report), 29 to 30 November (App CAIXA and Caixa Tem unstable from Sunday night, with Caixa confirming the instability, per CNN Brasil), early December (a news report of 8 December says Caixa acknowledged failures running from late November) and 15 December (about 150 reports at the peak, mostly mobile).",
           summaryPtBr:
-            "As notas agora podem ser lidas (1º de dezembro de 2026): o App CAIXA mostra 4,1 estrelas, com cerca de 296 mil avaliações na App Store, e 4,6 estrelas, com 5,95 milhões de avaliações no Google Play, e o CAIXA Tem mostra 4,5 estrelas, com cerca de 2,9 milhões de avaliações na App Store; ficam abaixo da faixa de 4,7 a 4,9 dos bancos com nota 60 e substituem a afirmação secundária anterior de que a Caixa estava entre os apps pior avaliados. Usuários do CAIXA Tem ainda relatam travamentos após atualizações. Instabilidade encontrada em 2026: 19 de janeiro (login e Pix), 8 de maio (cerca de 744 relatos no Downdetector), 4 de julho (cerca de 100), 23 de agosto (instabilidade do Pix confirmada pelo Banco Central em vários bancos, com a Caixa entre eles), 26 e 27 de agosto (App CAIXA com cerca de 1.000 relatos no dia 26 e CAIXA Tem com até cerca de 1.600, ainda mais de 760 no dia 27, afetando dias de pagamento de benefícios; a Caixa disse ter normalizado o sistema), 14 de outubro (cerca de 150), 6 de novembro (falha de Pix à noite em vários bancos, com a Caixa entre os citados), 12 de novembro (transferências por Pix e serviços, segundo reportagem) e 29 a 30 de novembro (App CAIXA e CAIXA Tem instáveis desde a noite de domingo, com a Caixa confirmando a instabilidade, segundo a CNN Brasil).",
+            "Notas lidas em 1º de janeiro de 2027: o App CAIXA mostra 4,6 estrelas, com 6,06 milhões de avaliações no Google Play, e o CAIXA Tem mostra 4,5 estrelas, com cerca de 2,9 milhões de avaliações na App Store; o número do App CAIXA na App Store brasileira (4,1, com cerca de 296 mil em 1º de dezembro de 2026) não pôde ser relido; ficam abaixo da faixa de 4,7 a 4,9 dos bancos com nota 60 e substituem a afirmação secundária anterior de que a Caixa estava entre os apps pior avaliados. Usuários do CAIXA Tem ainda relatam travamentos após atualizações. Instabilidade encontrada em 2026: 19 de janeiro (login e Pix), 8 de maio (cerca de 744 relatos no Downdetector), 4 de julho (cerca de 100), 23 de agosto (instabilidade do Pix confirmada pelo Banco Central em vários bancos, com a Caixa entre eles), 26 e 27 de agosto (App CAIXA com cerca de 1.000 relatos no dia 26 e CAIXA Tem com até cerca de 1.600, ainda mais de 760 no dia 27, afetando dias de pagamento de benefícios; a Caixa disse ter normalizado o sistema), 14 de outubro (cerca de 150), 6 de novembro (falha de Pix à noite em vários bancos, com a Caixa entre os citados), 12 de novembro (transferências por Pix e serviços, segundo reportagem), 29 a 30 de novembro (App CAIXA e CAIXA Tem instáveis desde a noite de domingo, com a Caixa confirmando a instabilidade, segundo a CNN Brasil), no início de dezembro (reportagem de 8 de dezembro diz que a Caixa reconheceu falhas que vinham desde o fim de novembro) e em 15 de dezembro (cerca de 150 relatos no pico, a maioria no celular).",
           citations: [
             {
               url: "https://seucreditodigital.com.br/banrisul-e-caixa-sao-piores-apps-de-banco-no-google-play-store-e-app-store/",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Store ranking coverage.",
             },
             {
@@ -2281,22 +2400,22 @@ export const BANK_PROFILES_DATASET = {
               url: "https://play.google.com/store/apps/details?id=br.com.gabba.Caixa&hl=en_US",
               kind: "primary",
               finding:
-                "Google Play listing for App CAIXA read on 1 December 2026: 4.6 stars from 5.95 million reviews.",
-              checkedAt: "2026-12-01",
+                "Google Play listing for App CAIXA read on 1 January 2027: 4.6 stars from 6.06 million reviews.",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://dol.com.br/noticias/brasil/961121/caixa-tem-apresenta-instabilidade-pelo-segundo-dia-e-acumula-reclamacoes",
               kind: "secondary",
               finding:
                 "27 August 2026: Caixa Tem unstable for a second day, more than 760 Downdetector reports; more than 1,600 the day before.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://exame.com/invest/minhas-financas/o-caixa-tem-esta-fora-do-ar-usuarios-reclamam-de-instabilidade-no-app-pelo-2o-dia-consecutivo/",
               kind: "secondary",
               finding:
                 "Exame, updated 27 August 2026: Caixa Tem instability since 26 August; Caixa says the system was normalized.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/107545/caixa-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-quarta-dia-26-de-agosto-de-2026.html",
@@ -2304,7 +2423,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "26 August 2026: app, login and website instability, about 1,000 Downdetector reports at the peak.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/110620/caixa-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-quarta-feira-dia-14-de-outubro-de-2026.html",
@@ -2312,7 +2431,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "14 October 2026: app, login and transfers instability, about 150 Downdetector reports.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/105082/caixa-fora-do-ar-hoje-servicos-apresentam-instabilidade-neste-sabado-dia-4-de-julho-de-2026.html",
@@ -2320,7 +2439,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "4 July 2026: login, app and transfer instability, about 100 Downdetector reports.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/103253/caixa-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-feira-dia-8-de-maio-de-2026.html",
@@ -2328,64 +2447,79 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "8 May 2026: login, app and transfer instability, about 744 Downdetector reports.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/100062/caixa-fora-do-ar-servicos-apresentam-instabilidade-hoje-nesta-segunda-feira-dia-19-de-janeiro-de-2026.html",
               titlePtBr: "Caixa fora do ar em 19/01/2026",
               kind: "secondary",
               finding: "19 January 2026: app login, internet banking login and Pix instability.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/macroeconomia/pix-instabilidade-hoje-23-agosto-2026/",
               kind: "secondary",
               finding:
                 "23 August 2026: Central Bank confirmed Pix instability across banks, Caixa among them.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://apps.apple.com/br/app/caixa-tem/id1485424267",
               kind: "primary",
               finding: "App Store listing for CAIXA Tem: 4.5 stars from about 2.9 million ratings.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/tecnologia/app-da-caixa-apresenta-instabilidade-nesta-segunda-feira-30/",
               kind: "secondary",
               finding:
                 "30 November 2026: Caixa confirms instability in its app (headline and search summary read; the page itself was not fetched).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://canaltech.com.br/apps/pix-na-caixa-fora-do-ar-servicos-apresentam-instabilidade-nesta-quinta-feira-12/",
               kind: "secondary",
               finding:
                 "12 November 2026: users report trouble making Pix transfers and reaching Caixa services.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://diariodopara.com.br/seu-bolso/pix-fora-do-ar-clientes-bancos-relatam-falhas/",
               kind: "secondary",
               finding:
                 "6 November 2026: Pix failure with nearly 11,000 Downdetector reports; Bradesco, Santander, Itaú, Caixa and Banco do Brasil among those cited.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://www.portaldecamaqua.com.br/noticias/114980/caixa-fora-do-ar-aplicativo-internet-banking-e-servicos-do-fgts-apresentam-falhas-e-preocupam-clientes.html",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "8 December 2026: app, internet banking and Caixa Tem failures from late November into early December; Caixa acknowledged instabilities.",
+              titlePtBr: "Caixa fora do ar em 08/12/2026",
+            },
+            {
+              url: "https://www.portaldecamaqua.com.br/noticias/115357/aplicativo-da-caixa-fora-do-ar-hoje-15-12-veja-o-que-funciona-e-como-resolver.html",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding: "15 December 2026: about 150 reports at the peak, mostly on mobile.",
+              titlePtBr: "Caixa fora do ar em 15/12/2026",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         security: {
           status: "scored",
           score: 60,
           evidence:
-            "Dedicated biometrics page (fingerprint authentication at ATMs, facial biometrics in the apps) and a security page describing app blocks on rooted, developer-mode or insecure-keyboard devices and two separate passwords for internet banking. Two confirmed incidents: in November 2024 the Central Bank reported a leak of registration data tied to 644 Pix keys under Caixa's responsibility (no passwords, balances or movements; Caixa called it a one-off incident, fixed it and notified customers), and on 11 to 12 November 2026 Caixa Seguridade disclosed that its investee Caixa Vida e Previdência suffered unauthorized access to its systems on 6 November, with personal and registration data (name, CPF, date of birth, nationality, e-mail, phone, among others) copied out; the base covers 7.6 million active users, the number of people actually affected was not disclosed, and the first review found no sign of financial or authentication data (policy values, pension balances, bank details, passwords) being compromised. Scored 60, as before: the 2026 incident hit Caixa Vida e Previdência, an insurer in which Caixa Seguridade holds a stake, not the bank's own systems, and the 2024 Pix leak exposed no passwords or balances.",
+            "Dedicated biometrics page (fingerprint authentication at ATMs, facial biometrics in the apps) and a security page describing app blocks on rooted, developer-mode or insecure-keyboard devices and two separate passwords for internet banking. Incidents on record: in November 2024 the Central Bank reported a leak of registration data tied to 644 Pix keys under Caixa's responsibility (no passwords, balances or movements; Caixa called it a one-off incident, fixed it and notified customers), and on 11 to 12 November 2026 Caixa Seguridade disclosed that its investee Caixa Vida e Previdência suffered unauthorized access to its systems on 6 November, with personal and registration data (name, CPF, date of birth, nationality, e-mail, phone, among others) copied out; the base covers 7.6 million active users, the number of people actually affected was not disclosed, and the first review found no sign of financial or authentication data (policy values, pension balances, bank details, passwords) being compromised. In December 2026 press reports said attackers diverted about R$ 140 million by Pix from an internal Caixa account (the bank did not confirm the amount; the Federal Police is investigating); Caixa said the attack was restricted to its internal administrative structure, with no recent record of customer financial loss or data leak. Scored 60, as before (as for BTG, whose March 2026 attack reached no customer account according to the bank): the 2026 incident hit Caixa Vida e Previdência, an insurer in which Caixa Seguridade holds a stake, not the bank's own systems, the 2024 Pix leak exposed no passwords or balances, and the December 2026 attack hit the bank's own money, not customer accounts, according to Caixa.",
           summaryPtBr:
-            "Página dedicada à biometria (impressão digital nos caixas eletrônicos, biometria facial nos apps) e página de segurança que descreve bloqueios dos apps em aparelhos com root, modo desenvolvedor ou teclado inseguro e duas senhas separadas no internet banking. Dois incidentes confirmados: em novembro de 2024 o Banco Central informou o vazamento de dados cadastrais ligados a 644 chaves Pix sob responsabilidade da Caixa (sem senhas, saldos ou movimentações; a Caixa chamou de incidente pontual, corrigiu e avisou os clientes), e em 11 e 12 de novembro de 2026 a Caixa Seguridade informou que sua investida Caixa Vida e Previdência sofreu acesso não autorizado aos sistemas em 6 de novembro, com cópia de dados pessoais e cadastrais (nome, CPF, data de nascimento, nacionalidade, e-mail, telefone, entre outros) para fora do ambiente; a base reúne 7,6 milhões de usuários ativos, o número de pessoas realmente afetadas não foi divulgado e a apuração inicial não achou sinal de comprometimento de dados financeiros ou de autenticação (valores de apólices, saldos de previdência, dados bancários, senhas). Nota 60, como antes: o incidente de 2026 atingiu a Caixa Vida e Previdência, seguradora da qual a Caixa Seguridade é acionista, e não os sistemas do próprio banco, e o vazamento Pix de 2024 não expôs senhas nem saldos.",
+            "Página dedicada à biometria (impressão digital nos caixas eletrônicos, biometria facial nos apps) e página de segurança que descreve bloqueios dos apps em aparelhos com root, modo desenvolvedor ou teclado inseguro e duas senhas separadas no internet banking. Incidentes registrados: em novembro de 2024 o Banco Central informou o vazamento de dados cadastrais ligados a 644 chaves Pix sob responsabilidade da Caixa (sem senhas, saldos ou movimentações; a Caixa chamou de incidente pontual, corrigiu e avisou os clientes), e em 11 e 12 de novembro de 2026 a Caixa Seguridade informou que sua investida Caixa Vida e Previdência sofreu acesso não autorizado aos sistemas em 6 de novembro, com cópia de dados pessoais e cadastrais (nome, CPF, data de nascimento, nacionalidade, e-mail, telefone, entre outros) para fora do ambiente; a base reúne 7,6 milhões de usuários ativos, o número de pessoas realmente afetadas não foi divulgado e a apuração inicial não achou sinal de comprometimento de dados financeiros ou de autenticação (valores de apólices, saldos de previdência, dados bancários, senhas). Em dezembro de 2026 a imprensa noticiou que criminosos desviaram cerca de R$ 140 milhões por Pix de uma conta interna da Caixa (o banco não confirmou o valor; a Polícia Federal investiga); a Caixa disse que o ataque ficou restrito à sua estrutura administrativa interna, sem registro recente de perda financeira de clientes nem de vazamento de dados. Nota 60, como antes (assim como no BTG, cujo ataque de março de 2026 não atingiu contas de clientes, segundo o banco): o incidente de 2026 atingiu a Caixa Vida e Previdência, seguradora da qual a Caixa Seguridade é acionista, e não os sistemas do próprio banco, o vazamento Pix de 2024 não expôs senhas nem saldos e o ataque de dezembro de 2026 atingiu dinheiro do próprio banco, e não contas de clientes, segundo a Caixa.",
           citations: [
             {
               url: "https://www.caixa.gov.br/seguranca/biometria/Paginas/default.aspx",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Biometrics: fingerprint authentication at ATMs with a biometric reader for customers in the database; re-read through a search snippet (the direct fetch was refused).",
             },
@@ -2394,7 +2528,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Security page: apps block devices flagged as insecure, with developer mode or insecure keyboards; re-read through a search snippet (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.caixa.gov.br/seguranca/na-internet/paginas/default.aspx",
@@ -2402,38 +2536,52 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Internet banking and apps use two separate passwords, access and transaction; re-read through a search snippet (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://canaltech.com.br/seguranca/caixa-teve-vazamento-de-dados-pix-de-cliente-diz-banco-central/",
               kind: "secondary",
               finding:
                 "Central Bank alert of 8 November 2024: leak of registration data for 644 Pix keys of Caixa customers (no passwords or balances); Caixa called it a one-off incident, fixed it and notified customers.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/caixa-economica-federal/vazamento-de-senha-e-falta-de-notificacao-da-caixa-lgpd_sgaxHeTolaaePNrU/",
               kind: "secondary",
               finding:
                 "2026 Caixa reply to a customer whose password appeared in a public breach list: no record of a security incident or leak under Caixa's custody.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/negocios/caixa-sofre-ataque-hacker-que-afeta-76-milhoes-de-clientes/",
               kind: "secondary",
               finding:
                 "12 November 2026: Caixa Seguridade says its investee CVP had unauthorized access on 6 November and personal and registration data copied out; the base includes 7.6 million active users; no sign of financial or authentication data compromised.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://dol.com.br/noticias/brasil/968169/ataque-hacker-a-caixa-expoe-dados-de-76-milhoes-de-clientes",
               kind: "secondary",
               finding:
                 "CVP blocked the access used in the attack and hired a specialist firm to investigate its origin and scale (search summary read; the page itself was not fetched).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://altarendablog.com.br/2026/12/14/ataque-hacker-a-caixa-r-140-milhoes-desviados-via-pix-e-o-que-muda-para-voce/",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "14 December 2026: about R$ 140 million reportedly diverted from an internal account (amount not confirmed by Caixa); Caixa says the attack was restricted to its internal administrative structure, with no recent record of customer loss or data leak.",
+            },
+            {
+              url: "https://seucreditodigital.com.br/caixa-investiga-hacker-desvio-milhoes/",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "12 December 2026: Federal Police investigating a suspected diversion of about R$ 140 million by Pix; Caixa reported no loss to customer funds or investments.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "scored",
@@ -2457,8 +2605,16 @@ export const BANK_PROFILES_DATASET = {
                 "Standard packages I to IV R$ 16.00, 26.90, 35.50, 53.00; TED R$ 13.00 internet, R$ 25.00 in person; basic national card annuity R$ 156.00; page last updated 27/11/2026.",
               checkedAt: "2026-12-01",
             },
+            {
+              url: "https://www.bcb.gov.br/fis/tarifas/htms/00360305.asp?seg=bancossegmento11&frame=1",
+              kind: "primary",
+              checkedAt: "2027-01-01",
+              finding:
+                "Registry page updated 10/11/2026: standard packages I to IV R$ 16.00, 26.90, 35.50, 53.00; TED R$ 25.00 in person and R$ 13.00 online; basic card annuity R$ 156.00.",
+              titlePtBr: "Tarifas da Caixa no Banco Central",
+            },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         lockIn: {
           status: "scored",
@@ -2471,7 +2627,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.idinheiro.com.br/bancos/quais-sao-os-limites-de-ted-e-pix/",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Pix limits.",
             },
             {
@@ -2479,14 +2635,14 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Pix FAQ: night start can move from 20h to 22h; increases processed in 24 to 48 hours under BCB Resolution 142/21; re-read through a search snippet (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/caixa-economica-federal/dificuldade-em-aumentar-limite-pix-e-problemas-com-atendimento-telefonico-da-caixa_D6lDIB8IrK2vlNuX/",
               kind: "secondary",
               finding:
                 "Caixa reply: individuals' night limit to third parties is automatically R$ 1,000; increases through digital channels take 24 to 48 hours, branch requests are immediate.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.caixa.gov.br/faleconosco/como-podemos-te-ajudar/pix/Paginas/default.aspx",
@@ -2500,10 +2656,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Salary portability to Caixa takes up to 5 business days to be accepted by the origin bank; re-read through a search snippet (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
@@ -2516,12 +2672,12 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.reclameaqui.com.br/empresa/caixa-economica-federal/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Reclame Aqui page read through a search-engine snippet (the site refuses automated reads): 7.0/10 over the last six months.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -2536,7 +2692,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.caixa.gov.br/Downloads/contas-pessoa-fisica/Contrato-Pessoa-Fisica-10-11-2021.pdf",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Cláusulas Gerais (37.105 v023) define joint current/savings accounts as solidária or não-solidária; re-read through a search snippet (the direct fetch was refused).",
             },
@@ -2551,10 +2707,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Caixa reply: in joint accounts, consultation and movement of investments are available only to the first holder because investments are registered in that person's name.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "not-found",
@@ -2562,14 +2718,14 @@ export const BANK_PROFILES_DATASET = {
             "No shared-access product was found in App CAIXA beyond additional credit cards, which share a card limit, not account access.",
           summaryPtBr:
             "Não foi encontrado produto de acesso compartilhado no App CAIXA além dos cartões adicionais, que compartilham o limite do cartão, não o acesso à conta.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://internetbanking.caixa.gov.br/siibc-static/download/outorga/Cartilha_Procuracao_Eletronica_V1.pdf",
               kind: "primary",
               finding:
                 "Electronic power of attorney in Internet Banking CAIXA lets a procurador consult and operate items the holder selects; a mandate, not a shared account (search summary read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -2579,14 +2735,14 @@ export const BANK_PROFILES_DATASET = {
             "Caixa itself says that in a joint account the investments are registered exclusively in the first holder's name, and only that holder can see or move them, so there is no joint investing.",
           summaryPtBr:
             "A própria Caixa diz que, em uma conta conjunta, os investimentos são registrados exclusivamente no nome do primeiro titular, e só ele pode vê-los ou movimentá-los, então não há investimento conjunto.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://www.reclameaqui.com.br/caixa-economica-federal/restricao-de-acesso-a-investimentos-em-conta-conjunta-da-caixa-economica-fe_VGNFyTxEwG6myxWo/",
               kind: "secondary",
               finding:
                 "Caixa reply to a joint-account holder: investments are registered exclusively in the first holder's name and are available only to that holder in digital channels.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -2600,7 +2756,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.caixa.gov.br/empresa/contas/conta-mei/Paginas/default.aspx",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Conta Digital MEI CAIXA Tem: no maintenance fee when opened digitally; free Pix; requires CAIXA Tem PF savings and active MEI; one per CNPJ.",
             },
@@ -2609,17 +2765,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Caixa reply: the MEI PJ account is opened exclusively in the CAIXA Tem app and requires an active CAIXA Tem savings account; the Poupança Social Digital is not eligible and must be upgraded first.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.caixa.gov.br/empresa/contas/conta-corrente-mei/Paginas/default.aspx",
               kind: "primary",
               finding:
                 "Conta Corrente Digital MEI: to open it you must be a CAIXA Tem individual customer with a CAIXA Tem digital savings account and an active MEI CNPJ (search snippet read; the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       pricing: {
@@ -2644,21 +2800,21 @@ export const BANK_PROFILES_DATASET = {
           notePtBr: "O desconto volta como cashback da parcela da anuidade.",
         },
         evidence:
-          "BCB standardized package I costs R$ 16.00 a month. The Caixa Visa Infinite card costs R$ 828 a year (12 x R$ 69), with half the instalment returned as cashback at R$ 4,000 of monthly spend and all of it at R$ 8,000. The bank's own page could not be re-read on 27 December 2026.",
+          "BCB standardized package I costs R$ 16.00 a month. The Caixa Visa Infinite card costs R$ 828 a year (12 x R$ 69), with half the instalment returned as cashback at R$ 4,000 of monthly spend and all of it at R$ 8,000.",
         summaryPtBr:
-          "O pacote padronizado I custa R$ 16,00 por mês. O cartão Visa Infinite custa R$ 828,00 por ano (12 x R$ 69,00); com R$ 4.000,00 de gasto por mês volta metade da parcela como cashback e com R$ 8.000,00 volta tudo. A página da Caixa não pôde ser relida em 27 de dezembro de 2026.",
+          "O pacote padronizado I custa R$ 16,00 por mês. O cartão Visa Infinite custa R$ 828,00 por ano (12 x R$ 69,00); com R$ 4.000,00 de gasto por mês volta metade da parcela como cashback e com R$ 8.000,00 volta tudo.",
         citations: [
           {
             url: "https://www.caixa.gov.br/voce/cartoes/programa-pontos/Paginas/default.aspx",
             kind: "primary",
-            checkedAt: "2026-12-01",
+            checkedAt: "2027-01-01",
             finding:
-              "Annuity values and cashback-of-annuity tiers by card; could not be re-read on 27 December 2026.",
+              "Search excerpt read on 1 January 2027: R$ 828.00 in 12 x R$ 69.00, with 100% cashback of the annuity from R$ 8,000.00 of monthly spend and 50% from R$ 4,000.00.",
           },
           {
             url: "https://altarendablog.com.br/2026/09/26/cartoes-caixa-veja-a-pontuacao-a-anuidade-e-os-beneficios-de-cada-modelo/",
             kind: "secondary",
-            checkedAt: "2026-12-27",
+            checkedAt: "2027-01-01",
             finding:
               "Visa Infinite: R$ 828 a year in 12 x R$ 69; 50% back at R$ 4,000 of monthly spend and 100% at R$ 8,000.",
           },
@@ -2668,8 +2824,16 @@ export const BANK_PROFILES_DATASET = {
             checkedAt: "2026-12-01",
             finding: "Standard package I R$ 16.00; page last updated 27/11/2026.",
           },
+          {
+            url: "https://www.bcb.gov.br/fis/tarifas/htms/00360305.asp?seg=bancossegmento11&frame=1",
+            kind: "primary",
+            checkedAt: "2027-01-01",
+            finding:
+              "Registry page updated 10/11/2026: standard packages I to IV R$ 16.00, 26.90, 35.50, 53.00; TED R$ 25.00 in person and R$ 13.00 online; basic card annuity R$ 156.00.",
+            titlePtBr: "Tarifas da Caixa no Banco Central",
+          },
         ],
-        reviewedAt: "2026-12-27",
+        reviewedAt: "2027-01-01",
       },
     },
     {
@@ -2679,39 +2843,46 @@ export const BANK_PROFILES_DATASET = {
           status: "scored",
           score: 60,
           evidence:
-            "Santander's card comparison page (read 1 December 2026) lists Unlimited with up to 3.6 points per US$ (up to 5.4 with the Santander Rewards programme) and free unlimited lounge access, Unique with up to 3 points per US$ (up to 4.5 with Rewards) or 1.2% cashback, Visa Airport Companion lounges and up to 100% off the annuity, entry cards with 1.5 points per US$ (up to 2.25 with Rewards) or 0.8% cashback, a card with a free annuity for life, and the AAdvantage co-brand cards. The Unlimited annuity is R$ 2,200 a year (12 x R$ 183.33), waived at R$ 30,000 of invoice spend or R$ 5 million invested at Santander or Toro; a 7 September 2026 guide says the free unlimited lounge access now needs a monthly spend and puts the top points rate at up to 6 per US$ by Rewards level, which the bank's page does not state. Scored at the level given to Banco do Brasil and Bradesco; this replaces the earlier insufficient-evidence entry.",
+            "Santander's card comparison page (read 1 December 2026) lists Unlimited with up to 3.6 points per US$ (up to 5.4 with the Santander Rewards programme) and free unlimited lounge access, Unique with up to 3 points per US$ (up to 4.5 with Rewards) or 1.2% cashback, Visa Airport Companion lounges and up to 100% off the annuity, entry cards with 1.5 points per US$ (up to 2.25 with Rewards) or 0.8% cashback, a card with a free annuity for life, and the AAdvantage co-brand cards. The Unlimited annuity is R$ 2,200 a year (12 x R$ 183.33), waived at R$ 30,000 of invoice spend or R$ 5 million invested at Santander or Toro; a 7 September 2026 guide says the free unlimited lounge access now needs a monthly spend and puts the top points rate at up to 6 per US$ by Rewards level, which the bank's page does not state. Scored at the level given to Banco do Brasil and Bradesco; this replaces the earlier insufficient-evidence entry. From February 2027, on renewal, the annuity rises from R$ 2,200 to R$ 3,780 on Unlimited, from R$ 660 to R$ 765 on Elite and from R$ 1,155 to R$ 1,260 on Unique (reports of 15 and 17 December 2026).",
           summaryPtBr:
-            "A página de comparação de cartões do Santander (lida em 1º de dezembro de 2026) lista o Unlimited com até 3,6 pontos por US$ (até 5,4 com o programa Santander Rewards) e acesso gratuito e ilimitado a salas VIP, o Unique com até 3 pontos por US$ (até 4,5 com o Rewards) ou 1,2% de cashback, salas VIP Visa Airport Companion e até 100% de desconto na anuidade, cartões de entrada com 1,5 ponto por US$ (até 2,25 com o Rewards) ou 0,8% de cashback, um cartão com anuidade grátis para sempre e os cartões AAdvantage. A anuidade do Unlimited é de R$ 2.200 por ano (12 x R$ 183,33), isenta com R$ 30.000 de gasto na fatura ou R$ 5 milhões investidos no Santander ou na Toro; um guia de 7 de setembro de 2026 diz que o acesso gratuito e ilimitado às salas VIP agora exige gasto mensal e indica pontuação máxima de até 6 por US$ conforme o nível do Rewards, o que a página do banco não informa. Nota no nível dado ao Banco do Brasil e ao Bradesco; substitui a entrada anterior de evidência insuficiente.",
+            "A página de comparação de cartões do Santander (lida em 1º de dezembro de 2026) lista o Unlimited com até 3,6 pontos por US$ (até 5,4 com o programa Santander Rewards) e acesso gratuito e ilimitado a salas VIP, o Unique com até 3 pontos por US$ (até 4,5 com o Rewards) ou 1,2% de cashback, salas VIP Visa Airport Companion e até 100% de desconto na anuidade, cartões de entrada com 1,5 ponto por US$ (até 2,25 com o Rewards) ou 0,8% de cashback, um cartão com anuidade grátis para sempre e os cartões AAdvantage. A anuidade do Unlimited é de R$ 2.200 por ano (12 x R$ 183,33), isenta com R$ 30.000 de gasto na fatura ou R$ 5 milhões investidos no Santander ou na Toro; um guia de 7 de setembro de 2026 diz que o acesso gratuito e ilimitado às salas VIP agora exige gasto mensal e indica pontuação máxima de até 6 por US$ conforme o nível do Rewards, o que a página do banco não informa. Nota no nível dado ao Banco do Brasil e ao Bradesco; substitui a entrada anterior de evidência insuficiente. A partir de fevereiro de 2027, na renovação, a anuidade passa de R$ 2.200 para R$ 3.780 no Unlimited, de R$ 660 para R$ 765 no Elite e de R$ 1.155 para R$ 1.260 no Unique (reportagens de 15 e 17 de dezembro de 2026).",
           citations: [
             {
               url: "https://www.santander.com.br/cartao-de-credito",
               kind: "primary",
               finding:
                 "Card comparison page read on 1 December 2026: Unlimited up to 3.6 points per US$ (5.4 with Rewards) and free unlimited lounge access; Unique up to 3 points (4.5 with Rewards) or 1.2% cashback with up to 100% off the annuity; entry cards 1.5 points (2.25 with Rewards) or 0.8% cashback; Santander FREE with a free annuity for life.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.santander.com.br/cartao-credito-santander/unlimited",
               kind: "primary",
               finding:
                 "Unlimited: 12 x R$ 183.33, waived at R$ 5 million invested or R$ 30,000 of invoice spend.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://pontospravoar.com/guia-completo-cartao-santander-unlimited/",
               kind: "secondary",
               finding:
                 "Unlimited: R$ 2,199.96 a year, up to 6 points per US$ by Rewards level, minimum spend for free lounge access.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2026/09/03/santander-zera-anuidade-do-unlimited-em-nova-proposta-especial-veja-os-detalhes/",
               kind: "secondary",
               finding: "September 2026: new spend criterion for Unlimited lounge access.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://pontospravoar.com/clientes-santander-terao-aumento-na-anuidade-de-tres-cartoes-em-2027/",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "17 December 2026: from February 2027 Unlimited R$ 3,780, Elite R$ 765 and Unique R$ 1,260 a year, applied at each card renewal.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -2724,14 +2895,14 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://blog.toroinvestimentos.com.br/institucional/toro-santander-corretora/",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Toro became Santander Corretora: an open platform with Bolsa (shares, BDRs, FIIs, ETFs), fixed income (Tesouro Direto, LCI, LCA, LC, debentures, CRI, CRA) and funds from Santander and third parties; the migration ran from December 2025 to February 2026.",
             },
             {
               url: "https://www.santander.com.br/investimentos/produtos-da-corretora",
               kind: "primary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Brokerage products.",
             },
             {
@@ -2749,29 +2920,29 @@ export const BANK_PROFILES_DATASET = {
               checkedAt: "2026-11-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           score: 60,
           evidence:
-            "Both store listings now show ratings (read directly on 1 December 2026): the App Store shows 4.8 stars from about 1.8 million ratings and the Google Play listing for the Santander Brasil app, which now includes Way, shows 4.8 stars (the review count was not legible). Scored 60 rather than 80 because of the confirmed 2026 outages, as for Nubank, Inter and Banco do Brasil; it was 40 while no rating could be read. Instability found in 2026: 6 February (about 140 Downdetector reports, app and Pix), 8 February and 11 to 12 February (customers unable to open the app, per Reclame Aqui complaints answered by the bank), 26 February (app without consulting or Pix since that day, per a complaint), 19 March (app down for hours, per a complaint), 23 August (Central Bank-confirmed Pix instability across banks, Santander among them) and 6 November (evening Pix failure across banks, Santander among those cited).",
+            "Both store listings now show ratings (read directly on 1 January 2027): the App Store shows 4.8 stars from about 1.9 million ratings and the Google Play listing for the Santander Brasil app, which now includes Way, shows 4.7 stars from 5.9 million reviews. Scored 60 rather than 80 because of the confirmed 2026 outages, as for Nubank, Inter and Banco do Brasil; it was 40 while no rating could be read. Instability found in 2026: 6 February (about 140 Downdetector reports, app and Pix), 8 February and 11 to 12 February (customers unable to open the app, per Reclame Aqui complaints answered by the bank), 26 February (app without consulting or Pix since that day, per a complaint), 19 March (app down for hours, per a complaint), 23 August (Central Bank-confirmed Pix instability across banks, Santander among them), 6 November (evening Pix failure across banks, Santander among those cited) and 13 December (evening app login failure and Pix, about 2,000 reports, per a news report).",
           summaryPtBr:
-            "As duas lojas agora mostram a nota (lidas diretamente em 1º de dezembro de 2026): a App Store mostra 4,8 estrelas, com cerca de 1,8 milhão de avaliações, e a página do Google Play do app Santander Brasil, que agora inclui o Way, mostra 4,8 estrelas (o total de avaliações não ficou legível). Nota 60, e não 80, por causa das quedas confirmadas em 2026, como no Nubank, no Inter e no Banco do Brasil; era 40 enquanto nenhuma nota podia ser lida. Instabilidade encontrada em 2026: 6 de fevereiro (cerca de 140 relatos no Downdetector, app e Pix), 8 de fevereiro e 11 a 12 de fevereiro (clientes sem conseguir abrir o app, segundo reclamações no Reclame Aqui respondidas pelo banco), 26 de fevereiro (app sem consulta nem Pix desde esse dia, segundo reclamação), 19 de março (app fora do ar por horas, segundo reclamação), 23 de agosto (instabilidade do Pix confirmada pelo Banco Central em vários bancos, com o Santander entre eles) e 6 de novembro (falha de Pix à noite em vários bancos, com o Santander entre os citados).",
+            "As duas lojas agora mostram a nota (lidas diretamente em 1º de janeiro de 2027): a App Store mostra 4,8 estrelas, com cerca de 1,9 milhão de avaliações, e a página do Google Play do app Santander Brasil, que agora inclui o Way, mostra 4,7 estrelas, com 5,9 milhões de avaliações. Nota 60, e não 80, por causa das quedas confirmadas em 2026, como no Nubank, no Inter e no Banco do Brasil; era 40 enquanto nenhuma nota podia ser lida. Instabilidade encontrada em 2026: 6 de fevereiro (cerca de 140 relatos no Downdetector, app e Pix), 8 de fevereiro e 11 a 12 de fevereiro (clientes sem conseguir abrir o app, segundo reclamações no Reclame Aqui respondidas pelo banco), 26 de fevereiro (app sem consulta nem Pix desde esse dia, segundo reclamação), 19 de março (app fora do ar por horas, segundo reclamação), 23 de agosto (instabilidade do Pix confirmada pelo Banco Central em vários bancos, com o Santander entre eles), 6 de novembro (falha de Pix à noite em vários bancos, com o Santander entre os citados) e 13 de dezembro (falha de login no app e no Pix à noite, cerca de 2.000 relatos, segundo reportagem).",
           citations: [
             {
               url: "https://apps.apple.com/br/app/banco-santander-brasil/id613365711",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "App Store listing read on 1 December 2026: 4.8 stars from about 1.8 million ratings.",
+                "App Store listing read on 1 January 2027: 4.8 stars from about 1.9 million ratings.",
             },
             {
               url: "https://play.google.com/store/apps/details?id=com.santander.app&hl=en_US",
               kind: "primary",
               finding:
-                "Google Play listing for Santander Brasil read on 1 December 2026: 4.8 stars (review count not legible); Way integrated into the main app.",
-              checkedAt: "2026-12-01",
+                "Google Play listing for Santander Brasil read on 1 January 2027: 4.7 stars from 5.9 million reviews.",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/100586/santander-fora-do-ar-servicos-apresentam-instabilidade-hoje-nesta-sexta-feira-dia-6-de-fevereiro-de-2026.html",
@@ -2779,7 +2950,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "6 February 2026: personal-banking app, business website and Pix instability, about 140 Downdetector reports at the peak.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/santander/santander-fora-do-ar-08022026_hmGW7V9cqiJPqCgH/",
@@ -2787,45 +2958,53 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "8 February 2026: customer unable to access the app; the bank's reply points to cache clearing and re-enabling the device.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/santander/aplicativo-do-banco-santander-fora-do-ar-impede-pagamento-de-aluguel_XwBao2rFIF68vmE-/",
               kind: "secondary",
               finding:
                 "12 February 2026: customer says the app has not opened since the day before.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/santander/santander-sistema-fora-do-ar-e-falha-no-aplicativo-impedem-transacoes-bancarias_89Sx2QhTfaqvRhSF/",
               kind: "secondary",
               finding:
                 "19 March 2026 complaint: app and system down for hours; the bank's 24 March reply says access was normalized.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/macroeconomia/pix-instabilidade-hoje-23-agosto-2026/",
               kind: "secondary",
               finding:
                 "23 August 2026: Central Bank confirmed Pix instability across banks, Santander among them.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/santander/app-do-banco-fora-do-ar-impossibilita-consulta-e-pix-desde-26022026_NCoUmkNs4rWGM5Iv/",
               kind: "secondary",
               finding:
                 "1 March 2026 complaint: app unavailable for balance checks and Pix since 26 February 2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://diariodopara.com.br/seu-bolso/pix-fora-do-ar-clientes-bancos-relatam-falhas/",
               kind: "secondary",
               finding:
                 "6 November 2026: Pix failure with nearly 11,000 Downdetector reports; Bradesco, Santander, Itaú, Caixa and Banco do Brasil among those cited.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://www.portaldecamaqua.com.br/noticias/115277/app-do-santander-fora-do-ar-hoje-13-12-veja-o-que-causa-o-erro-003-no-acesso.html",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "13 December 2026: evening login failure (error 003) and Pix, about 2,000 user reports.",
+              titlePtBr: "Santander fora do ar em 13/12/2026",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         security: {
           status: "scored",
@@ -2840,45 +3019,45 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Santander blog: ID Santander is a two-step verification that replaced the key-fob token; facial biometrics; Immediate Block with identity layers; encryption and two-factor authentication.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.santander.com.br/biometria-facial",
               kind: "primary",
               finding:
                 "Facial biometrics are registered in the app under Configurações > Segurança; Immediate Block is offered for lost or stolen devices.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.santander.com.br/blog/autenticacao-em-dois-fatores",
               kind: "primary",
               finding:
                 "Two two-factor options in the app, facial biometrics and ID Santander; facial biometrics recommended.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://canaltech.com.br/seguranca/banco-santander-confirma-vazamento-de-dados-de-clientes-apos-ataque-289443/",
               kind: "secondary",
               finding:
                 "May 2024: attack on a third-party provider exposed customer and former-employee data in Chile, Spain and Uruguay; the Brazilian unit says Brazilian customers were not affected.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2025/09/06/santander-sofre-ataque-hacker-pix-via-qr-code-apresenta-instabilidade-veja-detalhes/",
               kind: "secondary",
               finding:
                 "4 September 2025: hacker attack caused momentary instability in Pix via QR Code; the bank said no funds were diverted and no data leaked.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/santander/inseguranca-vazamento-de-dados-pessoais_8dKPCRwKVCTV9xtb/",
               kind: "secondary",
               finding:
                 "Bank reply to a customer alleging a leak: the contested transactions were made with the password and ID validation, which are the customer's responsibility; the bank does not call customers to ask for data.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "scored",
@@ -2895,8 +3074,16 @@ export const BANK_PROFILES_DATASET = {
               finding:
                 "Standard packages I to IV R$ 16.85, 28.95, 38.70, 57.50; TED R$ 14.10 internet, R$ 26.70 in person; page last updated 16/11/2026.",
             },
+            {
+              url: "https://www.bcb.gov.br/fis/tarifas/htms/90400888.asp?frame=1",
+              kind: "primary",
+              checkedAt: "2027-01-01",
+              finding:
+                "Registry page updated 18/12/2026: standard packages I to IV R$ 16.85, 28.95, 38.70, 57.50; TED R$ 26.70 in person and R$ 14.10 online.",
+              titlePtBr: "Tarifas do Santander no Banco Central",
+            },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         lockIn: {
           status: "scored",
@@ -2909,13 +3096,13 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.reclameaqui.com.br/santander/encerramento-unilateral-de-conta-salario-e-dificuldade-para-receber-salario_G8b-M8HBKb55CxV3/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Closure complaint.",
             },
             {
               url: "https://cms.santander.com.br/sites/WPS/documentos/Urlarq-Programa-Bonificacao-Conta-Plus-Select/25-10-01_191640_programa-bonificacao-conta-plus-select.pdf",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Fee bonus programme.",
             },
             {
@@ -2923,56 +3110,56 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Bonus programme of 24 December 2025: Conta Plus package fee free from R$ 80,000 invested; Select Plus 50% off from R$ 80,000 or salary portability and free from R$ 150,000; benefits not cumulative.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.santander.com.br/select/conta/",
               kind: "primary",
               finding:
                 "Select account: package R$ 99.95 a month, 50% off from R$ 80,000 and free from R$ 150,000 of eligible investments.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/santander/encerramento-unilateral-de-contas-santander-por-desinteresse-comercial_nGOXoPwTzdM090xI/",
               kind: "secondary",
               finding:
                 "Complaint about a 10 March 2026 letter closing accounts unilaterally for commercial disinterest; the bank cites clause 14 of the contract and says closure is definitive.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/santander/encerramento-de-conta-dificuldades-para-receber-salario-e-impedimento-de-portabilidade-no-santander_k1iAHRzqjuKCJiAj/",
               kind: "secondary",
               finding:
                 "Complaint about account closure and obstructed portability; the bank replies that closure is allowed by clause 14 and that the portability was concluded on 20 August 2025.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://seucreditodigital.com.br/cliente-sem-acesso-dinheiro-santander/",
               kind: "secondary",
               finding:
                 "7 October 2026: Santander was ordered to compensate a customer left without access to her money after an account closure for 'commercial disinterest'; the bank said it had sent a notice.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
-          score: 57,
+          score: 55,
           evidence:
-            "Reclame Aqui: 5.7/10 (March to August 2026), 52.6% resolution, 44.3% would do business again.",
+            "Reclame Aqui: 5.5/10 over the last six months, read through a search excerpt of the company page. Resolution and would-do-business-again figures were not visible (the earlier review, March to August 2026, had 5.7/10, 52.6% and 44.3%).",
           summaryPtBr:
-            "Reclame Aqui: 5,7/10 (março a agosto de 2026), 52,6% de solução, 44,3% voltariam a fazer negócio.",
+            "Reclame Aqui: 5,5/10 nos últimos seis meses, lido por trecho de buscador da página da empresa. A solução e quem voltaria a fazer negócio não apareceram (a revisão anterior, de março a agosto de 2026, tinha 5,7/10, 52,6% e 44,3%).",
           citations: [
             {
               url: "https://www.reclameaqui.com.br/empresa/santander/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Reclame Aqui page read through a search-engine snippet; the site refuses automated reads (HTTP 403).",
+                "Company page read through a search-engine excerpt on 1 January 2027 (the direct read was refused): 5.5/10 over the last six months.",
             },
           ],
-          reviewedAt: "2026-11-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -2995,31 +3182,31 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "General terms (October 2025): joint accounts of type 'OU' (either holder) or 'E' (together); clause 2.1 movement by holders alone or together; clause 7.2 one debit card per holder.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/santander/conta-conjunta_5Gc2lV2M1dVWzGGU/",
               kind: "secondary",
               finding:
                 "Santander reply: a joint account is contracted only at branches with the holders present.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://cms.santander.com.br/sites/WPS/documentos/condicoes-gerais-arq/25-06-04_134848_condicoes-gerais-de-conta-corrente.pdf",
               kind: "primary",
               finding:
                 "General terms of June 2025: clause 2.1, a joint account is moved by the holders alone or together.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.santander.com.br/blog/conta-individual-conjunta-qual-a-melhor-opcao",
               kind: "primary",
               finding:
                 "Blog: to add a holder, give the new holder's data and formalize the request with the manager at a branch.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "not-found",
@@ -3027,14 +3214,14 @@ export const BANK_PROFILES_DATASET = {
             "No shared-access product was found beyond the joint account itself and an additional credit card, which shares a card limit, not account access.",
           summaryPtBr:
             "Não foi encontrado produto de acesso compartilhado além da própria conta conjunta e de um cartão adicional, que compartilha o limite do cartão, não o acesso à conta.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://www.santander.com.br/blog/conta-individual-conjunta-qual-a-melhor-opcao",
               kind: "primary",
               finding:
                 "Blog on individual versus joint accounts mentions no shared-access or shared-balance product, only adding a holder at a branch.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -3057,17 +3244,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "General terms (October 2025) clause 3.9.1: joint-account information is visible to every holder except investments and financial applications, which stay restricted to one holder.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://cms.santander.com.br/sites/WPS/documentos/condicoes-gerais-arq/25-06-04_134848_condicoes-gerais-de-conta-corrente.pdf",
               kind: "primary",
               finding:
                 "General terms of June 2025, clause 3.9.1: joint-account information is visible to every holder, except investments and financial applications, which stay restricted to one holder.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         mei: {
           status: "offered",
@@ -3080,7 +3267,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.santander.com.br/empresas/contas/mei/",
               kind: "primary",
-              checkedAt: "2026-10-13",
+              checkedAt: "2027-01-01",
               finding:
                 "Conta MEI+ opened via app/site; R$ 69,00 monthly fee, waivable 100% under Pix-key, payments and Getnet criteria.",
             },
@@ -3089,14 +3276,14 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Conta MEI+: R$ 69,00 monthly fee, 100% waived by DAS in automatic debit; opened 100% online with the CNPJ and a selfie.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.santander.com.br/pacotes-servicos-santander-pj/conta-mei",
               kind: "primary",
               finding:
                 "MEI+ package: DAS in automatic debit gives 100% exemption, or Pix key plus 5 payments (50%) and R$ 1,000 on Getnet (50%); the discount applies two months after the activity.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.santander.com.br/banco/abrasuacontapj",
@@ -3104,10 +3291,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "MEI+ package: paying the DAS by automatic debit in the Santander Empresas account gives 100% exemption (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       pricing: {
@@ -3159,7 +3346,7 @@ export const BANK_PROFILES_DATASET = {
           {
             url: "https://www.melhorescartoes.com.br/aumento-anuidade-cartoes-santander-dez26.html",
             kind: "secondary",
-            checkedAt: "2026-12-27",
+            checkedAt: "2027-01-01",
             finding: "The Unique annuity goes to R$ 1,260 in February 2027 (search excerpt).",
           },
           {
@@ -3168,8 +3355,16 @@ export const BANK_PROFILES_DATASET = {
             checkedAt: "2026-12-01",
             finding: "Standard package I R$ 16.85; page last updated 16/11/2026.",
           },
+          {
+            url: "https://www.bcb.gov.br/fis/tarifas/htms/90400888.asp?frame=1",
+            kind: "primary",
+            checkedAt: "2027-01-01",
+            finding:
+              "Registry page updated 18/12/2026: standard packages I to IV R$ 16.85, 28.95, 38.70, 57.50; TED R$ 26.70 in person and R$ 14.10 online.",
+            titlePtBr: "Tarifas do Santander no Banco Central",
+          },
         ],
-        reviewedAt: "2026-12-27",
+        reviewedAt: "2027-01-01",
       },
     },
     {
@@ -3186,13 +3381,13 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://altarendablog.com.br/2026/06/10/anuidade-zero-e-ate-35-pontos-por-dolar-conheca-os-beneficios-do-c6-carbon-mastercard-black/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "C6 Carbon.",
             },
             {
               url: "https://www.mobills.com.br/blog/cartao-de-credito/cartao-c6-carbon/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "C6 Carbon.",
             },
             {
@@ -3200,24 +3395,24 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "C6 Carbon page: 4 free lounge visits a year (DragonPass, Espaço C6 Bank, W Premium), points that never expire, up to 12 months of zero annuity subject to analysis; re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.melhorescartoes.com.br/c6-bank-oferece-anuidade-gratis-c6-carbon-jul26.html",
               kind: "secondary",
               finding:
                 "C6 Carbon: waiver at R$ 8,000 of spend or R$ 50,000 invested; 4 free DragonPass visits a year.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.c6bank.com.br/blog/como-funciona-o-c6-carbon",
               kind: "primary",
               finding:
                 "Blog (3 weeks before 1 December 2026): annuity R$ 98 with the first three months free; 100% waiver at R$ 8,000 of invoice spend or R$ 50,000 invested in fixed income (search snippet read; the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -3230,7 +3425,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.c6bank.com.br/c6-invest/renda-fixa/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Fixed income: C6 Bank charges no custody fee or other tariff on CDBs, Letras Financeiras and Tesouro Direto; re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
             },
@@ -3239,21 +3434,21 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "C6 Invest brings shares, funds, CDBs, Tesouro Direto and private pension into one app; no custody fee on fixed income and zero brokerage and custody on equities.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.c6bank.com.br/tesouro-direto/",
               kind: "primary",
               finding:
                 "Tesouro Direto in the C6 app with no brokerage fee; re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.c6bank.com.br/blog/c6-bank-amplia-horario-para-aplicacao-e-resgate-de-cdbs",
               kind: "primary",
               finding:
                 "More than 250 funds in several categories, equities (shares, ETFs, BDRs, FIIs, futures) and private pension on the C6 platform.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.c6bank.com.br/home/",
@@ -3268,37 +3463,37 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Home Broker: C6 Bank charges no contracting, custody or brokerage fees (search snippet read; the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           summaryPtBr:
-            "As duas lojas agora mostram a nota (lidas diretamente em 1º de dezembro de 2026): a App Store mostra 4,7 estrelas, com cerca de 382 mil avaliações, e o Google Play mostra 4,8 estrelas, com 1,1 milhão de avaliações; a divergência anterior (Google Play 4,8 contra 3,6) fica resolvida. Nota 60, e não 80, por causa das quedas encontradas em 2026, como no Nubank, no Inter e no Itaú: instabilidade do Pix em 7 de fevereiro de 2026, relatada por usuários em Inter, Nu, Santander, Itaú, PagBank, C6, PicPay, Banco do Brasil, Bradesco e Caixa, e instabilidade de internet banking, transferências e Pix no C6 em 30 de outubro de 2026 (cerca de 800 relatos no pico do Downdetector). Nenhum comunicado oficial do C6 foi lido para esses episódios.",
-          reviewedAt: "2026-12-01",
+            "As duas lojas agora mostram a nota (lidas diretamente em 1º de janeiro de 2027): a App Store mostra 4,7 estrelas, com cerca de 382 mil avaliações, e o Google Play mostra 4,8 estrelas, com 1,1 milhão de avaliações; a divergência anterior (Google Play 4,8 contra 3,6) fica resolvida. Nota 60, e não 80, por causa das quedas encontradas em 2026, como no Nubank, no Inter e no Itaú: instabilidade do Pix em 7 de fevereiro de 2026, relatada por usuários em Inter, Nu, Santander, Itaú, PagBank, C6, PicPay, Banco do Brasil, Bradesco e Caixa, instabilidade de internet banking, transferências e Pix no C6 em 30 de outubro de 2026 (cerca de 800 relatos no pico do Downdetector) e outra em 8 de dezembro de 2026 (internet banking, login no app e Pix, cerca de 400 relatos no pico). Nenhum comunicado oficial do C6 foi lido para esses episódios.",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://apps.apple.com/br/app/c6-bank-cart%C3%A3o-conta-e-mais/id1463463143",
               kind: "primary",
               finding:
                 "App Store listing read on 1 December 2026: 4.7 stars from about 382,000 ratings.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://play.google.com/store/apps/details?id=com.c6bank.app&hl=en_US",
               kind: "primary",
               finding:
                 "Google Play listing read on 1 December 2026: 4.8 stars from 1.1 million reviews.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/macroeconomia/aplicativos-bancarios-tiveram-instabilidade-no-pix-situacao-foi-resolvida/",
               kind: "secondary",
               finding:
                 "7 February 2026 (updated 3 May 2026): users report Pix problems in the Inter, Nu, Santander, Itaú, PagBank, C6, PicPay, Banco do Brasil, Bradesco and Caixa apps; resolved.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/112162/c6-bank-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-sexta-dia-30-de-outubro-de-2026.html",
@@ -3306,12 +3501,20 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Downdetector: internet banking, transfers and Pix at C6 Bank on 30 October 2026, about 800 reports at the peak (19:05).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://www.portaldecamaqua.com.br/noticias/114971/c6-bank-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-terca-dia-8-de-dezembro-de-2026.html",
+              kind: "secondary",
+              checkedAt: "2027-01-01",
+              finding:
+                "8 December 2026: internet banking, app login and Pix instability per Downdetector, about 400 reports at the peak.",
+              titlePtBr: "C6 Bank fora do ar em 08/12/2026",
             },
           ],
           score: 60,
           evidence:
-            "Both store listings now show ratings (read directly on 1 December 2026): the App Store shows 4.7 stars from about 382,000 ratings and Google Play shows 4.8 stars from 1.1 million reviews; the earlier disagreement (Google Play 4.8 versus 3.6) is settled. Scored 60 rather than 80 because of the 2026 outages found, as for Nubank, Inter and Itaú: Pix instability on 7 February 2026 that users reported across Inter, Nu, Santander, Itaú, PagBank, C6, PicPay, Banco do Brasil, Bradesco and Caixa, and an internet banking, transfers and Pix instability at C6 on 30 October 2026 (about 800 Downdetector reports at the peak). No official statement from C6 was read for either.",
+            "Both store listings now show ratings (read directly on 1 January 2027): the App Store shows 4.7 stars from about 382,000 ratings and Google Play shows 4.8 stars from 1.1 million reviews; the earlier disagreement (Google Play 4.8 versus 3.6) is settled. Scored 60 rather than 80 because of the 2026 outages found, as for Nubank, Inter and Itaú: Pix instability on 7 February 2026 that users reported across Inter, Nu, Santander, Itaú, PagBank, C6, PicPay, Banco do Brasil, Bradesco and Caixa, an internet banking, transfers and Pix instability at C6 on 30 October 2026 (about 800 Downdetector reports at the peak) and another on 8 December 2026 (internet banking, app login and Pix, about 400 reports at the peak). No official statement from C6 was read for any of them.",
         },
         security: {
           status: "scored",
@@ -3324,13 +3527,13 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.c6bank.com.br/blog/6-recursos-de-seguranca-que-o-c6-bank-usa-para-proteger-o-cliente",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Security features.",
             },
             {
               url: "https://www.c6bank.com.br/portal-de-seguranca/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Security portal: facial biometrics kept apart from the phone's own biometrics and triggered often by the app to confirm the account holder; Locais Seguros limits viewing investments and transactions to registered places; re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
             },
@@ -3339,24 +3542,24 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Locais Seguros, Contatos Seguros, facial biometrics with selfie validation; re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://tecnoblog.net/noticias/em-meio-a-criticas-c6-bank-lista-recursos-de-seguranca-para-clientes/",
               kind: "secondary",
               finding:
                 "Tecnoblog (undated in the excerpt): reports a R$ 23 million fraud through a flaw in the investments system, contractor-staff schemes with more than R$ 50 million diverted and a hacked Twitter profile, alongside the bank's list of security features.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.c6bank.com.br/blog/locais-seguros",
               kind: "primary",
               finding:
                 "Locais Seguros (blog updated September 2026): investments are hidden and the transfer limit is reduced when the device location is unknown.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "scored",
@@ -3380,8 +3583,16 @@ export const BANK_PROFILES_DATASET = {
                 "TED R$ 4.00; basic national and international card annuity R$ 98.00 (listed every 30 days); page last updated 15/10/2026.",
               checkedAt: "2026-12-01",
             },
+            {
+              url: "https://www.bcb.gov.br/fis/tarifas/htms/31872495.asp?seg=bancossegmento11&frame=1",
+              kind: "primary",
+              checkedAt: "2027-01-01",
+              finding:
+                "Registry page updated 14/12/2026: TED R$ 4.00; basic card annuity R$ 98.00.",
+              titlePtBr: "Tarifas do C6 Bank no Banco Central",
+            },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         lockIn: {
           status: "scored",
@@ -3394,7 +3605,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://seucreditodigital.com.br/c6-bank-aumenta-remuneracao-do-cdb-liquidez-diaria-confira-quanto/",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "CDB redemption rules.",
             },
             {
@@ -3402,56 +3613,56 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Night default R$ 1,000 per transaction for Pix, TED and TEF; the night start can be set between 20h and 23h30, the end stays at 6h.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.c6bank.com.br/blog/limite-de-transferencia-como-ajustar-no-c6-bank",
               kind: "primary",
               finding:
                 "Limit increases take 24 hours (10h next business day from Friday, Saturday or holiday eve), a Central Bank requirement.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.c6bank.com.br/c6-invest/renda-fixa/",
               kind: "primary",
               finding:
                 "CDB redemption windows: C6 Limite Garantido 7h to 19h on business days, prefixed and IPCA+ CDBs 10h to 19h and no early redemption of prefixed or IPCA+ CDBs; re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.c6bank.com.br/limite-garantido/",
               kind: "primary",
               finding:
                 "Limite Garantido CDB: redemption 07:30 to 19:00 on business days, paid within 2 business days, only if not committed to card spending.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.c6bank.com.br/blog/o-que-e-o-horario-noturno-e-como-ajustar",
               kind: "primary",
               finding:
                 "Night period 20h to 6h, default limit R$ 1,000 per transfer, above which only registered safe contacts can receive; the night start can be moved between 20h and 23h30 (blog of April 2026).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
-          score: 72,
+          score: 71,
           evidence:
-            "Reclame Aqui: 7.2/10, 76.8% resolution and 59.6% would do business again (January to June 2026).",
+            "Reclame Aqui: 7.1/10 over the last six months on the company page and the complaints list, read through search excerpts. Resolution and would-do-business-again figures for this window were not visible (the earlier review, January to June 2026, had 7.2/10, 76.8% and 59.6%).",
           summaryPtBr:
-            "Reclame Aqui: 7,2/10, 76,8% de solução e 59,6% voltariam a fazer negócio (janeiro a junho de 2026).",
+            "Reclame Aqui: 7,1/10 nos últimos seis meses na página da empresa e na lista de reclamações, lidas por trechos de buscador. A solução e quem voltaria a fazer negócio neste período não apareceram (a revisão anterior, de janeiro a junho de 2026, tinha 7,2/10, 76,8% e 59,6%).",
           citations: [
             {
               url: "https://www.reclameaqui.com.br/empresa/c6-bank/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Reclame Aqui page read through a search-engine snippet; the site refuses automated reads (HTTP 403).",
+                "Company page read through a search-engine excerpt on 1 January 2027 (the direct read was refused): 7.1/10 over the last six months.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -3465,12 +3676,12 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.c6bank.com.br/blog/conta-conjunta",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "C6 blog (March 2025): the bank has no joint account, offers Conta Compartilhada (subject to analysis) so the holder can invite another C6 client to move money independently; re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "offered",
@@ -3483,7 +3694,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://ajuda.c6bank.com.br/s/article/O-que-%C3%A9-conta-compartilhada",
               kind: "primary",
-              checkedAt: "2026-10-13",
+              checkedAt: "2027-01-01",
               finding:
                 "'A Conta Compartilhada é quando uma pessoa física compartilha sua conta corrente com uma outra pessoa... convidado, com poderes de procurador... movimentação de crédito, débito... de forma independente.'",
             },
@@ -3492,38 +3703,38 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "C6 blog: no joint account, but Conta Compartilhada (subject to analysis) lets the holder invite another C6 client to move money independently.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/c6-bank/dificuldade-em-abrir-conta-conjunta-no-c6-bank_gE07vmJZnqnGUI6g/",
               kind: "secondary",
               finding:
                 "C6 reply: the shared-account feature is not eligible for every customer's registration.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://guiadoinvestidor.com.br/guias/conta-conjunta-digital-c6-bank/",
               kind: "secondary",
               finding:
                 "August 2025 guide: Conta Compartilhada lets the holder invite up to two C6 customers to move the account as procuradores, with access to cards, Pix, payments and investments.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         jointInvestment: {
           status: "not-found",
           evidence: "No source was found describing a joint investment account at C6.",
           summaryPtBr:
             "Não foi encontrada fonte que descreva uma conta de investimento conjunta no C6.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://www.c6bank.com.br/blog/conta-conjunta",
               kind: "primary",
               finding:
                 "C6 blog on joint accounts (search snippet read): no joint account, only Conta Compartilhada; no mention of a joint investment account.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -3547,24 +3758,24 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "May 2026 listing of exemption criteria for the C6 MEI account includes receiving at least R$ 500 from any card machine or R$ 5,000 a month in the account, besides card spend and investments (search snippet read; the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.c6bank.com.br/blog/como-abrir-uma-conta-mei-no-c6-bank",
               kind: "primary",
               finding:
                 "C6 MEI account opened in the app; R$ 12 monthly fee charged only when exemption criteria are not met.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.c6bank.com.br/blog/como-abrir-uma-conta-mei-no-c6-bank",
               kind: "primary",
               finding:
                 "May 2026: the MEI account has a R$ 12 monthly fee, charged only when the exemption criteria are not met (search snippet read; the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
     },
@@ -3582,14 +3793,14 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.idinheiro.com.br/cartao-de-credito/cartao-black-btg-pactual/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "BTG Black: 1% cashback or 2.2 points per US$, with fee discounts through investments or spend (page updated 18/06/2025).",
             },
             {
               url: "https://renovainvest.com.br/blog/cartao-black-btg-pactual/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Reseller page still says 4 LoungeKey visits and 3.28% cashback on international purchases; BTG's own page now says DragonPass and IOF zero.",
             },
@@ -3598,20 +3809,20 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Black card page: R$ 10 off the monthly fee for every R$ 10,000 invested at BTG Pactual or R$ 1,000 spent on the card in the month, the larger discount applying; re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://banking.btgpactual.com/assets/files/tabela-de-tarifas.pdf?v=1",
               kind: "primary",
               finding: "August 2026 tariff table: progressive fee discount by spend or investment.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2026/09/20/%F0%9F%92%B3-btg-pactual-veja-as-tarifas-anuidades-e-beneficios-de-cada-cartao-em-setembro-de-2026/",
               kind: "secondary",
               finding:
                 "September 2026: Ultrablue R$ 400 a month, waived above R$ 400,000 invested; TAP BTG Pactual Black R$ 100 a month.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://banking.btgpactual.com/ajuda/cartao/mensalidade",
@@ -3625,10 +3836,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "19 October 2026: the Black with cashback fee falls R$ 10 per R$ 10,000 invested or R$ 1,000 spent a month; the bank applies the larger discount (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -3641,7 +3852,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://play.google.com/store/apps/details?id=com.btg.pactual.digital.mobile",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "App description.",
             },
             {
@@ -3656,57 +3867,57 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Google Play description: zero brokerage on shares, FIIs and BDRs, recommended portfolios, loans with investment collateral.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.idinheiro.com.br/investimentos/btg-pactual-como-investir/",
               kind: "secondary",
               finding:
                 "Guide: funds from R$ 1, most fixed income from R$ 1,000, shares with a brokerage fee (R$ 4.50 in the guide) plus B3 costs.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://investimentos.btgpactual.com/renda-fixa/tesouro-direto",
               kind: "primary",
               finding:
                 "Tesouro Direto at BTG Pactual with no custody fee from the bank, only the mandatory B3 charge (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://investimentos.btgpactual.com/custos",
               kind: "primary",
               finding:
                 "Costs page (October 2026): fixed income, Tesouro Direto, funds, COE and equities offered without a fee (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           summaryPtBr:
-            "As notas agora podem ser lidas (1º de dezembro de 2026): o BTG Pactual Banking mostra 4,9 estrelas, com cerca de 147 mil avaliações na App Store, e o BTG Pactual Investimentos mostra 4,8 estrelas, com cerca de 122 mil avaliações na App Store, e 4,6 estrelas, com 86,8 mil avaliações no Google Play; a nota do app Banking no Google Play não ficou legível, e o BTG continua dividido entre os apps Banking, Investimentos e Trader. Nota 60, e não 80, por causa da interrupção confirmada em 2026: após o ataque de 22 de março de 2026 o BTG suspendeu o Pix por cerca de um dia, por precaução, e o restabeleceu em 23 de março, e uma reclamação de cliente do BTG Pactual Empresas descreve instabilidade do Pix em maio de 2026.",
-          reviewedAt: "2026-12-01",
+            "Notas do Google Play lidas em 1º de janeiro de 2027: BTG Pactual Banking com 4,8 estrelas e 258 mil avaliações (antes não ficava legível) e BTG Pactual Investimentos com 4,6 estrelas e 86,8 mil; os números de 1º de dezembro de 2026 na App Store brasileira (Banking 4,9, com cerca de 147 mil, e Investimentos 4,8, com cerca de 122 mil) não puderam ser relidos, e o BTG continua dividido entre os apps Banking, Investimentos e Trader. Nota 60, e não 80, por causa da interrupção confirmada em 2026: após o ataque de 22 de março de 2026 o BTG suspendeu o Pix por cerca de um dia, por precaução, e o restabeleceu em 23 de março, e uma reclamação de cliente do BTG Pactual Empresas descreve instabilidade do Pix em maio de 2026.",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://play.google.com/store/apps/details?id=com.btg.pactual.banking&hl=en_US",
               kind: "secondary",
               finding:
-                "BTG Pactual Banking Google Play listing: description and user reviews (including false root detection complaints), no rating figure to automated reads.",
-              checkedAt: "2026-11-01",
+                "BTG Pactual Banking Google Play listing read on 1 January 2027: 4.8 stars from 258 thousand reviews.",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://apps.apple.com/us/app/btg-pactual-banking/id1467956990",
               kind: "secondary",
               finding:
-                "BTG Pactual Banking App Store listing: description only, no rating figure to automated reads.",
-              checkedAt: "2026-11-01",
+                "BTG Pactual Banking listing on the US App Store: 4.9 from about 3,200 ratings, a US storefront figure that the score does not use.",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://play.google.com/store/apps/details?id=com.btg.pactual.homebroker.mobile&hl=en_US",
               kind: "secondary",
               finding: "BTG Pactual Trader listing: the bank says it keeps separate apps for now.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://apps.apple.com/br/app/btg-pactual-banking/id1467956990",
@@ -3727,19 +3938,19 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "BTG Pactual Investimentos Google Play listing read on 1 December 2026: 4.6 stars from 86.8 thousand reviews.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/macroeconomia/btg-reestabelece-pix-apos-ataque-que-desviou-cerca-de-r-100-milhoes/",
               kind: "secondary",
               finding:
                 "23 March 2026: BTG restored Pix after suspending it as a precaution following the 22 March attack.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
           score: 60,
           evidence:
-            "Ratings are now readable (1 December 2026): BTG Pactual Banking shows 4.9 stars from about 147,000 ratings on the App Store, BTG Pactual Investimentos shows 4.8 stars from about 122,000 ratings on the App Store and 4.6 stars from 86.8 thousand reviews on Google Play; the Google Play figure for the Banking app was not legible, and BTG still splits across the Banking, Investimentos and Trader apps. Scored 60 rather than 80 because of the confirmed 2026 disruption: after the attack of 22 March 2026 BTG suspended Pix for about a day as a precaution and restored it on 23 March, and a BTG Empresas customer complaint describes Pix instability in May 2026.",
+            "Google Play ratings read on 1 January 2027: BTG Pactual Banking 4.8 stars from 258,000 reviews (not legible before) and BTG Pactual Investimentos 4.6 stars from 86.8 thousand; the Brazilian App Store figures of 1 December 2026 (Banking 4.9 from about 147,000, Investimentos 4.8 from about 122,000) could not be re-read, and BTG still splits across the Banking, Investimentos and Trader apps. Scored 60 rather than 80 because of the confirmed 2026 disruption: after the attack of 22 March 2026 BTG suspended Pix for about a day as a precaution and restored it on 23 March, and a BTG Empresas customer complaint describes Pix instability in May 2026.",
         },
         security: {
           status: "scored",
@@ -3754,14 +3965,14 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Help page: besides login and password the device needs the token active, and the app still requires a facial or fingerprint validation; a notification is sent whenever a new device accesses the account.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://empresas.btgpactual.com/seguranca",
               kind: "primary",
               finding:
                 "BTG Empresas security page: the token is a one-time password for two-factor authentication, ensuring only devices authorised by the holder reach the account; re-read through a search snippet (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://banking.btgpactual.com/",
@@ -3775,45 +3986,45 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Central Bank notice of registration data tied to about 8,000 Pix keys; BTG says CPF-based queries showed only agency and account data and that no system was breached.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/macroeconomia/vazamento-de-dados-de-pix-notificacoes-do-bc-subiram-de-1-para-10-em-2024/",
               kind: "secondary",
               finding:
                 "Central Bank 2024 list: 8,032 Pix keys at BTG Pactual between 23 July and 5 August 2024.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://seucreditodigital.com.br/ataque-hacker-atinge-btg/",
               kind: "secondary",
               finding:
                 "Hacker attack on BTG on Sunday the 22nd diverted about R$ 100 million from the bank; Pix was suspended; the bank says no customer account access or personal data exposure.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/macroeconomia/btg-pactual-suspende-operacoes-pix-apos-verificar-atividades-atipicas/",
               kind: "secondary",
               finding:
                 "BTG suspended Pix operations as a precaution after atypical activity; the bank says no customer account was accessed and no customer data was exposed.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://banking.btgpactual.com/ajuda/acessoaconta/token",
               kind: "primary",
               finding:
                 "Help page: the SoftToken generates a unique password at each use and must be activated again when changing phones (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/macroeconomia/btg-reestabelece-pix-apos-ataque-que-desviou-cerca-de-r-100-milhoes/",
               kind: "secondary",
               finding:
                 "23 March 2026: Pix restored after the 22 March attack that diverted about R$ 100 million; BTG says no customer account was accessed and no customer data was exposed.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "scored",
@@ -3835,10 +4046,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "14 items reported, all R$ 0.00 except administrative cheque R$ 40.00; no packages or annuity listed; page last updated 30/10/2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         lockIn: {
           status: "scored",
@@ -3851,7 +4062,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.idinheiro.com.br/cartao-de-credito/cartao-black-btg-pactual/",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Waiver conditions.",
             },
             {
@@ -3859,14 +4070,14 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Black card modular fee: discount of R$ 10 per R$ 10,000 invested or R$ 1,000 spent monthly, the larger applying; re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://exame.com/invest/btg-insights/mensalidade-zero-com-r-50-mil-investidos-como-funciona-o-black-com-cashback-do-btg-pactual/",
               kind: "secondary",
               finding:
                 "Exame: zero monthly fee with R$ 50,000 invested on the Black with cashback.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://banking.btgpactual.com/ajuda/contacorrente/limitesdetransferencia",
@@ -3874,21 +4085,21 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Help page: transfer limits are customised by each client in the Central de segurança of the app.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/btg-mais/mentiras-e-enrolacoes-sobre-aumento-do-pix-noturno_M_RuDqP0_TCI5FfC/",
               kind: "secondary",
               finding:
                 "Complaint and BTG reply: the night Pix limit is R$ 1,000 by Central Bank rule and the bank analyses increases by risk profile.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/btg-mais/btg-tira-meu-limite-de-pix_LfPA0kzglfDc-WHQ/",
               kind: "secondary",
               finding:
                 "BTG reply: Pix limit changes are made in the app (Meus limites da conta > Pix) and analysed in up to 4 hours.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://banking.btgpactual.com/",
@@ -3906,32 +4117,32 @@ export const BANK_PROFILES_DATASET = {
               checkedAt: "2026-12-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
           score: 85,
           evidence:
-            "Reclame Aqui is split by entity. BTG Pactual Banking, the banking entity, shows 8.5/10 over the last six months with maximum reputation (a sibling listing page showed the same 8.5), read through search snippets; its earlier consumer average of 7.47 over 838 rated complaints, 75% would do business again and 88.3% resolved were not visible in this read. BTG Pactual Investimentos shows maximum reputation with 8.4/10 (8.6 in the earlier read). The score follows the six-month reputation of the banking entity, as for the other banks.",
+            "Reclame Aqui is split by entity. BTG Pactual Banking, the banking entity, shows 8.5/10 with a great (not RA1000) reputation, consumer average 7.63, 99.9% response, 89.3% resolution and 76% would do business again (1 April to 30 September 2026, the period on the company page served to a direct read). BTG Pactual Investimentos shows 8.3/10 over the last six months (8.4 in the earlier review), read through a search excerpt. The score follows the reputation of the banking entity, as for the other banks.",
           summaryPtBr:
-            "O Reclame Aqui separa por entidade. O BTG Pactual Banking, a entidade bancária, mostra 8,5/10 nos últimos seis meses, com reputação máxima (uma página de listagem irmã mostrou os mesmos 8,5), lido por trechos de buscador; a nota média anterior dos consumidores de 7,47 em 838 reclamações avaliadas, os 75% que voltariam a fazer negócio e os 88,3% de solução não apareceram nesta leitura. O BTG Pactual Investimentos mostra reputação máxima com 8,4/10 (8,6 na leitura anterior). A nota segue a reputação dos últimos seis meses da entidade bancária, como nos demais bancos.",
+            "O Reclame Aqui separa por entidade. O BTG Pactual Banking, a entidade bancária, mostra 8,5/10 com reputação ótima (sem o selo RA1000), nota média dos consumidores 7,63, 99,9% de respostas, 89,3% de solução e 76% voltariam a fazer negócio (1º de abril a 30 de setembro de 2026, o período que a página da empresa trouxe na leitura direta). O BTG Pactual Investimentos mostra 8,3/10 nos últimos seis meses (8,4 na revisão anterior), lido por trecho de buscador. A nota segue a reputação da entidade bancária, como nos demais bancos.",
           citations: [
             {
               url: "https://www.reclameaqui.com.br/empresa/btg-mais/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Reclame Aqui page read through a search-engine snippet (the site refuses automated reads): BTG Pactual Banking 8.5/10 over the last six months; consumer average 7.47, 75% would do business again, 88.3% resolved.",
+                "Company page read directly on 1 January 2027: BTG Pactual Banking 8.5/10 (great reputation) for 1 April to 30 September 2026, consumer average 7.63, 99.9% response, 89.3% resolution, 76% would do business again.",
             },
             {
               url: "https://www.reclameaqui.com.br/empresa/btg-pactual-digital/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Reclame Aqui page read through a search-engine snippet (the site refuses automated reads): BTG Pactual Investimentos maximum reputation, 8.4/10 over the last six months (8.6 in the earlier read).",
+                "Company page read through a search-engine excerpt on 1 January 2027 (the direct read was refused): 8.3/10 over the last six months. BTG Pactual Investimentos.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -3956,31 +4167,31 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Help page: Conta Compartilhada lets one person grant another access to the account without co-ownership; legally the account stays under the holder's responsibility; re-read through a search snippet on 1 December 2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/btg-mais/impossibilidade-de-abertura-de-conta-para-acesso-a-investimentos-conjuntos_7ZTxikPe82qwYkD4/",
               kind: "secondary",
               finding:
                 "BTG reply: the bank does not offer a joint account; all accounts are individual and tied exclusively to the holder's CPF.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://content.btgpactual.com/blog/conta-e-cartao/conta-conjunta-ou-compartilhada",
               kind: "primary",
               finding:
                 "BTG blog (July 2026) on joint versus shared accounts (search summary read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/btg-pactual-digital/conta-conjunta-vs-conta-compartilhada_mrR-SAvvyjVScpZ5/",
               kind: "secondary",
               finding:
                 "December 2024 BTG reply: for a joint account only the first holder's Banking account can be linked; the second holder cannot link a Banking account.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "offered",
@@ -4004,10 +4215,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Help page: the invited representative can query the holder's account and perform various functions; the holder cannot access the representative's account unless invited in turn; access can be deactivated in the app.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         jointInvestment: {
           status: "not-offered",
@@ -4019,7 +4230,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://guiadoinvestidor.com.br/guias/conta-conjunta-btg-pactual/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Guide dated 2025-09-23: no traditional joint account; Conta Compartilhada; no joint investment account ('No momento, a resposta é não').",
             },
@@ -4028,17 +4239,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "BTG reply to a customer who wanted joint access to investments: no joint account is offered, all accounts are individual and tied to the holder's CPF.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/btg-pactual-digital/abertura-de-conta-conjunta_UHWljBD32gqOd3S_/",
               kind: "secondary",
               finding:
                 "Older complaint: a customer waited almost a month for a joint investment account at BTG Pactual Investimentos, which the bank said was in internal security verification.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         mei: {
           status: "offered",
@@ -4059,24 +4270,24 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "BTG Pactual Empresas app: free digital business account with 100% online management; Pix, TEDs and boletos at no additional cost.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://empresas.btgpactual.com/",
               kind: "primary",
               finding:
                 "BTG Pactual Empresas FAQ: BTG offers a PJ account and other solutions for all types of companies, including MEI (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://apps.apple.com/br/app/btg-pactual-empresas-conta-pj/id1501414115",
               kind: "primary",
               finding:
                 "App Store listing: opening is 100% digital and available to MEI, EI, S.A. and LTDA (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
     },
@@ -4094,14 +4305,14 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.melhorescartoes.com.br/cartao-xp-visa-infinite.html",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "No annuity; reward choice of points (2.2 up to 3 per US$) or Investback; 4 DragonPass visits with a R$ 3,000 spend or R$ 300,000 invested requirement.",
             },
             {
               url: "https://altarendablog.com.br/2026/08/02/xp-visa-infinite-mantem-beneficios-em-2026-dragonpass-investback-pontos-turbinados-e-anuidade-zero/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "2026 benefits: zero annuity, Investback up to 2% or up to 2.2 points per US$, lounge access.",
             },
@@ -4110,17 +4321,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Infinite up to 3 points per US$ with salary portability; One from R$ 5,000 invested; both with zero annuity; points convert to Investback after 24 months unused.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.xpi.com.br/documentos/faq-pagina-de-cartoes/",
               kind: "primary",
               finding:
                 "Card FAQ: the XP Infinite earns 1.5% Investback or 3 XP points per US$ on every invoice while salary portability to XP stays active (search snippet read; the document fetch returned no text).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -4133,7 +4344,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.xpi.com.br/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "XP platform: shares, CDB, LCA and LCI, COE, CRI and CRA, funds, futures, Tesouro and more in one account.",
             },
@@ -4142,37 +4353,37 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "XP products page: real estate funds, futures, public offers and structured strategies alongside fixed income and equities.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://guiadoinvestidor.com.br/guias/corretoras/xp-investimentos/",
               kind: "secondary",
               finding:
                 "Guide: no fee for account opening or maintenance, custody, COE or transfers; XP waives its own Tesouro Direto fee; brokerage on shares varies by segment and campaign.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           summaryPtBr:
             "As notas do app principal da XP agora podem ser lidas (1º de dezembro de 2026): 4,7 estrelas, com cerca de 222 mil avaliações, na App Store, mas 3,8 estrelas, com 314 mil avaliações, no Google Play, o que fica abaixo da faixa de 4,7 a 4,9 dos bancos com nota 60, como no caso da Caixa; a XP continua dividida entre os apps XP Investimentos, XP Trader e XP Empresas, cujas notas não foram lidas. Instabilidade encontrada em 2026: uma falha de app móvel, gestão de investimentos e trading em 26 de outubro (cerca de 100 relatos no pico do Downdetector) e a instabilidade do Pix de 7 de fevereiro, relatada por usuários em vários bancos, sem a XP entre os citados. Nenhum comunicado de queda da XP foi lido.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://apps.apple.com/br/app/xp-investimentos/id1300713021",
               kind: "primary",
               finding:
                 "App Store listing for the XP app read on 1 December 2026: 4.7 stars from about 222,000 ratings.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://play.google.com/store/apps/details?id=br.com.xp.carteira&hl=en_US",
               kind: "primary",
               finding:
                 "Google Play listing for the XP app read on 1 December 2026: 3.8 stars from 314 thousand reviews.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/111612/xp-investimentos-fora-do-ar-hoje-servicos-apresentam-instabilidade-nesta-segunda-dia-26-de-outubro-de-2026.html",
@@ -4180,7 +4391,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Downdetector: mobile app, investment management and trading at XP on 26 October 2026, about 100 reports at the peak (10:20).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
           score: 40,
@@ -4200,38 +4411,38 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "XP security page: device authorised through a security token with facial validation or SMS token; customisable Pix and TED limits; alerts on suspected scams; temporary cards.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://canaltech.com.br/seguranca/xp-comunica-vazamento-de-dados-incluindo-saldo-da-conta-aos-clientes/",
               kind: "secondary",
               finding:
                 "XP notified customers (and Clear customers) of unauthorised access to a database at an external supplier on 22 March 2025, exposing account number, balance, credit limit and registration data; no accounts accessed.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/macroeconomia/xp-informa-acesso-indevido-a-dados-de-clientes/",
               kind: "secondary",
               finding:
                 "XP statement: no leak of passwords, electronic signatures, tokens or access credentials; the exposed data listed includes registration data, account number, balance, position, adviser name and credit limit.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://guiadoinvestidor.com.br/noticias/vazamento-dados-xp-mar-2025/",
               kind: "secondary",
               finding:
                 "Guide reproducing XP's notice: incident learned of on 22 March 2025, access blocked, no password, signature, biometrics, CPF or ID accessed.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://tecnoblog.net/noticias/xp-comunica-clientes-sobre-vazamento-de-dados/",
               kind: "secondary",
               finding:
                 "24 April 2025: XP confirmed unauthorized access to one of its databases and told customers no financial transaction was made (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "scored",
@@ -4244,21 +4455,21 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.bcb.gov.br/fis/tarifas/htms/33264668.asp?idpai=tarifa&frame=1",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
-                "TED R$ 0.00; standard packages I to IV R$ 18.00, 18.00, 29.50, 41.00; card annuity R$ 18,000.00; page last updated 14/08/2026.",
+                "TED R$ 0.00; standard packages I to IV R$ 36.00, 36.00, 59.00, 82.00; card annuity R$ 18,000.00; this variant of the page was last updated 19/11/2026.",
             },
             {
               url: "https://www.xpi.com.br/documentos/tarifas_20_01_22/",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Banco XP table published 05/08/2026, in force from 05/09/2026, read again on 1 December 2026: packages I to IV charged at R$ 18.00, 18.00, 29.50, 41.00 (individual-use totals R$ 36.00, 36.00, 59.00, 82.00); TED and transfers by electronic means zero; practised annuity zero on Rico, One and XP Visa Infinite, R$ 4,200 Legacy and R$ 18,000 Privilege.",
             },
             {
               url: "https://itsmoney.com.br/onde-investir/conta-digital-xp-vale-a-pena",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Free digital account.",
             },
             {
@@ -4266,10 +4477,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Registry page updated 01/12/2026: TED R$ 0.00; standard packages I to IV listed at R$ 36.00, 36.00, 59.00, 82.00 (equal to the individual-use totals in XP's own table, not the charged package prices); card annuity ceiling R$ 18,000.00.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         lockIn: {
           status: "scored",
@@ -4282,7 +4493,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://guiadoinvestidor.com.br/guias/cartao-xp-visa-infinite/",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Benefit conditions.",
             },
             {
@@ -4290,56 +4501,56 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Account contract summary: either party may close the digital account; closure may end the linked card, credit, insurance, FX and digital-asset products.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.xpi.com.br/documentos/termos-e-condicoes-conta-digital/",
               kind: "primary",
               finding:
                 "Digital account contract: Banco XP may close the digital account by express notice within regulatory deadlines, or immediately on irregular information; re-read through a search snippet on 1 December 2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/xp-investimentos/reativacao-de-conta-encerrada-por-desinteresse-comercial-e-contestacoes-de-pix_h5N0-ONFdPGfAQef/",
               kind: "secondary",
               finding:
                 "XP reply quoting clause 18.2: the bank may close the digital account by notice, or if the customer does not use it for 6 months with no balance.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/xp-investimentos/transacao-cancelada_uXC78jZIN1vlta5r/",
               kind: "secondary",
               finding:
                 "2026 complaint: account blocked on 1 June and closed on 17 July 2026 for commercial disinterest; the bank says the customer was informed and must move the balance to another bank.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/xp-investimentos/erro-na-biometria-facial-e-demora-na-aprovacao-de-documentos-na-xp-investimentos_kkl4V2gLFMuOojMP/",
               kind: "secondary",
               finding:
                 "December 2025 bank reply: after a facial-biometrics error the bank closes the accounts 'por desinteresse comercial' (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
-          score: 80,
+          score: 79,
           evidence:
-            "Reclame Aqui: 8.0/10 over the last six months, 83% resolution, 67.6% would do business again, consumer average 6.6; complaints about advisors' recommendations remain among recent cases.",
+            "Reclame Aqui: 7.9/10 over the last six months on the company page and the complaints list, read through search excerpts (other pages of the company, of unknown date, show 7.5 and 8.0). Resolution, would-do-business-again and consumer average figures were not visible (the earlier review had 8.0/10, 83%, 67.6% and 6.6).",
           summaryPtBr:
-            "Reclame Aqui: 8,0/10 nos últimos seis meses, 83% de solução, 67,6% voltariam a fazer negócio, nota média dos consumidores de 6,6. Reclamações sobre as recomendações dos assessores continuam entre os casos recentes.",
+            "Reclame Aqui: 7,9/10 nos últimos seis meses na página da empresa e na lista de reclamações, lidas por trechos de buscador (outras páginas da empresa, de data desconhecida, mostram 7,5 e 8,0). A solução, quem voltaria a fazer negócio e a nota média dos consumidores não apareceram (a revisão anterior tinha 8,0/10, 83%, 67,6% e 6,6).",
           citations: [
             {
               url: "https://www.reclameaqui.com.br/empresa/xp-investimentos/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Reclame Aqui page read through a search-engine snippet; the site refuses automated reads (HTTP 403).",
+                "Company page read through a search-engine excerpt on 1 January 2027 (the direct read was refused): 7.9/10 over the last six months.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -4354,7 +4565,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://atendimento.xpi.com.br/categoria/conta-digital/duvidas-gerais",
               kind: "primary",
-              checkedAt: "2026-10-13",
+              checkedAt: "2027-01-01",
               finding:
                 "Article 2499: 'A Conta digital permitirá conta conjunta?' answered not available.",
             },
@@ -4363,10 +4574,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "XP reply (5 March 2025): moving the Conta Digital as a joint account is not yet available; the Conta Conjunta Investimento links two people to one investment account.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "not-found",
@@ -4374,14 +4585,14 @@ export const BANK_PROFILES_DATASET = {
             "No shared-access product was found beyond the joint investment account and additional cards, which share a card limit, not account access.",
           summaryPtBr:
             "Não foi encontrado produto de acesso compartilhado além da conta de investimento conjunta e dos cartões adicionais, que compartilham o limite do cartão, não o acesso à conta.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://www.reclameaqui.com.br/xp-investimentos/cadastro-de-prorador-em-minha-conta-xp_HwosJyRHGMQldTvi/",
               kind: "secondary",
               finding:
                 "Customer complaint quoting an adviser who mentions a 'gestão compartilhada de contas'; no XP page describing a shared-access product was found (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -4396,7 +4607,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://atendimento.xpi.com.br/categoria/minha-conta-e-login/conta-investimento-conjunta",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Conta Investimento Conjunta help category read again on 1 December 2026 (the page text returned only the navigation list; the earlier reading of the article stands): two people, one investment account, PF only, requested through the advisor.",
             },
@@ -4405,17 +4616,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Guide: Conta Conjunta Investimento links exactly one co-holder, is requested through an adviser and accepted digitally by both; not usable for everyday payments.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/xp-investimentos/conta-conjunta-que-nao-permite-movimentacao_rn0E_JuPXrOJGw6P/",
               kind: "secondary",
               finding:
                 "XP reply: the Conta Conjunta Investimento lets the co-holder access and operate the investment account once both approve in the logged area.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         mei: {
           status: "not-found",
@@ -4427,7 +4638,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://altarendablog.com.br/2026/09/29/xp-libera-nova-conta-para-empresas-que-nao-cobra-mensalidade-e-ainda-da-acesso-a-um-visa-infinite-sem-anuidade-analise-definitiva/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "2026-09-29 review: no opening/monthly fee, no minimum; boletos and cash withdrawals charged; opens via cadastro.xpempresas.com.br or app; MEI not explicitly mentioned in XP FAQ.",
             },
@@ -4436,10 +4647,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "XP content page: the PJ account is aimed mainly at mid-size companies with revenue above R$ 20 million; MEI is not mentioned.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
     },
@@ -4457,7 +4668,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.idinheiro.com.br/cartao-de-credito/cartao-sicoob/",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Card overview.",
             },
             {
@@ -4471,7 +4682,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "New card portfolio: Gold, Gold Plus, Platinum, Verth, Merith and Zenith, on Mastercard and Visa; re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcredicaru/noticias/-/asset_publisher/xAioIawpOI5S/content/id/307547791",
@@ -4479,21 +4690,21 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Coopera points up to 4 per US$; annuity varies by cooperative; 'Comprou, Zerou' waiver by monthly spend.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2026/07/24/sicoob-divulga-as-novas-regras-para-seus-novos-cartoes-e-atualizacao-para-publico-alta-renda/",
               kind: "secondary",
               finding:
                 "New Zenith variant with up to 4.0 points per US$ and spend- or investment-based annuity waivers.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://altarendablog.com.br/2026/11/20/sicoob-verth-merith-e-zenith-compare-anuidade-pontos-salas-vip-e-spread-zero/",
               kind: "secondary",
               finding:
                 "20 November 2026: Verth R$ 708 annuity waived at R$ 10,000 of monthly spend, 2.2 Coopera points per US$ and 4 free lounge visits a year; Merith 2.5 points; Zenith up to 4 points (article read; annuities per the article, not the bank's page).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/noticias/-/asset_publisher/xAioIawpOI5S/content/id/307547791",
@@ -4504,7 +4715,7 @@ export const BANK_PROFILES_DATASET = {
               checkedAt: "2026-12-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -4518,7 +4729,7 @@ export const BANK_PROFILES_DATASET = {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce/-/asset_publisher/LMoNGCDcFEXS/content/id/1164656",
               titlePtBr: "poupança",
               kind: "primary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Poupança page.",
             },
             {
@@ -4527,14 +4738,14 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Fixed income page: RDC issued only by cooperatives, LCI, LCA, LF and Tesouro Direto with an exclusive custody-fee exemption for Sicoob investors; an investments platform for applications.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/investimentos-voce",
               kind: "primary",
               finding:
                 "Investments page: RDC prefixed or CDI-linked, rate set by each cooperative, not every cooperative offers prefixed RDC; poupança, RDC, LCA and funds.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcoopmil/investimentos-voce",
@@ -4542,24 +4753,24 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "A cooperative's investments page: RDC, LCI and LCA, poupança, Tesouro Direto, DI-referenced funds and equity funds.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           score: 80,
           evidence:
-            "Both store listings show ratings (read directly on 1 December 2026): the App Store shows 4.9 stars from about 928,000 ratings and Google Play shows 4.8 stars from 1.41 million reviews with more than 10 million downloads (the earlier figure of more than 20 million downloads is not what the listing shows now); Sicoob also reported second place in an app-satisfaction ranking across both stores. The separate Sicoob Moob engagement app is listed at 4.0 on Google Play. No confirmed 2026 outage was found, only Sicoob's own page on what to do during digital-channel instability.",
+            "Both store listings show ratings (read directly on 1 January 2027): the App Store shows 4.9 stars from about 928,000 ratings and Google Play shows 4.8 stars from 1.42 million reviews with more than 10 million downloads (the earlier figure of more than 20 million downloads is not what the listing shows now); Sicoob also reported second place in an app-satisfaction ranking across both stores. The separate Sicoob Moob engagement app is listed at 4.9 on Google Play. No confirmed 2026 outage was found, only Sicoob's own page on what to do during digital-channel instability.",
           summaryPtBr:
-            "As duas lojas mostram a nota (lidas diretamente em 1º de dezembro de 2026): a App Store mostra 4,9 estrelas, com cerca de 928 mil avaliações, e o Google Play mostra 4,8 estrelas, com 1,41 milhão de avaliações e mais de 10 milhões de downloads (o número anterior de mais de 20 milhões de downloads não é o que a página mostra agora); o Sicoob também informou o segundo lugar em um ranking de satisfação de apps nas duas lojas. O app separado Sicoob Moob aparece com 4,0 no Google Play. Nenhuma queda confirmada em 2026 foi encontrada, apenas a página do próprio Sicoob sobre o que fazer em caso de instabilidade dos canais digitais.",
+            "As duas lojas mostram a nota (lidas diretamente em 1º de janeiro de 2027): a App Store mostra 4,9 estrelas, com cerca de 928 mil avaliações, e o Google Play mostra 4,8 estrelas, com 1,42 milhão de avaliações e mais de 10 milhões de downloads (o número anterior de mais de 20 milhões de downloads não é o que a página mostra agora); o Sicoob também informou o segundo lugar em um ranking de satisfação de apps nas duas lojas. O app separado Sicoob Moob aparece com 4,9 no Google Play. Nenhuma queda confirmada em 2026 foi encontrada, apenas a página do próprio Sicoob sobre o que fazer em caso de instabilidade dos canais digitais.",
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/noticias/-/asset_publisher/xAioIawpOI5S/content/id/48620204",
               titlePtBr: "comunicado à imprensa",
               kind: "primary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Sicoob press release.",
             },
             {
@@ -4567,23 +4778,23 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "App Store listing read on 1 December 2026: 4.9 stars from about 928,000 ratings (the listing text also states a 4.9 rating).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://play.google.com/store/apps/details?id=br.com.sicoobnet&hl=en_US",
               kind: "primary",
               finding:
-                "Google Play listing read on 1 December 2026: 4.8 stars from 1.41 million reviews, more than 10 million downloads.",
-              checkedAt: "2026-12-01",
+                "Google Play listing read on 1 January 2027: 4.8 stars from 1.42 million reviews.",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://play.google.com/store/apps/developer?id=Sicoob+Confedera%C3%A7%C3%A3o&hl=en_US",
               kind: "secondary",
-              finding: "Developer page: Sicoob Moob at 4.0 stars.",
-              checkedAt: "2026-11-01",
+              finding: "Developer page read on 1 January 2027: Sicoob Moob at 4.9 stars.",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         security: {
           status: "scored",
@@ -4607,38 +4818,38 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Modo Guardião: outside registered Wi-Fi networks the app limits transactions to the member's chosen values and asks for facial biometrics for larger ones.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/dicas-seguranca",
               kind: "primary",
               finding:
                 "Security tips page: computer registration for internet banking, virtual keyboard, guidance on fraud contacts.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.sicoob.com.br/documents/135597389/244187555/Comunicac%CC%A7a%CC%83o+-+Sicoob-Centro+Br++(1).pdf/f4e32358-1267-c06c-cc00-4a6f9b89513b?t=1738620111858",
               kind: "primary",
               finding:
                 "Official notice from Sicoob Centro Oeste BR: on 16 December 2024 it identified an information-security incident that compromised the confidentiality of certain information.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://canaltech.com.br/seguranca/sicoob-confirma-que-sofreu-ataque-cibernetico-nesta-segunda-24-293831/",
               kind: "secondary",
               finding:
                 "Sicoob confirmed a cyber attack on a Monday the 24th; a ransomware group claimed more than 1 TB of data; Sicoob says transactions are processed in a separate structure and integrity is preserved.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/modo-guardiao",
               kind: "primary",
               finding:
                 "Modo Guardião: transactions above the member's chosen limit on unregistered Wi-Fi networks go through only after an identity check with facial recognition.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "insufficient-evidence",
@@ -4646,7 +4857,7 @@ export const BANK_PROFILES_DATASET = {
             "Each cooperative publishes its own tariff table. The Central Bank registry entry for Banco Sicoob (packages R$ 4.00 to R$ 24.00, TED R$ 12.00) is not the table a member pays.",
           summaryPtBr:
             "Não há evidência suficiente. Cada cooperativa publica a própria tabela de tarifas. O registro do Banco Central para o Banco Sicoob (pacotes de R$ 4,00 a R$ 24,00, TED de R$ 12,00) não é a tabela que o associado paga.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://www.bcb.gov.br/fis/tarifas/htms/02038232.asp?idpai=tarifa&frame=1",
@@ -4660,7 +4871,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Banco Sicoob registry page updated 01/12/2026: packages I to III R$ 4.00, 12.00, 16.00; TED R$ 12.00 internet; each cooperative still publishes its own table.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -4676,13 +4887,13 @@ export const BANK_PROFILES_DATASET = {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce/-/asset_publisher/LMoNGCDcFEXS/content/id/1164397",
               titlePtBr: "regras de associação",
               kind: "primary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Membership rules.",
             },
             {
               url: "https://www.reclameaqui.com.br/sicoob/nao-devolucao-do-capital-social-e-saldos-apos-encerramento-de-conta-sicoob_04EzznmlwbInzASY/",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding: "Complaint thread.",
             },
             {
@@ -4691,42 +4902,42 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "The capital quota is paid on opening, kept in a capital account that cannot be moved like a current account; contributions and withdrawal conditions follow each cooperative's statute.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/sicoob/resgate-conta-capital-apos-encerramento-de-conta_u8fmmG4aOLvkEmna/",
               kind: "secondary",
               finding:
                 "Cooperative reply: immediate redemption of quotas is not possible, it is a statutory rule decided at the general assembly, which can be the next year.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/sicoob/devolucao-do-capital-inicial_F-Lcf0Dkd6qpgm_d/",
               kind: "secondary",
               finding:
                 "Cooperative reply quoting its statute: quotas returned after the assembly approves the balance of the year of exit, in up to 60 monthly instalments above a small amount.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
-          score: 66,
+          score: 65,
           evidence:
-            "Reclame Aqui: a listing page shows 6.6/10 over the last six months with 96.3% response; the company-page snippet shows 6.8, which matches the earlier all-period figure, so the six-month 6.6 stands. The earlier reading gave a consumer average of 5.51/10.",
+            "Reclame Aqui: 6.5/10 over the last six months on the company page and the complaints list, read through search excerpts (6.6 in the earlier review). Other figures were not visible; an earlier reading gave a consumer average of 5.51/10.",
           summaryPtBr:
-            "Reclame Aqui: uma página de listagem mostra 6,6/10 nos últimos seis meses, com 96,3% de respostas; o trecho da página da empresa mostra 6,8, que é o mesmo número do período total da leitura anterior, então vale o 6,6 dos seis meses. A leitura anterior trazia nota média dos consumidores de 5,51/10.",
+            "Reclame Aqui: 6,5/10 nos últimos seis meses na página da empresa e na lista de reclamações, lidas por trechos de buscador (6,6 na revisão anterior). Os outros números não apareceram; uma leitura anterior trazia nota média dos consumidores de 5,51/10.",
           citations: [
             {
               url: "https://www.reclameaqui.com.br/empresa/sicoob/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Reclame Aqui page read through a search-engine snippet; the site refuses automated reads (HTTP 403).",
+                "Company page read through a search-engine excerpt on 1 January 2027 (the direct read was refused): 6.5/10 over the last six months.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -4742,7 +4953,7 @@ export const BANK_PROFILES_DATASET = {
               url: "https://www.sicoob.com.br/web/sicoob/faq-contas/-/most_viewed_assets/i44fjP4SVO9M/content/id/1197104",
               titlePtBr: "perguntas sobre conta conjunta",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "'Como faço para abrir uma conta conjunta?': both must go in person to a cooperative with proof of residence, income, ID and CPF.",
             },
@@ -4755,7 +4966,7 @@ export const BANK_PROFILES_DATASET = {
               checkedAt: "2026-12-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "not-found",
@@ -4763,7 +4974,7 @@ export const BANK_PROFILES_DATASET = {
             "No shared-access product was found on the national site beyond additional Sicoobcard cards, which share a card limit, not account access.",
           summaryPtBr:
             "Não foi encontrado produto de acesso compartilhado no site nacional além dos cartões adicionais Sicoobcard, que compartilham o limite do cartão, não o acesso à conta.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/faq-contas/-/most_viewed_assets/i44fjP4SVO9M/content/id/1197104",
@@ -4771,7 +4982,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "A search for a shared account at Sicoob returned only this national FAQ on opening a joint account in person at a cooperative; no shared-access product.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -4780,14 +4991,14 @@ export const BANK_PROFILES_DATASET = {
           evidence: "No source was found describing a joint investment account at Sicoob.",
           summaryPtBr:
             "Não foi encontrada fonte que descreva uma conta de investimento conjunta no Sicoob.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://www.sicoob.com.br/web/sicoob/investimentos-voce",
               kind: "primary",
               finding:
                 "Investments page lists renda fixa, poupança, funds and renda variável for the member; a search for a joint investment account at Sicoob found no source.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -4811,7 +5022,7 @@ export const BANK_PROFILES_DATASET = {
               titlePtBr: "associação digital",
               kind: "primary",
               finding: "Associação digital: open a PF or MEI account 100% in the app, free.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoob/contas-voce/-/most_viewed_assets/EWVRVG56fx5a/content/id/1197081",
@@ -4819,7 +5030,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "National FAQ: to open an MEI account, go in person to a cooperative with the listed documents.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcredirural/contadigital",
@@ -4827,7 +5038,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "A cooperative's digital account page: PF and MEI accounts opened entirely in the app from anywhere in Brazil.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.sicoob.com.br/web/sicoobcredipeu/associacao-digital",
@@ -4835,10 +5046,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "A cooperative's Associação Digital page: MEI companies can also become members quickly through the Sicoob app (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       pricing: {
@@ -4870,12 +5081,12 @@ export const BANK_PROFILES_DATASET = {
           {
             url: "https://altarendablog.com.br/2026/11/20/sicoob-verth-merith-e-zenith-compare-anuidade-pontos-salas-vip-e-spread-zero/",
             kind: "secondary",
-            checkedAt: "2026-12-27",
+            checkedAt: "2027-01-01",
             finding:
               "Verth: R$ 708 a year in 12 x R$ 59, 50% off at R$ 6,000 of monthly spend and free at R$ 10,000, per the Coopemata guide.",
           },
         ],
-        reviewedAt: "2026-12-27",
+        reviewedAt: "2027-01-01",
       },
     },
     {
@@ -4885,20 +5096,20 @@ export const BANK_PROFILES_DATASET = {
           status: "scored",
           score: 60,
           evidence:
-            "Only the Gold card is annuity-free (the 10 July 2026 tariff table lists a R$ 120.00 annual ceiling for it under differentiated services, while the 25 September 2026 table marks it exempt). The cashback cards carry annuities with spend or investment waivers: Platinum 0.5% cashback, Black 1.2% and Black Epic 1.3% in Brazil and 4% abroad ('em suas versões com anuidade'); PicPay's own table lists R$ 418.80 a year for Platinum, R$ 588.00 for Black and R$ 598.80 for Black Epic, and the card pages describe waivers at about R$ 5,000 of monthly spend or R$ 50,000 invested (R$ 2,000 or R$ 20,000 for Platinum). Cashback goes to a Cofrinho earning 102% of CDI, and the Cofrinho balance raises the card limit. This replaces the earlier 'zero-annuity cards' description.",
+            "The tariff table in force from 15 December 2026 lists Gold, Platinum and Black each in an exempt version outside the rewards programme and in a version with an annuity (R$ 120.00, R$ 418.80 and R$ 588.00 a year). The versions with cashback carry annuities with spend or investment waivers: Platinum 0.5% cashback, Black 1.2% and Black Epic 1.3% in Brazil and 4% abroad ('em suas versões com anuidade'); PicPay's own table lists R$ 418.80 a year for Platinum, R$ 588.00 for Black and R$ 598.80 for Black Epic, and the card pages describe waivers at about R$ 5,000 of monthly spend or R$ 50,000 invested (R$ 2,000 or R$ 20,000 for Platinum). Cashback goes to a Cofrinho earning 102% of CDI, and the Cofrinho balance raises the card limit. This replaces the earlier 'zero-annuity cards' description.",
           summaryPtBr:
-            "Só o cartão Gold não tem anuidade (a tabela de tarifas de 10 de julho de 2026 lista um teto anual de R$ 120,00 para ele em serviços diferenciados, enquanto a de 25 de setembro de 2026 o marca como isento). Os cartões com cashback têm anuidade, com isenção por gasto ou investimento: Platinum com 0,5% de cashback, Black com 1,2% e Black Epic com 1,3% no Brasil e 4% no exterior ('em suas versões com anuidade'); a tabela do próprio PicPay lista R$ 418,80 por ano no Platinum, R$ 588,00 no Black e R$ 598,80 no Black Epic, e as páginas dos cartões descrevem isenções com cerca de R$ 5.000 de gasto mensal ou R$ 50.000 investidos (R$ 2.000 ou R$ 20.000 no Platinum). O cashback vai para um Cofrinho que rende 102% do CDI, e o saldo do Cofrinho aumenta o limite do cartão. Isso substitui a descrição anterior de 'cartões sem anuidade'.",
+            "A tabela de tarifas em vigor desde 15 de dezembro de 2026 lista Gold, Platinum e Black em uma versão isenta, fora do programa de recompensas, e em uma versão com anuidade (R$ 120,00, R$ 418,80 e R$ 588,00 por ano). As versões com cashback têm anuidade, com isenção por gasto ou investimento: Platinum com 0,5% de cashback, Black com 1,2% e Black Epic com 1,3% no Brasil e 4% no exterior ('em suas versões com anuidade'); a tabela do próprio PicPay lista R$ 418,80 por ano no Platinum, R$ 588,00 no Black e R$ 598,80 no Black Epic, e as páginas dos cartões descrevem isenções com cerca de R$ 5.000 de gasto mensal ou R$ 50.000 investidos (R$ 2.000 ou R$ 20.000 no Platinum). O cashback vai para um Cofrinho que rende 102% do CDI, e o saldo do Cofrinho aumenta o limite do cartão. Isso substitui a descrição anterior de 'cartões sem anuidade'.",
           citations: [
             {
               url: "https://www.serasa.com.br/credito/blog/cartao-picpay/",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Card overview.",
             },
             {
               url: "https://www.idinheiro.com.br/cartao-de-credito/cartao-picpay/",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Card overview.",
             },
             {
@@ -4906,38 +5117,46 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Cashback on the Platinum (0.5%), Black (1.2%) and Epic (1.3%) cards 'em suas versões com anuidade'; Cofrinho at 102% of CDI; re-read through a search snippet on 1 December 2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://picpay.com/docs/bu/taxas-e-tarifas/tabela-de-tarifas-pessoa-fisica-10-07-2026.pdf",
               kind: "primary",
               finding:
-                "Tariff table: card annuities of R$ 418.80 (Platinum), R$ 588.00 (Black) and R$ 598.80 (Black Epic); the 10 July 2026 table also lists the Gold at R$ 120.00 a year under differentiated services while the 25 September 2026 table marks it exempt; re-read through search snippets on 1 December 2026.",
-              checkedAt: "2026-12-01",
+                "The file at this address now serves the table in force from 14 November 2026 and the 25 September version: card annuities of R$ 418.80 (Platinum), R$ 588.00 (Black) and R$ 598.80 (Black Epic), with exempt versions outside the rewards programme.",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://picpay.com/pt-br/pf/cartao-de-credito",
               kind: "primary",
               finding:
                 "PicPay Card: zero annuity on the Gold version, cashback and the Cofrinho that raises the card limit.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://cartoeseviagens.com.br/cartoes-banco-picpay",
               kind: "secondary",
               finding:
                 "Only the Gold is fully free; Black Epic free for 12 months then R$ 49.90 a month, waived at R$ 5,000 of spend or R$ 50,000 invested.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://meajuda.picpay.com/hc/pt-br/articles/360047120971-Quais-as-vantagens-e-benef%C3%ADcios-do-PicPay-Card",
               kind: "primary",
               finding:
                 "Help article (31 July 2026): the PicPay Card Gold has no annuity, Black and Platinum may charge one; money in the card Cofrinho earns 102% of CDI and becomes credit limit (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://picpay.com/docs/bu/taxas-e-tarifas/tabela-de-tarifas-pessoa-fisica-15-12-2026.pdf",
+              kind: "primary",
+              checkedAt: "2027-01-01",
+              finding:
+                "Table in force from 15 December 2026: exempt Gold, Platinum and Black outside the rewards programme; annuities of R$ 120.00, R$ 418.80, R$ 588.00 and R$ 598.80 (Black Epic).",
+              titlePtBr: "Tabela de tarifas PF do PicPay de 15/12/2026",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -4950,7 +5169,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://meajuda.picpay.com/hc/pt-br/articles/7141763591571-O-que-%C3%A9-CDB-e-como-ele-funciona-no-PicPay",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "The money in the account and in the Cofrinhos earns 102% of CDI; the Cofrinho Turbinado earns 121% of CDI; re-read through a search snippet on 1 December 2026.",
             },
@@ -4959,14 +5178,14 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Investments page: CDBs, funds, crypto, private pension and a selection of assets from managers; products without brokerage fee; FGC on selected products and Modo Seguro.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://meajuda.picpay.com/hc/pt-br/categories/5633097296019-Investimentos",
               kind: "primary",
               finding:
                 "Help centre: invest in CDB, fixed income, funds, private pension, private credit and BDRs through PicPay Invest; public bonds can be followed in the app.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://meajuda.picpay.com/hc/pt-br/articles/41204753424531-Como-fa%C3%A7o-para-investir-no-CDB-do-PicPay",
@@ -4975,52 +5194,52 @@ export const BANK_PROFILES_DATASET = {
               checkedAt: "2026-11-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           summaryPtBr:
-            "As duas lojas agora mostram a nota (lidas diretamente em 1º de dezembro de 2026): a App Store mostra 4,5 estrelas, com cerca de 277 mil avaliações, e o Google Play mostra 4,6 estrelas, com 2,7 milhões de avaliações, o que fica abaixo da faixa de 4,7 a 4,9 dos bancos com nota 60 e substitui o guia secundário sem data (Google Play 4,4, App Store 4,3). Instabilidade encontrada em 2026: os problemas de Pix de 7 de fevereiro, relatados por usuários em vários apps, com o PicPay entre os citados, e 5 de março (app sem conseguir registrar pagamentos, principalmente da fatura do cartão, segundo reportagem). Nenhum comunicado oficial de queda do PicPay foi lido.",
-          reviewedAt: "2026-12-01",
+            "As duas lojas agora mostram a nota (lidas diretamente em 1º de janeiro de 2027): a App Store mostra 4,5 estrelas, com cerca de 274 mil avaliações, e o Google Play mostra 4,5 estrelas, com 2,73 milhões de avaliações, o que fica abaixo da faixa de 4,7 a 4,9 dos bancos com nota 60 e substitui o guia secundário sem data (Google Play 4,4, App Store 4,3). Instabilidade encontrada em 2026: os problemas de Pix de 7 de fevereiro, relatados por usuários em vários apps, com o PicPay entre os citados, e 5 de março (app sem conseguir registrar pagamentos, principalmente da fatura do cartão, segundo reportagem). Nenhum comunicado oficial de queda do PicPay foi lido.",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://apps.apple.com/br/app/picpay-conta-cart%C3%A3o-e-pix/id561524792",
               kind: "primary",
               finding:
-                "App Store listing read on 1 December 2026: 4.5 stars from about 277,000 ratings.",
-              checkedAt: "2026-12-01",
+                "App Store listing read on 1 January 2027: 4.5 stars from about 274,000 ratings.",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://play.google.com/store/apps/details?id=com.picpay&hl=en_US",
               kind: "primary",
               finding:
-                "Google Play listing read on 1 December 2026: 4.6 stars from 2.7 million reviews.",
-              checkedAt: "2026-12-01",
+                "Google Play listing read on 1 January 2027: 4.5 stars from 2.73 million reviews.",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mobills.com.br/blog/bancos/como-funciona-o-picpay/",
               kind: "secondary",
               finding: "Undated guide: Play Store 4.4 and App Store 4.3.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://canaltech.com.br/apps/o-picpay-esta-fora-do-ar-usuarios-relatam-problemas-nesta-quinta-5/",
               kind: "secondary",
               finding:
                 "5 March 2026: users report the PicPay app failing to register payments, mainly the PicPay Card invoice.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/macroeconomia/aplicativos-bancarios-tiveram-instabilidade-no-pix-situacao-foi-resolvida/",
               kind: "secondary",
               finding:
                 "7 February 2026 (updated 3 May 2026): users report Pix problems in the Inter, Nu, Santander, Itaú, PagBank, C6, PicPay, Banco do Brasil, Bradesco and Caixa apps; resolved.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
           score: 40,
           evidence:
-            "Both store listings now show ratings (read directly on 1 December 2026): the App Store shows 4.5 stars from about 277,000 ratings and Google Play shows 4.6 stars from 2.7 million reviews, which is below the 4.7 to 4.9 range of the banks scored 60 and replaces the undated secondary guide (Google Play 4.4, App Store 4.3). Instability found in 2026: the 7 February Pix problems that users reported across many apps, PicPay among those named, and 5 March (the app failing to register payments, mainly the card invoice, per a news report). No official PicPay outage statement was read.",
+            "Both store listings now show ratings (read directly on 1 January 2027): the App Store shows 4.5 stars from about 274,000 ratings and Google Play shows 4.5 stars from 2.73 million reviews, which is below the 4.7 to 4.9 range of the banks scored 60 and replaces the undated secondary guide (Google Play 4.4, App Store 4.3). Instability found in 2026: the 7 February Pix problems that users reported across many apps, PicPay among those named, and 5 March (the app failing to register payments, mainly the card invoice, per a news report). No official PicPay outage statement was read.",
         },
         security: {
           status: "scored",
@@ -5035,45 +5254,45 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Help centre security category: Modo Seguro, biometrics, access protection, device management, Central de Segurança, MED for Pix fraud; re-read through a search snippet on 1 December 2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://meajuda.picpay.com/hc/pt-br/articles/29232357541011-O-que-%C3%A9-e-como-ativar-a-biometria-nos-pagamentos-e-atividades",
               kind: "primary",
               finding:
                 "Biometrics on payments and activities can be enabled in the Central de segurança (Opções adicionais > Biometria no pagamento); re-read through a search snippet on 1 December 2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://apps.apple.com/br/app/picpay-conta-cart%C3%A3o-e-pix/id561524792",
               kind: "primary",
               finding:
                 "Store description: Modo Seguro and extra layers of protection for Pix, payments, transfers and purchases.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/picpay/erro-no-reconhecimento-facial-para-acesso-a-conta-picpay-apos-troca-de-aparelho-telefonico_jMWHJavHOwxzpzlV/",
               kind: "secondary",
               finding:
                 "PicPay reply: a device change requires mandatory facial recognition before access is released.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/picpay/picpay-hackeado_vVXsSNcqgeDjyUJ5/",
               kind: "secondary",
               finding:
                 "PicPay reply to a fraud complaint: transactions came from the device authorised by biometrics, the bank found no intrusion and opened an MED request.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://meajuda.picpay.com/hc/pt-br/articles/26808977233939-Qual-a-diferen%C3%A7a-entre-o-Modo-Seguro-e-a-Prote%C3%A7%C3%A3o-de-acesso",
               kind: "primary",
               finding:
                 "Help article (31 July 2026): Proteção de acesso asks for the phone's own code, pattern or biometrics whenever the app opens, separate from Modo Seguro (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "scored",
@@ -5086,9 +5305,9 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.bcb.gov.br/fis/tarifas/htms/09516419.asp?idpai=tarifa&frame=1",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "TED, standard packages I to IV and card annuities R$ 0.00; registration R$ 94,900.00; page last updated 30/10/2026; re-read on 1 December 2026 through the segment version of the page (seg=bancossegmento01).",
+                "TED, standard packages I to IV and card annuities R$ 0.00; this variant, last updated 15/10/2026, shows registration R$ 200.00 (the segment version updated 30/10/2026 shows R$ 94,900.00).",
             },
             {
               url: "https://www.bcb.gov.br/fis/tarifas/htms/22896431.asp?idpai=tarifa&frame=1",
@@ -5099,9 +5318,9 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://picpay.com/docs/bu/taxas-e-tarifas/tabela-de-tarifas-pessoa-fisica-10-07-2026.pdf",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "PicPay's own table (10 July 2026): registration R$ 150.00, TED not offered or exempt; PicPay's tariff portal now links a newer table dated 15-12-2026 that was not read; re-read through search snippets on 1 December 2026.",
+                "The file at this address now serves the table in force from 14 November 2026 and the 25 September version: registration R$ 150.00, TED not offered or exempt.",
             },
             {
               url: "https://www.bcb.gov.br/fis/tarifas/htms/22896431.asp?seg=bancossegmento09&frame=1",
@@ -5115,17 +5334,25 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Registry page updated 30/10/2026: TED and standard packages R$ 0.00, card annuity R$ 0.00, registration R$ 94,900.00 and a paper-statement item at R$ 1.80.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://tarifas-taxas.picpay.com/",
               kind: "primary",
               finding:
-                "PicPay tariff portal links the individual-customer table dated 15-12-2026 and a business table dated 25-09-2026; the 15-12-2026 table was not read.",
-              checkedAt: "2026-12-01",
+                "PicPay tariff portal links the individual-customer table dated 15-12-2026 and a business table dated 25-09-2026.",
+              checkedAt: "2027-01-01",
+            },
+            {
+              url: "https://picpay.com/docs/bu/taxas-e-tarifas/tabela-de-tarifas-pessoa-fisica-15-12-2026.pdf",
+              kind: "primary",
+              checkedAt: "2027-01-01",
+              finding:
+                "Table in force from 15 December 2026: registration R$ 150.00, TED by internet exempt and not offered in person.",
+              titlePtBr: "Tabela de tarifas PF do PicPay de 15/12/2026",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         lockIn: {
           status: "scored",
@@ -5138,13 +5365,13 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://exame.com/invest/minhas-financas/picpay-muda-rendimento-automatico-da-conta-corrente-veja-como-funcionara/",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "30-day cycle.",
             },
             {
               url: "https://www.reclameaqui.com.br/picpay-bank-banco-multiplo/negativa-de-aumento-de-limite-pix-falta-de-informacao-e-mau-atendimento-no_no3EnosKMhX5enHR/",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Complaint thread.",
             },
             {
@@ -5152,68 +5379,68 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Night limit R$ 1,000 per transaction; increases analysed in 24 to 48 hours with full, partial or no approval.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://meajuda.picpay.com/hc/pt-br/articles/4408058807187-Como-aumentar-o-limite-di%C3%A1rio-do-Pix-no-PicPay",
               kind: "primary",
               finding:
                 "Night period can run from 20h or from 22h to 5h59; PJ has a single limit all day.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://meajuda.picpay.com/hc/pt-br/articles/42887860533011-Como-funciona-o-rendimento-do-saldo-da-minha-conta-PicPay",
               kind: "primary",
               finding:
                 "Each amount entering the account from 10 July 2025 starts a 30-day cycle and must stay to earn yield.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://meajuda.picpay.com/hc/pt-br/articles/42810303330067-Por-que-o-meu-saldo-n%C3%A3o-est%C3%A1-rendendo",
               kind: "primary",
               finding:
                 "Amounts moved before 30 days earn nothing; balances below R$ 10 are not credited.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://meajuda.picpay.com/hc/pt-br/articles/4407302956819-Como-eu-cancelo-minha-conta-do-PicPay",
               kind: "primary",
               finding:
                 "Closing can take up to 30 days; after closure a 90-day wait applies before creating a new account.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://meajuda.picpay.com/hc/pt-br/articles/38450692328211-O-que-%C3%A9-o-Cofrinho-do-Cart%C3%A3o",
               kind: "primary",
               finding: "Card Cofrinho: from 4 August 2025 new deposits earn after 30 days.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
-          score: 86,
+          score: 85,
           evidence:
-            "Reclame Aqui: 8.6/10 with the RA1000 seal, 97.6% response, 91.3% resolution, 76.6% would do business again; won the 2025 Reclame Aqui award.",
+            "Reclame Aqui: 8.5/10 over the last six months on the company page and the complaints list, read through search excerpts (some older help pages still show 8.6). Response, resolution and would-do-business-again figures were not visible (the earlier review had 8.6/10, 97.6%, 91.3% and 76.6%). PicPay reports winning the 2025 Reclame Aqui award.",
           summaryPtBr:
-            "Reclame Aqui: 8,6/10 com o selo RA1000, 97,6% de respostas, 91,3% de solução, 76,6% voltariam a fazer negócio. Venceu o prêmio Reclame Aqui 2025.",
+            "Reclame Aqui: 8,5/10 nos últimos seis meses na página da empresa e na lista de reclamações, lidas por trechos de buscador (algumas páginas de ajuda mais antigas ainda mostram 8,6). As respostas, a solução e quem voltaria a fazer negócio não apareceram (a revisão anterior tinha 8,6/10, 97,6%, 91,3% e 76,6%). O PicPay informa ter vencido o prêmio Reclame Aqui 2025.",
           citations: [
             {
               url: "https://www.reclameaqui.com.br/empresa/picpay/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
-                "Reclame Aqui page read through a search-engine snippet (the site refuses automated reads): maximum reputation, average 8.6/10 over the last six months (a list page shows 8.5).",
+                "Company page read through a search-engine excerpt on 1 January 2027 (the direct read was refused): 8.5/10 over the last six months.",
             },
             {
               url: "https://blog.picpay.com/picpay-premio-reclame-aqui-2025/",
               kind: "primary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Award post.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -5227,7 +5454,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://meajuda.picpay.com/hc/pt-br/articles/42718886279955-Posso-ter-conta-conjunta-PJ",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "'No PicPay Empresas não existe a opção de conta conjunta'; one account per CNPJ, 'assim como em PF que é permitido apenas uma conta por CPF'.",
             },
@@ -5236,17 +5463,17 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Guide: PicPay does not allow joint accounts at the moment; every account is individual and tied to one CPF.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://guiadoinvestidor.com.br/guias/picpay-conta-conjunta/",
               kind: "secondary",
               finding:
                 "September 2025 guide: officially PicPay does not offer a traditional joint account with two or more legal co-holders.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "not-found",
@@ -5258,7 +5485,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://meajuda.picpay.com/hc/pt-br/articles/16044961167507-Como-funciona-o-Saldo-Compartilhado-do-PicPay-Benef%C3%ADcios",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Saldo Compartilhado shares the total benefits balance with any number of people; used by QR code; no adicional card.",
             },
@@ -5267,24 +5494,24 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "PicPay reply to a customer asking for a shared balance in the regular account: the function is not available at this time (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         jointInvestment: {
           status: "not-found",
           evidence: "No source was found describing a joint investment account at PicPay.",
           summaryPtBr:
             "Não foi encontrada fonte que descreva uma conta de investimento conjunta no PicPay.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://picpay.com/pt-br/pf/investimentos",
               kind: "primary",
               finding:
                 "Investments page read; it describes individual products (CDB, LCI, LCA, funds, crypto) and mentions no joint investment account.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -5294,7 +5521,7 @@ export const BANK_PROFILES_DATASET = {
             "PicPay's own Google Play listing for PicPay Empresas says the app serves 'MEI (Individual Microentrepreneur) and CNPJ' with Pix, a card machine and payment links, its PJ page advertises a free, 100% digital account and its Pix page gives MEI examples; the account can be opened in the PicPay Empresas app or from the personal app.",
           summaryPtBr:
             "A página do próprio PicPay Empresas no Google Play diz que o app atende 'MEI (Microempreendedor Individual) e CNPJ' com Pix, maquininha e link de pagamento, a página PJ anuncia uma conta gratuita e 100% digital e a página de Pix traz exemplos de MEI; a conta pode ser aberta no app PicPay Empresas ou pelo app de pessoa física.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           conditionPtBr: "conta PJ gratuita",
           citations: [
             {
@@ -5302,14 +5529,14 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "PicPay Empresas listing: for MEI (Individual Microentrepreneur) and CNPJ: Pix, card machine and payment link to the business account.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://picpay.com/pt-br/pj",
               kind: "primary",
               finding:
                 "PicPay Empresas page: free, 100% digital PJ account with card machine and credit card.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://picpay.com/pt-br/pj/pix",
@@ -5323,7 +5550,7 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Help article: open the PJ account in the PicPay Empresas app or from the personal app.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -5343,13 +5570,13 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.mercadopago.com.br/blog/cartao-com-cashback",
               kind: "secondary",
-              checkedAt: "2026-09-09",
+              checkedAt: "2027-01-01",
               finding: "Cashback terms, read through a search snippet.",
             },
             {
               url: "https://cartoeseviagens.com.br/cartao-mercado-pago-analise-completa",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "No annuity or maintenance fee; Meli+ subscribers get up to 3% on selected Mercado Livre products and up to 5% at participating stores; instalments up to 18x on selected purchases.",
             },
@@ -5358,21 +5585,21 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Cashback in Meli Dólar only for active Meli+ subscribers: up to 3% at Mercado Livre (R$ 5 per purchase, R$ 15 a month), up to 0.5% elsewhere, up to 10% at partners; the 12 September 2026 post was re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/blog/vantagens-cartao-credito-mercado-pago",
               kind: "primary",
               finding:
                 "Zero annuity not tied to a minimum spend; instalments up to 18x on Mercado Livre; re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://tecnoblog.net/noticias/mercado-livre-diminui-cashback-do-meli-veja-o-que-muda/",
               kind: "secondary",
               finding:
                 "Cashback cut from 5% to 3% at Mercado Livre, R$ 5 per purchase and R$ 15 a month, 0.5% elsewhere capped at R$ 100 a month, card required.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/blog/cartoes-credito-como-usar-beneficios",
@@ -5382,7 +5609,7 @@ export const BANK_PROFILES_DATASET = {
               checkedAt: "2026-12-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         investmentAccess: {
           status: "scored",
@@ -5395,7 +5622,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.mercadopago.com.br/blog/promocao-rendimento-CDB-mercado-pago",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Seasonal CDB at 150% of CDI for a limited time: cap of R$ 3,000, about six months, daily liquidity, FGC cover, aimed at first-time CDB investors or new accounts; older customers are told to check the offers in their investments area.",
             },
@@ -5404,21 +5631,21 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Mercado Pago: 'you find LCI, LCA, CDBs, investment funds and crypto' built directly in the app.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/ajuda/taxa-lci-lca_37131",
               titlePtBr: "Taxa para investir em LCI ou LCA",
               kind: "primary",
               finding: "Help centre: no fee to invest in LCI and LCA.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/blog/erros-comuns-ao-investir-lci-lca",
               kind: "primary",
               finding:
                 "LCI and LCA in the app with maturities of 6 months, 9 months, 1, 2 and 3 years; post-fixed (CDI), pre-fixed or hybrid (IPCA); FGC cover.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/blog/lci-lca-ou-outros-investimentos",
@@ -5432,51 +5659,51 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Cofrinhos are CDB-based with FGC cover up to R$ 250,000 per CPF; CDBs of all types are in the app; up to 120% of CDI for balances up to R$ 10,000.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/cofrinhos",
               kind: "primary",
               finding:
                 "Cofrinhos: all pay from 100% of CDI, 115% by bringing R$ 1,000 a month into the account, 120% with Meli+; businesses get 115%; campaigns up to 140%.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/blog/opcoes-investimento",
               kind: "primary",
               finding:
                 "3 September 2026: in the app you can invest in LCI and LCA, and take an investor-profile test (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/blog/diversificar-investimentos-rendimento-conta",
               kind: "primary",
               finding:
                 "17 June 2026: CDB, LCI/LCA, crypto and investment funds with accessible initial amounts (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         appQuality: {
           status: "scored",
           summaryPtBr:
-            "As duas lojas agora mostram a nota: a App Store mostra 4,8 estrelas, com cerca de 2,5 milhões de avaliações (lida por trecho de buscador, pois a leitura direta da página foi recusada), e o Google Play mostra 4,9 estrelas (lida diretamente em 1º de dezembro de 2026; o total de avaliações não ficou legível), o que substitui os números de terceiros sem data. Nota 60, e não 80, por causa das interrupções encontradas em 2026, como no Nubank, no Inter e no Itaú: instabilidade registrada pelo Downdetector em 20 de fevereiro e 7 de maio, a instabilidade do Pix de 23 de agosto confirmada pelo Banco Central em vários bancos, com o Mercado Pago entre os citados, e em 6 de novembro a suspensão temporária de transferências, saques e depósitos de criptomoedas.",
-          reviewedAt: "2026-12-01",
+            "As duas lojas agora mostram a nota: a App Store mostra 4,8 estrelas, com cerca de 2,5 milhões de avaliações (lida por trecho de buscador, pois a leitura direta da página foi recusada), e o Google Play mostra 4,9 estrelas, com 15,9 milhões de avaliações (lida diretamente em 1º de janeiro de 2027), o que substitui os números de terceiros sem data. Nota 60, e não 80, por causa das interrupções encontradas em 2026, como no Nubank, no Inter e no Itaú: instabilidade registrada pelo Downdetector em 20 de fevereiro e 7 de maio, a instabilidade do Pix de 23 de agosto confirmada pelo Banco Central em vários bancos, com o Mercado Pago entre os citados, e em 6 de novembro a suspensão temporária de transferências, saques e depósitos de criptomoedas.",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://play.google.com/store/apps/details?id=com.mercadopago.wallet&hl=en_US",
               kind: "secondary",
               finding:
-                "Google Play listing read: app description, no rating figure to automated reads.",
-              checkedAt: "2026-11-01",
+                "Google Play listing read directly on 1 January 2027: 4.9 stars from 15.9 million reviews.",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://apps.apple.com/br/app/mercado-pago-banco-digital/id925436649",
               kind: "secondary",
               finding:
                 "App Store listing read: app description and reviews, no rating figure to automated reads.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://play.google.com/store/apps/details?id=com.mercadopago.wallet&hl=en&gl=BR",
@@ -5497,7 +5724,7 @@ export const BANK_PROFILES_DATASET = {
               titlePtBr: "Mercado Pago fora do ar em 07/05/2026",
               kind: "secondary",
               finding: "Downdetector: Mercado Pago instability on the evening of 7 May 2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.portaldecamaqua.com.br/noticias/101068/mercado-pago-fora-do-ar-servicos-apresentam-instabilidade-hoje-nesta-sexta-dia-20-de-fevereiro-de-2026.html",
@@ -5505,26 +5732,26 @@ export const BANK_PROFILES_DATASET = {
               kind: "secondary",
               finding:
                 "Downdetector: Mercado Pago instability on the afternoon of 20 February 2026.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/macroeconomia/pix-instabilidade-hoje-23-agosto-2026/",
               kind: "secondary",
               finding:
                 "23 August 2026: Central Bank confirmed Pix instability across banks; customers cited Caixa, Bradesco, Banco do Brasil, Itaú, Santander and Mercado Pago.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/mercado/nubank-e-mercado-pago-suspendem-operacoes-de-criptomoedas-entenda/",
               kind: "secondary",
               finding:
                 "6 November 2026: Mercado Pago and Nubank temporarily suspended crypto transfers, withdrawals and deposits after identifying instability.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
           score: 60,
           evidence:
-            "Both store listings now show ratings: the App Store shows 4.8 stars from about 2.5 million ratings (read through a search snippet, the direct fetch of the listing was refused) and Google Play shows 4.9 stars (read directly on 1 December 2026; the review count was not legible), which replaces the undated third-party figures. Scored 60 rather than 80 because of the 2026 disruptions found, as for Nubank, Inter and Itaú: Downdetector-reported instability on 20 February and 7 May, the 23 August Pix instability confirmed by the Central Bank across many banks, Mercado Pago among those cited, and on 6 November a temporary suspension of crypto transfers, withdrawals and deposits.",
+            "Both store listings now show ratings: the App Store shows 4.8 stars from about 2.5 million ratings (read through a search snippet, the direct fetch of the listing was refused) and Google Play shows 4.9 stars from 15.9 million reviews (read directly on 1 January 2027), which replaces the undated third-party figures. Scored 60 rather than 80 because of the 2026 disruptions found, as for Nubank, Inter and Itaú: Downdetector-reported instability on 20 February and 7 May, the 23 August Pix instability confirmed by the Central Bank across many banks, Mercado Pago among those cited, and on 6 November a temporary suspension of crypto transfers, withdrawals and deposits.",
         },
         security: {
           status: "scored",
@@ -5537,7 +5764,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.mercadopago.com.br/blog/o-que-e-autenticacao-de-dois-fatores",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Generic 2FA explainer on Mercado Pago's blog: password plus a code sent to the phone; recommends turning it on for bank, payment and investment accounts.",
             },
@@ -5546,59 +5773,59 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "2FA methods (facial recognition, QR code, SMS or WhatsApp codes, Google Authenticator), biometric unlock, security alerts, 'pessoas de confiança'.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/blog/checklist-seguranca-conta-mercado-pago",
               kind: "primary",
               finding:
                 "Settings > Security lists every device that accessed the account; 'modo blindado' restricts the account outside trusted locations; biometrics or PIN before opening the app; refunds are not automatic and go through a contestation under the security fund.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/blog/autenticacao-dois-fatores-como-ativar",
               kind: "primary",
               finding:
                 "Recommends enabling two-step verification as soon as the account is created (Settings > Security).",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://conteudo.mercadopago.com.br/como-deixar-sua-conta-mercado-pago-ainda-mais-segura",
               kind: "primary",
               finding:
                 "Anti-fraud system combining artificial intelligence and manual review; Google Authenticator as a second factor.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.reclameaqui.com.br/mercado-pago/banco-mercado-pago-vazamento-de-dados-e-retirada-total-de-dinheiro-da-conta-apos-denuncia_mcS6cG03MM5Qz6wT/",
               kind: "secondary",
               finding:
                 "April 2026 complaint alleging a leak; company reply: the payment was validated on an already known, logged-in device, so it cannot reverse it, and the account remains safe from outside intruders.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://tecnoblog.net/noticias/mercado-pago-nao-reembolsa-vitimas-de-invasao-em-contas/",
               kind: "secondary",
               finding:
                 "Undated report: Mercado Pago declines to refund account-intrusion victims (one case of six transfers of R$ 712.29), arguing access used the victim's own data.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.cnnbrasil.com.br/economia/money/tecnologia/mercado-pago-suspende-transferencias-de-criptomoedas/",
               kind: "secondary",
               finding:
                 "November 2026: Mercado Pago preventively blocked part of the transfers to external wallets; buying and selling continued (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/blog/o-que-e-invasao-conta-digital",
               kind: "primary",
               finding:
                 "2 October 2026 blog: account-takeover signs and prevention, combining a strong password, two-step verification and attention to messages (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         fees: {
           status: "insufficient-evidence",
@@ -5606,12 +5833,12 @@ export const BANK_PROFILES_DATASET = {
             "Mercado Pago's payment institution reports no tariff table to the Central Bank registry. Its help centre lists a fee table, but the page did not load to an automated read, and the blog describing a free account (no maintenance fee, free Pix and TED, paid cash withdrawal) is marketing, not a schedule.",
           summaryPtBr:
             "Não há evidência suficiente. A instituição de pagamento do Mercado Pago não informa tabela de tarifas ao cadastro do Banco Central. A central de ajuda indica uma tabela de tarifas, mas a página não carregou na leitura automática, e o blog que descreve conta gratuita (sem tarifa de manutenção, Pix e TED gratuitos, saque em espécie pago) é material de divulgação, não uma tabela.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://www.bcb.gov.br/fis/tarifas/htms/10573521.asp?idpai=tarifa&frame=1",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "The registry says this institution did not report its tariffs; page last updated 04/09/2026.",
             },
@@ -5619,14 +5846,14 @@ export const BANK_PROFILES_DATASET = {
               url: "https://www.mercadopago.com.br/ajuda/tabela-taxas-tarifas_45243",
               titlePtBr: "Tabela de taxas e tarifas",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Help centre page titled 'Tabela de taxas e tarifas' (2025 table): the content did not load to an automated read on 1 December 2026 either (url_not_accessible).",
             },
             {
               url: "https://www.mercadopago.com.br/blog/conta-mercado-pago-quanto-custa",
               kind: "primary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Blog (direct read failed with url_not_accessible; search excerpt read): no maintenance fee, free Pix and TED to any institution, cash withdrawal is paid; no fee schedule.",
             },
@@ -5650,7 +5877,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.mercadopago.com.br/blog/como-funciona-limite-pix-mercado-pago",
               kind: "secondary",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Pix limits: night limit R$ 1,000 (night start can be moved between 20h and 22h), limit increases analysed in up to 24 hours, reductions immediate.",
             },
@@ -5659,31 +5886,31 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Cofrinhos pay from 100% of CDI; 115% requires bringing R$ 1,000 a month into the account; 120% requires Meli+; the limit of each yield applies.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/blog/dinheiro-no-cofrinho-mercado-pago-rende-mais",
               kind: "primary",
               finding:
                 "120% of CDI needs an active Meli+ and a balance of up to R$ 10,000; Cofrinhos on the monthly-yield model may not credit that cycle's yield if redeemed before 30 days.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/blog/rendimento-conta-mercado-pago",
               kind: "primary",
               finding:
                 "Account balance yields 100% of CDI, or 105% up to R$ 20,000 when R$ 1,000 or more comes into the account in the month.",
-              checkedAt: "2026-11-01",
+              checkedAt: "2027-01-01",
             },
             {
               url: "https://www.mercadopago.com.br/blog/entenda-limite-noturno-pix",
               kind: "primary",
               finding:
                 "3 October 2026: to move more than R$ 1,000 at night you can request an increase in the app, with approval taking up to 48 business hours (search snippet read).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         publicReviews: {
           status: "scored",
@@ -5696,12 +5923,12 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.reclameaqui.com.br/empresa/mercado-pago/",
               kind: "secondary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Reclame Aqui page and list read through search-engine snippets (the site refuses automated reads): average 7.7/10 over the last six months on both the company page and the list page.",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
       accountTypes: {
@@ -5715,12 +5942,12 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.mercadopago.com.br/blog/como-funciona-conta-conjunta",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "Section on digital alternatives to a joint account at Mercado Pago (Dividir Gastos, Colaboradores); re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
         shared: {
           status: "not-found",
@@ -5728,14 +5955,14 @@ export const BANK_PROFILES_DATASET = {
             "Dividir Gastos splits bills among a group and sends payment requests, but it does not give anyone shared access to another person's account; no shared-access product was found.",
           summaryPtBr:
             "O Dividir Gastos reparte contas entre um grupo e envia cobranças, mas não dá a ninguém acesso compartilhado à conta de outra pessoa; não foi encontrado produto de acesso compartilhado.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://www.mercadopago.com.br/blog/divida-contas-com-carteira-familiar-unificada",
               kind: "primary",
               finding:
                 "3 September 2026 post on splitting bills with Dividir Gastos: the app notifies members who have an account and sends a payment link to others; no shared access to another person's account (search snippet read; the direct fetch was refused).",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -5744,14 +5971,14 @@ export const BANK_PROFILES_DATASET = {
           evidence: "No source was found describing a joint investment account at Mercado Pago.",
           summaryPtBr:
             "Não foi encontrada fonte que descreva uma conta de investimento conjunta no Mercado Pago.",
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
           citations: [
             {
               url: "https://www.mercadopago.com.br/blog/opcoes-investimento",
               kind: "primary",
               finding:
                 "Investment-options post read through a search snippet: it describes individual investing in the app and mentions no joint investment account.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
         },
@@ -5765,7 +5992,7 @@ export const BANK_PROFILES_DATASET = {
             {
               url: "https://www.mercadopago.com.br/blog/como-abrir-conta-pj-gratuita-para-mei",
               kind: "primary",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
               finding:
                 "12 September 2026: MEI account 100% digital, 'sem anuidade, sem taxa de manutenção'; re-read through a search snippet on 1 December 2026 (the direct fetch was refused).",
             },
@@ -5774,10 +6001,10 @@ export const BANK_PROFILES_DATASET = {
               kind: "primary",
               finding:
                 "Conta Negócio FAQ for MEI: with a CNPJ, open the account in the app; the process is 100% digital.",
-              checkedAt: "2026-12-01",
+              checkedAt: "2027-01-01",
             },
           ],
-          reviewedAt: "2026-12-01",
+          reviewedAt: "2027-01-01",
         },
       },
     },
