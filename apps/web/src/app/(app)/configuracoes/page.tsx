@@ -4,6 +4,8 @@ import { PageHeader } from "@/ui/page-header";
 import { SectionHeader } from "@/ui/section-header";
 import { Skeleton } from "@/ui/skeleton";
 import {
+  AnalysisStartForm,
+  getAnalysisStartProps,
   getPeoplePageProps,
   InviteMemberDialog,
   MembersTable,
@@ -55,6 +57,11 @@ async function PeopleContent({ session }: { session: HouseholdSession }) {
   );
 }
 
+async function AnalysisStartContent({ session }: { session: HouseholdSession }) {
+  const analysisStart = await getAnalysisStartProps(session);
+  return <AnalysisStartForm {...analysisStart} />;
+}
+
 export default async function PeoplePage() {
   const session = await requireHouseholdSession();
 
@@ -66,6 +73,14 @@ export default async function PeoplePage() {
           <PeopleContent session={session} />
         </Suspense>
       </PeopleErrorBoundary>
+      <section className="mt-8">
+        <SectionHeader title={t.casa.analysisStart.sectionTitle} />
+        <PeopleErrorBoundary>
+          <Suspense fallback={<Skeleton className="h-10 w-full max-w-prose" />}>
+            <AnalysisStartContent session={session} />
+          </Suspense>
+        </PeopleErrorBoundary>
+      </section>
     </>
   );
 }
