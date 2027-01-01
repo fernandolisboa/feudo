@@ -88,7 +88,7 @@ function SharingForm({
       <input type="hidden" name="accountId" value={accountId} />
       <input type="hidden" name="label" value="shared" />
       <DialogHeader>
-        <DialogTitle className="leading-snug">{title}</DialogTitle>
+        <DialogTitle className="leading-snug wrap-anywhere">{title}</DialogTitle>
       </DialogHeader>
       {error !== null ? <ErrorAlert message={error} /> : null}
       <div className="flex flex-col gap-1.5">
@@ -114,12 +114,12 @@ function SharingForm({
         </Select>
       </div>
       {people.length > 0 ? (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium">{t.accounts.sharedDialog.people}</legend>
+        <fieldset className="flex min-w-0 flex-col">
+          <legend className="text-sm font-medium">{t.accounts.sharedDialog.people}</legend>
           {people.map((person) => {
             const isChecked = person.fromCopy || pickedIds.has(person.memberId);
             return (
-              <Label key={person.memberId} className="flex items-center gap-2 font-normal">
+              <Label key={person.memberId} className="min-h-11 font-normal md:min-h-9">
                 <Checkbox
                   name="memberIds"
                   value={person.memberId}
@@ -135,7 +135,7 @@ function SharingForm({
                     }
                   }}
                 />
-                <span className="min-w-0 break-words">{person.name}</span>
+                <span className="min-w-0 leading-snug wrap-anywhere">{person.name}</span>
               </Label>
             );
           })}

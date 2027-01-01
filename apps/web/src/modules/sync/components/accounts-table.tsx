@@ -73,7 +73,7 @@ export function AccountsTable({
                 {t.accounts.labels[account.kind]}
               </Badge>
               {account.kind !== "individual" ? (
-                <span className="text-muted-foreground mt-0.5 block text-[12px] break-words">
+                <span className="text-muted-foreground mt-0.5 block max-w-64 text-[12px] @max-3xl/table:ml-auto">
                   {NAMES.format(account.people.map((person) => person.name))}
                 </span>
               ) : null}
