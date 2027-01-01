@@ -121,12 +121,35 @@ describe("relabelAccountFormSchema", () => {
 
   it("requires a real date from 2000 on to mark an account shared", () => {
     const parse = (sharedSince: unknown) =>
-      relabelAccountFormSchema.safeParse({ accountId: "a", label: "shared", sharedSince }).success;
+      relabelAccountFormSchema.safeParse({
+        accountId: "a",
+        label: "shared",
+        sharedSince,
+        kind: "joint",
+        memberIds: [],
+      }).success;
 
     expect(parse("2026-03-10")).toBe(true);
     expect(parse(null)).toBe(false);
     expect(parse("")).toBe(false);
     expect(parse("2026-02-30")).toBe(false);
     expect(parse("1999-12-31")).toBe(false);
+  });
+
+  it("takes a joint or a shared kind and any number of members", () => {
+    const parse = (kind: unknown, memberIds: unknown) =>
+      relabelAccountFormSchema.safeParse({
+        accountId: "a",
+        label: "shared",
+        sharedSince: "2026-03-10",
+        kind,
+        memberIds,
+      }).success;
+
+    expect(parse("joint", [])).toBe(true);
+    expect(parse("shared", ["m1", "m2", "m3"])).toBe(true);
+    expect(parse("individual", [])).toBe(false);
+    expect(parse(null, [])).toBe(false);
+    expect(parse("joint", [""])).toBe(false);
   });
 });

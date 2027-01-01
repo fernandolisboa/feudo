@@ -20,6 +20,7 @@ function renderSection(overrides: Partial<AccountsSectionProps> = {}) {
     <AccountsSection
       householdId="house-a"
       domesticAccounts={[]}
+      members={[]}
       foreignAccounts={[]}
       connections={[]}
       ownedAccounts={[]}

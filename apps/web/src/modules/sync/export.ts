@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { ArcaSummaryAccount } from "@feudo/core";
+import { accountKind, type ArcaSummaryAccount } from "@feudo/core";
 
 import type { CurrentSession } from "@/modules/auth";
 import { householdScope, type HouseholdSession } from "@/modules/households";
@@ -7,6 +7,7 @@ import { householdScope, type HouseholdSession } from "@/modules/households";
 import { getDb } from "@/platform/db/client";
 import {
   bankAccount,
+  bankAccountPerson,
   bankConnection,
   bankConnectionConsent,
   bankTransaction,
@@ -23,95 +24,128 @@ export async function getSyncExportData(session: CurrentSession) {
   const db = getDb();
   const scope = userScope(session);
 
-  const [providerCredentials, bankConnectionConsents, bankConnections, accounts, transactions] =
-    await Promise.all([
-      db
-        .select({
-          provider: providerCredential.provider,
-          createdAt: providerCredential.createdAt,
-          lastValidatedAt: providerCredential.lastValidatedAt,
-        })
-        .from(providerCredential)
-        .where(eq(providerCredential.userId, scope.userId)),
+  const [
+    providerCredentials,
+    bankConnectionConsents,
+    bankConnections,
+    accounts,
+    accountPeople,
+    transactions,
+  ] = await Promise.all([
+    db
+      .select({
+        provider: providerCredential.provider,
+        createdAt: providerCredential.createdAt,
+        lastValidatedAt: providerCredential.lastValidatedAt,
+      })
+      .from(providerCredential)
+      .where(eq(providerCredential.userId, scope.userId)),
 
-      db
-        .select({
-          id: bankConnectionConsent.id,
-          scopeVersion: bankConnectionConsent.scopeVersion,
-          scopeText: bankConnectionConsent.scopeText,
-          acceptedAt: bankConnectionConsent.acceptedAt,
-        })
-        .from(bankConnectionConsent)
-        .where(eq(bankConnectionConsent.userId, scope.userId)),
+    db
+      .select({
+        id: bankConnectionConsent.id,
+        scopeVersion: bankConnectionConsent.scopeVersion,
+        scopeText: bankConnectionConsent.scopeText,
+        acceptedAt: bankConnectionConsent.acceptedAt,
+      })
+      .from(bankConnectionConsent)
+      .where(eq(bankConnectionConsent.userId, scope.userId)),
 
-      db
-        .select({
-          id: bankConnection.id,
-          provider: bankConnection.provider,
-          providerItemId: bankConnection.providerItemId,
-          institutionName: bankConnection.institutionName,
-          createdAt: bankConnection.createdAt,
-          lastSyncedAt: bankConnection.lastSyncedAt,
-          lastSyncAttemptedAt: bankConnection.lastSyncAttemptedAt,
-          providerUpdatedAt: bankConnection.providerUpdatedAt,
-          itemReplacedAt: bankConnection.itemReplacedAt,
-          lastSyncError: bankConnection.lastSyncError,
-          consentId: bankConnection.consentId,
-        })
-        .from(bankConnection)
-        .where(eq(bankConnection.userId, scope.userId)),
+    db
+      .select({
+        id: bankConnection.id,
+        provider: bankConnection.provider,
+        providerItemId: bankConnection.providerItemId,
+        institutionName: bankConnection.institutionName,
+        createdAt: bankConnection.createdAt,
+        lastSyncedAt: bankConnection.lastSyncedAt,
+        lastSyncAttemptedAt: bankConnection.lastSyncAttemptedAt,
+        providerUpdatedAt: bankConnection.providerUpdatedAt,
+        itemReplacedAt: bankConnection.itemReplacedAt,
+        lastSyncError: bankConnection.lastSyncError,
+        consentId: bankConnection.consentId,
+      })
+      .from(bankConnection)
+      .where(eq(bankConnection.userId, scope.userId)),
 
-      db
-        .select({
-          id: bankAccount.id,
-          connectionId: bankAccount.connectionId,
-          householdId: bankAccount.householdId,
-          heldOutHouseholdId: bankAccount.heldOutHouseholdId,
-          holderIsCompany: bankAccount.holderIsCompany,
-          type: bankAccount.type,
-          productType: bankAccount.productType,
-          name: bankAccount.name,
-          balanceCentavos: bankAccount.balanceCentavos,
-          currency: bankAccount.currency,
-          label: bankAccount.label,
-          sharedSince: bankAccount.sharedSince,
-          ratePpm: bankAccount.ratePpm,
-          spreadPpm: bankAccount.spreadPpm,
-          rateType: bankAccount.rateType,
-          dueDate: bankAccount.dueDate,
-          acquisitionDate: bankAccount.acquisitionDate,
-          issuerName: bankAccount.issuerName,
-          issuerCnpj: bankAccount.issuerCnpj,
-          syncedAt: bankAccount.syncedAt,
-          closedAt: bankAccount.closedAt,
-          createdAt: bankAccount.createdAt,
-        })
-        .from(bankAccount)
-        .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
-        .where(eq(bankConnection.userId, scope.userId)),
+    db
+      .select({
+        id: bankAccount.id,
+        connectionId: bankAccount.connectionId,
+        householdId: bankAccount.householdId,
+        heldOutHouseholdId: bankAccount.heldOutHouseholdId,
+        holderIsCompany: bankAccount.holderIsCompany,
+        type: bankAccount.type,
+        productType: bankAccount.productType,
+        name: bankAccount.name,
+        balanceCentavos: bankAccount.balanceCentavos,
+        currency: bankAccount.currency,
+        label: bankAccount.label,
+        sharedSince: bankAccount.sharedSince,
+        sharedKind: bankAccount.sharedKind,
+        ratePpm: bankAccount.ratePpm,
+        spreadPpm: bankAccount.spreadPpm,
+        rateType: bankAccount.rateType,
+        dueDate: bankAccount.dueDate,
+        acquisitionDate: bankAccount.acquisitionDate,
+        issuerName: bankAccount.issuerName,
+        issuerCnpj: bankAccount.issuerCnpj,
+        syncedAt: bankAccount.syncedAt,
+        closedAt: bankAccount.closedAt,
+        createdAt: bankAccount.createdAt,
+      })
+      .from(bankAccount)
+      .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+      .where(eq(bankConnection.userId, scope.userId)),
 
-      db
-        .select({
-          id: bankTransaction.id,
-          accountId: bankTransaction.accountId,
-          date: bankTransaction.date,
-          occurredAt: bankTransaction.occurredAt,
-          amountCentavos: bankTransaction.amountCentavos,
-          currency: bankTransaction.currency,
-          description: bankTransaction.description,
-          providerCategory: bankTransaction.providerCategory,
-          type: bankTransaction.type,
-          counterpartType: bankTransaction.counterpartType,
-          syncedAt: bankTransaction.syncedAt,
-          removedAt: bankTransaction.removedAt,
-        })
-        .from(bankTransaction)
-        .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
-        .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
-        .where(eq(bankConnection.userId, scope.userId)),
-    ]);
+    db
+      .select({
+        accountId: bankAccountPerson.accountId,
+        householdId: bankAccountPerson.householdId,
+        memberId: bankAccountPerson.memberId,
+      })
+      .from(bankAccountPerson)
+      .innerJoin(bankAccount, eq(bankAccount.id, bankAccountPerson.accountId))
+      .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+      .where(eq(bankConnection.userId, scope.userId)),
 
-  return { providerCredentials, bankConnectionConsents, bankConnections, accounts, transactions };
+    db
+      .select({
+        id: bankTransaction.id,
+        accountId: bankTransaction.accountId,
+        date: bankTransaction.date,
+        occurredAt: bankTransaction.occurredAt,
+        amountCentavos: bankTransaction.amountCentavos,
+        currency: bankTransaction.currency,
+        description: bankTransaction.description,
+        providerCategory: bankTransaction.providerCategory,
+        type: bankTransaction.type,
+        counterpartType: bankTransaction.counterpartType,
+        syncedAt: bankTransaction.syncedAt,
+        removedAt: bankTransaction.removedAt,
+      })
+      .from(bankTransaction)
+      .innerJoin(bankAccount, eq(bankAccount.id, bankTransaction.accountId))
+      .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+      .where(eq(bankConnection.userId, scope.userId)),
+  ]);
+
+  return {
+    providerCredentials,
+    bankConnectionConsents,
+    bankConnections,
+    accounts: accounts.map(({ sharedKind, ...account }) => {
+      const kind = accountKind(account.label, sharedKind);
+      return {
+        ...account,
+        kind: kind === "individual" ? null : kind,
+        people: accountPeople
+          .filter((person) => person.accountId === account.id)
+          .map(({ householdId, memberId }) => ({ householdId, memberId })),
+      };
+    }),
+    transactions,
+  };
 }
 
 export type SyncExportData = Awaited<ReturnType<typeof getSyncExportData>>;

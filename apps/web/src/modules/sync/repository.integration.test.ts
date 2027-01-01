@@ -293,6 +293,8 @@ describe("sync user-scoped repository isolation (integration)", () => {
         accountId: first?.id ?? "",
         label: "shared",
         sharedSince: "2026-03-10",
+        kind: "joint",
+        memberIds: [],
       });
 
       await repository.upsertAccounts(db, connectionId, [account({ balanceCentavos: 1 })], {
@@ -390,17 +392,37 @@ describe("household accounts repository isolation (integration)", () => {
       const accountId = row?.id ?? "";
 
       expect(
-        await otherHousehold.relabel(db, { accountId, label: "shared", sharedSince: "2026-03-10" }),
+        await otherHousehold.relabel(db, {
+          accountId,
+          label: "shared",
+          sharedSince: "2026-03-10",
+          kind: "joint",
+          memberIds: [],
+        }),
       ).toBe(false);
       expect(
-        await otherOwner.relabel(db, { accountId, label: "shared", sharedSince: "2026-03-10" }),
+        await otherOwner.relabel(db, {
+          accountId,
+          label: "shared",
+          sharedSince: "2026-03-10",
+          kind: "joint",
+          memberIds: [],
+        }),
       ).toBe(false);
       expect(
-        await accountsA.relabel(db, { accountId, label: "shared", sharedSince: "2026-03-10" }),
+        await accountsA.relabel(db, {
+          accountId,
+          label: "shared",
+          sharedSince: "2026-03-10",
+          kind: "joint",
+          memberIds: [],
+        }),
       ).toBe(true);
       expect((await accountsA.list(db))[0]).toMatchObject({
         label: "shared",
         sharedSince: "2026-03-10",
+        kind: "joint",
+        memberIds: [],
       });
     });
   });

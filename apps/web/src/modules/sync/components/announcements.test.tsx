@@ -68,7 +68,8 @@ function renderScreen() {
       <AccountRowActions
         accountId="acc-1"
         accountName="Conta"
-        label="shared"
+        kind="joint"
+        people={[]}
         sharedSince="2026-03-10"
         defaultSharedSince="2026-03-10"
         todayIso="2026-10-01"

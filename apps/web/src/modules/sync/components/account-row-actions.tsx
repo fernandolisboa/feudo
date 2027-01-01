@@ -2,9 +2,11 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
+import type { AccountKind } from "@feudo/core";
 
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
+import { Checkbox } from "@/ui/checkbox";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
 import {
   DropdownMenu,
@@ -14,6 +16,7 @@ import {
 } from "@/ui/dropdown-menu";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { useDialogHeldWhilePending, useHoldDialog } from "@/lib/use-dialog-held-while-pending";
 import { initialActionState } from "@/lib/action-state";
 import { MIN_CALENDAR_DATE } from "@/lib/calendar-date";
@@ -22,13 +25,23 @@ import { useCloseOnSuccess } from "@/lib/use-close-on-success";
 import { useAnnouncedAction } from "@/ui/toast";
 
 import { relabelAccountAction } from "../actions";
-import type { AccountLabel } from "../repository";
 import { t } from "../strings";
+import { SHARED_KINDS, type SharedKind } from "../validation";
 
-function SharedSinceForm({
+export type PersonChoice = {
+  memberId: string;
+  name: string;
+  picked: boolean;
+  // Already one of the account's people through a copy held out as this one.
+  fromCopy: boolean;
+};
+
+function SharingForm({
   accountId,
   title,
+  initialKind,
   initialDate,
+  people,
   todayIso,
   error,
   isPending,
@@ -38,7 +51,9 @@ function SharedSinceForm({
 }: {
   accountId: string;
   title: string;
+  initialKind: SharedKind;
   initialDate: string;
+  people: PersonChoice[];
   todayIso: string;
   error: string | null;
   isPending: boolean;
@@ -46,9 +61,27 @@ function SharedSinceForm({
   onCancel: () => void;
   holdWhile: (isPending: boolean) => void;
 }) {
+  const [kind, setKind] = useState(initialKind);
   const [sharedSince, setSharedSince] = useState(initialDate);
+  const [pickedIds, setPickedIds] = useState(
+    () => new Set(people.filter((person) => person.picked).map((person) => person.memberId)),
+  );
+  const kindId = `shared-kind-${accountId}`;
   const inputId = `shared-since-${accountId}`;
+  const kinds = SHARED_KINDS.map((value) => ({ value, label: t.accounts.labels[value] }));
   useHoldDialog(holdWhile, isPending);
+
+  function pick(memberId: string, isPicked: boolean) {
+    setPickedIds((current) => {
+      const next = new Set(current);
+      if (isPicked) {
+        next.add(memberId);
+      } else {
+        next.delete(memberId);
+      }
+      return next;
+    });
+  }
 
   return (
     <form action={formAction} className="flex flex-col gap-4 text-left">
@@ -59,7 +92,57 @@ function SharedSinceForm({
       </DialogHeader>
       {error !== null ? <ErrorAlert message={error} /> : null}
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={inputId}>{t.accounts.sharedDialog.label}</Label>
+        <Label htmlFor={kindId}>{t.accounts.sharedDialog.kind}</Label>
+        <Select
+          name="kind"
+          items={kinds}
+          value={kind}
+          onValueChange={(value) => {
+            setKind(value ?? initialKind);
+          }}
+        >
+          <SelectTrigger id={kindId} className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {kinds.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {people.length > 0 ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium">{t.accounts.sharedDialog.people}</legend>
+          {people.map((person) => {
+            const isChecked = person.fromCopy || pickedIds.has(person.memberId);
+            return (
+              <Label key={person.memberId} className="flex items-center gap-2 font-normal">
+                <Checkbox
+                  name="memberIds"
+                  value={person.memberId}
+                  checked={isChecked}
+                  disabled={person.fromCopy}
+                  onCheckedChange={(next) => {
+                    pick(person.memberId, next);
+                  }}
+                  // The form reset React runs after an action restores this default.
+                  inputRef={(input) => {
+                    if (input) {
+                      input.defaultChecked = isChecked;
+                    }
+                  }}
+                />
+                <span className="min-w-0 break-words">{person.name}</span>
+              </Label>
+            );
+          })}
+        </fieldset>
+      ) : null}
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={inputId}>{t.accounts.sharedDialog.since[kind]}</Label>
         <Input
           id={inputId}
           name="sharedSince"
@@ -96,15 +179,17 @@ function ErrorAlert({ message }: { message: string }) {
 export function AccountRowActions({
   accountId,
   accountName,
-  label,
+  kind,
   sharedSince,
+  people,
   defaultSharedSince,
   todayIso,
 }: {
   accountId: string;
   accountName: string;
-  label: AccountLabel;
+  kind: AccountKind;
   sharedSince: string | null;
+  people: PersonChoice[];
   defaultSharedSince: string;
   todayIso: string;
 }) {
@@ -112,8 +197,8 @@ export function AccountRowActions({
   const [state, formAction, isPending] = useActionState(relabelAccount, initialActionState);
   const { open, setOpen, onOpenChange, holdWhile } = useDialogHeldWhilePending();
   const [dismissedState, setDismissedState] = useState(state);
-  const shared = label === "shared";
-  const dateAction = shared ? t.accounts.rowActions.changeDate : t.accounts.rowActions.markShared;
+  const shared = kind !== "individual";
+  const editAction = shared ? t.accounts.rowActions.editSharing : t.accounts.rowActions.markShared;
 
   const error = state.status === "error" && state !== dismissedState ? state.message : null;
 
@@ -159,7 +244,7 @@ export function AccountRowActions({
               changeOpen(true);
             }}
           >
-            {dateAction}
+            {editAction}
           </DropdownMenuItem>
           {shared ? (
             <DropdownMenuItem disabled={isPending} onClick={markIndividual}>
@@ -171,9 +256,11 @@ export function AccountRowActions({
       {error !== null && !open ? <ErrorAlert message={error} /> : null}
       <Dialog open={open} onOpenChange={changeOpen}>
         <DialogContent>
-          <SharedSinceForm
+          <SharingForm
             accountId={accountId}
-            title={`${dateAction}: ${accountName}`}
+            title={`${editAction}: ${accountName}`}
+            initialKind={kind === "individual" ? "joint" : kind}
+            people={people}
             initialDate={sharedSince ?? defaultSharedSince}
             todayIso={todayIso}
             error={error}

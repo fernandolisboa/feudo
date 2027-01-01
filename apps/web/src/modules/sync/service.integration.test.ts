@@ -679,7 +679,7 @@ describe("addConnection, removeCredentials, deleteConnection, relabelAccount (in
 
       expect(
         await relabelAccount(
-          { accountId, label: "shared", sharedSince: "2026-03-10" },
+          { accountId, label: "shared", sharedSince: "2026-03-10", kind: "joint", memberIds: [] },
           userB.session,
           db,
         ),
@@ -688,14 +688,14 @@ describe("addConnection, removeCredentials, deleteConnection, relabelAccount (in
       });
       expect(
         await relabelAccount(
-          { accountId, label: "shared", sharedSince: "2026-03-10" },
+          { accountId, label: "shared", sharedSince: "2026-03-10", kind: "joint", memberIds: [] },
           { ...userB.session, householdId: userA.session.householdId },
           db,
         ),
       ).toEqual({ status: "not_found" });
       expect(
         await relabelAccount(
-          { accountId, label: "shared", sharedSince: "2026-03-10" },
+          { accountId, label: "shared", sharedSince: "2026-03-10", kind: "joint", memberIds: [] },
           userA.session,
           db,
         ),
@@ -719,8 +719,13 @@ describe("addConnection, removeCredentials, deleteConnection, relabelAccount (in
       );
       const accountId = (await accounts.list(db))[0]?.id ?? "";
       const now = new Date("2026-05-01T12:00:00.000Z");
-      const shared = (sharedSince: string) =>
-        ({ accountId, label: "shared", sharedSince }) as const;
+      const shared = (sharedSince: string) => ({
+        accountId,
+        label: "shared" as const,
+        sharedSince,
+        kind: "joint" as const,
+        memberIds: [],
+      });
 
       await relabelAccount(shared("2026-03-10"), userA.session, db, now);
       await relabelAccount(shared("2026-01-01"), userB.session, db, now);

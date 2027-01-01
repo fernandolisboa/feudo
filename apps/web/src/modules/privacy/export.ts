@@ -79,6 +79,8 @@ export type ExportDocument = {
     currency: string;
     label: string;
     sharedSince: string | null;
+    kind: "joint" | "shared" | null;
+    people: Array<{ householdId: string; memberId: string }>;
     ratePpm: number | null;
     spreadPpm: number | null;
     issuerName: string | null;
@@ -281,6 +283,8 @@ export async function buildExportDocument(
       currency: account.currency,
       label: account.label,
       sharedSince: account.sharedSince,
+      kind: account.kind,
+      people: account.people,
       ratePpm: account.ratePpm,
       spreadPpm: account.spreadPpm,
       issuerName: account.issuerName,

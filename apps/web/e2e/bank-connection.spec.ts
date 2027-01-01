@@ -79,7 +79,7 @@ test("consent, wizard, synced accounts, relabel, Item ID swap and credential rem
   await expect(page.getByText("e2e-client-secret")).toHaveCount(0);
 
   await contaCorrente.getByRole("button", { name: "Ações: Conta corrente" }).click();
-  await page.getByRole("menuitem", { name: "Marcar como conjunta" }).click();
+  await page.getByRole("menuitem", { name: "Marcar como conjunta ou compartilhada" }).click();
   await page.getByLabel("Conjunta desde").fill("2026-03-10");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(contaCorrente).toContainText("Conta conjunta");

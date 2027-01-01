@@ -1055,7 +1055,9 @@ export async function renameConnection(
   }
 }
 
-export type RelabelAccountOutcome = SimpleOutcome<"ok" | "not_found" | "future_date" | "failed">;
+export type RelabelAccountOutcome = SimpleOutcome<
+  "ok" | "not_found" | "not_member" | "future_date" | "failed"
+>;
 
 export async function relabelAccount(
   input: RelabelAccountFormInput,
@@ -1071,11 +1073,12 @@ export async function relabelAccount(
         return { status: "future_date" };
       }
     }
-    const updated = await createHouseholdAccountsRepository(scope, userScope(session)).relabel(
-      db,
-      input,
-    );
-    return { status: updated ? "ok" : "not_found" };
+    const repository = createHouseholdAccountsRepository(scope, userScope(session));
+    const status = await db.transaction(async (tx) => {
+      await repository.lockAccounts(tx);
+      return repository.relabel(tx, input);
+    });
+    return { status };
   } catch {
     return { status: "failed" };
   }
