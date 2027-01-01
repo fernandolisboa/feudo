@@ -14,7 +14,12 @@ export function resolveAccountPeople(account: {
   ownerId: string;
   pickedIds: readonly string[];
   copyOwnerIds: readonly string[];
-}): string[] {
+}): [string, ...string[]] {
   const { kind, ownerId, pickedIds, copyOwnerIds } = account;
-  return kind === "individual" ? [ownerId] : [...new Set([ownerId, ...pickedIds, ...copyOwnerIds])];
+  if (kind === "individual") {
+    return [ownerId];
+  }
+  const others = new Set([...pickedIds, ...copyOwnerIds]);
+  others.delete(ownerId);
+  return [ownerId, ...others];
 }

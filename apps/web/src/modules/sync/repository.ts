@@ -1853,6 +1853,29 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
       );
     },
 
+    // A counted copy that is shared has the newer word on who it belongs to,
+    // so what the returning one had picked here goes before it is carried.
+    async dropOutdatedPeople(db: Database, returningId: string, countedId: string): Promise<void> {
+      await db.delete(bankAccountPerson).where(
+        and(
+          eq(bankAccountPerson.accountId, returningId),
+          eq(bankAccountPerson.householdId, scope.householdId),
+          exists(
+            db
+              .select({ id: bankAccount.id })
+              .from(bankAccount)
+              .where(
+                and(
+                  eq(bankAccount.id, countedId),
+                  eq(bankAccount.householdId, scope.householdId),
+                  eq(bankAccount.label, "shared"),
+                ),
+              ),
+          ),
+        ),
+      );
+    },
+
     async takeBackReserveMark(db: Database, heldId: string, countedId: string): Promise<void> {
       await db.execute(
         sql`select bank_account_take_back_reserve_mark(${heldId}, ${countedId}, ${scope.householdId})`,
@@ -2060,7 +2083,7 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
         return {
           ...account,
           kind,
-          people: [ownerId ?? account.connectedByUserId, ...others].map((userId) => ({
+          people: [ownerId, ...others].map((userId) => ({
             userId,
             name: nameOf(userId),
           })),
@@ -2078,8 +2101,8 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
     ): Promise<"ok" | "not_found" | "not_member"> {
       const picked = input.label === "shared" ? [...new Set(input.memberIds)] : [];
       const members = picked.length === 0 ? [] : await this.listMembers(db);
-      const ownerByMember = new Map(members.map((each) => [each.memberId, each.userId]));
-      if (picked.some((memberId) => !ownerByMember.has(memberId))) {
+      const userIdByMemberId = new Map(members.map((each) => [each.memberId, each.userId]));
+      if (picked.some((memberId) => !userIdByMemberId.has(memberId))) {
         return "not_member";
       }
 
@@ -2107,26 +2130,45 @@ export function createHouseholdAccountsRepository(scope: HouseholdScope, owner: 
       }
 
       // An individual account has nobody to keep in any household it has been
-      // in; otherwise only what this household picked is replaced.
+      // in. Otherwise only what this household picked is replaced, and whoever
+      // holds a copy left out stays: the dialog cannot untick, or send, them.
+      const holdsACopyHere = db
+        .select({ id: member.id })
+        .from(member)
+        .innerJoin(bankConnection, eq(bankConnection.userId, member.userId))
+        .innerJoin(bankAccount, eq(bankAccount.connectionId, bankConnection.id))
+        .where(
+          and(
+            eq(member.organizationId, scope.householdId),
+            eq(bankAccount.heldOutHouseholdId, scope.householdId),
+            eq(bankAccount.sameAsAccountId, input.accountId),
+          ),
+        );
       await db
         .delete(bankAccountPerson)
         .where(
           and(
             eq(bankAccountPerson.accountId, input.accountId),
             input.label === "shared"
-              ? eq(bankAccountPerson.householdId, scope.householdId)
+              ? and(
+                  eq(bankAccountPerson.householdId, scope.householdId),
+                  notInArray(bankAccountPerson.memberId, holdsACopyHere),
+                )
               : undefined,
           ),
         );
-      const others = picked.filter((memberId) => ownerByMember.get(memberId) !== owner.userId);
+      const others = picked.filter((memberId) => userIdByMemberId.get(memberId) !== owner.userId);
       if (others.length > 0) {
-        await db.insert(bankAccountPerson).values(
-          others.map((memberId) => ({
-            accountId: input.accountId,
-            householdId: scope.householdId,
-            memberId,
-          })),
-        );
+        await db
+          .insert(bankAccountPerson)
+          .values(
+            others.map((memberId) => ({
+              accountId: input.accountId,
+              householdId: scope.householdId,
+              memberId,
+            })),
+          )
+          .onConflictDoNothing();
       }
       return "ok";
     },

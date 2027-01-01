@@ -78,7 +78,7 @@ const en = {
       topics: [
         {
           title: "Individual, joint and shared accounts",
-          body: "The accounts you connect join your active household as individual accounts. In Finances, under Accounts, whoever connected an account can open its menu, choose Mark as joint or shared, say whether it is a joint account (more than one holder at the bank) or a shared one (one holder, others use it), pick who else it belongs to and since when. Edit sharing and Mark as individual account are in the same menu. Everyone in the household sees the accounts, balances and transactions, whatever the label.",
+          body: "The accounts you connect join your active household as individual accounts. In Finances, under Accounts, whoever connected an account can open its menu, choose Mark as joint or shared, say whether it is a joint account (more than one holder at the bank) or a shared one (one holder, others use it), pick who else it belongs to and say since when. Edit sharing and Mark as individual account are in the same menu. Everyone in the household sees the accounts, balances and transactions, whatever the label.",
         },
         {
           title: "Start of calculations",
@@ -371,7 +371,7 @@ const ptBR = {
       topics: [
         {
           title: "Contas individuais, conjuntas e compartilhadas",
-          body: "As contas que você conecta entram na sua casa ativa como conta individual. Em Finanças, na parte Contas, quem conectou a conta pode abrir o menu dela, escolher Marcar como conjunta ou compartilhada, dizer se a conta é conjunta (com mais de um titular no banco) ou compartilhada (de um só titular, mas usada por outras pessoas), marcar de quem mais ela é e desde quando. Alterar compartilhamento e Marcar como conta individual ficam no mesmo menu. Todos na casa veem as contas, os saldos e as transações, independentemente do rótulo.",
+          body: "As contas que você conecta entram na sua casa ativa como conta individual. Em Finanças, na parte Contas, quem conectou a conta pode abrir o menu dela, escolher Marcar como conjunta ou compartilhada, dizer se a conta é conjunta (com mais de um titular no banco) ou compartilhada (de um só titular, mas usada por outras pessoas), marcar de quem mais ela é e dizer desde quando. Alterar compartilhamento e Marcar como conta individual ficam no mesmo menu. Todos na casa veem as contas, os saldos e as transações, independentemente do rótulo.",
         },
         {
           title: "Início dos cálculos",

@@ -1137,6 +1137,7 @@ export async function moveAccount(
       if (takesPlace && fromElsewhere) {
         for (const each of repeated) {
           await household.dropOutdatedReserveMark(tx, input.accountId, each.id);
+          await household.dropOutdatedPeople(tx, input.accountId, each.id);
         }
       }
       // The preferred one's choices are the ones that stay: it goes first when

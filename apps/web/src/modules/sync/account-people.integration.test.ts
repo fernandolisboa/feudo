@@ -314,11 +314,18 @@ describe("account people as the account and its members change", () => {
     await withHome(async ({ db, ana, bia, household, memberOf }) => {
       await connect(db, { [FIRST]: [busy] }, ana, FIRST);
       await share(db, ana, FIRST, [memberOf.bia]);
+      const accountId = await idOf(db, FIRST);
 
       await leave(db, ana, household);
 
       expect(await accountIn(db, FIRST, NAME)).toMatchObject({ householdId: null });
       expect(await accountsOf(db, bia)).toEqual([]);
+      expect((await storedRows(db)).map((row) => row.memberId)).toEqual([memberOf.bia]);
+
+      await joinHousehold(db, ana.id, household);
+      await moveAccount({ accountId, householdId: household }, ana.session, db);
+
+      expect(await counted(db, ana, FIRST)).toEqual({ kind: "joint", people: ["Ana", "Bia"] });
     });
   });
 });
@@ -474,6 +481,45 @@ describe("account people and repeated accounts", () => {
       await deleteConnection(connectionId, bia.session, db);
 
       expect(await counted(db, ana, FIRST)).toEqual({ kind: "joint", people: ["Ana", "Caio"] });
+    });
+  });
+
+  it("keeps a picked member whose own copy is held out, whatever the next save sends", async () => {
+    await withHome(async ({ db, ana, bia, memberOf }) => {
+      const items: Items = { [FIRST]: [busy], [OTHER]: [busy] };
+      await connect(db, items, ana, FIRST);
+      await share(db, ana, FIRST, [memberOf.bia]);
+      await connect(db, items, bia, OTHER);
+
+      // The dialog shows Bia's box disabled, so the form no longer sends her.
+      await share(db, ana, FIRST, []);
+      const { connectionId } = await accountIn(db, OTHER, NAME);
+      await deleteConnection(connectionId, bia.session, db);
+
+      expect(await counted(db, ana, FIRST)).toEqual({ kind: "joint", people: ["Ana", "Bia"] });
+    });
+  });
+
+  it("does not bring back someone unpicked while a returning account was away", async () => {
+    await withHome(async (home) => {
+      const { db, ana, bia, household, memberOf } = home;
+      const beach = await seedHousehold(db, "Beach");
+      await joinHousehold(db, ana.id, beach, "owner");
+      const items = await twoCopies(home);
+      await share(db, ana, FIRST, [memberOf.caio]);
+      const accountId = await idOf(db, FIRST);
+      await moveAccount({ accountId, householdId: beach }, ana.session, db);
+      await share(db, bia, OTHER, [memberOf.duda]);
+      items[OTHER] = [];
+      await syncAll(db, items);
+
+      await moveAccount({ accountId, householdId: household }, ana.session, db);
+
+      expect(await accountIn(db, FIRST, NAME)).toMatchObject({ householdId: household });
+      expect(await counted(db, ana, FIRST)).toEqual({
+        kind: "joint",
+        people: ["Ana", "Bia", "Duda"],
+      });
     });
   });
 
