@@ -3,7 +3,8 @@ import {
   currentAnalysisOutputSchema,
   describeViolations,
   findAnalysisViolations,
-  firstCompleteMonth,
+  averagesBasis,
+  earliestStart,
   firstCountedMonth,
   formatYearMonth,
   localDateOf,
@@ -13,6 +14,7 @@ import {
   type AnalysisInput,
   type AnalysisKind as CoreAnalysisKind,
   type AnalysisOutput,
+  type CalculationStarts,
   type YearMonth,
 } from "@feudo/core";
 
@@ -25,7 +27,7 @@ import {
   type HouseholdScope,
   type HouseholdSession,
 } from "@/modules/households";
-import { getLedgerAnalysisFacts } from "@/modules/ledger";
+import { getLedgerAnalysisFacts, readCalculationStarts } from "@/modules/ledger";
 import { createNotifierFromEnv, type Notifier } from "@/modules/notifications";
 import { getReserveAnalysisFacts } from "@/modules/reserve";
 import { listAccountOwners } from "@/modules/sync";
@@ -171,7 +173,7 @@ export async function clientForHousehold(
 export type HouseholdClock = {
   localDay: string;
   analysedMonth: YearMonth;
-  analysisStart: string | null;
+  starts: CalculationStarts;
 };
 
 export async function householdClock(
@@ -179,23 +181,27 @@ export async function householdClock(
   scope: HouseholdScope,
   now: Date,
 ): Promise<HouseholdClock> {
-  const settings = await getHouseholdSettings(scope, db);
+  const [settings, starts] = await Promise.all([
+    getHouseholdSettings(scope, db),
+    readCalculationStarts(db, scope),
+  ]);
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
   return {
-    analysisStart: settings?.analysisStart ?? null,
+    starts,
     localDay: localDateOf(now, timeZone),
     analysedMonth: shiftYearMonth(yearMonthOf(now, timeZone), -1),
   };
 }
 
-function endsBeforeStart({ analysedMonth, analysisStart }: HouseholdClock): boolean {
-  return analysisStart !== null && analysedMonth < firstCountedMonth(analysisStart);
+function endsBeforeStart({ analysedMonth, starts }: HouseholdClock): boolean {
+  const earliest = earliestStart(starts);
+  return earliest !== null && analysedMonth < firstCountedMonth(earliest);
 }
 
 // A bank is only chosen on at least one complete month: without one the model
 // gets no options and has to answer bankChoice null.
-export function hasCompleteMonth({ analysedMonth, analysisStart }: HouseholdClock): boolean {
-  return analysisStart === null || analysedMonth >= firstCompleteMonth(analysisStart);
+export function hasCompleteMonth({ analysedMonth, starts }: HouseholdClock): boolean {
+  return averagesBasis(starts, shiftYearMonth(analysedMonth, 1)) !== null;
 }
 
 export type AnalysisInputOutcome =

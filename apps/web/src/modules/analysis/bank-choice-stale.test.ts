@@ -124,6 +124,12 @@ describe("bankChoiceStaleReasons on the calculation start", () => {
     expect(bankChoiceStaleReasons(then, current("2026-04-15"))).toEqual([]);
   });
 
+  it("keeps a reading of today's averages current while starts differ", () => {
+    const then = withStart("as médias contam a partir de 10/10/2026");
+
+    expect(bankChoiceStaleReasons(then, current("2026-10-10"))).toEqual([]);
+  });
+
   it("does not report a reading from before analyst-v3", () => {
     const old = reading([{ key: "banks.weights", label: "Pesos", value: "Tarifas alto" }]);
 

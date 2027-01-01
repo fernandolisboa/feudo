@@ -10,6 +10,7 @@ import {
   user as authUser,
 } from "@/modules/auth/schema";
 import type { HouseholdSession } from "@/modules/households";
+import { memberAnalysisStart } from "@/modules/households/schema";
 import {
   categorizationRule,
   householdSubcategory,
@@ -194,11 +195,20 @@ describe("buildExportDocument (integration)", () => {
       await db
         .insert(bankAccountPerson)
         .values({ accountId: anaAccountId, householdId: householdA, memberId });
+      const [anaInCasaA] = await db
+        .select({ id: member.id })
+        .from(member)
+        .where(and(eq(member.userId, ana.id), eq(member.organizationId, householdA)));
+      await db.insert(memberAnalysisStart).values([
+        { householdId: householdA, memberId: anaInCasaA?.id ?? "", analysisStart: "2026-04-01" },
+        { householdId: householdA, memberId, analysisStart: "2026-05-01" },
+      ]);
 
       const document = await buildExportDocument(sessionInHousehold(ana, householdA), NOW);
 
       expect(document.user.email).toBe(ana.session.email);
       expect(document.households.map((h) => h.householdId)).toEqual([householdA]);
+      expect(document.households.map((h) => h.ownAnalysisStart)).toEqual(["2026-04-01"]);
       expect(document.households.some((h) => h.householdId === householdB)).toBe(false);
 
       expect(document.bankConnections).toHaveLength(1);

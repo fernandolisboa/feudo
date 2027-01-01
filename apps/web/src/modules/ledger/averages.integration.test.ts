@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseYearMonth } from "@feudo/core";
 
 import { householdScope } from "@/modules/households";
+import { householdSettings } from "@/modules/households/schema";
 import {
   seedAccount,
   seedSyncedConnection,
@@ -14,7 +15,7 @@ import { transactionIdFor } from "./test/transaction-id-for";
 import { createTransactionLinkRepository } from "./transaction-link-repository";
 
 const NOW = new Date("2026-12-10T12:00:00.000Z");
-const CLOCK = { now: NOW, timeZone: "America/Sao_Paulo", analysisStart: null };
+const CLOCK = { now: NOW, timeZone: "America/Sao_Paulo" };
 
 const ACCOUNTS = [
   seedAccount({ providerAccountId: "card", type: "credit_card", name: "Cartão" }),
@@ -49,18 +50,25 @@ describe("getHouseholdAverages (integration)", () => {
       ).toEqual({
         averageCentavos: 200_00,
         monthsUsed: [parseYearMonth("2026-10"), parseYearMonth("2026-11")],
+        previousGroup: false,
       });
-      expect(
-        (
-          await getHouseholdAverages(db, householdScope(userA.session), {
-            ...CLOCK,
-            analysisStart: "2026-10-04",
-          })
-        ).cardSpend,
-      ).toEqual({ averageCentavos: 100_00, monthsUsed: [parseYearMonth("2026-11")] });
       expect(await getHouseholdAverages(db, householdScope(userB.session), CLOCK)).toEqual({
         income: null,
         cardSpend: null,
+        hasCompleteMonth: true,
+      });
+      await db.insert(householdSettings).values({
+        householdId: userA.session.householdId,
+        timeZone: "America/Sao_Paulo",
+        reserveMultiple: 6,
+        analysisStart: "2026-10-04",
+      });
+      expect(
+        (await getHouseholdAverages(db, householdScope(userA.session), CLOCK)).cardSpend,
+      ).toEqual({
+        averageCentavos: 100_00,
+        monthsUsed: [parseYearMonth("2026-11")],
+        previousGroup: false,
       });
     });
   });
@@ -110,6 +118,7 @@ describe("getHouseholdAverages (integration)", () => {
       expect((await getHouseholdAverages(db, household, CLOCK)).cardSpend).toEqual({
         averageCentavos: 200_00,
         monthsUsed: [parseYearMonth("2026-10"), parseYearMonth("2026-11")],
+        previousGroup: false,
       });
     });
   });
@@ -139,6 +148,7 @@ describe("getHouseholdAverages (integration)", () => {
         {
           averageCentavos: 400_00,
           monthsUsed: [parseYearMonth("2026-10"), parseYearMonth("2026-11")],
+          previousGroup: false,
         },
       );
       expect(

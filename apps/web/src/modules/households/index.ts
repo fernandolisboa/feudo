@@ -38,7 +38,11 @@ export { getHouseholdMembershipsForExport } from "./export";
 export type { HouseholdRole } from "./membership";
 export { canManageHouseholdSettings, getViewerRole } from "./membership";
 export type { HouseholdSettings } from "./repository";
-export { getHouseholdSettings, updateReserveMultiple } from "./repository";
+export {
+  getHouseholdSettings,
+  listMemberAnalysisStarts,
+  updateReserveMultiple,
+} from "./repository";
 export type { HouseholdSession } from "./require-household-session";
 export type { HouseholdSummary } from "./service";
 export { listHouseholds } from "./service";

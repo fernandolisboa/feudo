@@ -34,6 +34,7 @@ import {
   costPerYearLabel,
   loadHouseholdFigures,
   packageLabel,
+  markPreviousGroup,
   waiverViews,
   type HouseholdFigures,
   type WaiverView,
@@ -205,7 +206,7 @@ function pricingView(
   return {
     cardName: pricing.card.name,
     annualFeeLabel: annualFeeLabel(pricing),
-    costLabel: cost === null ? null : costPerYearLabel(cost),
+    costLabel: cost === null ? null : markPreviousGroup(costPerYearLabel(cost), figures.cardSpend),
     waivers: waiverViews(institutionId, pricing, figures),
     packageLabel: packageLabel(pricing),
     notes: [pricing.card.notePtBr, pricing.basicPackageNotePtBr].filter(
@@ -295,20 +296,11 @@ async function buildBankDetailPageProps(
   const reference = referenceProfileOf(institutionId);
   if (institution === undefined || reference === undefined) return null;
 
-  const {
-    today,
-    timeZone,
-    analysisStart,
-    stored,
-    overrides,
-    accountTypeOverrides,
-    profiles,
-    comparison,
-  } = await loadHouseholdBankComparison(scope, options.now);
+  const { today, timeZone, stored, overrides, accountTypeOverrides, profiles, comparison } =
+    await loadHouseholdBankComparison(scope, options.now);
   const figures = await loadHouseholdFigures(getDb(), scope, {
     now: options.now,
     timeZone,
-    analysisStart,
   });
   const score = comparison.reviewed.find((entry) => entry.institutionId === institutionId);
   const weights = new Map(weightViews(stored.levels).map((view) => [view.criterion, view]));

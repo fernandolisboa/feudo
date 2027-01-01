@@ -28,7 +28,7 @@ import {
   type HouseholdMember,
   type PendingInvitation,
 } from "./membership";
-import { getHouseholdSettings } from "./repository";
+import { getHouseholdSettings, listMemberAnalysisStarts } from "./repository";
 import type { HouseholdSession } from "./require-household-session";
 import { householdScope } from "./scope";
 import { DEFAULT_TIME_ZONE } from "./validation";
@@ -42,6 +42,8 @@ export type PeoplePageProps = {
   householdId: string;
   householdName: string;
   restorableUntil: string;
+  ownStarts: Record<string, string>;
+  todayIso: string;
 };
 
 export type AnalysisStartProps = {
@@ -49,6 +51,7 @@ export type AnalysisStartProps = {
   analysisStart: string | null;
   todayIso: string;
   canManage: boolean;
+  hasOwnStarts: boolean;
 };
 
 export type HouseholdDeletionProps = {
@@ -72,6 +75,7 @@ export async function getPeoplePageProps(session: HouseholdSession): Promise<Peo
   const invitations = canManage ? await listPendingInvitations(session, db) : [];
   const settings = await getHouseholdSettings(householdScope(session), db);
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
+  const ownStarts = await listMemberAnalysisStarts(householdScope(session), db);
 
   return {
     members,
@@ -82,6 +86,8 @@ export async function getPeoplePageProps(session: HouseholdSession): Promise<Peo
     householdId: session.householdId,
     householdName: await householdName(db, session.householdId),
     restorableUntil: restorableUntil(timeZone),
+    ownStarts: Object.fromEntries(ownStarts.map((row) => [row.memberId, row.analysisStart])),
+    todayIso: localDateOf(new Date(), timeZone),
   };
 }
 
@@ -90,8 +96,10 @@ export async function getAnalysisStartProps(
 ): Promise<AnalysisStartProps> {
   const db = getDb();
   const settings = await getHouseholdSettings(householdScope(session), db);
+  const ownStarts = await listMemberAnalysisStarts(householdScope(session), db);
   return {
     householdId: session.householdId,
+    hasOwnStarts: ownStarts.length > 0,
     analysisStart: settings?.analysisStart ?? null,
     todayIso: localDateOf(new Date(), settings?.timeZone ?? DEFAULT_TIME_ZONE),
     canManage: canManageHouseholdSettings(await getViewerRole(session, db)),

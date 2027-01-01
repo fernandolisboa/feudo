@@ -12,7 +12,9 @@ function props(overrides: Partial<OverviewPageProps> = {}): OverviewPageProps {
     latestMonth: "2026-10",
     earliestMonth: null,
     analysisStart: null,
-    partialStartLabel: null,
+    analysisStartScope: "everyone",
+    averageDatedApart: false,
+    startNotice: null,
     hasAccounts: true,
     inProgress: false,
     incomeCentavos: 1_240_000,
@@ -168,5 +170,18 @@ describe("overviewAnalysisFacts", () => {
     expect(valueOf({ analysisStart: "2026-05-10" })).toBe(
       "os números contam a partir de 10/05/2026",
     );
+  });
+
+  it("leaves out an average counted from another date than the one stated", () => {
+    const keys = overviewAnalysisFacts(
+      props({
+        analysisStart: "2026-10-10",
+        analysisStartScope: "averages",
+        averageDatedApart: true,
+      }),
+    ).map((fact) => fact.key);
+
+    expect(keys).toContain("ledger.analysis_start");
+    expect(keys).not.toContain("ledger.average_fixed_cost");
   });
 });

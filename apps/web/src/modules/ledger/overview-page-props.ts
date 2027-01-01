@@ -1,8 +1,12 @@
 import {
   buildLedgerDashboard,
-  firstCompleteMonth,
+  earliestStart,
   partialStartMonth,
   firstCountedMonth,
+  reportedStart,
+  type ReportedStart,
+  sharedStart,
+  startsInMonth,
   formatBasisPointsPercent,
   formatCompactReais,
   formatMoney,
@@ -17,6 +21,7 @@ import {
   yearMonthDayRange,
   yearMonthOf,
   type AverageFixedCost,
+  type AveragesBasis,
   type CategorySpending,
   type MonthlyPoint,
   type MonthTotals,
@@ -32,6 +37,7 @@ import type { HouseholdScope, HouseholdSession } from "@/modules/households";
 import { DEFAULT_TIME_ZONE, getHouseholdSettings, householdScope } from "@/modules/households";
 import type { StatTileView } from "@/ui/stat-tile";
 
+import { readCalculationStarts, type HouseholdStarts } from "./calculation-starts";
 import { readHouseholdDashboardLines, toDashboardLines } from "./dashboard-lines";
 import { createHouseholdLedgerRepository } from "./repository";
 import { t } from "./strings";
@@ -68,8 +74,12 @@ export type OverviewPageProps = {
   nextMonth: YearMonth | null;
   latestMonth: YearMonth;
   earliestMonth: YearMonth | null;
+  // The one date quoted to the analyst, and what it is the start of.
   analysisStart: string | null;
-  partialStartLabel: string | null;
+  analysisStartScope: ReportedStart["scope"];
+  // The average fixed cost of this month counts from another date than that one.
+  averageDatedApart: boolean;
+  startNotice: string | null;
   hasAccounts: boolean;
   inProgress: boolean;
   incomeCentavos: number;
@@ -88,12 +98,11 @@ export type OverviewPageProps = {
   series: MonthlyBarPointView[];
 };
 
-function joinMonthLabels(months: readonly YearMonth[]): string {
-  const labels = months.map(formatYearMonth);
-  if (labels.length <= 1) {
-    return labels[0] ?? "";
+function joinWithAnd(items: readonly string[]): string {
+  if (items.length <= 1) {
+    return items[0] ?? "";
   }
-  return `${labels.slice(0, -1).join(", ")} e ${labels[labels.length - 1] ?? ""}`;
+  return `${items.slice(0, -1).join(", ")} e ${items[items.length - 1] ?? ""}`;
 }
 
 function incomeTile(totals: MonthTotals): StatTileView {
@@ -135,8 +144,9 @@ function savingsRateTile(basisPoints: number | null): StatTileView {
 
 function averageFixedCostTile(
   average: AverageFixedCost | null,
-  awaitingFullMonth: boolean,
+  basis: AveragesBasis | null,
 ): StatTileView {
+  const awaitingFullMonth = basis === null;
   if (average === null) {
     return {
       label: t.overview.tiles.averageFixedCost,
@@ -154,14 +164,20 @@ function averageFixedCostTile(
     ? interpolate(
         t.overview.tiles.averageFixedCostEstimate,
         "{months}",
-        joinMonthLabels(average.monthsUsed),
+        joinWithAnd(average.monthsUsed.map(formatYearMonth)),
       )
     : interpolate(
         t.overview.tiles.averageFixedCostAverage,
         "{count}",
         String(average.monthsUsed.length),
       );
-  return { label: t.overview.tiles.averageFixedCost, value, meta };
+  return {
+    label: t.overview.tiles.averageFixedCost,
+    value,
+    meta: basis?.previousGroup
+      ? interpolate(t.overview.tiles.averageFixedCostPreviousGroup, "{meta}", meta)
+      : meta,
+  };
 }
 
 function categoryBars(spendingByCategory: readonly CategorySpending[]): CategoryBarView[] {
@@ -216,15 +232,28 @@ function clampMonth(month: YearMonth, earliest: YearMonth | null, latest: YearMo
   return notBefore > latest ? latest : notBefore;
 }
 
-function partialStartLabel(month: YearMonth, analysisStart: string | null): string | null {
-  if (analysisStart === null || month !== partialStartMonth(analysisStart)) return null;
-  return formatIsoDate(analysisStart);
+// With one start for everyone, only a month counted from its middle says so.
+// With different ones, the month a person starts in names them and the day.
+function startNotice(month: YearMonth, starts: HouseholdStarts): string | null {
+  const shared = sharedStart(starts);
+  if (!shared.differ) {
+    if (shared.start === null || month !== partialStartMonth(shared.start)) return null;
+    return interpolate(t.overview.partialStart, "{date}", formatIsoDate(shared.start));
+  }
+  const sentences = startsInMonth(starts, month).map(({ start, userIds }) => {
+    const names = userIds
+      .map((userId) => starts.names.get(userId) ?? "")
+      .sort((a, b) => a.localeCompare(b, "pt-BR"));
+    const copy = names.length === 1 ? t.overview.personStarts : t.overview.peopleStart;
+    return interpolateAll(copy, { names: joinWithAnd(names), date: formatIsoDate(start) });
+  });
+  return sentences.length === 0 ? null : `${sentences.join(" · ")}.`;
 }
 
 // Everything / renders above the accounts table, so the page stays a
 // composition of this slice's components (ADR-0011). The month defaults to
 // today's in the household's time zone and never moves past it, nor before
-// the analysis start's month, even from a crafted URL. Reads once, through readHouseholdDashboardLines — the same
+// the earliest start's month, even from a crafted URL. Reads once, through readHouseholdDashboardLines — the same
 // entry point the Reserva page and the reserve month-close job call, so the
 // three can never disagree over dashboardMonthRange's window (the current
 // month plus the six months behind it) — then hands the lines to
@@ -252,25 +281,23 @@ export async function buildOverviewPageProps(
   const repository = createHouseholdLedgerRepository(scope);
   const params = overviewSearchParamsSchema.parse(searchParams);
 
-  const [settings, accounts] = await Promise.all([
+  const [settings, accounts, starts] = await Promise.all([
     getHouseholdSettings(scope, db),
     repository.listAccounts(db),
+    readCalculationStarts(db, scope),
   ]);
   const timeZone = settings?.timeZone ?? DEFAULT_TIME_ZONE;
   const currentMonth = yearMonthOf(now, timeZone);
-  const analysisStart = settings?.analysisStart ?? null;
-  const earliestMonth = analysisStart === null ? null : firstCountedMonth(analysisStart);
+  const earliest = earliestStart(starts);
+  const earliestMonth = earliest === null ? null : firstCountedMonth(earliest);
   const month = clampMonth(params.mes ?? currentMonth, earliestMonth, currentMonth);
 
-  const { kinds, rows } = await readHouseholdDashboardLines(db, scope, month, {
-    timeZone,
-    analysisStart,
-  });
+  const { kinds, rows } = await readHouseholdDashboardLines(db, scope, month, { timeZone });
   const { posted, scheduled } = splitScheduled(rows, localDateOf(now, timeZone));
   const dashboard = buildLedgerDashboard({
     month,
     lines: toDashboardLines(posted, kinds),
-    analysisStart,
+    starts,
   });
 
   const monthDays = yearMonthDayRange(month);
@@ -290,6 +317,8 @@ export async function buildOverviewPageProps(
     })),
   );
 
+  const reported = reportedStart(starts, currentMonth);
+
   return {
     month,
     monthLabel: formatYearMonth(month),
@@ -298,8 +327,11 @@ export async function buildOverviewPageProps(
     nextMonth: month < currentMonth ? shiftYearMonth(month, 1) : null,
     latestMonth: currentMonth,
     earliestMonth,
-    analysisStart,
-    partialStartLabel: partialStartLabel(month, analysisStart),
+    analysisStart: reported.start,
+    analysisStartScope: reported.scope,
+    averageDatedApart:
+      dashboard.averagesBasis !== null && dashboard.averagesBasis.start !== reported.start,
+    startNotice: startNotice(month, starts),
     hasAccounts: accounts.length > 0,
     inProgress: month === currentMonth,
     incomeCentavos: dashboard.totals.incomeCentavos,
@@ -323,10 +355,7 @@ export async function buildOverviewPageProps(
       income: incomeTile(dashboard.totals),
       spending: spendingTile(dashboard.totals),
       savingsRate: savingsRateTile(dashboard.savingsRateBasisPoints),
-      averageFixedCost: averageFixedCostTile(
-        dashboard.averageFixedCost,
-        analysisStart !== null && firstCompleteMonth(analysisStart) >= month,
-      ),
+      averageFixedCost: averageFixedCostTile(dashboard.averageFixedCost, dashboard.averagesBasis),
     },
     categorySpending: categoryBars(dashboard.spendingByCategory),
     series: seriesPoints(dashboard.series),

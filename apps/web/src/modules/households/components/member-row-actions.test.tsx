@@ -6,12 +6,14 @@ const updateMemberRoleActionMock = vi.hoisted(() => vi.fn());
 const leaveHouseholdActionMock = vi.hoisted(() => vi.fn());
 const removeMemberActionMock = vi.hoisted(() => vi.fn());
 const transferOwnershipActionMock = vi.hoisted(() => vi.fn());
+const updateMemberAnalysisStartActionMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../actions", () => ({
   updateMemberRoleAction: updateMemberRoleActionMock,
   leaveHouseholdAction: leaveHouseholdActionMock,
   removeMemberAction: removeMemberActionMock,
   transferOwnershipAction: transferOwnershipActionMock,
+  updateMemberAnalysisStartAction: updateMemberAnalysisStartActionMock,
 }));
 
 import { MemberRowActions } from "./member-row-actions";
@@ -24,6 +26,7 @@ afterEach(() => {
   leaveHouseholdActionMock.mockReset();
   removeMemberActionMock.mockReset();
   transferOwnershipActionMock.mockReset();
+  updateMemberAnalysisStartActionMock.mockReset();
 });
 
 const household = { id: "h-1", name: "Casa $& Azul", restorableUntil: "10/10/2026" };
@@ -46,6 +49,8 @@ describe("MemberRowActions", () => {
         viewerRole="owner"
         isLastMember={true}
         household={household}
+        ownStart={null}
+        todayIso="2026-05-01"
       />,
     );
 
@@ -67,7 +72,7 @@ describe("MemberRowActions", () => {
     });
   });
 
-  it("hides every action for the owner when another member is still present", () => {
+  it("offers the owner only the calculation start on their own row while others remain", async () => {
     render(
       <MemberRowActions
         member={soleOwner}
@@ -75,6 +80,27 @@ describe("MemberRowActions", () => {
         viewerRole="owner"
         isLastMember={false}
         household={household}
+        ownStart={null}
+        todayIso="2026-05-01"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: t.casa.table.actions }));
+
+    await screen.findByRole("menuitem", { name: t.casa.rowActions.setStart });
+    expect(screen.getAllByRole("menuitem")).toHaveLength(1);
+  });
+
+  it("gives a member no action on another person's row", () => {
+    render(
+      <MemberRowActions
+        member={soleOwner}
+        currentUserId="user-2"
+        viewerRole="member"
+        isLastMember={false}
+        household={household}
+        ownStart="2026-03-10"
+        todayIso="2026-05-01"
       />,
     );
 
@@ -96,6 +122,8 @@ describe("MemberRowActions", () => {
         viewerRole="owner"
         isLastMember={false}
         household={household}
+        ownStart={null}
+        todayIso="2026-05-01"
       />,
     );
 
@@ -162,6 +190,8 @@ function renderRow(member: HouseholdMember) {
       viewerRole="owner"
       isLastMember={member.userId === "user-1"}
       household={household}
+      ownStart={null}
+      todayIso="2026-05-01"
     />,
   );
 }
@@ -268,5 +298,104 @@ describe("MemberRowActions household on screen", () => {
       memberId: other.id,
       role: "admin",
     });
+  });
+});
+
+describe("MemberRowActions calculation start", () => {
+  function renderWith(ownStart: string | null) {
+    render(
+      <MemberRowActions
+        member={other}
+        currentUserId="user-1"
+        viewerRole="admin"
+        isLastMember={false}
+        household={household}
+        ownStart={ownStart}
+        todayIso="2026-05-01"
+      />,
+    );
+  }
+
+  it("sends the chosen date and closes", async () => {
+    updateMemberAnalysisStartActionMock.mockResolvedValue({ status: "success", message: "ok" });
+    renderWith(null);
+    await openFromMenu(t.casa.rowActions.setStart);
+
+    const input = screen.getByLabelText<HTMLInputElement>(t.casa.analysisStart.label);
+    expect(input.value).toBe("");
+    expect(input.max).toBe("2026-05-01");
+    expect(input.required).toBe(true);
+    fireEvent.change(input, { target: { value: "2026-03-10" } });
+    fireEvent.click(screen.getByRole("button", { name: t.casa.analysisStart.save }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(sentForm(updateMemberAnalysisStartActionMock)).toEqual({
+      householdId: household.id,
+      memberId: other.id,
+      intent: "set",
+      analysisStart: "2026-03-10",
+    });
+  });
+
+  it("keeps the dialog and the chosen date when the action refuses", async () => {
+    updateMemberAnalysisStartActionMock.mockResolvedValue(failed);
+    renderWith("2026-03-10");
+    await openFromMenu(t.casa.rowActions.setStart);
+
+    fireEvent.click(screen.getByRole("button", { name: t.casa.analysisStart.save }));
+
+    await screen.findByText("Não deu.");
+    expect(screen.getByLabelText<HTMLInputElement>(t.casa.analysisStart.label).value).toBe(
+      "2026-03-10",
+    );
+  });
+
+  it("goes back to the household's date only for someone with their own, showing a failure", async () => {
+    updateMemberAnalysisStartActionMock.mockResolvedValue(failed);
+    renderWith("2026-03-10");
+    fireEvent.click(screen.getByRole("button", { name: t.casa.table.actions }));
+
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: t.casa.rowActions.followHousehold }),
+    );
+
+    await screen.findByText("Não deu.");
+    expect(sentForm(updateMemberAnalysisStartActionMock)).toEqual({
+      householdId: household.id,
+      memberId: other.id,
+      intent: "clear",
+    });
+  });
+
+  it("keeps focus on the row's menu button while the way back runs", async () => {
+    updateMemberAnalysisStartActionMock.mockReturnValue(new Promise(() => undefined));
+    renderWith("2026-03-10");
+    const trigger = screen.getByRole("button", { name: t.casa.table.actions });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: t.casa.rowActions.followHousehold }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+    await waitFor(() => {
+      expect(trigger.getAttribute("aria-disabled")).toBe("true");
+    });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(trigger);
+    });
+  });
+
+  it("offers no way back to someone who already follows the household", async () => {
+    renderWith(null);
+    fireEvent.click(screen.getByRole("button", { name: t.casa.table.actions }));
+    await screen.findByRole("menuitem", { name: t.casa.rowActions.setStart });
+
+    expect(screen.queryByRole("menuitem", { name: t.casa.rowActions.followHousehold })).toBeNull();
   });
 });

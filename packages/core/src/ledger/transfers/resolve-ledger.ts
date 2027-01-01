@@ -1,3 +1,4 @@
+import { accountStart, type CalculationStarts } from "../calculation-starts";
 import {
   categorize,
   orderRules,
@@ -7,7 +8,12 @@ import {
 } from "../categories/categorize";
 import { kindOf, type KindContext } from "../categories/kinds";
 import type { Kind, ProductSubcategoryId, SubcategoryRef } from "../categories/taxonomy";
-import { pairInternalTransfers, type PairableTransaction } from "./pairing";
+import {
+  legsHeldBackByStarts,
+  pairInternalTransfers,
+  type PairableTransaction,
+  type PairingStarts,
+} from "./pairing";
 import type { TransactionLink, TransactionLinkKind } from "./links";
 
 export type LedgerAccountType = "checking" | "savings" | "credit_card" | "investment";
@@ -25,6 +31,7 @@ export type LedgerContext = {
   kinds: KindContext;
   holderDocumentHashes: ReadonlySet<string>;
   links: readonly TransactionLink[];
+  starts: CalculationStarts;
 };
 
 export type InternalTransfer =
@@ -98,6 +105,14 @@ function needsConfirmationToPair(
   return kind !== null && kind !== "transfer";
 }
 
+function isAssumedTransfer(base: Categorization | null, kinds: KindContext): boolean {
+  return (
+    base !== null &&
+    (base.source === "default" || base.source === "provider") &&
+    kindOf(base.subcategory, kinds) === "transfer"
+  );
+}
+
 function internalTransferSubcategoryId(
   ownAccountType: LedgerAccountType,
   counterpartAccountType: LedgerAccountType | null,
@@ -132,6 +147,7 @@ function resolveTransaction(
   pairById: ReadonlyMap<string, PairInfo>,
   accountTypeById: ReadonlyMap<string, LedgerAccountType>,
   linkById: ReadonlyMap<string, TransactionLinkRef>,
+  heldBackIds: ReadonlySet<string>,
 ): ResolvedTransaction {
   const link = linkById.get(transaction.id) ?? null;
 
@@ -206,6 +222,18 @@ function resolveTransaction(
     };
   }
 
+  // The other side does not count yet, so what only a description or the bank
+  // called a transfer is, for this side, money that left or arrived.
+  if (heldBackIds.has(transaction.id) && isAssumedTransfer(base, context.kinds)) {
+    return {
+      id: transaction.id,
+      categorization: null,
+      kind: null,
+      internalTransfer: null,
+      link,
+    };
+  }
+
   return {
     id: transaction.id,
     categorization: base,
@@ -248,7 +276,27 @@ export function resolveLedger(
       )
       .map((transaction) => transaction.id),
   );
-  const pairs = pairInternalTransfers(pairablePool, context.holderDocumentHashes, confirmedOnlyIds);
+  const starts: PairingStarts = {
+    startOf: (accountId) => accountStart(context.starts, accountId),
+    markedIds: new Set(
+      pairablePool
+        .filter((transaction) => transaction.transferMark === true)
+        .map((transaction) => transaction.id),
+    ),
+  };
+  const pairs = pairInternalTransfers(
+    pairablePool,
+    context.holderDocumentHashes,
+    confirmedOnlyIds,
+    starts,
+  );
+  const heldBackIds = legsHeldBackByStarts(
+    pairablePool,
+    context.holderDocumentHashes,
+    confirmedOnlyIds,
+    starts,
+    pairs,
+  );
 
   const pairById = new Map<string, PairInfo>();
   for (const pair of pairs) {
@@ -264,6 +312,7 @@ export function resolveLedger(
       pairById,
       accountTypeById,
       linkById,
+      heldBackIds,
     ),
   );
 }

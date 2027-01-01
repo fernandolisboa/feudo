@@ -480,7 +480,6 @@ export async function getBanksPageProps(
   const figures = await loadHouseholdFigures(db, scope, {
     now,
     timeZone: loaded.timeZone,
-    analysisStart: loaded.analysisStart,
   });
   await recordFinancialDataAccess(session, "banks");
   const {
@@ -585,7 +584,6 @@ function overridesNotice(
 export type HouseholdBankComparison = {
   today: string;
   timeZone: string;
-  analysisStart: string | null;
   stored: HouseholdComparisonSettings;
   institutions: HouseholdInstitutions;
   overrides: StoredOverride[];
@@ -627,7 +625,6 @@ export async function loadHouseholdBankComparison(
   return {
     today: localDateOf(now, timeZone),
     timeZone,
-    analysisStart: settings?.analysisStart ?? null,
     stored,
     institutions,
     overrides,

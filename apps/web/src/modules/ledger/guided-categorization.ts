@@ -54,6 +54,7 @@ export type GuidedItemView = {
 export type GuidedCategorizationProps = {
   householdId: string;
   sinceLabel: string;
+  startsDiffer: boolean;
   hasAccounts: boolean;
   items: GuidedItemView[];
   categoryGroups: SubcategoryOptionGroup[];
@@ -142,11 +143,12 @@ export async function getGuidedCategorizationProps(
   now: Date = new Date(),
   options: GuidedCategorizationOptions = NO_AI_SUGGESTIONS,
 ): Promise<GuidedCategorizationProps> {
-  const [{ sinceLabel, kinds, rows, history }, hasAccounts, deferredIds] = await Promise.all([
+  const [window, hasAccounts, deferredIds] = await Promise.all([
     readCategorizationWindow(session, now),
     householdHasAccounts(getDb(), householdScope(session)),
     createCategorizationRepository(householdScope(session)).listDeferredTransactionIds(getDb()),
   ]);
+  const { sinceLabel, startsDiffer, kinds, rows, history } = window;
   const taxonomy = buildTaxonomyView(kinds);
   const rowById = new Map(rows.map((row) => [row.id, row]));
 
@@ -172,6 +174,7 @@ export async function getGuidedCategorizationProps(
   const props: GuidedCategorizationProps = {
     householdId: session.householdId,
     sinceLabel,
+    startsDiffer,
     hasAccounts,
     aiPendingCount: aiPendingGroups.reduce((sum, group) => sum + group.transactionIds.length, 0),
     items: queue.flatMap((item): GuidedItemView[] => {

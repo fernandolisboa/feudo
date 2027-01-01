@@ -22,7 +22,7 @@ export const metadata = pageMetadata("people");
 async function PeopleContent({ session }: { session: HouseholdSession }) {
   const people = await getPeoplePageProps(session);
   const { members, viewerRole, canManage, invitations, timeZone } = people;
-  const { householdId, householdName, restorableUntil } = people;
+  const { householdId, householdName, restorableUntil, ownStarts, todayIso } = people;
 
   return (
     <>
@@ -41,6 +41,8 @@ async function PeopleContent({ session }: { session: HouseholdSession }) {
           viewerRole={viewerRole}
           timeZone={timeZone}
           household={{ id: householdId, name: householdName, restorableUntil }}
+          ownStarts={ownStarts}
+          todayIso={todayIso}
         />
       </section>
       {canManage ? (

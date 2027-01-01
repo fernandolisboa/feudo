@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { calculationStarts, type CalculationStarts } from "@feudo/core";
 
 const mocks = vi.hoisted(() => ({
   record: vi.fn(),
@@ -26,8 +27,8 @@ vi.mock("@/modules/sync", () => ({ listMembersWithoutAccounts: mocks.members }))
 vi.mock("./service", () => ({
   isAnalysisEnabled: mocks.enabled,
   householdClock: mocks.clock,
-  hasCompleteMonth: ({ analysisStart }: { analysisStart: string | null }) =>
-    analysisStart === null || analysisStart < "2026-09-01",
+  hasCompleteMonth: ({ starts }: { starts: CalculationStarts }) =>
+    starts.householdStart === null || starts.householdStart < "2026-09-01",
   ON_DEMAND_ANALYSES_PER_DAY: 3,
   RUNNING_STALE_MS: 600_000,
 }));
@@ -38,6 +39,8 @@ vi.mock("./repository", () => ({
     hasRunningSince: () => Promise.resolve(false),
   }),
 }));
+
+import { householdStarts } from "@/modules/ledger/test/household-starts";
 
 import { getBankChoicePageProps, getBankChoicePendingProps } from "./bank-choice-props";
 import { t } from "./strings";
@@ -86,9 +89,11 @@ beforeEach(() => {
   mocks.context.mockReset().mockResolvedValue(context());
   mocks.enabled.mockReset().mockResolvedValue(true);
   mocks.latest.mockReset().mockResolvedValue(null);
-  mocks.clock
-    .mockReset()
-    .mockResolvedValue({ localDay: "2026-10-13", analysedMonth: "2026-09", analysisStart: null });
+  mocks.clock.mockReset().mockResolvedValue({
+    localDay: "2026-10-13",
+    analysedMonth: "2026-09",
+    starts: householdStarts(),
+  });
 });
 
 const state = async () => (await getBankChoicePageProps(SESSION, NOW)).state;
@@ -128,7 +133,7 @@ describe("getBankChoicePageProps states, in order", () => {
     mocks.clock.mockResolvedValue({
       localDay: "2026-10-13",
       analysedMonth: "2026-09",
-      analysisStart: "2026-09-10",
+      starts: householdStarts("2026-09-10"),
     });
 
     expect(await state()).toEqual({
@@ -189,7 +194,7 @@ describe("getBankChoicePageProps states, in order", () => {
     mocks.clock.mockResolvedValue({
       localDay: "2026-11-02",
       analysedMonth: "2026-10",
-      analysisStart: null,
+      starts: householdStarts(),
     });
 
     expect(await state()).toMatchObject({ status: "ready", stale: [t.choice.stale.month] });
@@ -212,7 +217,44 @@ describe("getBankChoicePageProps states, in order", () => {
     mocks.clock.mockResolvedValue({
       localDay: "2026-10-13",
       analysedMonth: "2026-09",
-      analysisStart,
+      starts: householdStarts(analysisStart),
+    });
+
+    expect(await state()).toMatchObject({ status: "ready", stale });
+  });
+
+  it.each([
+    ["has no complete month yet", "2026-09-10", []],
+    ["now sets the averages", "2026-08-10", [t.choice.stale.analysisStart]],
+  ])("compares with the averages' date when a newcomer %s", async (_, ownStart, stale) => {
+    const start = {
+      key: "ledger.analysis_start",
+      label: "Início",
+      value: "as médias contam a partir de 01/03/2026",
+    };
+    const facts = [
+      ...FIXTURE_CHOICE_INPUT.facts,
+      { key: "profile.checking", label: "Conta corrente", value: "R$ 1,00" },
+    ];
+    mocks.latest.mockResolvedValue({
+      ...storedRow(),
+      input: { ...FIXTURE_CHOICE_INPUT, facts: [...facts, start] },
+    });
+    mocks.context.mockResolvedValue(context({ facts }));
+    mocks.clock.mockResolvedValue({
+      localDay: "2026-10-13",
+      analysedMonth: "2026-09",
+      starts: {
+        ...calculationStarts({
+          householdStart: "2026-03-01",
+          ownStarts: new Map([["caio", ownStart]]),
+          accounts: [
+            { id: "ana-checking", peopleIds: ["ana"] },
+            { id: "caio-checking", peopleIds: ["caio"] },
+          ],
+        }),
+        names: new Map(),
+      },
     });
 
     expect(await state()).toMatchObject({ status: "ready", stale });

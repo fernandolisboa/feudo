@@ -4,6 +4,9 @@ export type ReserveTargetNoticeInput = {
   previousAverageFixedCostCentavos: number | null;
   previousAnalysisStart: string | null;
   currentAnalysisStart: string | null;
+  previousPeopleHash: string | null;
+  currentPeopleHash: string;
+  hasOwnStarts: boolean;
   currentMultiple: number;
   nextTargetCentavos: number;
 };
@@ -12,6 +15,30 @@ export type ReserveTargetNoticeResult = {
   notify: boolean;
   previousTargetCentavos: number;
 };
+
+// A record with no group was made before Feudo recorded who was in the
+// averages: it still compares, unless someone now has a date of their own.
+export function reserveBasisMoved(
+  input: Pick<
+    ReserveTargetNoticeInput,
+    | "previousAnalysisStart"
+    | "currentAnalysisStart"
+    | "previousPeopleHash"
+    | "currentPeopleHash"
+    | "hasOwnStarts"
+  >,
+): boolean {
+  if (input.previousAnalysisStart !== input.currentAnalysisStart) return true;
+  if (input.previousPeopleHash === null) return input.hasOwnStarts;
+  return input.previousPeopleHash !== input.currentPeopleHash;
+}
+
+// A raised notice stays through a change of people while everyone still counts
+// from the household's date: only a move of the date itself retires it then.
+export function reserveNoticeOutdated(input: Parameters<typeof reserveBasisMoved>[0]): boolean {
+  if (input.previousAnalysisStart !== input.currentAnalysisStart) return true;
+  return input.hasOwnStarts && reserveBasisMoved(input);
+}
 
 // Rescales the previous recorded average to the household's *current*
 // multiple before comparing (previousTarget = previousAverage × current
@@ -25,15 +52,12 @@ export type ReserveTargetNoticeResult = {
 // no notice. previousTargetCentavos is always returned (0 with no previous
 // record) so the caller persists the exact, already-floored value this
 // function compared, instead of rescaling the raw average a second time. A
-// previous average computed from another analysis start counts as no
-// previous record, so changing the start never notifies by itself.
+// previous average computed from another basis counts as no previous record,
+// so changing a start or the people in it never notifies by itself.
 export function shouldNotifyReserveTargetChange(
   input: ReserveTargetNoticeInput,
 ): ReserveTargetNoticeResult {
-  if (
-    input.previousAverageFixedCostCentavos === null ||
-    input.previousAnalysisStart !== input.currentAnalysisStart
-  ) {
+  if (input.previousAverageFixedCostCentavos === null || reserveBasisMoved(input)) {
     return { notify: false, previousTargetCentavos: 0 };
   }
 

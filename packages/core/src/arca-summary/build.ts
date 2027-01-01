@@ -1,9 +1,9 @@
 import type { SubcategoryRef } from "../ledger/categories/taxonomy";
 import { averageIncome, type DashboardLine } from "../ledger/dashboard";
-import { firstCompleteMonth } from "../ledger/analysis-start";
+import { averagesBasis, linesInBasis, type CalculationStarts } from "../ledger/calculation-starts";
 import { netForKind } from "../ledger/totals";
 import type { LedgerAccountType } from "../ledger/transfers/resolve-ledger";
-import { lastClosedMonth, localDateOf, type YearMonth } from "../ledger/year-month";
+import { lastClosedMonth, localDateOf, shiftYearMonth, type YearMonth } from "../ledger/year-month";
 import { HOUSEHOLD_CURRENCY, roundHalfAwayFromZero } from "../money/money";
 import {
   ARCA_INCOME_CATEGORIES,
@@ -40,7 +40,7 @@ export type ArcaSummaryInput = {
   lines: readonly ArcaSummaryIncomeLine[];
   now: Date;
   timeZone: string;
-  analysisStart: string | null;
+  starts: CalculationStarts;
 };
 
 function positionKind(type: LedgerAccountType): ArcaPosition["kind"] | null {
@@ -92,17 +92,18 @@ function incomeCategoryOf(subcategory: SubcategoryRef | null): ArcaIncomeCategor
 function buildIncomes(
   lines: readonly ArcaSummaryIncomeLine[],
   month: YearMonth,
-  firstMonth: YearMonth | null,
+  starts: CalculationStarts,
 ): ArcaIncome[] {
-  const counted = lines.filter((line) => line.currency === HOUSEHOLD_CURRENCY);
-  const total = averageIncome({ month, firstMonth, lines: counted });
-  if (total === null) return [];
+  const total = averageIncome({ month, starts, lines });
+  const basis = averagesBasis(starts, shiftYearMonth(month, 1));
+  if (total === null || basis === null) return [];
 
   const months = new Set(total.monthsUsed);
+  const counted = linesInBasis(starts, basis, lines).filter(
+    (line) => line.currency === HOUSEHOLD_CURRENCY && months.has(line.month),
+  );
   return ARCA_INCOME_CATEGORIES.flatMap((category) => {
-    const inCategory = counted.filter(
-      (line) => months.has(line.month) && incomeCategoryOf(line.subcategory) === category,
-    );
+    const inCategory = counted.filter((line) => incomeCategoryOf(line.subcategory) === category);
     const monthlyAverageMinor = roundHalfAwayFromZero(
       netForKind(inCategory, "income", "credit") / total.monthsUsed.length,
     );
@@ -123,7 +124,7 @@ export function buildArcaSummary(input: ArcaSummaryInput): ArcaSummary {
     incomes: buildIncomes(
       input.lines.filter((line) => own.has(line.accountId)),
       lastClosedMonth(input.now, input.timeZone),
-      input.analysisStart === null ? null : firstCompleteMonth(input.analysisStart),
+      input.starts,
     ),
   };
 }

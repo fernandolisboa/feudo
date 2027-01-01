@@ -1,6 +1,6 @@
 import { Badge } from "@/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui/table";
-import { formatShortDate } from "@/lib/format-date";
+import { formatIsoDate, formatShortDate } from "@/lib/format-date";
 
 import type { HouseholdMember, HouseholdRole } from "../membership";
 import type { LeavingHousehold } from "./leave-household-dialog";
@@ -11,18 +11,26 @@ function roleLabel(role: HouseholdRole): string {
   return t.casa.roles[role];
 }
 
+function startLabel(ownStart: string | undefined): string {
+  return ownStart === undefined ? t.casa.analysisStart.followsHousehold : formatIsoDate(ownStart);
+}
+
 export function MembersTable({
   members,
   currentUserId,
   viewerRole,
   timeZone,
   household,
+  ownStarts,
+  todayIso,
 }: {
   members: HouseholdMember[];
   currentUserId: string;
   viewerRole: HouseholdRole;
   timeZone: string;
   household: LeavingHousehold;
+  ownStarts: Readonly<Record<string, string>>;
+  todayIso: string;
 }) {
   const isLastMember = members.length === 1;
 
@@ -41,6 +49,9 @@ export function MembersTable({
           </TableHead>
           <TableHead className="text-muted-foreground text-[11px] tracking-wide uppercase">
             {t.casa.table.joined}
+          </TableHead>
+          <TableHead className="text-muted-foreground text-[11px] tracking-wide uppercase">
+            {t.casa.table.calculationsFrom}
           </TableHead>
           <TableHead className="text-muted-foreground text-right text-[11px] tracking-wide uppercase">
             {t.casa.table.actions}
@@ -67,6 +78,12 @@ export function MembersTable({
             >
               {formatShortDate(member.joinedAt, timeZone)}
             </TableCell>
+            <TableCell
+              label={t.casa.table.calculationsFrom}
+              className="text-muted-foreground whitespace-nowrap tabular-nums"
+            >
+              {startLabel(ownStarts[member.id])}
+            </TableCell>
             <TableCell card="menu" className="text-right">
               <MemberRowActions
                 member={member}
@@ -74,6 +91,8 @@ export function MembersTable({
                 viewerRole={viewerRole}
                 isLastMember={isLastMember}
                 household={household}
+                ownStart={ownStarts[member.id] ?? null}
+                todayIso={todayIso}
               />
             </TableCell>
           </TableRow>

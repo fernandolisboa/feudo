@@ -1,13 +1,19 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { averageIncome, buildLedgerDashboard, type DashboardLine } from "./dashboard";
+import { calculationStarts } from "./calculation-starts";
+import { averageIncome, buildLedgerDashboard, type AccountLine } from "./dashboard";
 import { parseYearMonth, shiftYearMonth } from "./year-month";
 
 const LAST = parseYearMonth("2026-11");
 
-function line(month: string, amountCentavos: number, overrides: Partial<DashboardLine> = {}) {
+function since(householdStart: string | null) {
+  return calculationStarts({ householdStart, ownStarts: new Map(), accounts: [] });
+}
+
+function line(month: string, amountCentavos: number, overrides: Partial<AccountLine> = {}) {
   return {
+    accountId: "checking",
     month: parseYearMonth(month),
     kind: "income",
     type: "credit",
@@ -15,33 +21,37 @@ function line(month: string, amountCentavos: number, overrides: Partial<Dashboar
     categoryId: null,
     currency: "BRL",
     ...overrides,
-  } satisfies DashboardLine;
+  } satisfies AccountLine;
 }
 
 describe("averageIncome", () => {
   it("averages from the first month with income to the last closed one, empty months included", () => {
     const lines = [line("2026-09", 900_00), line("2026-11", 300_00), line("2026-12", 999_00)];
 
-    expect(averageIncome({ month: LAST, firstMonth: null, lines })).toEqual({
+    expect(averageIncome({ month: LAST, starts: since(null), lines })).toEqual({
       averageCentavos: 400_00,
       monthsUsed: ["2026-09", "2026-10", "2026-11"],
+      previousGroup: false,
     });
   });
 
   it("looks at six months at most", () => {
     const lines = [line("2026-05", 9_999_00), line("2026-06", 600_00)];
 
-    expect(averageIncome({ month: LAST, firstMonth: null, lines })?.averageCentavos).toBe(100_00);
+    expect(averageIncome({ month: LAST, starts: since(null), lines })?.averageCentavos).toBe(
+      100_00,
+    );
   });
 
   it("never reads before the first complete month of the analysis start", () => {
     const lines = [line("2026-10", 5_000_00), line("2026-11", 100_00)];
 
-    expect(averageIncome({ month: LAST, firstMonth: parseYearMonth("2026-11"), lines })).toEqual({
+    expect(averageIncome({ month: LAST, starts: since("2026-11-01"), lines })).toEqual({
       averageCentavos: 100_00,
       monthsUsed: ["2026-11"],
+      previousGroup: false,
     });
-    expect(averageIncome({ month: LAST, firstMonth: parseYearMonth("2026-12"), lines })).toBeNull();
+    expect(averageIncome({ month: LAST, starts: since("2026-12-01"), lines })).toBeNull();
   });
 
   it("is null without income, ignoring other kinds and other currencies", () => {
@@ -51,7 +61,7 @@ describe("averageIncome", () => {
       line("2026-11", 100_00, { currency: "USD" }),
     ];
 
-    expect(averageIncome({ month: LAST, firstMonth: null, lines })).toBeNull();
+    expect(averageIncome({ month: LAST, starts: since(null), lines })).toBeNull();
   });
 
   it("is the mean of the income the dashboard shows for each month used", () => {
@@ -69,12 +79,12 @@ describe("averageIncome", () => {
             type: rest.type,
           }),
         );
-        const result = averageIncome({ month: LAST, firstMonth: null, lines });
+        const result = averageIncome({ month: LAST, starts: since(null), lines });
         if (result === null) return;
         const sum = result.monthsUsed.reduce(
           (total, month) =>
             total +
-            buildLedgerDashboard({ month, lines, analysisStart: null }).totals.incomeCentavos,
+            buildLedgerDashboard({ month, lines, starts: since(null) }).totals.incomeCentavos,
           0,
         );
         expect(Number.isInteger(result.averageCentavos)).toBe(true);

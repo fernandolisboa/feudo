@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { normalizeDescription } from "../categories/description";
 import type { KindContext } from "../categories/kinds";
 import type { TransactionDirection } from "../categories/taxonomy";
+import { calculationStarts } from "../calculation-starts";
 import type { TransactionLink, TransactionLinkKind } from "./links";
 import {
   resolveLedger,
@@ -70,8 +71,16 @@ function expectedLinkById(
   return byId;
 }
 
+const EVERYTHING = calculationStarts({ householdStart: null, ownStarts: new Map(), accounts: [] });
+
 function contextWithLinks(links: readonly TransactionLink[]): LedgerContext {
-  return { rules: [], kinds: emptyKinds, holderDocumentHashes: new Set(), links };
+  return {
+    rules: [],
+    kinds: emptyKinds,
+    holderDocumentHashes: new Set(),
+    links,
+    starts: EVERYTHING,
+  };
 }
 
 const ledgerContext: LedgerContext = contextWithLinks([]);

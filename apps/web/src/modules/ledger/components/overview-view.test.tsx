@@ -25,7 +25,9 @@ function buildProps(overrides: Partial<OverviewPageProps> = {}): OverviewPagePro
     nextMonth: null,
     earliestMonth: null,
     analysisStart: null,
-    partialStartLabel: null,
+    analysisStartScope: "everyone",
+    averageDatedApart: false,
+    startNotice: null,
     latestMonth: "2026-09",
     hasAccounts: true,
     inProgress: false,
@@ -207,7 +209,7 @@ describe("Overview near the analysis start", () => {
     render(
       <Overview
         {...buildProps({
-          partialStartLabel: "10/09/2026",
+          startNotice: "Contando a partir de 10/09/2026.",
           earliestMonth: "2026-09",
           previousMonth: null,
         })}

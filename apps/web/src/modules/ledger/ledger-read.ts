@@ -1,4 +1,5 @@
 import {
+  accountStart,
   isCounted,
   localDateOf,
   pairingReadRange,
@@ -10,6 +11,7 @@ import {
 import type { HouseholdScope } from "@/modules/households";
 import type { Database } from "@/platform/db/client";
 
+import { readCalculationStarts, type HouseholdStarts } from "./calculation-starts";
 import { createCategorizationRepository } from "./categorization-repository";
 import { createHouseholdLedgerRepository, type LedgerTransactionRow } from "./repository";
 import { resolveLedgerRows, type ResolvedLedgerRow } from "./resolve-ledger-rows";
@@ -20,11 +22,12 @@ export type LedgerReadResult = {
   rules: readonly CategorizationRule[];
   rows: LedgerRow[];
   padded: LedgerRow[];
+  starts: HouseholdStarts;
 };
 
 export type LedgerRow = ResolvedLedgerRow & { counted: boolean };
 
-export type LedgerReadSettings = { timeZone: string; analysisStart: string | null };
+export type LedgerReadSettings = { timeZone: string };
 
 // A row's stored `date` is the UTC prefix of whatever instant the provider
 // sent, which lands on the wrong calendar day for a transaction that
@@ -57,8 +60,8 @@ function localizeRowDates(
 // just outside the range a caller asked for (a bill paid on the 1st for a
 // purchase window closing on the last day of the previous month); localizes
 // each row's date to the household's own time zone; resolves once; then
-// marks each row `counted` against the analysis start, only after pairing and
-// links were resolved over everything read, since a pair may straddle the
+// marks each row `counted` against its own account's start, only after pairing
+// and links were resolved over everything read, since a pair may straddle the
 // start; narrows back to the requested range and, optionally, one account. `padded`
 // stays around for a caller that needs to describe a pair whose counterpart
 // falls outside that narrowed range (the transactions page's tooltip).
@@ -67,14 +70,15 @@ export async function readHouseholdLedger(
   scope: HouseholdScope,
   range: IsoDateRange,
   accountId: string | null,
-  { timeZone, analysisStart }: LedgerReadSettings,
+  { timeZone }: LedgerReadSettings,
 ): Promise<LedgerReadResult> {
   const categorization = createCategorizationRepository(scope);
   const ledger = createHouseholdLedgerRepository(scope);
   const links = createTransactionLinkRepository(scope);
 
-  const [householdSubcategories, overrides, rules, holderDocumentHashes, confirmedLinks] =
+  const [starts, householdSubcategories, overrides, rules, holderDocumentHashes, confirmedLinks] =
     await Promise.all([
+      readCalculationStarts(db, scope),
       categorization.listHouseholdSubcategories(db),
       categorization.listKindOverrides(db),
       categorization.listRules(db),
@@ -98,7 +102,8 @@ export async function readHouseholdLedger(
     kinds,
     holderDocumentHashes,
     links: confirmedLinks,
-  }).map((row) => ({ ...row, counted: isCounted(row.date, analysisStart) }));
+    starts,
+  }).map((row) => ({ ...row, counted: isCounted(row.date, accountStart(starts, row.accountId)) }));
   const rows = padded.filter(
     (row) =>
       row.date >= range.from &&
@@ -106,5 +111,5 @@ export async function readHouseholdLedger(
       (accountId === null || row.accountId === accountId),
   );
 
-  return { kinds, rules, rows, padded };
+  return { kinds, rules, rows, padded, starts };
 }

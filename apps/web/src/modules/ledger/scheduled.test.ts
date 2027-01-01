@@ -15,10 +15,14 @@ vi.mock("./repository", () => ({
   }),
 }));
 vi.mock("./ledger-read", () => ({ readHouseholdLedger: readHouseholdLedgerMock }));
+vi.mock("./calculation-starts", () => ({
+  readCalculationStarts: () => Promise.resolve(householdStarts()),
+}));
 
 import { getOverviewPageProps } from "./overview-page-props";
 import { getTransactionsPageProps } from "./page-props";
 
+import { householdStarts } from "./test/household-starts";
 const SESSION = { userId: "user-1", householdId: "household-1" } as Parameters<
   typeof getTransactionsPageProps
 >[0];
@@ -74,7 +78,13 @@ const FUTURE_UNCATEGORIZED = ledgerRow({
 
 function seed() {
   const rows = [FUTURE_UNCATEGORIZED, FUTURE, GROCERIES, SALARY];
-  readHouseholdLedgerMock.mockResolvedValue({ kinds: KINDS, rules: [], rows, padded: rows });
+  readHouseholdLedgerMock.mockResolvedValue({
+    kinds: KINDS,
+    rules: [],
+    rows,
+    padded: rows,
+    starts: householdStarts(),
+  });
 }
 
 describe("a transaction dated after today in the household's time zone", () => {
@@ -125,6 +135,7 @@ describe("a transaction dated after today in the household's time zone", () => {
       rules: [],
       rows: [transfer],
       padded: [transfer],
+      starts: householdStarts(),
     });
 
     const props = await getTransactionsPageProps(SESSION, {}, NOW);
@@ -142,6 +153,7 @@ describe("what Categorizar never lists", () => {
       rules: [],
       rows: [dollars],
       padded: [dollars],
+      starts: householdStarts(),
     });
 
     const props = await getTransactionsPageProps(SESSION, {}, NOW);
@@ -164,6 +176,7 @@ describe("whether a row already has a category", () => {
       rules: [],
       rows: [unmarked],
       padded: [unmarked],
+      starts: householdStarts(),
     });
 
     const props = await getTransactionsPageProps(SESSION, {}, NOW);
@@ -175,7 +188,13 @@ describe("whether a row already has a category", () => {
 
 describe("a scope older than the categorization window", () => {
   it("is flagged on both screens, since guided categorization no longer reads it", async () => {
-    readHouseholdLedgerMock.mockResolvedValue({ kinds: KINDS, rules: [], rows: [], padded: [] });
+    readHouseholdLedgerMock.mockResolvedValue({
+      kinds: KINDS,
+      rules: [],
+      rows: [],
+      padded: [],
+      starts: householdStarts(),
+    });
 
     const inside = { mes: "2026-04" };
     const outside = { mes: "2026-03" };

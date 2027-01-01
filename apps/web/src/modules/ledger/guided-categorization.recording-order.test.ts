@@ -29,6 +29,8 @@ import {
   getGuidedCategorizationProps,
 } from "./guided-categorization";
 
+import { householdStarts } from "./test/household-starts";
+
 const SESSION = {
   userId: "user-1",
   householdId: "household-1",
@@ -90,6 +92,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
       rows: [uncategorizedRow("tx-1", 5000)],
       lines: [],
       earlierRows: [],
+      starts: householdStarts(),
     });
     listDeferredTransactionIdsMock.mockRejectedValue(new Error("deferrals failed"));
 
@@ -102,7 +105,13 @@ describe("guided categorization recording order (ADR-0008)", () => {
     const order: string[] = [];
     readHouseholdDashboardLinesMock.mockImplementation(() => {
       order.push("read");
-      return { kinds: KINDS, rows: [uncategorizedRow("tx-1", 5000)], lines: [], earlierRows: [] };
+      return {
+        kinds: KINDS,
+        rows: [uncategorizedRow("tx-1", 5000)],
+        lines: [],
+        earlierRows: [],
+        starts: householdStarts(),
+      };
     });
     recordFinancialDataAccessMock.mockImplementation(() => {
       order.push("record");
@@ -123,6 +132,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
       rows: [],
       lines: [],
       earlierRows: [],
+      starts: householdStarts(),
     });
 
     await getGuidedCategorizationProps(SESSION, NOW);
@@ -131,7 +141,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
       {},
       { householdId: "household-1" },
       "2026-10",
-      { timeZone: "America/Sao_Paulo", analysisStart: null },
+      { timeZone: "America/Sao_Paulo" },
     );
   });
 
@@ -146,6 +156,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
       ],
       lines: [],
       earlierRows: [],
+      starts: householdStarts(),
     });
 
     await expect(countUncategorizedTransactions(SESSION, NOW)).resolves.toBe(2);
@@ -161,6 +172,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
       rows: [{ ...uncategorizedRow("tx-1", -1000, "BRL"), type: "debit" }],
       lines: [],
       earlierRows: [],
+      starts: householdStarts(),
     });
 
     const props = await getGuidedCategorizationProps(SESSION, NOW, {
@@ -180,6 +192,7 @@ describe("guided categorization recording order (ADR-0008)", () => {
       ],
       lines: [],
       earlierRows: [],
+      starts: householdStarts(),
     });
 
     const withoutAsk = await getGuidedCategorizationProps(SESSION, NOW);

@@ -82,6 +82,7 @@ const en = {
       noMonth: "no complete month yet",
       noSpend: "no card spend in the complete months",
     },
+    previousGroup: "{meta} · still the previous group's",
     savings: {
       label: "Saved and invested",
       accounts: "in {count} accounts",
@@ -421,6 +422,7 @@ const ptBR = {
       noMonth: "ainda sem mês completo",
       noSpend: "nenhum gasto no cartão nos meses completos",
     },
+    previousGroup: "{meta} · ainda do grupo anterior",
     savings: {
       label: "Guardado e investido",
       accounts: "em {count} contas",

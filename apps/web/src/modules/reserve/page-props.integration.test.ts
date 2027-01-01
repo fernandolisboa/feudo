@@ -90,6 +90,7 @@ describe("getReservePageProps (integration)", () => {
         targetCentavos: 120000,
         currency: "BRL",
         analysisStart: null,
+        analysisPeopleHash: null,
       });
       await createReserveTargetRecordRepository(scope).insert(db, {
         closedMonth: "2026-08",
@@ -100,6 +101,7 @@ describe("getReservePageProps (integration)", () => {
         targetCentavos: 480000,
         currency: "BRL",
         analysisStart: null,
+        analysisPeopleHash: null,
       });
       await createReserveTargetNoticeRepository(scope).insert(db, {
         closedMonth: "2026-08",
@@ -159,10 +161,12 @@ describe("getReservePageProps (integration)", () => {
         await createReserveTargetRecordRepository(scope).insert(db, {
           ...record,
           analysisStart: recorded,
+          analysisPeopleHash: null,
         });
         await createReserveTargetRecordRepository(householdScope(userB.session)).insert(db, {
           ...record,
           analysisStart: current,
+          analysisPeopleHash: null,
         });
         await createReserveTargetNoticeRepository(scope).insert(db, {
           closedMonth: "2026-08",

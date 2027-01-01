@@ -86,7 +86,7 @@ describe("overview with an analysis start (integration)", () => {
         previousMonth: null,
         nextMonth: "2026-04",
         earliestMonth: "2026-03",
-        partialStartLabel: "10/03/2026",
+        startNotice: "Contando a partir de 10/03/2026.",
         spendingCentavos: 30000,
       });
       expect(props.series.map((point) => point.month)).toEqual(["2026-03"]);
@@ -113,7 +113,7 @@ describe("overview with an analysis start (integration)", () => {
 
       expect(props.month).toBe("2026-06");
       expect(props.previousMonth).toBe("2026-05");
-      expect(props.partialStartLabel).toBeNull();
+      expect(props.startNotice).toBeNull();
       expect(props.tiles.averageFixedCost.value).toBe(brl(50000));
       expect(props.series.map((point) => point.month)).toEqual([
         "2026-03",
@@ -243,7 +243,7 @@ describe("transactions with an analysis start (integration)", () => {
         db,
         householdScope(userA.session),
         "2026-03",
-        { timeZone: "America/Sao_Paulo", analysisStart: START },
+        { timeZone: "America/Sao_Paulo" },
       );
 
       expect(rows.map((row) => row.kind)).toEqual(["transfer"]);

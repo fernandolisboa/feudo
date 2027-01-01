@@ -6,6 +6,7 @@ vi.mock("../actions", () => ({
   updateMemberRoleAction: vi.fn(),
   leaveHouseholdAction: vi.fn(),
   removeMemberAction: vi.fn(),
+  updateMemberAnalysisStartAction: vi.fn(),
   transferOwnershipAction: vi.fn(),
   cancelInvitationAction: vi.fn(),
   resendInvitationAction: vi.fn(),
@@ -25,6 +26,8 @@ describe("Pessoas tables as cards", () => {
         viewerRole="owner"
         timeZone="America/Sao_Paulo"
         household={{ id: "household-1", name: "Casa Fictícia", restorableUntil: "10/10/2026" }}
+        ownStarts={{}}
+        todayIso="2026-05-01"
         members={[
           {
             id: "member-2",
@@ -40,6 +43,35 @@ describe("Pessoas tables as cards", () => {
 
     const menu = screen.getByRole("button", { name: t.casa.table.actions });
     expect(menu.closest("td")?.dataset.card).toBe("menu");
+  });
+
+  it("says whose calculations follow the household and who has a date of their own", () => {
+    const member = {
+      userId: "user-2",
+      email: "bia@example.com",
+      role: "member" as const,
+      joinedAt: new Date("2026-01-05T12:00:00.000Z"),
+    };
+    render(
+      <MembersTable
+        currentUserId="user-1"
+        viewerRole="member"
+        timeZone="America/Sao_Paulo"
+        household={{ id: "household-1", name: "Casa Fictícia", restorableUntil: "10/10/2026" }}
+        members={[
+          { ...member, id: "member-2", name: "Bia Fictícia" },
+          { ...member, id: "member-3", name: "Caio Fictício" },
+        ]}
+        ownStarts={{ "member-3": "2026-03-10" }}
+        todayIso="2026-05-01"
+      />,
+    );
+
+    const cells = screen
+      .getAllByRole("cell")
+      .filter((cell) => cell.dataset.label === t.casa.table.calculationsFrom)
+      .map((cell) => cell.textContent);
+    expect(cells).toEqual([t.casa.analysisStart.followsHousehold, "10/03/2026"]);
   });
 
   it("gives Reenviar and Cancelar convite the card's footer line", () => {

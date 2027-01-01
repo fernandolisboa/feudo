@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { HouseholdSubcategory, SubcategoryRef } from "../ledger/categories/taxonomy";
 import { PRODUCT_SUBCATEGORIES } from "../ledger/categories/taxonomy";
+import { calculationStarts } from "../ledger/calculation-starts";
 import { parseYearMonth } from "../ledger/year-month";
 import {
   buildArcaSummary,
@@ -54,13 +55,17 @@ function income(
   };
 }
 
+function startingOn(householdStart: string | null) {
+  return calculationStarts({ householdStart, ownStarts: new Map(), accounts: [] });
+}
+
 function build(input: Partial<ArcaSummaryInput> = {}) {
   return buildArcaSummary({
     accounts: [account()],
     lines: [],
     now: NOW,
     timeZone: "America/Sao_Paulo",
-    analysisStart: null,
+    starts: startingOn(null),
     ...input,
   });
 }
@@ -302,7 +307,7 @@ describe("buildArcaSummary", () => {
     it("uses only months complete since the analysis start", () => {
       const lines = [income("2026-10", 5_000_00), income("2026-11", 100_00)];
 
-      expect(build({ lines, analysisStart: "2026-10-02" }).incomes).toEqual([
+      expect(build({ lines, starts: startingOn("2026-10-02") }).incomes).toEqual([
         {
           category: "income.salary",
           monthlyAverageMinor: 100_00,

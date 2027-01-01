@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CategorizationRule } from "../categories/categorize";
 import type { KindContext } from "../categories/kinds";
+import { calculationStarts } from "../calculation-starts";
 import type { TransactionLink } from "./links";
 import { resolveLedger, type LedgerContext, type LedgerTransaction } from "./resolve-ledger";
 
@@ -31,6 +32,7 @@ function context(overrides: Partial<LedgerContext> = {}): LedgerContext {
     kinds,
     holderDocumentHashes: new Set(),
     links: [],
+    starts: calculationStarts({ householdStart: null, ownStarts: new Map(), accounts: [] }),
     ...overrides,
   };
 }

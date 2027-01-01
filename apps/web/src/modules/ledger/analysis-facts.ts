@@ -11,7 +11,7 @@ function seriesKey(month: YearMonth): string {
   return month.replace("-", "_");
 }
 
-function analysisStartValue(analysisStart: string, props: OverviewPageProps): string {
+function sharedStartValue(analysisStart: string, props: OverviewPageProps): string {
   const date = formatIsoDate(analysisStart);
   const partial = partialStartMonth(analysisStart);
   const quotesPartialMonth =
@@ -23,6 +23,18 @@ function analysisStartValue(analysisStart: string, props: OverviewPageProps): st
         month: formatYearMonth(partial),
       })
     : interpolate(t.analysisFacts.analysisStartValue, "{date}", date);
+}
+
+function analysisStartValue(analysisStart: string, props: OverviewPageProps): string {
+  const date = formatIsoDate(analysisStart);
+  switch (props.analysisStartScope) {
+    case "everyone":
+      return sharedStartValue(analysisStart, props);
+    case "averages":
+      return interpolate(t.analysisFacts.analysisStartAverages, "{date}", date);
+    case "earliest":
+      return interpolate(t.analysisFacts.analysisStartValue, "{date}", date);
+  }
 }
 
 // The analyst reads the same strings Visão geral shows for the month, so a
@@ -73,19 +85,23 @@ export function overviewAnalysisFacts(props: OverviewPageProps): AnalysisFact[] 
         ? (tiles.savingsRate.meta ?? tiles.savingsRate.value)
         : tiles.savingsRate.value,
   });
-  facts.push({
-    key: "ledger.average_fixed_cost",
-    label: strings.averageFixedCost,
-    value:
-      tiles.averageFixedCost.meta === null
-        ? tiles.averageFixedCost.value
-        : tiles.averageFixedCost.value === "—"
-          ? tiles.averageFixedCost.meta
-          : interpolateAll(strings.averageFixedCostValue, {
-              value: tiles.averageFixedCost.value,
-              meta: tiles.averageFixedCost.meta,
-            }),
-  });
+  // Two dates in one input would read as a contradiction; the reserve facts
+  // carry today's average.
+  if (!props.averageDatedApart) {
+    facts.push({
+      key: "ledger.average_fixed_cost",
+      label: strings.averageFixedCost,
+      value:
+        tiles.averageFixedCost.meta === null
+          ? tiles.averageFixedCost.value
+          : tiles.averageFixedCost.value === "—"
+            ? tiles.averageFixedCost.meta
+            : interpolateAll(strings.averageFixedCostValue, {
+                value: tiles.averageFixedCost.value,
+                meta: tiles.averageFixedCost.meta,
+              }),
+    });
+  }
   facts.push({
     key: "ledger.uncategorized",
     label: interpolate(strings.uncategorized, "{month}", month),

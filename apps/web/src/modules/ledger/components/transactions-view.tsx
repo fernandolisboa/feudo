@@ -98,6 +98,10 @@ function totalsLine(totals: TransactionsPageProps["totals"]): string {
 }
 
 function recordOnlyLine({ count, startLabel }: NonNullable<TransactionsPageProps["recordOnly"]>) {
+  if (startLabel === null) {
+    const copy = count === 1 ? t.totals.beforeAccountStartOne : t.totals.beforeAccountStartMany;
+    return interpolate(copy, "{count}", String(count));
+  }
   return interpolateAll(count === 1 ? t.totals.beforeStartOne : t.totals.beforeStartMany, {
     count: String(count),
     date: startLabel,

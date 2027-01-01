@@ -19,7 +19,7 @@ import {
   annualCostCentavos,
   loadHouseholdFigures,
   money,
-  monthSpanLabel,
+  averageSpanLabel,
   packageLabel,
   savingsTile,
   spendTile,
@@ -138,7 +138,7 @@ function profileFacts(figures: HouseholdFigures) {
         : strings.noCompleteMonth
       : interpolateAll(strings.average, {
           amount: money(value.averageCentavos),
-          months: monthSpanLabel(value.monthsUsed),
+          months: averageSpanLabel(value),
         });
   return [
     {
@@ -319,7 +319,7 @@ function profileTiles(figures: HouseholdFigures): BankChoiceContext["profileTile
     {
       label: t.choice.incomeTile,
       value: income === null ? t.cardCost.unknown : money(income.averageCentavos),
-      meta: income === null ? noIncome : monthSpanLabel(income.monthsUsed),
+      meta: income === null ? noIncome : averageSpanLabel(income),
     },
     { ...spendTile(cardSpend, hasCompleteMonth), label: t.choice.cardSpendTile },
     { ...savingsTile(savings), label: t.choice.savedTile },
@@ -342,7 +342,6 @@ export async function getBankChoiceContext(
   const figures = await loadHouseholdFigures(getDb(), scope, {
     now,
     timeZone: loaded.timeZone,
-    analysisStart: loaded.analysisStart,
   });
   const { comparison, profiles, accountTypeOverrides } = loaded;
   return {

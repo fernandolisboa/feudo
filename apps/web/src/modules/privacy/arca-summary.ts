@@ -20,14 +20,10 @@ export async function buildArcaSummaryDocument(
   const db = getDb();
   const scope = householdScope(session);
   const settings = await getHouseholdSettings(scope, db);
-  const clock = {
-    now,
-    timeZone: settings?.timeZone ?? DEFAULT_TIME_ZONE,
-    analysisStart: settings?.analysisStart ?? null,
-  };
-  const [accounts, lines] = await Promise.all([
+  const clock = { now, timeZone: settings?.timeZone ?? DEFAULT_TIME_ZONE };
+  const [accounts, { lines, starts }] = await Promise.all([
     getOwnHouseholdAccounts(session),
     getHouseholdIncomeLines(db, scope, clock),
   ]);
-  return buildArcaSummary({ accounts, lines, ...clock });
+  return buildArcaSummary({ accounts, lines, starts, ...clock });
 }

@@ -61,3 +61,8 @@ export const analysisStartFormSchema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("set"), analysisStart: calendarDateSchema }),
   z.object({ intent: z.literal("clear") }),
 ]);
+
+export const memberAnalysisStartFormSchema = z.intersection(
+  memberIdFormSchema,
+  analysisStartFormSchema,
+);

@@ -35,6 +35,8 @@ export const reserveTargetRecord = pgTable(
     targetCentavos: bigint("target_centavos", { mode: "number" }).notNull(),
     currency: text("currency").notNull(),
     analysisStart: date("analysis_start", { mode: "string" }),
+    // Who had accounts and from when, hashed. Null on older records.
+    analysisPeopleHash: text("analysis_group_hash"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [

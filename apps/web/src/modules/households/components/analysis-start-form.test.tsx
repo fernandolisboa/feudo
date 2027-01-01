@@ -23,7 +23,13 @@ function submittedEntries(): Record<string, string> {
 describe("AnalysisStartForm", () => {
   it("says every transaction counts when there is no start, with nothing to clear", () => {
     render(
-      <AnalysisStartForm householdId="h-1" analysisStart={null} todayIso="2026-05-01" canManage />,
+      <AnalysisStartForm
+        householdId="h-1"
+        analysisStart={null}
+        todayIso="2026-05-01"
+        canManage
+        hasOwnStarts={false}
+      />,
     );
 
     const input = screen.getByLabelText<HTMLInputElement>("Contar a partir de");
@@ -38,7 +44,13 @@ describe("AnalysisStartForm", () => {
   it("submits the chosen date", async () => {
     actionMock.mockResolvedValue({ status: "success", message: "ok" });
     render(
-      <AnalysisStartForm householdId="h-1" analysisStart={null} todayIso="2026-05-01" canManage />,
+      <AnalysisStartForm
+        householdId="h-1"
+        analysisStart={null}
+        todayIso="2026-05-01"
+        canManage
+        hasOwnStarts={false}
+      />,
     );
 
     fireEvent.change(screen.getByLabelText("Contar a partir de"), {
@@ -64,6 +76,7 @@ describe("AnalysisStartForm", () => {
         analysisStart="2026-03-10"
         todayIso="2026-05-01"
         canManage
+        hasOwnStarts={false}
       />,
     );
 
@@ -81,6 +94,7 @@ describe("AnalysisStartForm", () => {
         analysisStart="2026-03-10"
         todayIso="2026-05-01"
         canManage
+        hasOwnStarts={false}
       />,
     );
     const input = screen.getByLabelText<HTMLInputElement>("Contar a partir de");
@@ -104,6 +118,7 @@ describe("AnalysisStartForm", () => {
         analysisStart="2026-03-10"
         todayIso="2026-05-01"
         canManage
+        hasOwnStarts={false}
       />,
     );
 
@@ -120,10 +135,35 @@ describe("AnalysisStartForm", () => {
         analysisStart="2026-03-10"
         todayIso="2026-05-01"
         canManage={false}
+        hasOwnStarts={false}
       />,
     );
 
     expect(screen.getByText("Contando a partir de 10/03/2026")).not.toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("speaks only for whoever follows the household once someone has a date of their own", () => {
+    const { rerender } = render(
+      <AnalysisStartForm
+        householdId="h-1"
+        analysisStart={null}
+        todayIso="2026-05-01"
+        canManage
+        hasOwnStarts
+      />,
+    );
+    expect(screen.getByText("Quem segue a casa conta tudo")).not.toBeNull();
+
+    rerender(
+      <AnalysisStartForm
+        householdId="h-1"
+        analysisStart="2026-03-10"
+        todayIso="2026-05-01"
+        canManage={false}
+        hasOwnStarts
+      />,
+    );
+    expect(screen.getByText("Quem segue a casa conta a partir de 10/03/2026")).not.toBeNull();
   });
 });

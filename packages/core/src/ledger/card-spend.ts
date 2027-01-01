@@ -1,9 +1,10 @@
-import { HOUSEHOLD_CURRENCY } from "../money/money";
+import type { CalculationStarts } from "./calculation-starts";
 import type { Kind, ProductCategoryId, TransactionDirection } from "./categories/taxonomy";
 import { completeMonthsAverage, type MonthsAverage } from "./months-average";
 import type { YearMonth } from "./year-month";
 
 export type CardSpendLine = {
+  accountId: string;
   month: YearMonth;
   type: TransactionDirection;
   amountCentavos: number;
@@ -44,14 +45,14 @@ function monthSpend(lines: readonly CardSpendLine[]): number {
 
 export function averageCardSpend(input: {
   month: YearMonth;
-  firstMonth: YearMonth | null;
+  starts: CalculationStarts;
   lines: readonly CardSpendLine[];
 }): AverageCardSpend | null {
-  const lines = input.lines.filter((line) => line.currency === HOUSEHOLD_CURRENCY);
   return completeMonthsAverage({
     month: input.month,
-    firstMonth: input.firstMonth,
-    startsAt: (month) => lines.some((line) => line.month === month && isCountedDebit(line)),
-    centavosOf: (month) => monthSpend(lines.filter((line) => line.month === month)),
+    starts: input.starts,
+    lines: input.lines,
+    startsAt: (lines) => lines.some(isCountedDebit),
+    centavosOf: monthSpend,
   });
 }
